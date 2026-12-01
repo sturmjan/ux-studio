@@ -41340,3 +41340,27 @@ msgstr "Kalendář"
 #: build/459.8182a1403bf4b3b31b9a.js:9
 msgid "Blog Pilot view"
 msgstr "Zobrazení Blog Pilota"
+
+#: build/index.js:1
+msgid "This site is connected to UX1 Network app."
+msgstr "Tento web je připojený k UX1 Network app."
+
+#: build/index.js:1
+msgid "Connect this site to UX1 Network app with one click. You land there, sign in or create an account, confirm, and come back here. The site proves who it is with a secret key."
+msgstr "Připojte tento web k UX1 Network app jedním kliknutím. Ocitnete se tam, přihlásíte se nebo si založíte účet, potvrdíte a vrátíte se sem. Web se prokazuje tajným klíčem."
+
+#: build/index.js:1
+msgid "The site is prepared, but UX1 Network app has not contacted it yet."
+msgstr "Web je připravený, ale UX1 Network app se mu zatím neozvala."
+
+#: build/index.js:1
+msgid "This site runs on your computer. UX1 Network app on the internet cannot reach it, so the connection will fail."
+msgstr "Tento web běží na vašem počítači. UX1 Network app na internetu se k němu nedostane, takže připojení selže."
+
+#: build/index.js:1
+msgid "The administration address differs from the site address, so UX1 Network app cannot send you back here. Come back to this module by hand when you finish."
+msgstr "Adresa administrace se liší od adresy webu, proto vás UX1 Network app nemůže poslat zpět. Až skončíte, vraťte se do tohoto modulu ručně."
+
+#: build/index.js:1
+msgid "Reconnect to UX1 Network app"
+msgstr "Znovu připojit k UX1 Network app"
