@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { __ } from '@wordpress/i18n';
+import { useEffect, useRef, useState } from 'react';
+import { __, sprintf } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, LoaderCircle, Pencil, Plus, RefreshCw, Trash2, KeyRound, Send } from 'lucide-react';
+import { ArrowLeft, CircleAlert, CircleCheck, LoaderCircle, PlugZap, Pencil, Plus, RefreshCw, Trash2, KeyRound, Send } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
-import { navigate } from '../../app/route';
+import { hashParam, navigate } from '../../app/route';
+import type { CaPrepare, CaStatus } from '../../app/wizard/starter-types';
 import { useModuleSettings } from '../../app/SettingsForm';
 import { TopicSettings, withKeys } from '../../app/TopicSettings';
 import { TabsNav } from '../../app/SubNav';
@@ -603,11 +604,173 @@ function SecretsNote(): JSX.Element {
 	);
 }
 
+const CA_STATUS_KEY = [ 'onboarding', 'ca-status' ];
+
+/** Connect this site to UX1 Network app with one click (same signed hand-over as the new-site wizard). */
+function ConnectCard(): JSX.Element {
+	const status = useQuery( {
+		queryKey: CA_STATUS_KEY,
+		queryFn: () => api< CaStatus >( 'onboarding/ca/status' ),
+		staleTime: 0,
+		refetchOnMount: 'always',
+	} );
+	const [ url, setUrl ] = useState( '' );
+	const [ busy, setBusy ] = useState( false );
+	const [ error, setError ] = useState< string | null >( null );
+	const [ form, setForm ] = useState< CaPrepare | null >( null );
+	const [ go, setGo ] = useState( false );
+	const formRef = useRef< HTMLFormElement >( null );
+	const st = status.data;
+	const returned = 'done' === hashParam( 'ca' );
+	const cancelled = '1' === hashParam( 'ux1_connect_cancelled' );
+
+	useEffect( () => {
+		if ( st && '' === url ) {
+			setUrl( '' !== st.central_app_url ? st.central_app_url : st.default_url );
+		}
+	}, [ st, url ] );
+
+	// The browser leaves for UX1 Network app: a plain top-level POST carries the key there.
+	useEffect( () => {
+		if ( go && form ) {
+			formRef.current?.submit();
+		}
+	}, [ go, form ] );
+
+	const prepare = async (): Promise< void > => {
+		setBusy( true );
+		setError( null );
+		try {
+			const res = await api< CaPrepare >( 'onboarding/ca/prepare', { method: 'POST', body: JSON.stringify( { url, step: 'content-sync' } ) } );
+			setForm( res );
+			if ( res.ping.ok && 0 === res.warnings.length ) {
+				setGo( true );
+			}
+		} catch ( e ) {
+			setError( e instanceof Error ? e.message : String( e ) );
+		} finally {
+			setBusy( false );
+		}
+	};
+
+	if ( ! st ) {
+		return <div className="uxs-loading"><LoaderCircle size={ 24 } aria-label={ __( 'Loading…', 'ux-studio' ) } /></div>;
+	}
+
+	const attention = !! form && ! go;
+	const connected = st.ready && st.contact_after;
+
+	return (
+		<section className="uxs-wiz-panel" style={ { marginBottom: 'var(--uxs-sp-5)' } }>
+			<h2><PlugZap size={ 18 } aria-hidden /> { __( 'UX1 Network app', 'ux-studio' ) }</h2>
+			{ returned && cancelled && (
+				<p className="uxs-wiz-banner is-bad" role="status">
+					<CircleAlert size={ 16 } aria-hidden /> { __( 'The connection was cancelled in UX1 Network app. Nothing is connected. You can try again.', 'ux-studio' ) }
+				</p>
+			) }
+			{ connected ? (
+				<p className="uxs-wiz-banner is-ok" role="status">
+					<CircleCheck size={ 16 } aria-hidden /> { __( 'This site is connected to UX1 Network app.', 'ux-studio' ) }
+					{ st.last_contact > 0
+						? ' ' +
+						  sprintf(
+								/* translators: %s: date and time. */
+								__( 'It last contacted the site on %s.', 'ux-studio' ),
+								formatDate( st.last_contact )
+						  )
+						: '' }
+				</p>
+			) : (
+				<>
+					<p>{ __( 'Connect this site to UX1 Network app with one click. You land there, sign in or create an account, confirm, and come back here. The site proves who it is with a secret key.', 'ux-studio' ) }</p>
+					{ st.ready && ! st.contact_after && (
+						<p className="uxs-form__help">{ __( 'The site is prepared, but UX1 Network app has not contacted it yet.', 'ux-studio' ) }</p>
+					) }
+					{ st.local && (
+						<p className="uxs-wiz-banner is-bad" role="status">
+							<CircleAlert size={ 16 } aria-hidden /> { __( 'This site runs on your computer. UX1 Network app on the internet cannot reach it, so the connection will fail.', 'ux-studio' ) }
+						</p>
+					) }
+					<details className="uxs-wiz-advanced">
+						<summary>{ __( 'Advanced', 'ux-studio' ) }</summary>
+						<label htmlFor="uxs-cs-ca-url">{ __( 'Address of UX1 Network app', 'ux-studio' ) }</label>
+						<input id="uxs-cs-ca-url" type="url" className="regular-text" value={ url } disabled={ busy || go } onChange={ ( e ) => setUrl( e.target.value ) } />
+					</details>
+				</>
+			) }
+			{ error ? (
+				<p className="uxs-wiz-banner is-bad" role="alert">
+					<CircleAlert size={ 16 } aria-hidden /> { error }
+				</p>
+			) : null }
+			{ attention && form && (
+				<div className="uxs-wiz-callout is-warn" role="alert">
+					<CircleAlert size={ 20 } aria-hidden />
+					<div>
+						<strong>{ __( 'Check before you continue', 'ux-studio' ) }</strong>
+						{ ! form.ping.ok && (
+							<p>
+								{ sprintf(
+									/* translators: %s: error detail. */
+									__( 'The site did not answer its own signed test request (%s). UX1 Network app will probably not be able to confirm the connection either.', 'ux-studio' ),
+									'' !== form.ping.error ? form.ping.error : `HTTP ${ form.ping.code }`
+								) }
+							</p>
+						) }
+						{ form.warnings.includes( 'return_url_origin' ) && (
+							<p>{ __( 'The administration address differs from the site address, so UX1 Network app cannot send you back here. Come back to this module by hand when you finish.', 'ux-studio' ) }</p>
+						) }
+						<div className="uxs-wiz-actions">
+							<button type="button" className="button" onClick={ () => setForm( null ) }>
+								{ __( 'Cancel', 'ux-studio' ) }
+							</button>{ ' ' }
+							<button type="button" className="button button-primary" onClick={ () => setGo( true ) }>
+								{ __( 'Continue anyway', 'ux-studio' ) }
+							</button>
+						</div>
+					</div>
+				</div>
+			) }
+			{ form && (
+				<form ref={ formRef } method="post" action={ form.action } className="uxs-wiz-hidden-form">
+					{ Object.entries( form.fields ).map( ( [ name, value ] ) => (
+						<input key={ name } type="hidden" name={ name } value={ value } />
+					) ) }
+				</form>
+			) }
+			<p>
+				<button type="button" className="button button-primary" disabled={ busy || go || attention } onClick={ () => void prepare() }>
+					{ busy || go ? <LoaderCircle size={ 14 } /> : <PlugZap size={ 14 } /> }{ ' ' }
+					{ busy || go
+						? __( 'Connecting…', 'ux-studio' )
+						: connected
+						? __( 'Reconnect to UX1 Network app', 'ux-studio' )
+						: __( 'Connect to UX1 Network app', 'ux-studio' ) }
+				</button>
+			</p>
+		</section>
+	);
+}
+
 /** Role of this site plus how it connects (as a node, to UX1 Network app). */
 const isConnectionKey = withKeys( 'mode', 'node_', 'central_app_url', 'hmac_secret' );
 
 export default function Page(): JSX.Element {
-	const [ tab, setTab ] = useState< Tab >( 'sites' );
+	const [ tab, setTab ] = useState< Tab >( hashParam( 'tab' ) === 'settings' ? 'settings' : 'sites' );
+
+	// A site that is not connected and manages no nodes needs the connection, not the (empty) node list.
+	const ca = useQuery( { queryKey: CA_STATUS_KEY, queryFn: () => api< CaStatus >( 'onboarding/ca/status' ), staleTime: 0 } );
+	const sitesList = useQuery( { queryKey: [ 'content-sync', 'sites' ], queryFn: () => api< Site[] >( 'content-sync/sites' ) } );
+	const decided = useRef( false );
+	useEffect( () => {
+		if ( decided.current || ! ca.data || ! sitesList.data ) {
+			return;
+		}
+		decided.current = true;
+		if ( ! ca.data.ready && 0 === sitesList.data.length && hashParam( 'tab' ) === null ) {
+			setTab( 'settings' );
+		}
+	}, [ ca.data, sitesList.data ] );
 
 	return (
 		<>
@@ -654,9 +817,12 @@ export default function Page(): JSX.Element {
 				</>
 			) }
 			{ tab === 'settings' && (
-				<TopicSettings moduleId="content-sync" include={ isConnectionKey }>
-					<SecretsNote />
-				</TopicSettings>
+				<>
+					<ConnectCard />
+					<TopicSettings moduleId="content-sync" include={ isConnectionKey }>
+						<SecretsNote />
+					</TopicSettings>
+				</>
 			) }
 			{ tab === 'sso' && <TopicSettings moduleId="content-sync" include={ withKeys( 'sso_' ) } /> }
 		</>

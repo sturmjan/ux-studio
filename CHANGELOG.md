@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.0 - 2026-12-01
+
+- Added: Content Sync - the "Role and connection" tab has a one-click "Connect to UX1 Network app" card (until now the connection existed only in the new-site wizard). After the connection UX1 Network app sends the browser back to this tab. A site that is not connected and manages no nodes opens the module on this tab instead of the empty node list.
+
 ## 0.22.0 - 2026-11-26
 
 - Changed: AI Assistant, Blog Pilot - articles are now written by the shared AI core (ux1-ai-core 0.4.0, content pipeline) instead of the plugin's own prompt: all 33 article types, a clean HTML body (no Markdown conversion), SEO structure rules, the date of today in the prompt, links to the site's own latest posts, and an automatic second attempt when the article comes out shorter than the chosen length. Existing generators, schedules and settings keep working unchanged; token usage is logged once per article (all attempts summed).

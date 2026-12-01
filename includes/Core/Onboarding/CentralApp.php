@@ -56,6 +56,12 @@ final class CentralApp {
 	/** Steps of the wizard UX1 Network app may send the browser back to (the connect step is first, so the default is the next one). */
 	public const RETURN_STEPS = array( 'modules', 'ca' );
 
+	/** Return target "content-sync": the connection tab of the Content Sync module (connecting later, outside the wizard). */
+	public const RETURN_MODULE = 'content-sync';
+
+	/** Where UX1 Network app sends the browser back when the connection started in the Content Sync module. */
+	public const RETURN_PATH_MODULE = 'admin.php?page=ux-studio#/module?id=content-sync&tab=settings&ca=done';
+
 	private Modules $modules;
 
 	/**
@@ -196,6 +202,9 @@ final class CentralApp {
 	 * @param string $step Wizard step (see RETURN_STEPS), anything else means the default.
 	 */
 	public static function return_path( string $step = '' ): string {
+		if ( self::RETURN_MODULE === $step ) {
+			return self::RETURN_PATH_MODULE;
+		}
 		if ( ! in_array( $step, self::RETURN_STEPS, true ) ) {
 			return self::RETURN_PATH;
 		}

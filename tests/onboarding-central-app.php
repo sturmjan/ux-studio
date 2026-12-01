@@ -87,6 +87,7 @@ $assert(
 );
 $assert( 'an empty site id leaves the signature at the form without it', CentralApp::signature( 'https://example.com', 'Můj web', 1790000000, 'wordpress', $key, '' ) === CentralApp::signature( 'https://example.com', 'Můj web', 1790000000, 'wordpress', $key ) );
 $assert( 'return path: default is the modules step, the connect step may be asked for, anything else falls back', str_contains( CentralApp::return_path(), 'step=modules&ca=done' ) && str_contains( CentralApp::return_path( 'ca' ), 'step=ca&ca=done' ) && CentralApp::return_path( 'apply' ) === CentralApp::RETURN_PATH );
+$assert( 'return path: Content Sync module target returns to its connection tab', CentralApp::return_path( 'content-sync' ) === 'admin.php?page=ux-studio#/module?id=content-sync&tab=settings&ca=done' );
 
 /* ── Local site ── */
 
