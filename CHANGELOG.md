@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.24.0 - 2026-12-01
+
+- Changed: CAPTCHA placement now defaults to "Inline widget in the form" (new installs): the Cloudflare Turnstile check sits inside the login form, so there is no separate verification page and no extra "Continue" click. Sites that already saved the "Standalone page before login" option keep it.
+- Changed: the split login screen draws its media panel as a rounded card (10 px radius) with a 15 px white frame around it.
+
 ## 0.23.0 - 2026-12-01
 
 - Added: Content Sync - the "Role and connection" tab has a one-click "Connect to UX1 Network app" card (until now the connection existed only in the new-site wizard). After the connection UX1 Network app sends the browser back to this tab. A site that is not connected and manages no nodes opens the module on this tab instead of the empty node list.

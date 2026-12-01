@@ -188,7 +188,7 @@ final class Module extends BaseModule {
 		 * shown before it (also covers wp-admin, since WordPress itself
 		 * redirects every logged-out admin request to wp-login.php). ── */
 		if ( $this->setting( 'captcha_enabled', false ) ) {
-			if ( 'gate' === (string) $this->setting( 'captcha_placement', 'gate' ) ) {
+			if ( 'gate' === (string) $this->setting( 'captcha_placement', 'inline' ) ) {
 				new CaptchaGate( $this );
 			} else {
 				new CaptchaHandler( $this );
@@ -938,7 +938,7 @@ final class Module extends BaseModule {
 					'inline' => __( 'Inline widget in the form', 'ux-studio' ),
 					'gate'   => __( 'Standalone page before login', 'ux-studio' ),
 				),
-				'default' => 'gate',
+				'default' => 'inline',
 			),
 			array(
 				'key'     => 'captcha_mode',

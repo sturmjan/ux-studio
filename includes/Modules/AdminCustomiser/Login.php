@@ -389,9 +389,10 @@ final class Login {
 			.uxstudio-login-footer__sep { margin: 0 8px; opacity: .6; }
 			.uxstudio-login-media {
 				position: fixed;
-				top: 0; left: 0;
-				width: 50%;
-				height: 100vh;
+				top: 15px; left: 15px;
+				width: calc(50% - 30px);
+				height: calc(100vh - 30px);
+				border-radius: 10px;
 				overflow: hidden;
 				background: #0a0a0a;
 				z-index: 0;
