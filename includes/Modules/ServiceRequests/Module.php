@@ -100,6 +100,8 @@ final class Module extends BaseModule {
 		);
 
 		Sync::schedule();
+
+		DashboardWidget::register();
 	}
 
 	/**
