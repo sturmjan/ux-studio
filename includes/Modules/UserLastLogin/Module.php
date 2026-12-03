@@ -184,8 +184,8 @@ final class Module extends BaseModule {
 				'key'     => 'custom_format',
 				'type'    => 'text',
 				'label'   => __( 'Custom format', 'ux-studio' ),
-				'help'    => __( 'PHP date format used when "Custom format" is selected (e.g. Y-m-d H:i:s).', 'ux-studio' ),
-				'default' => 'Y-m-d H:i:s',
+				'help'    => __( 'PHP date format used when "Custom format" is selected (e.g. j. n. Y H:i:s).', 'ux-studio' ),
+				'default' => 'j. n. Y H:i:s',
 			),
 		);
 	}

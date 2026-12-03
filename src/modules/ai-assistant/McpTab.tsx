@@ -16,6 +16,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Copy, KeyRound, LoaderCircle, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { useModuleSettings } from '../../app/SettingsForm';
 
 interface JwtToken {
@@ -192,8 +193,8 @@ function TokensTable(): JSX.Element {
 					<tr key={ t.jti }>
 						<td><code>{ t.jti }</code></td>
 						<td>{ t.user }</td>
-						<td>{ t.issued_at }</td>
-						<td>{ t.expires_at }</td>
+						<td>{ fmtDate( t.issued_at ) }</td>
+						<td>{ fmtDate( t.expires_at ) }</td>
 						<td>
 							<button
 								type="button"

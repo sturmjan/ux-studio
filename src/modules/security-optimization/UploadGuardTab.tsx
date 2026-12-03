@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Archive, Check, LoaderCircle, ScanSearch, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 
 interface Finding {
@@ -136,7 +137,7 @@ export function UploadGuardTab(): JSX.Element {
 	const isRunning = status?.state === 'running';
 	const pausedUntil =
 		isRunning && status?.paused_until && status.paused_until * 1000 > Date.now()
-			? new Date( status.paused_until * 1000 ).toLocaleString( undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' } )
+			? new Date( status.paused_until * 1000 ).toLocaleString( 'cs-CZ', { weekday: 'short', hour: '2-digit', minute: '2-digit' } )
 			: null;
 
 	let progress = '';
@@ -183,7 +184,7 @@ export function UploadGuardTab(): JSX.Element {
 					{ isRunning
 						? progress
 						: scanStatus.data?.stats.last_scan_at
-						? `${ __( 'Last scan:', 'ux-studio' ) } ${ scanStatus.data.stats.last_scan_at } · ${ __( 'files scanned:', 'ux-studio' ) } ${ scanStatus.data.stats.files_scanned ?? 0 } · ${ __( 'detections:', 'ux-studio' ) } ${ scanStatus.data.stats.detections_found ?? 0 }`
+						? `${ __( 'Last scan:', 'ux-studio' ) } ${ fmtDate( scanStatus.data.stats.last_scan_at ) } · ${ __( 'files scanned:', 'ux-studio' ) } ${ scanStatus.data.stats.files_scanned ?? 0 } · ${ __( 'detections:', 'ux-studio' ) } ${ scanStatus.data.stats.detections_found ?? 0 }`
 						: __( 'No scan has run yet.', 'ux-studio' ) }
 				</p>
 			) }
@@ -251,7 +252,7 @@ export function UploadGuardTab(): JSX.Element {
 									) }
 								</td>
 								<td>{ row.status }</td>
-								<td>{ row.scanned_at ?? row.created_at }</td>
+								<td>{ fmtDate( row.scanned_at ?? row.created_at ) }</td>
 								<td style={ { display: 'flex', gap: 'var(--uxs-sp-2)' } }>
 									{ row.status !== 'approved' && row.status !== 'deleted' && (
 										<button

@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
@@ -100,7 +101,7 @@ function LogTable(): JSX.Element {
 						<tbody>
 							{ query.data.map( ( row ) => (
 								<tr key={ row.id }>
-									<td>{ row.created_at }</td>
+									<td>{ fmtDate( row.created_at ) }</td>
 									<td>{ row.user_id }</td>
 									<td>{ row.module }</td>
 									<td>{ row.action }</td>

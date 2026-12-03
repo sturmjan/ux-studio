@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle, Wrench } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { TabsNav } from '../../app/SubNav';
 
@@ -167,7 +168,7 @@ function HistoryTab(): JSX.Element {
 			<tbody>
 				{ data.map( ( row ) => (
 					<tr key={ row.id }>
-						<td>{ row.created_at }</td>
+						<td>{ fmtDate( row.created_at ) }</td>
 						<td>{ row.score }</td>
 					</tr>
 				) ) }

@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle, Send } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
@@ -114,7 +115,7 @@ function StatsTable(): JSX.Element {
 			<tbody>
 				{ data.map( ( row ) => (
 					<tr key={ row.id }>
-						<td>{ row.created_at }</td>
+						<td>{ fmtDate( row.created_at ) }</td>
 						<td>{ row.recipient_email }</td>
 						<td>
 							<span className={ `uxs-badge ${ row.status === 'sent' ? 'is-success' : 'is-danger' }` }>

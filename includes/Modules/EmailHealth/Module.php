@@ -166,14 +166,14 @@ final class Module extends BaseModule {
 			/* translators: 1: site name, 2: date/time */
 			__( '[%1$s] Email Health Check - %2$s', 'ux-studio' ),
 			get_bloginfo( 'name' ),
-			wp_date( 'Y-m-d H:i' )
+			wp_date( 'j. n. Y H:i' )
 		);
 
 		$body = sprintf(
 			/* translators: 1: site name, 2: date/time */
 			__( "This is an automated test email from %1\$s.\nTime: %2\$s\n\nIf you can read this, outgoing email is working correctly.", 'ux-studio' ),
 			get_bloginfo( 'name' ),
-			wp_date( 'Y-m-d H:i:s' )
+			wp_date( 'j. n. Y H:i:s' )
 		);
 
 		$success = wp_mail( $recipient, $subject, $body );

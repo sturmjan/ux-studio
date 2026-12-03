@@ -233,7 +233,7 @@ final class Claude_Panel_Bootstrap {
                 "Přístup byl povolen na %d minut.\nURL: %s\nVyprší: %s\n\nPokud jste to nebyl(a) Vy, ihned přístup odeberte v admin AI Panel.",
                 $duration_min,
                 self::access_url($slug),
-                wp_date('Y-m-d H:i:s', $opts['access_expires_at'])
+                wp_date('j. n. Y H:i:s', $opts['access_expires_at'])
             )
         );
 
@@ -964,7 +964,7 @@ final class Claude_Panel_Bootstrap {
                     $cat = self::categorize_event($row['event'] ?? '');
                     ?>
                     <tr>
-                        <td><?= esc_html(wp_date('Y-m-d H:i:s', intval($row['time'] ?? 0))) ?></td>
+                        <td><?= esc_html(wp_date('j. n. Y H:i:s', intval($row['time'] ?? 0))) ?></td>
                         <td><code><?= esc_html($row['ip'] ?? '?') ?></code></td>
                         <td><span class="cp-cat cp-cat-<?= esc_attr($cat) ?>"><?= esc_html(self::category_label($cat)) ?></span></td>
                         <td><code><?= esc_html($row['event'] ?? '') ?></code></td>

@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { ArrowLeft, Check, LoaderCircle } from 'lucide-react';
 import { api } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
@@ -155,7 +156,7 @@ function OverviewTab(): JSX.Element {
 				<tbody>
 					{ ( log ?? [] ).map( ( row ) => (
 						<tr key={ row.id }>
-							<td>{ row.created_at }</td>
+							<td>{ fmtDate( row.created_at ) }</td>
 							<td>{ row.url }</td>
 							<td>{ row.load_time_ms }</td>
 							<td>{ row.query_count }</td>
@@ -217,7 +218,7 @@ function ImpactTab(): JSX.Element {
 							<td>{ formatDiff( row.avg_impact_ms ) }</td>
 							<td>{ formatDiff( row.max_impact_ms ) }</td>
 							<td>{ row.event_count }</td>
-							<td>{ row.last_event }</td>
+							<td>{ fmtDate( row.last_event ) }</td>
 						</tr>
 					) ) }
 					{ ! data?.impacts.length ? (
@@ -250,7 +251,7 @@ function ImpactTab(): JSX.Element {
 				<tbody>
 					{ ( data?.events ?? [] ).map( ( row ) => (
 						<tr key={ row.id }>
-							<td>{ row.created_at }</td>
+							<td>{ fmtDate( row.created_at ) }</td>
 							<td>{ row.plugin_name }</td>
 							<td>{ row.event_type }</td>
 							<td>{ row.benchmark_before ?? '—' }</td>

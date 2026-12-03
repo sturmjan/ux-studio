@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { LoaderCircle, Pause, Play, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 
 interface ArticleType {
 	name: string;
@@ -560,7 +561,7 @@ function GeneratedPostsSection(): JSX.Element {
 									<td>{ p.article_type }</td>
 									<td>{ p.wp_status }</td>
 									<td>{ p.tokens_used }</td>
-									<td>{ p.created_at }</td>
+									<td>{ fmtDate( p.created_at ) }</td>
 								</tr>
 							) ) }
 						</tbody>

@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle, Plus, RefreshCw, Send, Trash2, TriangleAlert } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
@@ -279,7 +280,7 @@ function RequestDetail( { item, onClose }: { item: ServiceRequest; onClose: () =
 				{ item.title }
 			</h2>
 			<p className="uxs-form__help">
-				{ statusLabel( item ) } · { item.created_at }
+				{ statusLabel( item ) } · { fmtDate( item.created_at ) }
 				{ item.page_url ? ' · ' : '' }
 				{ item.page_url ? (
 					<a href={ item.page_url } target="_blank" rel="noreferrer">
@@ -321,7 +322,7 @@ function RequestDetail( { item, onClose }: { item: ServiceRequest; onClose: () =
 					{ item.thread.map( ( message ) => (
 						<li key={ message.id } style={ { marginBottom: 'var(--uxs-sp-3)' } }>
 							<strong>{ message.author }</strong>{ ' ' }
-							<span className="uxs-form__help">{ message.created_at }</span>
+							<span className="uxs-form__help">{ fmtDate( message.created_at ) }</span>
 							<div style={ { whiteSpace: 'pre-wrap' } }>{ message.body }</div>
 						</li>
 					) ) }
@@ -422,7 +423,7 @@ function RequestsTable(): JSX.Element {
 										</span>
 									) : null }
 								</td>
-								<td>{ item.created_at }</td>
+								<td>{ fmtDate( item.created_at ) }</td>
 								<td>
 									<button
 										type="button"

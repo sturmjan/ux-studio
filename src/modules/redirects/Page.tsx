@@ -3,6 +3,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Download, LoaderCircle, Pencil, Play, Trash2, Upload } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
@@ -458,7 +459,7 @@ function NotFoundTab( { onRedirect }: { onRedirect: ( url: string ) => void } ):
 										{ row.resolved_by && <span className="uxs-badge is-success"> #{ row.resolved_by }</span> }
 									</td>
 									<td>{ row.hits }</td>
-									<td>{ row.last_seen }</td>
+									<td>{ fmtDate( row.last_seen ) }</td>
 									<td style={ { maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }>{ row.referrer }</td>
 									<td style={ { whiteSpace: 'nowrap' } }>
 										{ ! row.resolved_by && (

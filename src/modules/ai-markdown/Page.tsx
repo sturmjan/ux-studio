@@ -7,6 +7,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { ArrowLeft, Check, LoaderCircle, RefreshCw, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
@@ -99,7 +100,7 @@ function CacheTab(): JSX.Element {
 						{ ( rows ?? [] ).map( ( row ) => (
 							<tr key={ row.post_id }>
 								<td>{ row.title }</td>
-								<td>{ row.generated_at }</td>
+								<td>{ fmtDate( row.generated_at ) }</td>
 								<td>
 									<button
 										type="button"
@@ -354,7 +355,7 @@ function LogTab(): JSX.Element {
 									<td>
 										<code>{ row.ip_address || '—' }</code>
 									</td>
-									<td>{ row.created_at }</td>
+									<td>{ fmtDate( row.created_at ) }</td>
 								</tr>
 							) ) }
 						</tbody>

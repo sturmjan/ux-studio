@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle, Plus, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
@@ -139,7 +140,7 @@ function ActivityList(): JSX.Element {
 			<tbody>
 				{ data.map( ( row, i ) => (
 					<tr key={ i }>
-						<td>{ row.created_at }</td>
+						<td>{ fmtDate( row.created_at ) }</td>
 						<td>{ row.module }</td>
 						<td>{ row.action }</td>
 						<td>{ row.object_type ? `${ row.object_type } #${ row.object_id }` : '' }</td>

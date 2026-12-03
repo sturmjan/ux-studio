@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle, Lock, Plus, RefreshCw, Trash2, Unlock } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { CspTab } from './CspTab';
@@ -178,7 +179,7 @@ function LoginAttemptsTab(): JSX.Element {
 									</span>
 								</td>
 								<td>{ row.locktime }</td>
-								<td>{ row.date }</td>
+								<td>{ fmtDate( row.date ) }</td>
 								<td>
 									{ !! row.status && (
 										<button

@@ -6,6 +6,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Archive, Copy, Inbox, LoaderCircle, Plus, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import type { FormListItem } from './types';
 
@@ -152,7 +153,7 @@ export default function FormsList( { onOpen }: { onOpen: ( id: number ) => void 
 											: form.submissions }
 									</button>
 								</td>
-								<td>{ form.updated_at }</td>
+								<td>{ fmtDate( form.updated_at ) }</td>
 								<td>
 									<button
 										type="button"

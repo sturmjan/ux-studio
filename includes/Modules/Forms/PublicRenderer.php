@@ -206,6 +206,11 @@ final class PublicRenderer {
 		return (string) ob_get_clean();
 	}
 
+	/** Consent text with a safe inline-HTML subset (links to GDPR policy etc.). */
+	private function consent_html( string $text ): string {
+		return wp_kses( $text, Fields::consent_allowed_html(), array( 'http', 'https', 'mailto' ) );
+	}
+
 	private function render_control( array $field, string $uid, string $placeholder ): string {
 		$type     = (string) $field['type'];
 		$key      = (string) $field['key'];
@@ -278,12 +283,12 @@ final class PublicRenderer {
 					esc_attr( $uid ),
 					$name,
 					$required,
-					esc_html( $placeholder )
+					$this->consent_html( $placeholder )
 				);
 
 			case 'acceptance':
 				$terms = (string) ( $field['terms_url'] ?? '' );
-				$text  = esc_html( $placeholder ?: $field['label'] );
+				$text  = '' !== $placeholder ? $this->consent_html( $placeholder ) : esc_html( (string) $field['label'] );
 				if ( '' !== $terms ) {
 					$text = sprintf(
 						/* translators: %s: link to terms/policy, already HTML. */

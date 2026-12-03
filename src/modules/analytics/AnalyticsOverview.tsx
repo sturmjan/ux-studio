@@ -77,14 +77,14 @@ const fmt = ( n: number ) => new Intl.NumberFormat().format( n );
 
 const shortDate = ( iso: string ) => {
 	const d = new Date( iso + 'T00:00:00' );
-	return Number.isNaN( d.getTime() ) ? iso : d.toLocaleDateString( undefined, { day: 'numeric', month: 'numeric' } );
+	return Number.isNaN( d.getTime() ) ? iso : d.toLocaleDateString( 'cs-CZ', { day: 'numeric', month: 'numeric' } );
 };
 
 const fullDate = ( iso: string ) => {
 	const d = new Date( iso + 'T00:00:00' );
 	return Number.isNaN( d.getTime() )
 		? iso
-		: d.toLocaleDateString( undefined, { weekday: 'short', day: 'numeric', month: 'numeric' } );
+		: d.toLocaleDateString( 'cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' } );
 };
 
 function DeltaBadge( { cur, prev }: { cur: number; prev: number } ): JSX.Element | null {
@@ -494,7 +494,7 @@ function GeoIpCard(): JSX.Element {
 				<div style={ { color: 'var(--uxs-text-soft)', fontSize: 13, marginTop: 2 } }>
 					{ s?.ready
 						? `${ __( 'Database active', 'ux-studio' ) } — ${ fmt( s.rows ) } ${ __( 'IP ranges', 'ux-studio' ) }${
-								s.updated ? ', ' + __( 'updated', 'ux-studio' ) + ' ' + new Date( s.updated ).toLocaleDateString() : ''
+								s.updated ? ', ' + __( 'updated', 'ux-studio' ) + ' ' + new Date( s.updated ).toLocaleDateString( 'cs-CZ' ) : ''
 						  }.`
 						: __(
 								'The public-domain country database is downloaded once. The raw IP address is never stored.',

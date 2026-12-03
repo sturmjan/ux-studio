@@ -323,7 +323,7 @@ final class Watcher {
 	private function build_entry( string $hook, int $timestamp, array $event, ?array $hint, string $note ): array {
 		return array(
 			'hook'          => $hook,
-			'next_run'      => gmdate( 'Y-m-d H:i:s', $timestamp ) . ' UTC',
+			'next_run'      => gmdate( 'j. n. Y H:i:s', $timestamp ) . ' UTC',
 			'next_run_ts'   => $timestamp,
 			'schedule'      => isset( $event['schedule'] ) && $event['schedule'] ? (string) $event['schedule'] : 'one-off',
 			'callback_hint' => $hint['files'] ?? array(),
@@ -344,7 +344,7 @@ final class Watcher {
 		if ( false === $ok || is_wp_error( $ok ) ) {
 			return null;
 		}
-		return sprintf( '%s @ %s UTC', $hook, gmdate( 'Y-m-d H:i:s', $timestamp ) );
+		return sprintf( '%s @ %s UTC', $hook, gmdate( 'j. n. Y H:i:s', $timestamp ) );
 	}
 
 	/**

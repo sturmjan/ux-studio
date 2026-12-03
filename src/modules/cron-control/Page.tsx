@@ -8,6 +8,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, LoaderCircle, Play, RefreshCw, Trash2 } from 'lucide-react';
 import { api } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
@@ -165,7 +166,7 @@ function StatusView(): JSX.Element {
 					<td>
 						{ null === data.next_scheduled
 							? __( 'None', 'ux-studio' )
-							: new Date( data.next_scheduled * 1000 ).toLocaleString() }
+							: new Date( data.next_scheduled * 1000 ).toLocaleString( 'cs-CZ' ) }
 					</td>
 				</tr>
 				<tr>
@@ -233,7 +234,7 @@ function CentralSyncView(): JSX.Element | null {
 					<br />
 					<small>
 						{ __( 'Last sent:', 'ux-studio' ) }{ ' ' }
-						{ result.timestamp ? new Date( result.timestamp * 1000 ).toLocaleString() : result.tested_at }
+						{ result.timestamp ? new Date( result.timestamp * 1000 ).toLocaleString( 'cs-CZ' ) : fmtDate( result.tested_at ) }
 					</small>
 				</p>
 			) : (
@@ -311,7 +312,7 @@ function EventsTable(): JSX.Element {
 						<td>
 							{ event.next_run_human }
 							<br />
-							<small>{ new Date( event.timestamp * 1000 ).toLocaleString() }</small>
+							<small>{ new Date( event.timestamp * 1000 ).toLocaleString( 'cs-CZ' ) }</small>
 						</td>
 						<td>{ event.schedule ?? __( 'Non-repeating', 'ux-studio' ) }</td>
 						<td>
@@ -456,7 +457,7 @@ function WatchView(): JSX.Element {
 			) : (
 				<>
 					<p className="uxs-form__help" style={ { marginTop: 0 } }>
-						{ __( 'Last scan:', 'ux-studio' ) } { data.scanned_at } · { data.total_events } { __( 'events', 'ux-studio' ) } ·{ ' ' }
+						{ __( 'Last scan:', 'ux-studio' ) } { fmtDate( data.scanned_at ) } · { data.total_events } { __( 'events', 'ux-studio' ) } ·{ ' ' }
 						{ data.unknown.length } { __( 'unknown', 'ux-studio' ) } · { data.suspicious.length } { __( 'suspicious', 'ux-studio' ) }
 						{ data.autoremove ? ` · ${ __( 'auto-remove ON', 'ux-studio' ) }` : '' }
 					</p>

@@ -3,6 +3,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, LoaderCircle, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { useModuleSettings } from '../../app/SettingsForm';
 
 interface CspViolation {
@@ -173,7 +174,7 @@ export function CspTab(): JSX.Element {
 										{ row.status === 'open' ? __( 'Open', 'ux-studio' ) : __( 'Resolved', 'ux-studio' ) }
 									</span>
 								</td>
-								<td>{ row.last_seen }</td>
+								<td>{ fmtDate( row.last_seen ) }</td>
 								<td style={ { display: 'flex', gap: 'var(--uxs-sp-2)' } }>
 								{ row.status !== 'resolved' && allowlistSource( row.blocked_uri ) !== '' && (
 									<button

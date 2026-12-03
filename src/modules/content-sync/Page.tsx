@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle, Pencil, Plus, RefreshCw, Trash2, KeyRound, Send } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
@@ -170,7 +171,7 @@ function SitesTab(): JSX.Element {
 								<td>{ site.name }</td>
 								<td>{ site.url }</td>
 								<td><StatusBadge status={ site.status } /></td>
-								<td>{ site.last_sync ?? __( 'Never', 'ux-studio' ) }</td>
+								<td>{ site.last_sync ? fmtDate( site.last_sync ) : __( 'Never', 'ux-studio' ) }</td>
 								<td>
 									<button type="button" className="button" title={ __( 'Test connection', 'ux-studio' ) } onClick={ () => test.mutate( site.id ) }>
 										<RefreshCw size={ 14 } />
@@ -464,7 +465,7 @@ function RemoteTab(): JSX.Element {
 											<td>{ p.title || __( '(no title)', 'ux-studio' ) }</td>
 											<td>{ p.post_type }</td>
 											<td><StatusBadge status={ p.status } /></td>
-											<td>{ p.date }</td>
+											<td>{ fmtDate( p.date ) }</td>
 											<td>
 												<button type="button" className="button" title={ __( 'Edit', 'ux-studio' ) } onClick={ () => edit.mutate( p.id ) }>
 													<Pencil size={ 14 } />
@@ -567,7 +568,7 @@ function LogTab(): JSX.Element {
 			<tbody>
 				{ data.map( ( row ) => (
 					<tr key={ row.id }>
-						<td>{ row.created_at }</td>
+						<td>{ fmtDate( row.created_at ) }</td>
 						<td>{ row.site_name || ( row.site_id ? `#${ row.site_id }` : '—' ) }</td>
 						<td>{ row.action }</td>
 						<td>{ row.object_title || ( row.object_id ? `#${ row.object_id }` : '' ) }</td>

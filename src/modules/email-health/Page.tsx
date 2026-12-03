@@ -2,6 +2,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check, LoaderCircle, Send } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 
@@ -32,7 +33,7 @@ function LastResult( { result }: { result: HealthResult | null | undefined } ): 
 				{ ' · ' }
 				{ __( 'Recipient:', 'ux-studio' ) } { result.recipient }
 				{ ' · ' }
-				{ __( 'Time:', 'ux-studio' ) } { result.tested_at }
+				{ __( 'Time:', 'ux-studio' ) } { fmtDate( result.tested_at ) }
 			</span>
 			{ ! result.success && result.error ? (
 				<span className="uxs-form__help" style={ { display: 'block' } }>

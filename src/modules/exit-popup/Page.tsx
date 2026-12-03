@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Download, LoaderCircle } from 'lucide-react';
 import { api } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
@@ -62,7 +63,7 @@ function SubscribersTable(): JSX.Element {
 					<tbody>
 						{ data.map( ( row ) => (
 							<tr key={ row.id }>
-								<td>{ row.created_at }</td>
+								<td>{ fmtDate( row.created_at ) }</td>
 								<td>{ row.email }</td>
 								<td>{ row.page_url }</td>
 							</tr>

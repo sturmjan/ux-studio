@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle, RefreshCw, Plug, Unplug, Trash2, Plus, Eye, EyeOff } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fmtDate } from '../../app/format';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
@@ -142,7 +143,7 @@ function ConnectionTab(): JSX.Element {
 					</p>
 					{ data.token_expires_at ? (
 						<p className="uxs-form__help">
-							{ __( 'Token expires:', 'ux-studio' ) } { data.token_expires_at } { __( '(auto-refreshed by cron)', 'ux-studio' ) }
+							{ __( 'Token expires:', 'ux-studio' ) } { fmtDate( data.token_expires_at ) } { __( '(auto-refreshed by cron)', 'ux-studio' ) }
 						</p>
 					) : null }
 					<p className="uxs-form__help">

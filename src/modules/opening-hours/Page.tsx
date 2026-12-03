@@ -130,7 +130,7 @@ function LocationExtras( { loc }: { loc: Location } ): JSX.Element {
 					<p>
 						<strong>{ __( 'Active override', 'ux-studio' ) }</strong>{ ' ' }
 						{ loc.override.reason ? `(${ loc.override.reason }) ` : '' }
-						{ new Date( loc.override.until * 1000 ).toLocaleString() }{ ' ' }
+						{ new Date( loc.override.until * 1000 ).toLocaleString( 'cs-CZ' ) }{ ' ' }
 						<button type="button" className="button" disabled={ reopen.isPending } onClick={ () => reopen.mutate() }>
 							{ __( 'Cancel override', 'ux-studio' ) }
 						</button>
