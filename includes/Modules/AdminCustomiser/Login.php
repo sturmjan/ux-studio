@@ -279,10 +279,39 @@ final class Login {
 				background: transparent;
 				text-align: left;
 			}
+			body.login.uxstudio-login-split #login .notice {
+				border-radius: 10px;
+				border: 1px solid rgba(0,0,0,.08);
+				border-left: 4px solid #111827;
+				background: rgba(17,24,39,.04);
+				padding: 12px 16px;
+				margin: 0 0 20px;
+				font-size: 13px;
+				box-shadow: none;
+			}
+			body.login.uxstudio-login-split #login .notice-error {
+				border-left-color: #dc2626;
+				background: rgba(220,38,38,.06);
+			}
+			body.login.uxstudio-login-split #login .notice-success {
+				border-left-color: #16a34a;
+				background: rgba(22,163,74,.06);
+			}
 			body.login.uxstudio-login-split .language-switcher { display: none; }
+			body.login.uxstudio-login-split #login a {
+				color: rgba(17,24,39,.7);
+				text-decoration: none;
+				transition: color .15s ease;
+			}
+			body.login.uxstudio-login-split #login a:hover {
+				color: #111827;
+				text-decoration: underline;
+			}
 			.uxstudio-login-brand {
 				display: flex;
 				flex-direction: column;
+				align-items: center;
+				text-align: center;
 				gap: 10px;
 				margin-bottom: 28px;
 			}
@@ -301,35 +330,91 @@ final class Login {
 			.uxstudio-login-brand__icon img { width: 100%; height: 100%; object-fit: cover; }
 			.uxstudio-login-brand__title { font-size: 24px; line-height: 1.25; font-weight: 700; margin: 0; color: inherit; }
 			.uxstudio-login-brand__subtitle { font-size: 14px; margin: 0; color: inherit; opacity: .65; }
-			body.login.uxstudio-login-split #loginform {
+			body.login.uxstudio-login-split #login form {
 				background: transparent;
 				border: 0;
 				box-shadow: none;
 				padding: 0;
 				margin-top: 0;
 			}
-			body.login.uxstudio-login-split #loginform p { margin-bottom: 18px; }
-			body.login.uxstudio-login-split #loginform label {
+			body.login.uxstudio-login-split #login form p { margin-bottom: 18px; }
+			body.login.uxstudio-login-split #login form label {
 				display: block;
 				font-size: 13px;
 				font-weight: 500;
 				margin-bottom: 6px;
 			}
-			body.login.uxstudio-login-split #loginform input[type=text],
-			body.login.uxstudio-login-split #loginform input[type=password] {
-				width: 100%;
+			body.login.uxstudio-login-split #login form input[type=text],
+			body.login.uxstudio-login-split #resetpassform input[type=password] {
+				width: calc(100% - 8px);
+				margin: 0 4px;
 				height: 44px;
 				border-radius: 10px;
 				border: 1px solid rgba(0,0,0,.15);
 				padding: 0 14px;
 				font-size: 14px;
 				box-shadow: none;
+				transition: border-color .15s ease, box-shadow .15s ease;
 			}
-			body.login.uxstudio-login-split #loginform input[type=text]:focus,
-			body.login.uxstudio-login-split #loginform input[type=password]:focus {
-				border-color: #6366f1;
-				box-shadow: 0 0 0 3px rgba(99,102,241,.25);
+			body.login.uxstudio-login-split #login form input[type=text]:focus,
+			body.login.uxstudio-login-split #resetpassform input[type=password]:focus {
+				border-color: #111827;
+				box-shadow: 0 0 10px 2px rgba(17,24,39,.2);
+				outline: none;
 			}
+			/* Password field: WP wraps the input plus the show/hide button in
+			   .wp-pwd, with the button absolutely positioned over the input
+			   right edge - so the border/focus ring has to live on that
+			   wrapper, not the input itself, or the button visually cuts into it.
+			   Scoped to #loginform: on the reset-password form .wp-pwd also
+			   holds #pass-strength-result, which a fixed 44px height clips. */
+			body.login.uxstudio-login-split #loginform .wp-pwd {
+				width: calc(100% - 8px);
+				margin: 0 4px;
+				height: 44px;
+				border-radius: 10px;
+				border: 1px solid rgba(0,0,0,.15);
+				background: #fff;
+				box-shadow: none;
+				transition: border-color .15s ease, box-shadow .15s ease;
+			}
+			body.login.uxstudio-login-split #loginform .wp-pwd:focus-within {
+				border-color: #111827;
+				box-shadow: 0 0 10px 2px rgba(17,24,39,.2);
+			}
+			body.login.uxstudio-login-split #loginform input[type=password] {
+				width: 100%;
+				height: 42px;
+				border: none;
+				box-shadow: none;
+				outline: none;
+				background: transparent;
+				padding: 0 44px 0 14px;
+				font-size: 14px;
+			}
+			body.login.uxstudio-login-split #login form .user-pass-wrap {
+				margin-bottom: 20px;
+			}
+			body.login.uxstudio-login-split #login form .button {
+				border-radius: 10px;
+				height: 44px;
+				font-size: 14px;
+				box-shadow: none;
+				text-shadow: none;
+			}
+			body.login.uxstudio-login-split .wp-hide-pw {
+				background: transparent;
+				border: none;
+				box-shadow: none;
+				color: rgba(17,24,39,.6);
+			}
+			body.login.uxstudio-login-split .wp-hide-pw:hover,
+			body.login.uxstudio-login-split .wp-hide-pw:focus {
+				background: transparent;
+				box-shadow: none;
+				color: #111827;
+			}
+			body.login.uxstudio-login-split .wp-hide-pw .dashicons { color: inherit; }
 			body.login.uxstudio-login-split #loginform p.forgetmenot {
 				display: flex;
 				align-items: center;
@@ -370,6 +455,13 @@ final class Login {
 				margin-top: 4px;
 				background: #111827;
 				border-color: #111827;
+				color: #fff;
+				transition: background-color .15s ease, border-color .15s ease;
+			}
+			body.login.uxstudio-login-split .button-primary:hover,
+			body.login.uxstudio-login-split .button-primary:focus {
+				background: #1f2937;
+				border-color: #1f2937;
 				color: #fff;
 			}
 			.uxstudio-login-footer {
@@ -420,7 +512,7 @@ final class Login {
 				content: "";
 				position: absolute;
 				inset: 0;
-				background: linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,.12) 45%, rgba(0,0,0,.35));
+				background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,.2) 45%, rgba(0,0,0,.5));
 			}
 			.uxstudio-login-media__logo {
 				position: absolute;
@@ -431,6 +523,31 @@ final class Login {
 				width: auto; height: auto;
 				object-fit: contain;
 			}
+			.uxstudio-login-media__footer {
+				position: absolute;
+				left: 48px;
+				bottom: 48px;
+				right: 48px;
+				z-index: 2;
+				max-width: 480px;
+				color: #fff;
+			}
+			.uxstudio-login-media__sitename {
+				font-size: 36px;
+				font-weight: 700;
+				line-height: 1.2;
+				margin: 0 0 16px;
+			}
+			.uxstudio-login-media__tagline {
+				font-size: 17px;
+				line-height: 1.55;
+				max-width: 420px;
+				margin: 0 0 24px;
+				opacity: .8;
+			}
+			.uxstudio-login-media__copy { font-size: 13px; margin: 0; opacity: .6; }
+			.uxstudio-login-media__copy a { color: inherit; text-decoration: underline; }
+			.uxstudio-login-media__copy a:hover { opacity: 1; }
 			@media (max-width: 782px) {
 				body.login.uxstudio-login-split { display: block; }
 				body.login.uxstudio-login-split #login { width: 100%; margin: 0; min-height: 0; padding: 24px 20px; }
@@ -493,6 +610,17 @@ final class Login {
 		if ( $show_logo && $logo_url ) {
 			echo '<img class="uxstudio-login-media__logo" src="' . esc_url( $logo_url ) . '" alt="' . esc_attr( get_bloginfo( 'name' ) ) . '">';
 		}
+
+		$tagline = trim( (string) get_bloginfo( 'description' ) );
+		if ( '' === $tagline ) {
+			$tagline = __( 'Administrace a správa obsahu webu', 'ux-studio' );
+		}
+
+		echo '<div class="uxstudio-login-media__footer">'
+			. '<p class="uxstudio-login-media__sitename">' . esc_html( get_bloginfo( 'name' ) ) . '</p>'
+			. '<p class="uxstudio-login-media__tagline">' . esc_html( $tagline ) . '</p>'
+			. '<p class="uxstudio-login-media__copy">&copy; ' . esc_html( gmdate( 'Y' ) ) . ' <a href="https://ux1.cz" target="_blank" rel="noopener noreferrer">UX1.cz</a></p>'
+			. '</div>';
 
 		echo '</div>';
 	}
