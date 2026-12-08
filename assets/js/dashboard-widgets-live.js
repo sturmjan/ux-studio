@@ -1,6 +1,14 @@
 /* Live editor of the wp-admin dashboard (administrators): hide / show widgets, saved through the module's REST route. */
 ( function () {
 	'use strict';
+	// The markup is printed after this script (admin_footer-index.php runs after the footer scripts): wait for it.
+	if ( document.readyState === 'loading' ) {
+		document.addEventListener( 'DOMContentLoaded', init );
+	} else {
+		init();
+	}
+
+	function init() {
 	var cfg = window.uxsDwLive;
 	var bar = document.getElementById( 'uxs-dw-live-bar' );
 	var dlg = document.getElementById( 'uxs-dw-live-dialog' );
@@ -85,7 +93,7 @@
 	}
 
 	function save( id, hidden ) {
-		note.textContent = '';
+		note.textContent = t.saving;
 		return request( 'POST', { items: [ { id: id, hidden: hidden } ] } ).then( function ( json ) {
 			applyPayload( payload( json ) );
 			note.textContent = t.saved + ( needsReload ? ' ' + t.reloadN : '' );
@@ -162,4 +170,5 @@
 			window.location.reload();
 		}
 	} );
+	}
 }() );

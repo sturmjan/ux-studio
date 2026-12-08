@@ -57,6 +57,7 @@ final class LiveEditor {
 					'none'    => __( 'Nothing here.', 'ux-studio' ),
 					'reload'  => __( 'Reload the dashboard', 'ux-studio' ),
 					'reloadN' => __( 'The widget will appear after the page is reloaded.', 'ux-studio' ),
+					'saving'  => __( 'Saving…', 'ux-studio' ),
 					'saved'   => __( 'Saved in the module settings.', 'ux-studio' ),
 					'error'   => __( 'Saving failed. Try again or use the module settings.', 'ux-studio' ),
 					'close'   => __( 'Close', 'ux-studio' ),
