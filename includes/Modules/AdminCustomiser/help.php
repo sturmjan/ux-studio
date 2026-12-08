@@ -77,10 +77,6 @@ return array(
 		'effect' => __( 'The video plays muted in a loop next to the form.', 'ux-studio' ),
 		'risk'   => __( 'The login page loads content from YouTube, so YouTube can see the visitors of the login page.', 'ux-studio' ),
 	),
-	'login_split_show_logo'         => array(
-		'does'   => __( 'Draws the login logo over the media panel in the split layout.', 'ux-studio' ),
-		'effect' => __( 'The logo is shown once, over the picture or video. Turned off, it sits as a small round badge above the form.', 'ux-studio' ),
-	),
 	'admin_bar_enabled'             => array(
 		'does'   => __( 'Turns on the tidy-up of the bar at the top of the screen. The options under it only work while this is on.', 'ux-studio' ),
 		'effect' => __( 'The bar gets shorter: updates move to the right, the site name becomes an icon and plugin items fold under a plus.', 'ux-studio' ),

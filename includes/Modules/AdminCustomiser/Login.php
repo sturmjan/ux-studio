@@ -109,30 +109,17 @@ final class Login {
 		return $prefix . $message;
 	}
 
-	/**
-	 * Logo for the round badge above the form in the split layout. When the logo is shown over the media panel the
-	 * badge gets none (it falls back to its default icon), so the same image is not drawn twice.
-	 *
-	 * @param bool   $show_over_media The logo is drawn over the media panel (login_split_show_logo is on).
-	 * @param string $logo_url        URL of the login logo, empty when none is set.
-	 */
-	public static function brand_icon_logo_url( bool $show_over_media, string $logo_url ): string {
-		return ( $show_over_media && '' !== $logo_url ) ? '' : $logo_url;
-	}
-
 	/** Logo badge + "Welcome back" heading + subtitle, shown above the form in split layout. */
 	private function render_split_brand(): string {
 		$logo_id  = AdminTheme::attachment_id( $this->settings->get( 'login_logo', 0 ) );
 		$logo_url = $logo_id > 0 ? (string) wp_get_attachment_image_url( $logo_id, 'full' ) : '';
-		// The logo over the media panel already shows it: the round badge must not repeat the same image.
-		$logo_url = self::brand_icon_logo_url( (bool) $this->settings->get( 'login_split_show_logo', true ), $logo_url );
-
+		// An uploaded logo replaces the round badge above the form (it is never drawn over the media panel).
 		$icon = $logo_url
 			? '<img src="' . esc_url( $logo_url ) . '" alt="">'
 			: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>';
 
 		return '<div class="uxstudio-login-brand">'
-			. '<span class="uxstudio-login-brand__icon">' . $icon . '</span>'
+			. '<span class="uxstudio-login-brand__icon' . ( $logo_url ? ' uxstudio-login-brand__icon--logo' : '' ) . '">' . $icon . '</span>'
 			. '<h1 class="uxstudio-login-brand__title">' . esc_html__( 'Welcome back', 'ux-studio' ) . '</h1>'
 			. '<p class="uxstudio-login-brand__subtitle">' . esc_html( get_bloginfo( 'name' ) ) . ' &mdash; ' . esc_html__( 'sign in to continue', 'ux-studio' ) . '</p>'
 			. '</div>';
@@ -283,6 +270,8 @@ final class Login {
 			.uxstudio-login-brand {
 				display: flex;
 				flex-direction: column;
+				align-items: center;
+				text-align: center;
 				gap: 10px;
 				margin-bottom: 28px;
 			}
@@ -299,6 +288,8 @@ final class Login {
 			}
 			.uxstudio-login-brand__icon svg { width: 24px; height: 24px; }
 			.uxstudio-login-brand__icon img { width: 100%; height: 100%; object-fit: cover; }
+			.uxstudio-login-brand__icon--logo { width: auto; height: auto; max-width: 220px; border-radius: 0; background: transparent; }
+			.uxstudio-login-brand__icon--logo img { width: auto; height: auto; max-width: 100%; max-height: 80px; object-fit: contain; display: block; }
 			.uxstudio-login-brand__title { font-size: 24px; line-height: 1.25; font-weight: 700; margin: 0; color: inherit; }
 			.uxstudio-login-brand__subtitle { font-size: 14px; margin: 0; color: inherit; opacity: .65; }
 			body.login.uxstudio-login-split #loginform {
@@ -422,15 +413,6 @@ final class Login {
 				inset: 0;
 				background: linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,.12) 45%, rgba(0,0,0,.35));
 			}
-			.uxstudio-login-media__logo {
-				position: absolute;
-				top: 32px; left: 32px;
-				z-index: 2;
-				max-width: 160px;
-				max-height: 64px;
-				width: auto; height: auto;
-				object-fit: contain;
-			}
 			@media (max-width: 782px) {
 				body.login.uxstudio-login-split { display: block; }
 				body.login.uxstudio-login-split #login { width: 100%; margin: 0; min-height: 0; padding: 24px 20px; }
@@ -464,9 +446,6 @@ final class Login {
 		$video_url  = (string) $this->settings->get( 'login_split_media_video_url', '' );
 		$video_url  = '' !== $video_url ? $video_url : self::DEFAULT_VIDEO_URL;
 		$youtube    = (string) $this->settings->get( 'login_split_media_youtube_url', '' );
-		$show_logo  = (bool) $this->settings->get( 'login_split_show_logo', true );
-		$logo_id    = AdminTheme::attachment_id( $this->settings->get( 'login_logo', 0 ) );
-		$logo_url   = $logo_id > 0 ? wp_get_attachment_image_url( $logo_id, 'full' ) : '';
 
 		echo '<div class="uxstudio-login-media">';
 
@@ -488,10 +467,6 @@ final class Login {
 			}
 		} elseif ( $image_url ) {
 			echo '<img src="' . esc_url( $image_url ) . '" alt="">';
-		}
-
-		if ( $show_logo && $logo_url ) {
-			echo '<img class="uxstudio-login-media__logo" src="' . esc_url( $logo_url ) . '" alt="' . esc_attr( get_bloginfo( 'name' ) ) . '">';
 		}
 
 		echo '</div>';

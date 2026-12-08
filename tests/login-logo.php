@@ -3,8 +3,7 @@
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { exit; }
 /**
  * Standalone test of the login logo rules: when the starter pack must leave a custom login page alone
- * (StarterPack::login_already_customised) and when the split layout badge may repeat the logo
- * (Login::brand_icon_logo_url). Needs no WordPress:
+ * (StarterPack::login_already_customised). Needs no WordPress:
  *
  *   php tests/login-logo.php
  *
@@ -60,10 +59,6 @@ $assert( 'state: plain page + site logo = applied', 'applied' === StarterPack::l
 $assert( 'state: plain page + no logo = hidden', 'hidden' === StarterPack::login_logo_state( array( 'login_logo_id' => 0, 'login_settings' => array() ) ) );
 $assert( 'state: customised page = custom', 'custom' === StarterPack::login_logo_state( $env + array( 'login_settings' => array( 'login_logo' => 33 ) ) ) );
 
-$b = static fn( bool $over, string $url ): string => Login::brand_icon_logo_url( $over, $url );
-$assert( 'badge: logo over the media -> badge has no logo image', '' === $b( true, 'https://x.test/l.png' ) );
-$assert( 'badge: logo not over the media -> badge shows it', 'https://x.test/l.png' === $b( false, 'https://x.test/l.png' ) );
-$assert( 'badge: no logo at all -> empty either way', '' === $b( true, '' ) && '' === $b( false, '' ) );
 
 echo PHP_EOL . ( $failures ? "$failures FAILED" : 'ALL PASSED' ) . PHP_EOL;
 exit( $failures ? 1 : 0 );

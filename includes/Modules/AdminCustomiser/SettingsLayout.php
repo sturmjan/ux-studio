@@ -119,7 +119,6 @@ final class SettingsLayout {
 						'key'    => 'login_split_media_type',
 						'equals' => 'youtube',
 					),
-					'login_split_show_logo',
 				),
 			),
 			array(
