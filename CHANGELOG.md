@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.26.0 - 2026-12-08
 
 - Added: Dashboard Widgets - at the bottom of the wp-admin dashboard (administrators only) a link "Dashboard settings" to the module screen and a button "Edit the dashboard here". The button opens a dialog with every dashboard widget and its settings, as on the module screen: Enabled (widgets of UX1 Studio), Shown (hide for everybody) and Show to (roles), as switches. Every change is saved at once through the same rules as the module screen and the box on the page follows when it can. Translated to Czech together with the new strings of 0.25.0 and 0.25.1.
 
