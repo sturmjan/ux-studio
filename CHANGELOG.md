@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.28.1 - 2026-12-08
+
+- Fixed: Hide admin notices - notices that a plugin or theme prints through the WordPress settings API (class `settings-error`, for example the TGM Plugin Activation notice "This theme recommends the following plugin ..." of themes such as Ave) stayed on every screen instead of moving under the bell. They now move into the tray; only on the screen that results from saving ("Settings saved.", a validation error) they stay in place.
+
 ## 0.28.0 - 2026-12-08
 
 - Changed: UX1 Studio screens use the colours of ux1.cz - ink black (#0b0d12) for buttons and the active item, orange (#ff5b2e) as the accent, the light grey page (#eef1f4) and the same greys for text and borders. The dark theme follows (black page, orange accent).
