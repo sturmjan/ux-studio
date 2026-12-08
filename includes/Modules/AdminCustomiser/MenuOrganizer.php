@@ -1402,6 +1402,12 @@ final class MenuOrganizer {
 				height: 1px !important; margin: 6px 12px !important; padding: 0 !important;
 				background: rgba(255,255,255,.12) !important; line-height: 0 !important; min-height: 0 !important;
 			}
+			/* Vertical layout: one thin line between every two top-level items (the category separators above already
+			   do this between groups), none under an item whose submenu is open. */
+			body:not(.uxs-amo-horizontal) #adminmenu li.menu-top:not(.wp-has-current-submenu):not(.wp-menu-open) + li.menu-top::before {
+				content: ""; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: rgba(255,255,255,.12);
+			}
+			body:not(.uxs-amo-horizontal) #adminmenu li.wp-has-current-submenu + li.uxs-amo-sep, body:not(.uxs-amo-horizontal) #adminmenu li.wp-menu-open + li.uxs-amo-sep { display: none !important; }
 			#adminmenu li.uxs-amo-user-sep {
 				height: 1px !important; margin: 8px 12px !important; padding: 0 !important;
 				background: rgba(255,255,255,.18) !important; line-height: 0 !important; min-height: 0 !important; position: relative !important;
