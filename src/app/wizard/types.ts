@@ -221,6 +221,8 @@ export interface SwitchPlan {
 	run_id: string;
 	switched: boolean;
 	plugins: { basename: string; name: string; source: string }[];
+	/** Sources whose transfer is not complete: their old plugin stays active. */
+	held?: { id: string; label: string; reason: string }[];
 	modules: { id: string; name: string; enabled: boolean }[];
 	staging: { settings: number; secrets: number; activations: number; modules: string[] };
 	login: { changes: boolean; url: string; slug: string; now_url: string };

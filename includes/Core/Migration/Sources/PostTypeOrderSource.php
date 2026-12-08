@@ -9,6 +9,7 @@ namespace UxStudio\Core\Migration\Sources;
 
 use UxStudio\Core\Migration\AbstractSource;
 use UxStudio\Core\Migration\Mapping;
+use UxStudio\Modules\PostTypeOrder\Module as PostTypeOrderModule;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -66,8 +67,93 @@ final class PostTypeOrderSource extends AbstractSource {
 			$m->note( __( 'The plugin has no stored settings, there is nothing to transfer.', 'ux-studio' ) );
 			return $m;
 		}
+		$resolved = $this->resolve_types( $types );
+		$types    = $resolved['types'];
+		if ( $resolved['unknown'] ) {
+			$m->lossy(
+				sprintf(
+					/* translators: %s: list of entries from the old plugin. */
+					__( 'These entries of the plugin are not post types the module can order and are not transferred: %s.', 'ux-studio' ),
+					implode( ', ', $resolved['unknown'] )
+				)
+			);
+		}
 		$m->set( self::MODULE, 'post_types', $types, __( 'Post types', 'ux-studio' ), $this->option_names()[0] );
 		$m->note( __( 'The order of the posts itself is not copied, because the module uses the same menu order field as the plugin.', 'ux-studio' ) );
 		return $m;
+	}
+
+	/**
+	 * The plugin stores menu labels ("Posts"), admin URLs ("edit.php?post_type=page") or slugs. The module needs the
+	 * slugs of public post types it can order; everything else is left out and reported.
+	 *
+	 * @param string[] $entries Values as the plugin stored them.
+	 * @return array{types:string[],unknown:string[]}
+	 */
+	private function resolve_types( array $entries ): array {
+		// Without the WordPress post type registry (tests, CLI without WP) any slug-like entry passes.
+		$registry = function_exists( 'get_post_types' );
+		$allowed  = $registry ? PostTypeOrderModule::selectable_post_types() : array();
+		$names    = array();
+		foreach ( $allowed as $slug => $label ) {
+			$names[ $this->fold( (string) $label ) ] = (string) $slug;
+			$names[ $this->fold( (string) $slug ) ]  = (string) $slug;
+		}
+		// Labels of built-in menu items the plugin may have saved (English and the site language).
+		foreach ( array(
+			'post' => array( 'Posts', __( 'Posts' ), 'Příspěvky' ),
+			'page' => array( 'Pages', __( 'Pages' ), 'Stránky' ),
+		) as $slug => $labels ) {
+			foreach ( $labels as $label ) {
+				$names[ $this->fold( (string) $label ) ] = $slug;
+			}
+		}
+		if ( function_exists( 'get_post_types' ) ) {
+			foreach ( get_post_types( array(), 'objects' ) as $type ) {
+				$labels = (array) ( $type->labels ?? new \stdClass() );
+				foreach ( array( $type->label ?? '', $labels['name'] ?? '', $labels['menu_name'] ?? '', $labels['singular_name'] ?? '' ) as $label ) {
+					if ( '' !== (string) $label && isset( $allowed[ $type->name ] ) ) {
+						$names[ $this->fold( (string) $label ) ] ??= (string) $type->name;
+					}
+				}
+			}
+		}
+
+		$types   = array();
+		$unknown = array();
+		foreach ( $entries as $entry ) {
+			$entry = trim( (string) $entry );
+			if ( '' === $entry ) {
+				continue;
+			}
+			$slug = null;
+			if ( preg_match( '/[?&]post_type=([^&#]+)/', $entry, $hit ) ) {
+				$slug = rawurldecode( $hit[1] );
+			} elseif ( 'edit.php' === $entry ) {
+				$slug = 'post';
+			} elseif ( isset( $names[ $this->fold( $entry ) ] ) ) {
+				$slug = $names[ $this->fold( $entry ) ];
+			} else {
+				$slug = $entry;
+			}
+			if ( $registry ? isset( $allowed[ $slug ] ) : 1 === preg_match( '/^[a-z0-9_-]{1,20}$/', (string) $slug ) ) {
+				$types[ $slug ] = $slug;
+			} else {
+				$unknown[ $entry ] = $entry;
+			}
+		}
+		return array(
+			'types'   => array_values( $types ),
+			'unknown' => array_values( $unknown ),
+		);
+	}
+
+	/**
+	 * Lower-case text for comparing labels.
+	 *
+	 * @param string $text Text.
+	 */
+	private function fold( string $text ): string {
+		return function_exists( 'mb_strtolower' ) ? mb_strtolower( trim( $text ) ) : strtolower( trim( $text ) );
 	}
 }

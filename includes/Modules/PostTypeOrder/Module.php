@@ -24,7 +24,10 @@ final class Module extends BaseModule {
 	 *
 	 * @var string[]
 	 */
-	private array $excluded_post_types = array(
+	private array $excluded_post_types = self::DEFAULT_EXCLUDED;
+
+	/** Post types that are never offered, before the `ux_studio/post_order/excluded_post_types` filter. */
+	public const DEFAULT_EXCLUDED = array(
 		'attachment',
 		'elementor_library',
 		'e-landing-page',
@@ -425,9 +428,20 @@ final class Module extends BaseModule {
 	 * @return array<string, string>
 	 */
 	private function get_post_type_options(): array {
-		$options = array();
+		return self::selectable_post_types( $this->excluded_post_types );
+	}
+
+	/**
+	 * Post types the module can order: public ones except the excluded.
+	 *
+	 * @param string[]|null $excluded Excluded types (null = the defaults after the filter).
+	 * @return array<string, string> Slug => label.
+	 */
+	public static function selectable_post_types( ?array $excluded = null ): array {
+		$excluded = $excluded ?? (array) apply_filters( 'ux_studio/post_order/excluded_post_types', self::DEFAULT_EXCLUDED );
+		$options  = array();
 		foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $post_type ) {
-			if ( in_array( $post_type->name, $this->excluded_post_types, true ) ) {
+			if ( in_array( $post_type->name, $excluded, true ) ) {
 				continue;
 			}
 			$options[ $post_type->name ] = $post_type->label;

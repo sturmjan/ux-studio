@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: Migration wizard, Redirects - rules are imported with the target they have in the old plugin. A switched-off rule no longer repoints the rules in front of it (a chain `/pary/ -> /leto/pary/ -> /leto/pary-old/` with the second rule off used to end as `/pary/ -> /leto/pary-old/`), and the import no longer flattens chains at all. The module's own flattening of hand-made rules is unchanged, except that a switched-off rule is never treated as a way out of an address.
+- Fixed: Migration wizard, Redirects - a rule that is switched off in the old plugin is no longer reported as an error (e.g. "would create a loop"). If the module would refuse it, or UX1 Studio already has a rule for the address, it is listed as "turned off in the old plugin, not transferred".
+- Changed: Migration wizard, Redirects - when UX1 Studio already has a different rule for an address, the report shows both targets side by side, and a new option "use the rule from the old plugin" replaces the existing rule (off by default, the existing rule is kept).
+- Fixed: Migration wizard, Post Types Order - menu labels ("Příspěvky") and admin URLs (`edit.php?post_type=page`) in the old settings are converted to post type slugs; entries the module cannot order are skipped with a warning and the valid ones are transferred instead of the whole setting being dropped.
+- Fixed: Migration wizard - the switch no longer deactivates the old plugin of a source whose verification failed (a rule that was not transferred, a value the module did not accept). The plan lists such plugins as staying active and the switch result says why.
+
 ## 0.24.0 - 2026-12-01
 
 - Changed: CAPTCHA placement now defaults to "Inline widget in the form" (new installs): the Cloudflare Turnstile check sits inside the login form, so there is no separate verification page and no extra "Continue" click. Sites that already saved the "Standalone page before login" option keep it.

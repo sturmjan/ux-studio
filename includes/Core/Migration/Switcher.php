@@ -117,7 +117,8 @@ final class Switcher {
 			return new \WP_Error( 'uxstudio_migration_rolled_back', __( 'This run was already rolled back.', 'ux-studio' ), array( 'status' => 409 ) );
 		}
 		PluginInfo::flush();
-		$sources = Preview::sources_of( $record );
+		$split   = self::split_by_verify( Preview::sources_of( $record ) );
+		$sources = $split['ok'];
 		$targets = Preview::targets( $sources, $run_id );
 
 		$plugins = array();
@@ -157,6 +158,8 @@ final class Switcher {
 			'run_id'    => $run_id,
 			'switched'  => ! empty( $record['switched'] ) && empty( $record['switch_reverted'] ),
 			'plugins'   => $plugins,
+			// Sources whose transfer is not complete: their old plugin is NOT deactivated.
+			'held'      => $split['held'],
 			'modules'   => $modules,
 			'staging'   => Staging::summary( $run_id ),
 			'login'     => self::login_info( $run_id ),
@@ -172,6 +175,67 @@ final class Switcher {
 			'must_confirm' => $must_confirm,
 			'kill_switch' => 'UXSTUDIO_DISABLE_LOGIN_LOCK',
 			'revert_days' => self::KEEP_DAYS,
+		);
+	}
+
+	/**
+	 * Test double for split_by_verify() (the tests do not write the values a real run would).
+	 *
+	 * @var callable|null
+	 */
+	private static $verifier = null;
+
+	/**
+	 * Replace the verification of the sources (tests only).
+	 *
+	 * @param callable|null $verifier Receives the source ids, returns what split_by_verify() returns.
+	 */
+	public static function set_verifier( ?callable $verifier ): void {
+		self::$verifier = $verifier;
+	}
+
+	/**
+	 * Sources whose transfer is complete (every check of their verification passes) and those that are not.
+	 * The old plugin of an incomplete source must stay active: it is the only place where the data still works.
+	 *
+	 * @param string[] $sources Source ids of a run.
+	 * @return array{ok:string[],held:array<int, array{id:string,label:string,reason:string}>}
+	 */
+	public static function split_by_verify( array $sources ): array {
+		if ( null !== self::$verifier ) {
+			return ( self::$verifier )( $sources );
+		}
+		$ok   = array();
+		$held = array();
+		foreach ( $sources as $id ) {
+			$source = SourceRegistry::get( (string) $id );
+			if ( ! $source ) {
+				continue;
+			}
+			$reason = '';
+			try {
+				foreach ( $source->verify() as $check ) {
+					if ( empty( $check['ok'] ) ) {
+						$reason = trim( (string) ( $check['label'] ?? '' ) . ( '' !== (string) ( $check['detail'] ?? '' ) ? ': ' . $check['detail'] : '' ) );
+						break;
+					}
+				}
+			} catch ( \Throwable $e ) {
+				$reason = $e->getMessage();
+			}
+			if ( '' === $reason ) {
+				$ok[] = (string) $id;
+			} else {
+				$held[] = array(
+					'id'     => (string) $id,
+					'label'  => $source->label(),
+					'reason' => $reason,
+				);
+			}
+		}
+		return array(
+			'ok'   => $ok,
+			'held' => $held,
 		);
 	}
 
@@ -226,7 +290,9 @@ final class Switcher {
 		if ( ! $plan['plugins'] && ! $plan['modules'] && ! $plan['staging']['settings'] && ! $plan['staging']['activations'] ) {
 			$out[] = array(
 				'code'    => 'nothing',
-				'message' => __( 'There is nothing to switch.', 'ux-studio' ),
+				'message' => ! empty( $plan['held'] )
+					? __( 'Nothing can be switched: the transfer of the selected plugins is not complete, so the old plugins stay active. Fix the differences from the verification and run the migration again.', 'ux-studio' )
+					: __( 'There is nothing to switch.', 'ux-studio' ),
 			);
 		}
 		$preview = $plan['preview'];
@@ -320,7 +386,8 @@ final class Switcher {
 		}
 
 		$history = History::find( $run_id );
-		$sources = Preview::sources_of( (array) $history );
+		$split   = self::split_by_verify( Preview::sources_of( (array) $history ) );
+		$sources = $split['ok'];
 		$targets = Preview::targets( $sources, $run_id );
 		$entry   = Staging::entry( $run_id );
 
@@ -365,6 +432,14 @@ final class Switcher {
 		ActivityLog::log( 'core', 'migration_switch_started', 'migration', 0, array( 'run' => $run_id, 'plugins' => $targets['plugins'], 'modules' => $targets['modules'] ) );
 
 		$errors = array();
+		foreach ( $split['held'] as $row ) {
+			$errors[] = sprintf(
+				/* translators: 1: plugin name, 2: what is missing. */
+				__( 'The old plugin "%1$s" stays active, because its transfer is not complete (%2$s).', 'ux-studio' ),
+				$row['label'],
+				$row['reason']
+			);
+		}
 		try {
 			// 2) The prepared values and data go live.
 			$applied = Staging::apply( $run_id );

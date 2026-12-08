@@ -506,6 +506,17 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 		return $m;
 	}
 
+	public function options(): array {
+		return array(
+			array(
+				'key'     => 'use_source',
+				'label'   => __( 'When UX1 Studio already has a different rule for the same address, use the rule from the old plugin', 'ux-studio' ),
+				'help'    => __( 'Off (default): the existing UX1 Studio rule is kept, the old one is skipped and the report shows both targets side by side. On: the existing rule is replaced by the one from the old plugin. A rule that is turned off in the old plugin is never transferred over an existing one.', 'ux-studio' ),
+				'default' => false,
+			),
+		);
+	}
+
 	protected function data_kind(): string {
 		return 'redirect';
 	}
@@ -594,6 +605,8 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 			'position'   => $item['position'],
 			'conditions' => $item['conditions'] ?? array(),
 			'origin'     => 'import',
+			// The target stays exactly as the old plugin had it: no chain is flattened, no other rule is repointed.
+			'flatten'    => false,
 			// Redirection only: the rule's match flags and its counters (other sources have none, the defaults apply).
 			'case_sensitive' => ! empty( $item['case_sensitive'] ),
 			'query_mode'     => (string) ( $item['query_mode'] ?? 'default' ),
@@ -605,31 +618,85 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 	/**
 	 * Does UX1 Studio already have exactly this rule (regardless of its on / off state)?
 	 *
+	 * Status `inactive`: the rule is turned off in the old plugin and the module would refuse it (a loop, a live
+	 * page...). That is no error, a turned-off rule does nothing, so it is just left out.
+	 *
 	 * @param array<string, mixed> $item Normalized rule.
-	 * @return array{status:string,message:string}
+	 * @return array{status:string,message:string,id:int}
 	 */
 	private function compare( array $item ): array {
-		$last = array(
+		$first = array(
 			'status'  => 'error',
 			'message' => '',
+			'id'      => 0,
 		);
-		foreach ( array( true, false ) as $enabled ) {
+		// The state the old plugin had decides the verdict; the opposite state is tried only to find an identical rule.
+		foreach ( array( (bool) $item['enabled'], ! $item['enabled'] ) as $n => $enabled ) {
 			$res = Repository::save( $this->rule_input( $item, $enabled ), 'update', true );
 			if ( 'unchanged' === $res['status'] ) {
 				return array(
 					'status'  => 'unchanged',
 					'message' => '',
+					'id'      => (int) ( $res['id'] ?? 0 ),
 				);
 			}
-			$last = array(
-				'status'  => $res['status'],
-				'message' => (string) ( $res['errors'][0]['message'] ?? '' ),
-			);
-			if ( 'error' === $res['status'] || 'would_create' === $res['status'] ) {
-				return $last;
+			if ( 0 === $n ) {
+				$first = array(
+					'status'  => $res['status'],
+					'message' => (string) ( $res['errors'][0]['message'] ?? '' ),
+					'id'      => (int) ( $res['id'] ?? 0 ),
+				);
+				if ( 'would_update' === $res['status'] && empty( $item['enabled'] ) ) {
+					// Off in the old plugin and UX1 Studio has its own rule for the address: nothing to decide, nothing to move.
+					return array(
+						'status'  => 'inactive',
+						'message' => __( 'Turned off in the old plugin, not transferred (UX1 Studio already has a rule for this address)', 'ux-studio' ),
+						'id'      => $first['id'],
+					);
+				}
+				if ( 'error' === $res['status'] || 'would_create' === $res['status'] ) {
+					if ( 'error' === $res['status'] && empty( $item['enabled'] ) ) {
+						$first['status']  = 'inactive';
+						$first['message'] = sprintf(
+							/* translators: %s: why the module would refuse the rule. */
+							__( 'Turned off in the old plugin, not transferred (%s)', 'ux-studio' ),
+							rtrim( $first['message'], '. ' )
+						);
+					}
+					return $first;
+				}
 			}
 		}
-		return $last;
+		return $first;
+	}
+
+	/**
+	 * Both targets side by side for a rule that differs from the one UX1 Studio already has.
+	 *
+	 * @param array<string, mixed> $item Normalized rule.
+	 * @param int                  $id   Id of the existing UX1 Studio rule.
+	 */
+	private function conflict_message( array $item, int $id ): string {
+		$existing = $id > 0 ? Repository::get( $id ) : null;
+		$describe = static function ( string $target, int $code ): string {
+			return ( 410 === $code ? __( '410 Gone', 'ux-studio' ) : $target ) . ( 410 === $code ? '' : ' (' . $code . ')' );
+		};
+		return sprintf(
+			/* translators: 1: target in the old plugin, 2: target of the rule already in UX1 Studio. */
+			__( 'UX1 Studio already has a different rule for this address. Old plugin: %1$s. UX1 Studio: %2$s. The existing rule is kept; to use the old plugin\'s rule, turn on the option "use the rule from the old plugin".', 'ux-studio' ),
+			$describe( (string) $item['target'], (int) $item['code'] ),
+			$existing ? $describe( (string) $existing['target'], (int) $existing['code'] ) : '?'
+		);
+	}
+
+	/**
+	 * Whether the run replaces differing UX1 Studio rules by the old plugin's rules.
+	 *
+	 * @param array<string, mixed> $options Options of the run.
+	 * @param array<string, mixed> $item    Normalized rule (a rule that is off in the old plugin never replaces anything).
+	 */
+	private function use_source( array $options, array $item ): bool {
+		return ! empty( $options['use_source'] ) && ! empty( $item['enabled'] );
 	}
 
 	protected function preview_item( array $item, array $ctx ): array {
@@ -643,9 +710,12 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 			case 'would_create':
 				return array( 'status' => 'created' );
 			case 'would_update':
+				if ( $this->use_source( (array) ( $ctx['options'] ?? array() ), $item ) ) {
+					return array( 'status' => 'updated' );
+				}
 				return array(
 					'status'  => 'skipped',
-					'message' => __( 'A different rule for this address already exists in UX1 Studio, it is kept.', 'ux-studio' ),
+					'message' => $this->conflict_message( $item, $res['id'] ),
 				);
 			default:
 				return array(
@@ -678,17 +748,20 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 	}
 
 	protected function apply_item( array $item, array $ctx ): array {
-		$cmp = $this->compare( $item );
+		$cmp     = $this->compare( $item );
+		$replace = false;
 		if ( 'unchanged' === $cmp['status'] ) {
 			return array( 'status' => 'unchanged' );
 		}
 		if ( 'would_update' === $cmp['status'] ) {
-			return array(
-				'status'  => 'skipped',
-				'message' => __( 'A different rule for this address already exists in UX1 Studio, it is kept.', 'ux-studio' ),
-			);
-		}
-		if ( 'would_create' !== $cmp['status'] ) {
+			if ( ! $this->use_source( (array) ( $ctx['options'] ?? array() ), $item ) ) {
+				return array(
+					'status'  => 'skipped',
+					'message' => $this->conflict_message( $item, $cmp['id'] ),
+				);
+			}
+			$replace = true;
+		} elseif ( 'would_create' !== $cmp['status'] ) {
 			return array(
 				'status'  => 'skipped',
 				'message' => $cmp['message'],
@@ -697,7 +770,7 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 
 		// Module on: the rule is created OFF and switched on at the switch (if it was on in the plugin).
 		$staged = Staging::module_enabled( self::MODULE );
-		$res    = Repository::save( $this->rule_input( $item, ! $staged && $item['enabled'] ), 'skip', false );
+		$res    = Repository::save( $this->rule_input( $item, ! $staged && $item['enabled'] ), $replace ? 'update' : 'skip', false );
 		if ( ! in_array( $res['status'], array( 'created', 'updated' ), true ) || empty( $res['id'] ) ) {
 			return array(
 				'status'  => 'skipped',
@@ -705,10 +778,13 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 			);
 		}
 		$out = array(
-			'status'   => 'created',
-			'map_type' => 'redirect',
-			'map_id'   => (string) $res['id'],
+			'status' => $replace ? 'updated' : 'created',
 		);
+		if ( ! $replace ) {
+			// Only created rules are recorded for the rollback; a replaced rule comes back with the table snapshot.
+			$out['map_type'] = 'redirect';
+			$out['map_id']   = (string) $res['id'];
+		}
 		if ( $staged && $item['enabled'] ) {
 			$out['activate'] = (string) $res['id'];
 		}
@@ -729,6 +805,13 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 				'detail' => '',
 			);
 		}
+		if ( 'inactive' === $cmp['status'] ) {
+			// Informative only: the rule is off in the old plugin, so it is not missing.
+			return array(
+				'ok'     => true,
+				'detail' => $cmp['message'],
+			);
+		}
 		if ( 'error' === $cmp['status'] && '' !== $cmp['message'] ) {
 			// A rule the module refuses (loop, reserved path) was skipped on purpose, say why.
 			return array(
@@ -736,11 +819,15 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 				'detail' => $cmp['message'],
 			);
 		}
+		if ( 'would_update' === $cmp['status'] ) {
+			return array(
+				'ok'     => false,
+				'detail' => $this->conflict_message( $item, $cmp['id'] ),
+			);
+		}
 		return array(
 			'ok'     => false,
-			'detail' => 'would_update' === $cmp['status']
-				? __( 'UX1 Studio has a different rule for this address.', 'ux-studio' )
-				: __( 'The rule is not in UX1 Studio.', 'ux-studio' ),
+			'detail' => __( 'The rule is not in UX1 Studio.', 'ux-studio' ),
 		);
 	}
 

@@ -630,12 +630,23 @@ $tests_ok = static function ( string $when ) use ( &$res, $active_hdr ): void {
 	$GLOBALS['uxs_http_fn'] = static fn( string $url, array $args ) => $res( 200, '<html>fine</html>', array() );
 };
 $tests_ok( '' );
+// The fixture runs wrote no values, so the real verification would fail: the switch tests use a verifier that accepts all.
+Switcher::set_verifier( static fn( array $ids ): array => array( 'ok' => $ids, 'held' => array() ) );
 $orig = $fresh_site();
 
 $plan = Switcher::plan( 'rsw1' );
 $assert( 'plan lists the plugins to deactivate and the modules to enable', array( 'classic-editor/classic-editor.php', 'disable-comments/disable-comments.php' ) === array_column( $plan['plugins'], 'basename' ) && array( 'classic-editor', 'security-optimization' ) === array_column( $plan['modules'], 'id' ) && false === $plan['modules'][0]['enabled'] && true === $plan['modules'][1]['enabled'], json_encode( $plan ) );
 $assert( 'plan announces a login address change', true === $plan['login']['changes'] && 'https://example.test/site/nove-prihlaseni/' === $plan['login']['url'], json_encode( $plan['login'] ) );
 $assert( 'plan names the kill switch', 'UXSTUDIO_DISABLE_LOGIN_LOCK' === $plan['kill_switch'] );
+
+// A source whose verification fails keeps its old plugin active (and the plan says so).
+Switcher::set_verifier( static fn( array $ids ): array => array(
+	'ok'   => array_values( array_diff( $ids, array( 'classic-editor' ) ) ),
+	'held' => array( array( 'id' => 'classic-editor', 'label' => 'Classic Editor', 'reason' => 'Post types: the module does not accept the value' ) ),
+) );
+$held_plan = Switcher::plan( 'rsw1' );
+$assert( 'plan: a source that failed verification keeps its plugin out of the deactivation list and is reported as held', array( 'disable-comments/disable-comments.php' ) === array_column( $held_plan['plugins'], 'basename' ) && 'classic-editor' === ( $held_plan['held'][0]['id'] ?? '' ), json_encode( $held_plan['plugins'] ) . json_encode( $held_plan['held'] ?? null ) );
+Switcher::set_verifier( static fn( array $ids ): array => array( 'ok' => $ids, 'held' => array() ) );
 
 $flags_ok = array( 'ack_login' => true );
 $b        = Switcher::blockers( $plan, $flags_ok );

@@ -630,6 +630,8 @@ final class Repository {
 		$code       = (int) ( $input['code'] ?? 301 );
 		$source     = trim( (string) ( $input['source'] ?? '' ) );
 		$origin     = in_array( $input['origin'] ?? '', self::ORIGINS, true ) ? (string) $input['origin'] : 'manual';
+		// Chains are flattened unless the caller (the migration wizard) asks to keep the target as given.
+		$flatten = rest_sanitize_boolean( $input['flatten'] ?? true );
 
 		if ( ! in_array( $match_type, self::MATCH_TYPES, true ) ) {
 			$errors[] = self::issue( 'invalid_match_type', __( 'match_type must be "exact" or "regex".', 'ux-studio' ) );
@@ -736,9 +738,12 @@ final class Repository {
 			// A case sensitive rule may legitimately send /Foo to /foo, so its loop check compares the letters as typed.
 			$cs_mode = $case_sensitive && 'exact' === $match_type && '' !== $source_cs;
 			$visited = array( ( $cs_mode ? $source_cs : $source_key ) => true );
+			// With `flatten` off (a migration from another plugin) the chain is only walked to detect loops: the
+			// rule keeps the target it was given and no other rule is repointed.
+			$walk = $target;
 			for ( $hop = 0; $hop < self::MAX_HOPS; $hop++ ) {
-				$tkey_lc = Url::target_key( $target );
-				$tkey_cs = Url::target_key( $target, true );
+				$tkey_lc = Url::target_key( $walk );
+				$tkey_cs = Url::target_key( $walk, true );
 				$tkey    = $cs_mode ? $tkey_cs : $tkey_lc;
 				// The rule would match its own target: a query-less source
 				// matches any query (unless its query mode is "exact"), a regex may match the target path.
@@ -780,13 +785,16 @@ final class Repository {
 					$warnings[] = self::issue( 'target_is_gone', __( 'The target itself is marked 410 Gone - pick a live page or use 410 for this source too.', 'ux-studio' ) );
 					break;
 				}
-				$from     = $target;
+				$from     = $walk;
 				$resolved = self::resolve_target( $next );
-				$target   = Url::is_internal( $resolved ) ? Url::to_relative( $resolved ) : $resolved;
-				$post_id  = (int) $next['target_post_id'];
-				/* translators: 1: original target, 2: final target */
-				$warnings[] = self::issue( 'chain_flattened', sprintf( __( 'Target %1$s is itself redirected - pointed straight to %2$s to avoid a redirect chain.', 'ux-studio' ), $from, $target ) );
-				if ( ! Url::is_internal( $target ) ) {
+				$walk     = Url::is_internal( $resolved ) ? Url::to_relative( $resolved ) : $resolved;
+				if ( $flatten ) {
+					$target  = $walk;
+					$post_id = (int) $next['target_post_id'];
+					/* translators: 1: original target, 2: final target */
+					$warnings[] = self::issue( 'chain_flattened', sprintf( __( 'Target %1$s is itself redirected - pointed straight to %2$s to avoid a redirect chain.', 'ux-studio' ), $from, $target ) );
+				}
+				if ( ! Url::is_internal( $walk ) ) {
 					break;
 				}
 			}
@@ -894,7 +902,8 @@ final class Repository {
 		// Only a lone, unconditional rule is "the" way out of its source, so only then can older rules that point
 		// at this source skip it.
 		// A case sensitive rule is not "the" way out of its source for every spelling of it, so it never re-points others.
-		if ( 'exact' === $match_type && '' === $cond_key && ! $case_sensitive && 1 === self::count_by_hash( $source_hash ) ) {
+		// A switched-off rule is not a way out of anything, so it never re-points others either.
+		if ( $flatten && ! empty( $data['enabled'] ) && 'exact' === $match_type && '' === $cond_key && ! $case_sensitive && 1 === self::count_by_hash( $source_hash ) ) {
 			$repointed = self::repoint_upstream( $rule_id, $source_key, $data );
 			if ( $repointed > 0 ) {
 				/* translators: %d: number of rules */

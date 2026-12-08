@@ -278,6 +278,18 @@ export function SwitchStep( { ctx }: { ctx: WizardCtx } ): JSX.Element {
 							) : (
 								<p className="uxs-wiz-muted">{ __( 'None of the migrated plugins is active, so nothing is deactivated.', 'ux-studio' ) }</p>
 							) }
+							{ plan.held && plan.held.length > 0 && (
+								<>
+									<h3>{ __( 'These plugins stay active (the transfer is not complete)', 'ux-studio' ) }</h3>
+									<ul className="uxs-wiz-plain">
+										{ plan.held.map( ( h ) => (
+											<li key={ h.id }>
+												<PlugZap size={ 15 } aria-hidden /> <span>{ h.label }: { h.reason }</span>
+											</li>
+										) ) }
+									</ul>
+								</>
+							) }
 						</div>
 						<div className="uxs-wiz-box">
 							<h3>{ __( 'These modules will be turned on', 'ux-studio' ) }</h3>

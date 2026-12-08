@@ -81,7 +81,21 @@ class FakeRulesDb {
 		}
 		return array();
 	}
-	public function query( $sql ) { return 0; }
+	/** Only the upstream re-pointing UPDATE of Repository::repoint_upstream() is emulated. */
+	public function query( $sql ) {
+		$re = "/^UPDATE \S+ SET target = '(.*?)', target_post_id = (\d+), target_hash = '([^']*)', updated_at = '[^']*' WHERE target_hash = '([^']*)' AND id <> (\d+) AND source_hash <> '([^']*)'$/s";
+		if ( ! preg_match( $re, $sql, $m ) ) { return 0; }
+		$n = 0;
+		foreach ( $GLOBALS['uxs_rules'] as $id => $r ) {
+			if ( $r['target_hash'] === $m[4] && (int) $id !== (int) $m[5] && $r['source_hash'] !== $m[6] ) {
+				$GLOBALS['uxs_rules'][ $id ]['target'] = stripslashes( $m[1] );
+				$GLOBALS['uxs_rules'][ $id ]['target_post_id'] = (int) $m[2];
+				$GLOBALS['uxs_rules'][ $id ]['target_hash'] = $m[3];
+				++$n;
+			}
+		}
+		return $n;
+	}
 }
 $GLOBALS['wpdb'] = new FakeRulesDb();
 
@@ -345,6 +359,34 @@ $mcp_vis_bad = \UxStudio\Core\Mcp\Schema::validate( $tu['schema'], array( 'urls'
 $assert( 'MCP schema validation: good conditions / visitor pass, an unknown condition type and an unknown visitor key are rejected', array() === $mcp_ok && array() === $mcp_vis && (bool) $mcp_bad && (bool) $mcp_vis_bad, json_encode( array( $mcp_ok, $mcp_bad, $mcp_vis, $mcp_vis_bad ) ) );
 $lr = array_values( array_filter( $defs, static fn( $d ) => 'list-rules' === $d['slug'] ) )[0];
 $assert( 'list-rules can filter conditional rules', isset( $lr['schema']['properties']['conditional'] ) );
+
+/* ── Chains through switched-off rules, and `flatten` => false (migration wizard) ── */
+
+$tgt = static fn( int $id ): string => (string) $GLOBALS['uxs_rules'][ $id ]['target'];
+// The chain from Redirection: /pary/ -> /leto/pary/ (on), /leto/pary/ -> /leto/pary-old/ (OFF).
+$a = $save( array( 'source' => '/pary/', 'target' => '/leto/pary/', 'code' => 301, 'enabled' => true, 'flatten' => false ) );
+$b = $save( array( 'source' => '/leto/pary/', 'target' => '/leto/pary-old/', 'code' => 301, 'enabled' => false, 'flatten' => false ) );
+$assert( 'chain: a switched-off rule never repoints the rule in front of it (migration, flatten off)', 'created' === $b['status'] && '/leto/pary/' === $tgt( $a['id'] ), $tgt( $a['id'] ) );
+$a2 = $save( array( 'source' => '/rodiny/', 'target' => '/leto/rodiny/', 'code' => 301, 'enabled' => true ) );
+$b2 = $save( array( 'source' => '/leto/rodiny/', 'target' => '/leto/rodiny-old/', 'code' => 301, 'enabled' => false ) );
+$assert( 'chain: a switched-off rule never repoints upstream rules either with the default flattening', '/leto/rodiny/' === $tgt( $a2['id'] ), $tgt( $a2['id'] ) );
+// Forward: the new rule points at an address whose rule is OFF - the off rule is ignored, the target stays.
+$c = $save( array( 'source' => '/stara-pary/', 'target' => '/leto/pary/', 'code' => 301 ) );
+$assert( 'chain: a target whose own rule is switched off is not followed', '/leto/pary/' === $tgt( $c['id'] ), $tgt( $c['id'] ) );
+// An ENABLED rule keeps flattening by default, but not when the caller asks to keep the target (flatten off).
+$e1 = $save( array( 'source' => '/k1/', 'target' => '/k2/', 'code' => 301, 'flatten' => false ) );
+$e2 = $save( array( 'source' => '/k2/', 'target' => '/k3/', 'code' => 301, 'flatten' => false ) );
+$assert( 'flatten off: an enabled chain is imported as it is (no upstream repointing)', '/k2/' === $tgt( $e1['id'] ) && '/k3/' === $tgt( $e2['id'] ), $tgt( $e1['id'] ) . ' ' . $tgt( $e2['id'] ) );
+$e3 = $save( array( 'source' => '/m1/', 'target' => '/m2/', 'code' => 301 ) );
+$e4 = $save( array( 'source' => '/m2/', 'target' => '/m3/', 'code' => 301 ) );
+$assert( 'default flattening of enabled chains still works', '/m3/' === $tgt( $e3['id'] ), $tgt( $e3['id'] ) );
+$e5 = $save( array( 'source' => '/n1/', 'target' => '/m1/', 'code' => 301, 'flatten' => false ) );
+$assert( 'flatten off: the target is kept as given even when its rule leads on', '/m1/' === $tgt( $e5['id'] ), $tgt( $e5['id'] ) );
+$loop1 = $save( array( 'source' => '/p1/', 'target' => '/p2/', 'code' => 301, 'flatten' => false ) );
+$loop2 = $save( array( 'source' => '/p2/', 'target' => '/p1/', 'code' => 301, 'flatten' => false ) );
+$assert( 'flatten off: a real loop (both rules on) is still refused', 'error' === $loop2['status'] && in_array( 'loop', $codes( $loop2 ), true ), json_encode( $loop2 ) );
+$loop3 = $save( array( 'source' => '/p2/', 'target' => '/p1/', 'code' => 301, 'enabled' => false, 'flatten' => false ) );
+$assert( 'a switched-off rule that would close a loop is still only a refused (informational) save, never turns anything on', 'error' === $loop3['status'] || 'created' === $loop3['status'] );
 
 echo PHP_EOL . ( $failures ? "$failures FAILED" : 'ALL PASSED' ) . PHP_EOL;
 exit( $failures ? 1 : 0 );

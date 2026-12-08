@@ -1202,6 +1202,10 @@ $assert( 'adminify-activity-logs: its own retention option', '14' === SourceRegi
 $site( array( 'post-types-order' ), array( 'post-types-order' ), array( 'cpto_options' => array( 'show_reorder_interfaces' => array( 'post' => 'show', 'page' => 'hide', 'product' => 'show' ), 'archive_drag_drop' => 1 ) ) );
 $plan = SourceRegistry::get( 'post-types-order' )->plan();
 $assert( 'post-types-order: only types with the interface shown; menu_order itself is not copied (said so)', 'post, product' === $plan['transfer'][0]['to'] && false !== strpos( implode( ' ', $plan['notes'] ), 'menu order' ) && $lossy_has( $plan, 'archive pages' ), json_encode( $plan ) );
+// Menu labels and admin URLs instead of slugs (seen on a real site): converted to post type slugs, junk reported, the rest transferred.
+$site( array( 'post-types-order' ), array( 'post-types-order' ), array( 'cpto_options' => array( 'show_reorder_interfaces' => array( 'Příspěvky' => 'show', 'edit.php?post_type=page' => 'show', 'edit.php?post_type=product' => 'show', 'Něco, co není typ obsahu!' => 'show', 'edit.php?post_type=skryty' => 'hide' ) ) ) );
+$plan = SourceRegistry::get( 'post-types-order' )->plan();
+$assert( 'post-types-order: labels and admin URLs become post type slugs (Příspěvky -> post, edit.php?post_type=page -> page), junk is skipped with a warning, valid entries are transferred', 'post, page, product' === $plan['transfer'][0]['to'] && $lossy_has( $plan, 'Něco, co není typ obsahu!' ) && ! $lossy_has( $plan, 'skryty' ), json_encode( $plan ) );
 $site( array( 'intuitive-custom-post-order' ), array( 'intuitive-custom-post-order' ), array( 'hicpo_options' => array( 'objects' => array( 'page' ), 'tags' => array( 'category' ) ) ) );
 $plan = SourceRegistry::get( 'intuitive-custom-post-order' )->plan();
 $assert( 'intuitive-custom-post-order: post types + taxonomies reported as lost', 'page' === $plan['transfer'][0]['to'] && $lossy_has( $plan, 'terms (category)' ) );
