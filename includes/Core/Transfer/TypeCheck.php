@@ -50,6 +50,7 @@ final class TypeCheck {
 
 		switch ( $type ) {
 			case 'toggle':
+			case 'reveal':
 				return is_bool( $value ) ? $good( $value ) : $bad( __( 'Expected true or false.', 'ux-studio' ) );
 
 			case 'number':

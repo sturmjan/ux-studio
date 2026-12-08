@@ -37,6 +37,9 @@ final class ModuleLinks {
 	/** How long a count is reused (seconds). */
 	private const BADGE_TTL = 300;
 
+	/** Reuse time of the live count of waiting chats (seconds). */
+	private const LIVE_BADGE_TTL = 30;
+
 	private Settings $settings;
 
 	/** @var array<string, string> Slugs the hub took over (slug => top-level slug it belongs to). */
@@ -70,6 +73,7 @@ final class ModuleLinks {
 			array( 'popup-manager', __( 'Popups', 'ux-studio' ), self::HUB, '' ),
 			array( 'exit-popup', __( 'Exit Popup', 'ux-studio' ), self::HUB, '' ),
 			array( 'forms', __( 'Forms', 'ux-studio' ), self::HUB, 'forms' ),
+			array( 'ai-assistant', __( 'AI Assistant', 'ux-studio' ), self::HUB, 'ai-assistant' ),
 			array( 'opening-hours', __( 'Opening Hours', 'ux-studio' ), self::HUB, '' ),
 			array( 'notice-board', __( 'Notice Board', 'ux-studio' ), self::HUB, '' ),
 			array( 'review-aggregator', __( 'Reviews', 'ux-studio' ), self::HUB, '' ),
@@ -292,6 +296,16 @@ final class ModuleLinks {
 					$count = \UxStudio\Modules\Forms\Submissions::count_unread();
 				}
 				break;
+			case 'ai-assistant':
+				// Visitors waiting for an operator plus new inquiries; the chat table exists only once the module ran.
+				$table = $wpdb->prefix . 'uxstudio_ai_assistant_conversations';
+				if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) ) {
+					$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE handoff_status = %s", 'requested' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				}
+				if ( class_exists( '\UxStudio\Modules\AiAssistant\InquiryRestController' ) ) {
+					$count += \UxStudio\Modules\AiAssistant\InquiryRestController::count_new();
+				}
+				break;
 			case 'email-log':
 				$since = gmdate( 'Y-m-d H:i:s', time() - WEEK_IN_SECONDS );
 				$count = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}uxstudio_email_log WHERE status = 'error' AND created_at >= %s", $since ) );
@@ -307,7 +321,8 @@ final class ModuleLinks {
 				break;
 		}
 
-		set_transient( $cache, $count, self::BADGE_TTL );
+		// A visitor waiting for an operator must not sit unnoticed for minutes.
+		set_transient( $cache, $count, 'ai-assistant' === $key ? self::LIVE_BADGE_TTL : self::BADGE_TTL );
 		return $count;
 	}
 

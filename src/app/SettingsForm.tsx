@@ -27,6 +27,7 @@ export interface Field {
 	key: string;
 	type:
 		| 'toggle'
+		| 'reveal'
 		| 'text'
 		| 'textarea'
 		| 'css'
@@ -42,6 +43,8 @@ export interface Field {
 		| 'repeater';
 	label: string;
 	help?: string;
+	/** A `reveal`: the text of the button that opens the hidden part of the form. */
+	button?: string;
 	/** Plain-language details (what it does, the risk, when to switch it off), shown in the help window of the "?" button. */
 	explain?: Explain;
 	default?: Value;
@@ -71,7 +74,7 @@ export interface Field {
 }
 
 /** Field types that do not stretch over the row: the help button sits right next to them. */
-const COMPACT_TYPES: ReadonlyArray< Field[ 'type' ] > = [ 'toggle', 'number', 'color', 'media', 'datetime' ];
+const COMPACT_TYPES: ReadonlyArray< Field[ 'type' ] > = [ 'toggle', 'reveal', 'number', 'color', 'media', 'datetime' ];
 
 /** Field types whose input needs a full grid row to stay readable. */
 const WIDE_TYPES: ReadonlyArray< Field[ 'type' ] > = [ 'textarea', 'css', 'richtext', 'multiselect', 'repeater', 'image_choice' ];
@@ -299,6 +302,13 @@ export function FieldInput( {
 					aria-label={ field.label }
 					onClick={ () => onChange( ! value ) }
 				/>
+			);
+		case 'reveal':
+			// A button that opens a hidden part of the form (the stored value is just "opened"); the label is the button text.
+			return (
+				<button type="button" className="button" onClick={ () => onChange( true ) }>
+					{ field.button ?? field.label }
+				</button>
 			);
 		case 'select':
 			return (

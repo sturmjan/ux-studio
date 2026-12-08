@@ -432,17 +432,25 @@ final class ChatEngine {
 	}
 
 	/**
-	 * Ordered provider ids to try: the configured default first, then any
-	 * other provider that has an API key configured (auto-fallback).
+	 * Ordered provider ids to try: the configured default first, then the backup provider chosen in the settings.
+	 * Sites that never chose one keep the earlier behaviour (any other provider that has an API key).
 	 *
 	 * @return array<int, string>
 	 */
 	private function get_provider_order(): array {
 		$primary = (string) self::settings()->get( 'default_provider', 'claude' );
-		$all     = array( 'claude', 'openai', 'deepseek', 'claude_code' );
 		$order   = array( $primary );
+		$stored  = get_option( 'uxstudio_ai_assistant', array() );
 
-		foreach ( $all as $id ) {
+		if ( is_array( $stored ) && array_key_exists( 'fallback_provider', $stored ) ) {
+			$backup = (string) $stored['fallback_provider'];
+			if ( '' !== $backup && $backup !== $primary && ProviderFactory::has_api_key( $backup ) ) {
+				$order[] = $backup;
+			}
+			return $order;
+		}
+
+		foreach ( array( 'claude', 'openai', 'deepseek', 'claude_code' ) as $id ) {
 			if ( $id !== $primary && ProviderFactory::has_api_key( $id ) ) {
 				$order[] = $id;
 			}

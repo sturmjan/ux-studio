@@ -15,6 +15,12 @@ return array(
 		'risk'   => __( 'The texts of your visitors and your content leave the site and are billed to your account at that company. Switching the provider also changes the style of the answers.', 'ux-studio' ),
 		'off'    => __( 'Keep one provider unless you want to compare answers or the provider has an outage.', 'ux-studio' ),
 	),
+	'fallback_provider'              => array(
+		'does'   => __( 'A second AI company that answers when the default one fails (outage, exhausted limit, invalid key).', 'ux-studio' ),
+		'effect' => __( 'The visitor still gets an answer; the request goes to the backup provider with the API key you saved for it.', 'ux-studio' ),
+		'risk'   => __( 'The texts of your visitors then leave the site to a second company and are billed there. The style of the answers can differ.', 'ux-studio' ),
+		'off'    => __( 'Leave it unselected to use one provider only.', 'ux-studio' ),
+	),
 	'claude_api_key'                 => array(
 		'does'   => __( 'The secret key of your own account at Anthropic (Claude). The plugin sends it with every request so the provider knows whom to bill.', 'ux-studio' ),
 		'effect' => __( 'You pay Anthropic directly for what the AI uses (bring your own key). The plugin does not sell AI credits.', 'ux-studio' ),

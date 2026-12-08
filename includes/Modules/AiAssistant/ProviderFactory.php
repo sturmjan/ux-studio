@@ -64,7 +64,7 @@ final class ProviderFactory {
 		$provider_id = $provider_id ?? (string) self::settings()->get( 'default_provider', 'claude' );
 		$secret      = in_array( $provider_id, self::PROVIDER_IDS, true ) ? Security::get_secret( self::secret_option( $provider_id ) ) : '';
 
-		return new CoreProvider( self::build( $provider_id, $secret ) );
+		return new CoreProvider( self::build( $provider_id, $secret ), self::models_override( $provider_id ) );
 	}
 
 	/**
@@ -76,10 +76,19 @@ final class ProviderFactory {
 			$provider          = self::build( $id, '' );
 			$providers[ $id ] = array(
 				'label'  => $provider->get_label(),
-				'models' => $provider->get_models(),
+				'models' => self::models_override( $id ) ?? $provider->get_models(),
 			);
 		}
 		return $providers;
+	}
+
+	/**
+	 * Model list that replaces the one built into the core (kept current by ModelCatalog), or null to use the core's.
+	 *
+	 * @return array<string, string>|null
+	 */
+	private static function models_override( string $provider_id ): ?array {
+		return 'claude' === $provider_id ? ModelCatalog::claude_models() : null;
 	}
 
 	public static function has_api_key( string $provider_id ): bool {

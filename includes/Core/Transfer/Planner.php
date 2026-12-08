@@ -79,6 +79,7 @@ final class Planner {
 	public static function typed( $value, array $field ) {
 		switch ( (string) ( $field['type'] ?? 'text' ) ) {
 			case 'toggle':
+			case 'reveal':
 				return is_array( $value ) ? null : (bool) $value;
 			case 'number':
 				return is_int( $value ) || is_float( $value ) ? $value : ( is_numeric( $value ) ? $value + 0 : ( '' === $value || null === $value ? 0 : null ) );
@@ -266,6 +267,7 @@ final class Planner {
 	private static function empty_for( string $type ) {
 		switch ( $type ) {
 			case 'toggle':
+			case 'reveal':
 				return false;
 			case 'number':
 			case 'media':
