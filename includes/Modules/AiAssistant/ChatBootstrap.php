@@ -37,6 +37,14 @@ final class ChatBootstrap {
 	}
 
 	/**
+	 * With "only for logged-in administrators" ticked (testing), the widget is shown to users who can manage options
+	 * and to nobody else. Checked when the page is built, because the user is not known yet when the hooks are added.
+	 */
+	private static function visible_to_visitor(): bool {
+		return ! AssistantConfig::flag( 'widget_admins_only', false ) || ( is_user_logged_in() && current_user_can( 'manage_options' ) );
+	}
+
+	/**
 	 * Enqueues only a ~2 kB deferred loader plus a few lines of inline CSS for
 	 * the bubble. The full widget (JS + CSS, minified unless SCRIPT_DEBUG) is
 	 * fetched by the loader on the first interaction with the bubble - see
@@ -44,7 +52,7 @@ final class ChatBootstrap {
 	 * `npm run build:widget` from the unminified sources next to them.
 	 */
 	public static function enqueue_widget_assets(): void {
-		if ( is_admin() ) {
+		if ( is_admin() || ! self::visible_to_visitor() ) {
 			return;
 		}
 
@@ -107,6 +115,9 @@ final class ChatBootstrap {
 	}
 
 	public static function render_widget_root(): void {
+		if ( ! self::visible_to_visitor() ) {
+			return;
+		}
 		echo '<div id="uxstudio-ai-assistant-widget-root"></div>';
 	}
 

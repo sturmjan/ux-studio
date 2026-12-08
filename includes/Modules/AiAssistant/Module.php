@@ -660,6 +660,12 @@ final class Module extends BaseModule {
 				'default' => true,
 			),
 			array(
+				'key'     => 'widget_admins_only',
+				'type'    => 'toggle',
+				'label'   => __( 'Show the chat only to logged-in administrators (for testing)', 'ux-studio' ),
+				'default' => false,
+			),
+			array(
 				'key'     => 'widget_type',
 				'type'    => 'select',
 				'label'   => __( 'Widget type', 'ux-studio' ),

@@ -96,6 +96,11 @@ return array(
 		'effect' => __( 'Visitors can ask questions and call a person. When it is off, the chat disappears from the site, but the settings, the history and the training stay.', 'ux-studio' ),
 		'off'    => __( 'Turn it off while you are still setting up or training the chat.', 'ux-studio' ),
 	),
+	'widget_admins_only'             => array(
+		'does'   => __( 'Hides the chat bubble from everybody except logged-in administrators.', 'ux-studio' ),
+		'effect' => __( 'Visitors see no chat, you can try it on the live site while you set it up. Log out or open a private window to check what visitors see.', 'ux-studio' ),
+		'off'    => __( 'Untick it when the chat is ready for visitors.', 'ux-studio' ),
+	),
 	'widget_type'                    => array(
 		'does'   => __( 'Chooses whether the chat opens as a small window above the bubble or as a tall panel along the edge of the screen.', 'ux-studio' ),
 		'effect' => __( 'The bubble style takes little room. The sidebar style gives long answers and product cards more space but covers part of the page.', 'ux-studio' ),

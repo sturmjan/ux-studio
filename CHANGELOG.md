@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added: AI Assistant - new setting "Show the chat only to logged-in administrators (for testing)" on the Widget tab. When ticked, the chat bubble is rendered only for users who can manage options, so the chat can be tried on the live site while visitors see nothing.
+
 ## 0.25.0 - 2026-12-08
 
 - Fixed: Migration wizard, Redirects - rules are imported with the target they have in the old plugin. A switched-off rule no longer repoints the rules in front of it (a chain `/pary/ -> /leto/pary/ -> /leto/pary-old/` with the second rule off used to end as `/pary/ -> /leto/pary-old/`), and the import no longer flattens chains at all. The module's own flattening of hand-made rules is unchanged, except that a switched-off rule is never treated as a way out of an address.
