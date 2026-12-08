@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.25.1 - 2026-12-08
 
 - Added: AI Assistant - new setting "Show the chat only to logged-in administrators (for testing)" on the Widget tab. When ticked, the chat bubble is rendered only for users who can manage options, so the chat can be tried on the live site while visitors see nothing.
 
