@@ -460,6 +460,32 @@ final class Module extends BaseModule {
 	 * usage limits and general chat behaviour.
 	 */
 	public function settings_schema(): array {
+		return $this->with_key_status( $this->build_settings_schema() );
+	}
+
+	/**
+	 * A stored key is never sent back to the browser, so the field is empty after saving. The help line under each
+	 * key field therefore says whether a key is stored, otherwise a saved key looks like a lost one.
+	 *
+	 * @param array<int, array<string, mixed>> $schema Schema.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function with_key_status( array $schema ): array {
+		foreach ( $schema as $i => $field ) {
+			$key = (string) ( $field['key'] ?? '' );
+			foreach ( self::PROVIDER_SECRETS as $provider_id => $secret_option ) {
+				if ( $provider_id . '_api_key' !== $key ) {
+					continue;
+				}
+				$schema[ $i ]['help'] = '' !== Security::get_secret( $secret_option )
+					? __( '✓ A key is saved (stored encrypted, never shown again). The field stays empty on purpose - enter a new key only to replace it.', 'ux-studio' )
+					: __( 'No key saved yet. Paste it here and save; it is stored encrypted and the field is emptied afterwards.', 'ux-studio' );
+			}
+		}
+		return $schema;
+	}
+
+	private function build_settings_schema(): array {
 		$providers      = ProviderFactory::get_all_providers();
 		$provider_names = wp_list_pluck( $providers, 'label' );
 

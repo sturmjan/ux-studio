@@ -41457,3 +41457,9 @@ msgstr "Texty vašich návštěvníků pak odcházejí z webu i k druhé společ
 
 msgid "Leave it unselected to use one provider only."
 msgstr "Nechte nevybráno, pokud chcete používat jen jednoho poskytovatele."
+
+msgid "✓ A key is saved (stored encrypted, never shown again). The field stays empty on purpose - enter a new key only to replace it."
+msgstr "✓ Klíč je uložen (zašifrovaně, znovu se nezobrazuje). Pole zůstává prázdné záměrně - nový klíč zadejte jen pro jeho výměnu."
+
+msgid "No key saved yet. Paste it here and save; it is stored encrypted and the field is emptied afterwards."
+msgstr "Klíč zatím není uložen. Vložte ho sem a uložte; uloží se zašifrovaně a pole se poté vyprázdní."
