@@ -61,17 +61,19 @@ final class LiveEditor {
 				'rest'  => esc_url_raw( rest_url( 'uxstudio/v1/dashboard-widgets/rules' ) ),
 				'nonce' => wp_create_nonce( 'wp_rest' ),
 				'i18n'  => array(
-					'visible' => __( 'On the dashboard now', 'ux-studio' ),
-					'hidden'  => __( 'Hidden', 'ux-studio' ),
-					'hide'    => __( 'Hide', 'ux-studio' ),
-					'show'    => __( 'Show', 'ux-studio' ),
-					'none'    => __( 'Nothing here.', 'ux-studio' ),
-					'reload'  => __( 'Reload the dashboard', 'ux-studio' ),
-					'reloadN' => __( 'The widget will appear after the page is reloaded.', 'ux-studio' ),
-					'saving'  => __( 'Saving…', 'ux-studio' ),
-					'saved'   => __( 'Saved in the module settings.', 'ux-studio' ),
-					'error'   => __( 'Saving failed. Try again or use the module settings.', 'ux-studio' ),
-					'close'   => __( 'Close', 'ux-studio' ),
+					'widget'   => __( 'Widget', 'ux-studio' ),
+					'enabled'  => __( 'Enabled', 'ux-studio' ),
+					'shown'    => __( 'Shown', 'ux-studio' ),
+					'showTo'   => __( 'Show to', 'ux-studio' ),
+					'everybody' => __( 'Everybody', 'ux-studio' ),
+					'moduleOff' => __( 'Module off', 'ux-studio' ),
+					'none'     => __( 'Nothing here.', 'ux-studio' ),
+					'loading'  => __( 'Loading…', 'ux-studio' ),
+					'reload'   => __( 'Reload the dashboard', 'ux-studio' ),
+					'reloadN'  => __( 'The widget will appear after the page is reloaded.', 'ux-studio' ),
+					'saving'   => __( 'Saving…', 'ux-studio' ),
+					'saved'    => __( 'Saved in the module settings.', 'ux-studio' ),
+					'error'    => __( 'Saving failed. Try again or use the module settings.', 'ux-studio' ),
 				),
 			)
 		);
@@ -93,7 +95,7 @@ final class LiveEditor {
 			<h2 id="uxs-dw-live-title"><?php esc_html_e( 'Edit the dashboard', 'ux-studio' ); ?></h2>
 			<div id="uxs-dw-live-body"></div>
 			<p id="uxs-dw-live-note" class="uxs-dw-live-note" role="status" aria-live="polite"></p>
-			<p class="uxs-dw-live-actions">
+			<p class="uxs-dw-live-actions" id="uxs-dw-live-actions">
 				<a href="<?php echo esc_url( self::settings_url() ); ?>"><?php esc_html_e( 'All dashboard settings', 'ux-studio' ); ?></a>
 				<button type="button" class="button" id="uxs-dw-live-close"><?php esc_html_e( 'Close', 'ux-studio' ); ?></button>
 			</p>

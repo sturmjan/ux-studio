@@ -1,6 +1,6 @@
 .uxs-dw-live-bar { display: flex; gap: 16px; align-items: center; justify-content: flex-end; padding: 8px 0 20px; clear: both; }
 .uxs-dw-live-bar[hidden] { display: none; }
-.uxs-dw-live-dialog { width: min(640px, 92vw); max-height: 85vh; border: 0; border-radius: 10px; padding: 20px 24px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); overflow: auto; }
+.uxs-dw-live-dialog { width: min(960px, 94vw); max-height: 85vh; border: 0; border-radius: 10px; padding: 20px 24px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); overflow: auto; }
 .uxs-dw-live-dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .uxs-dw-live-dialog h2 { margin: 0 0 12px; font-size: 18px; }
 .uxs-dw-live-dialog h3 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
@@ -15,3 +15,14 @@
 .uxs-dw-switch.is-on::after { transform: translateX(20px); }
 .uxs-dw-switch:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
 .uxs-dw-switch:disabled { opacity: .6; cursor: progress; }
+.uxs-dw-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px 110px 220px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e5e7eb; }
+.uxs-dw-row--head { position: sticky; top: -20px; z-index: 2; background: #fff; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
+.uxs-dw-cell--title { display: flex; flex-direction: column; min-width: 0; }
+.uxs-dw-cell--title small, .uxs-dw-muted { font-size: 12px; opacity: .65; }
+.uxs-dw-cell--switch { display: flex; align-items: center; }
+.uxs-dw-roles { position: relative; }
+.uxs-dw-roles summary { cursor: pointer; padding: 6px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; list-style: none; }
+.uxs-dw-roles summary::-webkit-details-marker { display: none; }
+.uxs-dw-roles__list { position: absolute; z-index: 5; right: 0; left: 0; margin-top: 4px; padding: 8px 10px; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .15); max-height: 220px; overflow: auto; }
+.uxs-dw-roles__list label { display: block; padding: 3px 0; font-size: 13px; }
+@media (max-width: 782px) { .uxs-dw-row { grid-template-columns: minmax(0, 1fr) 80px 80px; } .uxs-dw-cell--roles { grid-column: 1 / -1; } }

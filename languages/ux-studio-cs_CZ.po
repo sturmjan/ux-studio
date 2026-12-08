@@ -41364,3 +41364,75 @@ msgstr "Adresa administrace se liší od adresy webu, proto vás UX1 Network app
 #: build/index.js:1
 msgid "Reconnect to UX1 Network app"
 msgstr "Znovu připojit k UX1 Network app"
+
+msgid "These entries of the plugin are not post types the module can order and are not transferred: %s."
+msgstr "Tyto položky pluginu nejsou typy obsahu, které modul umí řadit, a nepřenášejí se: %s."
+
+msgid "When UX1 Studio already has a different rule for the same address, use the rule from the old plugin"
+msgstr "Když už UX1 Studio má pro stejnou adresu jiné pravidlo, použít pravidlo ze starého pluginu"
+
+msgid "Off (default): the existing UX1 Studio rule is kept, the old one is skipped and the report shows both targets side by side. On: the existing rule is replaced by the one from the old plugin. A rule that is turned off in the old plugin is never transferred over an existing one."
+msgstr "Vypnuto (výchozí): stávající pravidlo UX1 Studia se ponechá, staré se přeskočí a report ukáže oba cíle vedle sebe. Zapnuto: stávající pravidlo se nahradí pravidlem ze starého pluginu. Pravidlo, které je ve starém pluginu vypnuté, se nikdy nepřenese přes existující."
+
+msgid "Turned off in the old plugin, not transferred (UX1 Studio already has a rule for this address)"
+msgstr "Ve starém pluginu vypnuté, nepřenáší se (UX1 Studio už má pro tuto adresu pravidlo)"
+
+msgid "Turned off in the old plugin, not transferred (%s)"
+msgstr "Ve starém pluginu vypnuté, nepřenáší se (%s)"
+
+msgid "410 Gone"
+msgstr "410 Zmizelo"
+
+msgid "UX1 Studio already has a different rule for this address. Old plugin: %1$s. UX1 Studio: %2$s. The existing rule is kept; to use the old plugin's rule, turn on the option \"use the rule from the old plugin\"."
+msgstr "UX1 Studio už má pro tuto adresu jiné pravidlo. Starý plugin: %1$s. UX1 Studio: %2$s. Stávající pravidlo se ponechá; chcete-li použít pravidlo ze starého pluginu, zapněte volbu „použít pravidlo ze starého pluginu“."
+
+msgid "Nothing can be switched: the transfer of the selected plugins is not complete, so the old plugins stay active. Fix the differences from the verification and run the migration again."
+msgstr "Nelze přepnout: přenos vybraných pluginů není úplný, proto původní pluginy zůstávají aktivní. Opravte rozdíly z ověření a spusťte migraci znovu."
+
+msgid "The old plugin \"%1$s\" stays active, because its transfer is not complete (%2$s)."
+msgstr "Původní plugin „%1$s“ zůstává aktivní, protože jeho přenos není úplný (%2$s)."
+
+msgid "Show the chat only to logged-in administrators (for testing)"
+msgstr "Zobrazit chat jen přihlášeným administrátorům (pro testování)"
+
+msgid "Hides the chat bubble from everybody except logged-in administrators."
+msgstr "Skryje bublinu chatu všem kromě přihlášených administrátorů."
+
+msgid "Visitors see no chat, you can try it on the live site while you set it up. Log out or open a private window to check what visitors see."
+msgstr "Návštěvníci chat neuvidí a vy ho můžete na ostrém webu vyzkoušet, dokud ho nastavujete. Co vidí návštěvníci, zkontrolujete po odhlášení nebo v anonymním okně."
+
+msgid "Untick it when the chat is ready for visitors."
+msgstr "Až bude chat připravený pro návštěvníky, volbu odškrtněte."
+
+msgid "Module off"
+msgstr "Modul vypnutý"
+
+msgid "Nothing here."
+msgstr "Nic tu není."
+
+msgid "Reload the dashboard"
+msgstr "Obnovit nástěnku"
+
+msgid "The widget will appear after the page is reloaded."
+msgstr "Widget se zobrazí po obnovení stránky."
+
+msgid "Saved in the module settings."
+msgstr "Uloženo v nastavení modulu."
+
+msgid "Saving failed. Try again or use the module settings."
+msgstr "Uložení se nezdařilo. Zkuste to znovu nebo použijte nastavení modulu."
+
+msgid "Dashboard settings"
+msgstr "Nastavení nástěnky"
+
+msgid "Edit the dashboard here"
+msgstr "Upravit nástěnku zde"
+
+msgid "Edit the dashboard"
+msgstr "Úprava nástěnky"
+
+msgid "All dashboard settings"
+msgstr "Všechna nastavení nástěnky"
+
+msgid "These plugins stay active (the transfer is not complete)"
+msgstr "Tyto pluginy zůstávají aktivní (přenos není úplný)"
