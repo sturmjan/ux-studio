@@ -41463,3 +41463,12 @@ msgstr "✓ Klíč je uložen (zašifrovaně, skutečná hodnota se znovu nezobr
 
 msgid "No key saved yet. Paste it here and save; it is stored encrypted."
 msgstr "Klíč zatím není uložen. Vložte ho sem a uložte; uloží se zašifrovaně."
+
+msgid "Let visitors call an operator"
+msgstr "Nechat návštěvníky přivolat operátora"
+
+msgid "Shows the \"call an operator\" button in the chat. When off, the button is hidden and requests for an operator are refused."
+msgstr "Zobrazí v chatu tlačítko „přivolat operátora“. Když je vypnuté, tlačítko se skryje a žádosti o operátora se odmítnou."
+
+msgid "Calling an operator is turned off."
+msgstr "Přivolání operátora je vypnuté."

@@ -1063,7 +1063,7 @@ $uxs-text-fields: 'input[type="text"], input[type="url"], input[type="email"], i
 		transition: color var(--uxs-motion-fast) var(--uxs-ease), background var(--uxs-motion-fast) var(--uxs-ease), border-color var(--uxs-motion-fast) var(--uxs-ease);
 
 		&:hover { color: var(--uxs-text); border-color: var(--uxs-text-soft); }
-		&.is-active { color: #fff; background: var(--uxs-brand); border-color: var(--uxs-brand-text); }
+		&.is-active { color: #fff; background: var(--uxs-brand); border-color: var(--uxs-brand); }
 		&:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--uxs-brand-soft); }
 	}
 }
@@ -2453,7 +2453,7 @@ $uxs-text-fields: 'input[type="text"], input[type="url"], input[type="email"], i
 		font-size: var(--uxs-fs-s);
 		cursor: pointer;
 
-		&.is-active { background: var(--uxs-brand-soft); color: var(--uxs-brand-text-strong); border-color: var(--uxs-brand-text); }
+		&.is-active { background: var(--uxs-brand-soft); color: var(--uxs-brand-text-strong); border-color: var(--uxs-text); }
 	}
 }
 
@@ -2630,7 +2630,7 @@ $uxs-text-fields: 'input[type="text"], input[type="url"], input[type="email"], i
 
 		&:hover { color: var(--uxs-text); border-color: var(--uxs-text-soft); }
 		&:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--uxs-brand-soft); border-color: var(--uxs-brand); }
-		&.is-active { background: var(--uxs-brand-soft); color: var(--uxs-brand-text-strong); border-color: var(--uxs-brand-text); font-weight: 600; }
+		&.is-active { background: var(--uxs-brand-soft); color: var(--uxs-brand-text-strong); border-color: var(--uxs-text); font-weight: 600; }
 	}
 }
 

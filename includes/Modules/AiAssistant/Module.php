@@ -904,6 +904,13 @@ final class Module extends BaseModule {
 				'default' => 60,
 			),
 			array(
+				'key'     => 'handoff_enabled',
+				'type'    => 'toggle',
+				'label'   => __( 'Let visitors call an operator', 'ux-studio' ),
+				'help'    => __( 'Shows the "call an operator" button in the chat. When off, the button is hidden and requests for an operator are refused.', 'ux-studio' ),
+				'default' => true,
+			),
+			array(
 				'key'     => 'widget_handoff_timeout',
 				'type'    => 'number',
 				'label'   => __( 'Operator wait timeout (seconds)', 'ux-studio' ),

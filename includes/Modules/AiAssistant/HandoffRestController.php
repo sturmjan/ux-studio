@@ -164,6 +164,10 @@ final class HandoffRestController extends Controller {
 			return new WP_REST_Response( array( 'error' => __( 'Too many requests. Please try again shortly.', 'ux-studio' ) ), 429 );
 		}
 
+		if ( ! AssistantConfig::flag( 'handoff_enabled', true ) ) {
+			return new WP_REST_Response( array( 'error' => __( 'Calling an operator is turned off.', 'ux-studio' ) ), 403 );
+		}
+
 		$reason = mb_substr( sanitize_textarea_field( (string) ( $request->get_param( 'reason' ) ?? '' ) ), 0, 500 );
 
 		$manager = new HandoffManager();

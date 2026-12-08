@@ -1423,6 +1423,33 @@ final class MenuOrganizer {
 			}
 		</style>
 		<?php
+		if ( 'horizontal' !== $config['layout'] ) {
+			// A sub-item the organizer moved under another top-level item can be the current page while WordPress opened
+			// no top-level item (or the old one): open the group that holds the current sub-item.
+			?>
+		<script id="uxs-amo-keep-open">
+		document.addEventListener( 'DOMContentLoaded', function () {
+			var menu = document.getElementById( 'adminmenu' );
+			if ( ! menu ) { return; }
+			var cur = menu.querySelector( 'li.menu-top .wp-submenu li.current' );
+			if ( ! cur ) { return; }
+			var top = cur.closest( 'li.menu-top' );
+			if ( ! top || top.classList.contains( 'wp-has-current-submenu' ) ) { return; }
+			menu.querySelectorAll( 'li.menu-top.wp-has-current-submenu' ).forEach( function ( li ) {
+				if ( li.querySelector( '.wp-submenu li.current' ) ) { return; }
+				li.classList.remove( 'wp-has-current-submenu', 'wp-menu-open' );
+				li.classList.add( 'wp-not-current-submenu' );
+				var a = li.querySelector( ':scope > a.menu-top' );
+				if ( a ) { a.classList.remove( 'wp-has-current-submenu', 'wp-menu-open' ); a.classList.add( 'wp-not-current-submenu' ); }
+			} );
+			top.classList.remove( 'wp-not-current-submenu' );
+			top.classList.add( 'wp-has-current-submenu', 'wp-menu-open' );
+			var link = top.querySelector( ':scope > a.menu-top' );
+			if ( link ) { link.classList.remove( 'wp-not-current-submenu' ); link.classList.add( 'wp-has-current-submenu', 'wp-menu-open' ); }
+		} );
+		</script>
+			<?php
+		}
 		if ( 'horizontal' === $config['layout'] ) {
 			$this->output_horizontal_styles();
 		}

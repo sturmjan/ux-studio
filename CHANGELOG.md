@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.0 - 2026-12-09
+
+- Changed: the active tab, pill and chip have a black frame instead of an orange one (the dark theme uses a light frame).
+- Added: AI Assistant - the switch "Let visitors call an operator" (Handoff tab). When off, the "call an operator" button is gone from the chat and the server refuses such requests. On by default.
+- Fixed: Menu Organizer - when the current page is a sub-item that was moved under another top-level item (for example "Events" under "Content"), that item is now open and highlighted in the WordPress menu instead of staying collapsed.
+
 ## 0.28.1 - 2026-12-08
 
 - Fixed: Hide admin notices - notices that a plugin or theme prints through the WordPress settings API (class `settings-error`, for example the TGM Plugin Activation notice "This theme recommends the following plugin ..." of themes such as Ave) stayed on every screen instead of moving under the bell. They now move into the tray; only on the screen that results from saving ("Settings saved.", a validation error) they stay in place.

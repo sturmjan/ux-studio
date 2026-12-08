@@ -379,7 +379,9 @@
 
     var headerActions = el('div', 'uxstudio-ais-header-actions');
     headerActions.appendChild(newChatBtn);
-    headerActions.appendChild(operatorBtn);
+    if (opts.handoffEnabled !== false) {
+        headerActions.appendChild(operatorBtn);
+    }
     headerActions.appendChild(phoneBtn);
     headerActions.appendChild(emailBtn);
     if (opts.type !== 'sidebar') {

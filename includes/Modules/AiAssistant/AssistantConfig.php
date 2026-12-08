@@ -182,6 +182,7 @@ final class AssistantConfig {
 			'autoOpenSound'         => self::flag( 'widget_auto_open_sound', true ),
 			'autoOpenCooldown'      => self::int_in( 'widget_auto_open_cooldown', 30, 0, 365 ),
 			'inactivityTimeout'     => self::int_in( 'widget_inactivity_timeout', 60, 0, 600 ),
+			'handoffEnabled'        => self::flag( 'handoff_enabled', true ),
 			'handoffTimeout'        => self::int_in( 'widget_handoff_timeout', 120, 0, 3600 ),
 			'handoffTimeoutMessage' => $area( 'widget_handoff_timeout_message', $defaults['handoff'] ),
 		);
