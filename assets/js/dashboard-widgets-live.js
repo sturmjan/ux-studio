@@ -58,40 +58,6 @@
 		return out;
 	}
 
-	function row( title, label, onClick ) {
-		var li = document.createElement( 'li' );
-		var span = document.createElement( 'span' );
-		span.textContent = title;
-		var btn = document.createElement( 'button' );
-		btn.type = 'button';
-		btn.className = 'button button-small';
-		btn.textContent = label;
-		btn.addEventListener( 'click', function () {
-			btn.disabled = true;
-			onClick( li, btn );
-		} );
-		li.appendChild( span );
-		li.appendChild( btn );
-		return li;
-	}
-
-	function section( heading, items ) {
-		var h = document.createElement( 'h3' );
-		h.textContent = heading;
-		body.appendChild( h );
-		var ul = document.createElement( 'ul' );
-		ul.className = 'uxs-dw-live-list';
-		if ( ! items.length ) {
-			var li = document.createElement( 'li' );
-			li.textContent = t.none;
-			ul.appendChild( li );
-		}
-		items.forEach( function ( li ) {
-			ul.appendChild( li );
-		} );
-		body.appendChild( ul );
-	}
-
 	function save( id, hidden ) {
 		note.textContent = t.saving;
 		return request( 'POST', { items: [ { id: id, hidden: hidden } ] } ).then( function ( json ) {
@@ -110,46 +76,93 @@
 		} );
 	}
 
-	function render() {
-		body.textContent = '';
-		var shown = visibleBoxes().filter( function ( b ) {
-			return ! ( state.rules[ b.id ] && state.rules[ b.id ].hidden );
-		} ).map( function ( b ) {
-			return row( b.title, t.hide, function ( li, btn ) {
-				save( b.id, true ).then( function () {
-					b.el.style.display = 'none';
-					render();
-				} ).catch( function () {
-					btn.disabled = false;
-				} );
-			} );
+	/* One list, one switch per widget (on = shown). The order is fixed when the dialog opens, a switch never moves a row. */
+	var entries = [];
+
+	function buildEntries() {
+		var boxes = visibleBoxes();
+		var seen = {};
+		entries = [];
+		boxes.forEach( function ( b ) {
+			if ( state.rules[ b.id ] && state.rules[ b.id ].hidden ) {
+				return;
+			}
+			seen[ b.id ] = true;
+			entries.push( { id: b.id, title: b.title, el: b.el, on: true } );
 		} );
-		var hiddenIds = Object.keys( state.rules ).filter( function ( id ) {
-			return state.rules[ id ] && state.rules[ id ].hidden;
+		Object.keys( state.rules ).forEach( function ( id ) {
+			if ( state.rules[ id ] && state.rules[ id ].hidden && ! seen[ id ] ) {
+				entries.push( { id: id, title: state.titles[ id ] || id, el: null, on: false } );
+			}
 		} );
-		var hiddenRows = hiddenIds.map( function ( id ) {
-			return row( state.titles[ id ] || id, t.show, function ( li, btn ) {
-				save( id, false ).then( function () {
+	}
+
+	function switchRow( entry ) {
+		var li = document.createElement( 'li' );
+		var label = document.createElement( 'span' );
+		label.textContent = entry.title;
+		var sw = document.createElement( 'button' );
+		sw.type = 'button';
+		sw.className = 'uxs-dw-switch' + ( entry.on ? ' is-on' : '' );
+		sw.setAttribute( 'role', 'switch' );
+		sw.setAttribute( 'aria-checked', entry.on ? 'true' : 'false' );
+		sw.setAttribute( 'aria-label', entry.title );
+		sw.addEventListener( 'click', function () {
+			var want = ! entry.on;
+			sw.disabled = true;
+			save( entry.id, ! want ).then( function () {
+				entry.on = want;
+				if ( entry.el ) {
+					entry.el.style.display = want ? '' : 'none';
+				} else if ( want ) {
 					needsReload = true;
 					note.textContent = t.saved + ' ' + t.reloadN;
-					render();
-				} ).catch( function () {
-					btn.disabled = false;
-				} );
+				}
+				sw.className = 'uxs-dw-switch' + ( want ? ' is-on' : '' );
+				sw.setAttribute( 'aria-checked', want ? 'true' : 'false' );
+				showReload();
+			} ).catch( function () {
+				/* the note already says what went wrong */
+			} ).then( function () {
+				sw.disabled = false;
 			} );
 		} );
-		section( t.visible, shown );
-		section( t.hidden, hiddenRows );
-		if ( needsReload ) {
-			var reload = document.createElement( 'button' );
-			reload.type = 'button';
-			reload.className = 'button button-primary';
-			reload.textContent = t.reload;
-			reload.addEventListener( 'click', function () {
-				window.location.reload();
-			} );
-			body.appendChild( reload );
+		li.appendChild( label );
+		li.appendChild( sw );
+		return li;
+	}
+
+	function showReload() {
+		var old = document.getElementById( 'uxs-dw-live-reload' );
+		if ( ! needsReload || old ) {
+			return;
 		}
+		var reload = document.createElement( 'button' );
+		reload.type = 'button';
+		reload.id = 'uxs-dw-live-reload';
+		reload.className = 'button button-primary';
+		reload.textContent = t.reload;
+		reload.addEventListener( 'click', function () {
+			window.location.reload();
+		} );
+		body.appendChild( reload );
+	}
+
+	function render() {
+		body.textContent = '';
+		buildEntries();
+		var ul = document.createElement( 'ul' );
+		ul.className = 'uxs-dw-live-list';
+		if ( ! entries.length ) {
+			var li = document.createElement( 'li' );
+			li.textContent = t.none;
+			ul.appendChild( li );
+		}
+		entries.forEach( function ( e ) {
+			ul.appendChild( switchRow( e ) );
+		} );
+		body.appendChild( ul );
+		showReload();
 	}
 
 	document.getElementById( 'uxs-dw-live-open' ).addEventListener( 'click', function () {

@@ -33,6 +33,17 @@ final class LiveEditor {
 	}
 
 	/**
+	 * Cache-busting version: the plugin version plus the file's modification time.
+	 *
+	 * @param string $ext css or js.
+	 */
+	private static function ver( string $ext ): string {
+		$file  = UXSTUDIO_PATH . 'assets/' . $ext . '/dashboard-widgets-live.' . $ext;
+		$mtime = is_readable( $file ) ? (int) filemtime( $file ) : 0;
+		return UXSTUDIO_VERSION . '.' . $mtime;
+	}
+
+	/**
 	 * Script and style (dashboard only, administrators only).
 	 *
 	 * @param string $hook Admin page hook.
@@ -41,8 +52,8 @@ final class LiveEditor {
 		if ( 'index.php' !== $hook || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		wp_enqueue_style( 'uxstudio-dw-live', UXSTUDIO_URL . 'assets/css/dashboard-widgets-live.css', array(), UXSTUDIO_VERSION );
-		wp_enqueue_script( 'uxstudio-dw-live', UXSTUDIO_URL . 'assets/js/dashboard-widgets-live.js', array(), UXSTUDIO_VERSION, true );
+		wp_enqueue_style( 'uxstudio-dw-live', UXSTUDIO_URL . 'assets/css/dashboard-widgets-live.css', array(), self::ver( 'css' ) );
+		wp_enqueue_script( 'uxstudio-dw-live', UXSTUDIO_URL . 'assets/js/dashboard-widgets-live.js', array(), self::ver( 'js' ), true );
 		wp_localize_script(
 			'uxstudio-dw-live',
 			'uxsDwLive',
