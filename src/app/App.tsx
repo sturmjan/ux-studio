@@ -6,7 +6,8 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { LayoutGrid, Settings, Blocks, Moon, Sun, LoaderCircle, Wand2, Menu, PanelLeftClose, X } from 'lucide-react';
+import { UxBolt } from '../components/UxBolt';
+import { LayoutGrid, Settings, Moon, Sun, LoaderCircle, Wand2, Menu, PanelLeftClose, X } from 'lucide-react';
 import { currentRoute, hashParam, navigate } from './route';
 import { api, queryClient, type ApiError, type ModuleInfo } from './api';
 import { isOverlapError, OverlapBar, OverlapModal, refreshOverlaps } from './Overlaps';
@@ -280,7 +281,7 @@ export function App(): JSX.Element {
 			<nav id="uxs-sidebar" className="uxs-sidebar" aria-label={ __( 'UX1 Studio navigation', 'ux-studio' ) }>
 				<div className="uxs-sidebar__top">
 					<span className="uxs-sidebar__brand">
-						<Blocks size={ 20 } /> UX1 Studio
+						<UxBolt size={ 26 } /> UX1 Studio
 					</span>
 					<button
 						type="button"

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.28.0 - 2026-12-08
+
+- Changed: UX1 Studio screens use the colours of ux1.cz - ink black (#0b0d12) for buttons and the active item, orange (#ff5b2e) as the accent, the light grey page (#eef1f4) and the same greys for text and borders. The dark theme follows (black page, orange accent).
+- Added: the animated UX1 lightning bolt (the drawing from the ux1.cz logo, drawn in a loop on a black rounded tile) in the header of the UX1 Studio sidebar.
+- Changed: Login page, split layout - the badge above the form is the animated lightning bolt on its black rounded tile with the light ring (an uploaded logo still replaces it), and focus and the sign-in button use the new palette. The bolt stands still for visitors who prefer reduced motion.
+
+## 0.27.2 - 2026-12-08
+
+- Changed: Menu Organizer, vertical layout - a thin separator line sits between every two top-level items of the WordPress menu (before, only between groups, so it looked uneven), and none is drawn under an item whose submenu is open (for example the expanded Dashboard).
+- Changed: AI Assistant in the WordPress menu - the item is highlighted while the module is open (instead of "UX1 Studio") and has the tabs of the module as sub-items (Settings, Widget, Usage, Conversations, Handoff, Inquiries, ...). The current tab is in the address (`&tab=`), so the sub-items, the sidebar and the browser's back button all switch it and the menu highlight follows.
+
 ## 0.27.1 - 2026-12-08
 
 - Fixed: AI Assistant - the link in the WordPress menu (0.27.0) showed only with the Admin Customiser switch "module links", so on most sites it was missing. The AI Assistant now has its own top-level menu item (with the count bubble of chats waiting for an operator and new inquiries), independent of that switch.

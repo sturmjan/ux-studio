@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle } from 'lucide-react';
 import { api } from '../../app/api';
-import { hashParam, navigate } from '../../app/route';
+import { currentRoute, hashParam, navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TopicSettings } from '../../app/TopicSettings';
 import { ChatTab } from './ChatTab';
@@ -283,6 +283,21 @@ export default function Page(): JSX.Element {
 	const [ tab, setTab ] = useState< TabId >( initialTab );
 	const newInquiries = useNewInquiryCount();
 
+	// The tab lives in the address (`&tab=`), so the WordPress menu sub-items and the browser's back button switch it.
+	useEffect( () => {
+		const onHash = (): void => {
+			if ( 'module' === currentRoute() && 'ai-assistant' === hashParam( 'id' ) ) {
+				setTab( initialTab() );
+			}
+		};
+		window.addEventListener( 'hashchange', onHash );
+		return () => window.removeEventListener( 'hashchange', onHash );
+	}, [] );
+	const chooseTab = ( id: TabId ): void => {
+		setTab( id );
+		navigate( 'module', { id: 'ai-assistant', tab: id } );
+	};
+
 	return (
 		<>
 			<header className="uxs-pagehead">
@@ -300,7 +315,7 @@ export default function Page(): JSX.Element {
 			</header>
 			<TabsNav>
 				{ TABS.map( ( t ) => (
-					<button key={ t.id } className={ tab === t.id ? 'is-active' : '' } onClick={ () => setTab( t.id ) }>
+					<button key={ t.id } className={ tab === t.id ? 'is-active' : '' } onClick={ () => chooseTab( t.id ) }>
 						{ t.label }
 						{ 'inquiries' === t.id && newInquiries > 0 && <span className="uxs-badge is-danger">{ newInquiries }</span> }
 					</button>

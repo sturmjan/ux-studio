@@ -116,7 +116,7 @@ final class Login {
 		// An uploaded logo replaces the round badge above the form (it is never drawn over the media panel).
 		$icon = $logo_url
 			? '<img src="' . esc_url( $logo_url ) . '" alt="">'
-			: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>';
+			: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path pathLength="1" d="M13 2 3.5 14H11l-1 8 9.5-12H13z"/></svg>';
 
 		return '<div class="uxstudio-login-brand">'
 			. '<span class="uxstudio-login-brand__icon' . ( $logo_url ? ' uxstudio-login-brand__icon--logo' : '' ) . '">' . $icon . '</span>'
@@ -279,16 +279,36 @@ final class Login {
 				display: flex;
 				align-items: center;
 				justify-content: center;
-				width: 48px;
-				height: 48px;
-				border-radius: 9999px;
-				background: #111827;
+				width: 56px;
+				height: 56px;
+				border-radius: 18%;
+				background: #0b0d12;
 				color: #fff;
-				overflow: hidden;
+				box-shadow: 0 0 0 4px rgba(255, 255, 255, .55), 0 0 0 5px rgba(11, 13, 18, .35), 0 18px 24px -10px rgba(11, 13, 18, .45);
 			}
-			.uxstudio-login-brand__icon svg { width: 24px; height: 24px; }
+			.uxstudio-login-brand__icon svg { width: 58%; height: 58%; overflow: visible; }
+			.uxstudio-login-brand__icon path {
+				fill: none;
+				stroke: #ff5b2e;
+				stroke-width: 1.9;
+				stroke-linejoin: miter;
+				stroke-miterlimit: 10;
+				stroke-dasharray: 1;
+				stroke-dashoffset: 1;
+				animation: uxstudio-login-bolt 4.4s cubic-bezier(.5, 0, .2, 1) infinite;
+			}
+			@keyframes uxstudio-login-bolt {
+				0% { stroke-dashoffset: 1; }
+				34% { stroke-dashoffset: 0; }
+				82% { stroke-dashoffset: 0; opacity: 1; }
+				94% { stroke-dashoffset: 0; opacity: 0; }
+				100% { stroke-dashoffset: 1; opacity: 0; }
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.uxstudio-login-brand__icon path { animation: none; stroke-dashoffset: 0; }
+			}
 			.uxstudio-login-brand__icon img { width: 100%; height: 100%; object-fit: cover; }
-			.uxstudio-login-brand__icon--logo { width: auto; height: auto; max-width: 220px; border-radius: 0; background: transparent; }
+			.uxstudio-login-brand__icon--logo { width: auto; height: auto; max-width: 220px; border-radius: 0; background: transparent; box-shadow: none; }
 			.uxstudio-login-brand__icon--logo img { width: auto; height: auto; max-width: 100%; max-height: 80px; object-fit: contain; display: block; }
 			.uxstudio-login-brand__title { font-size: 24px; line-height: 1.25; font-weight: 700; margin: 0; color: inherit; }
 			.uxstudio-login-brand__subtitle { font-size: 14px; margin: 0; color: inherit; opacity: .65; }
@@ -309,6 +329,7 @@ final class Login {
 			body.login.uxstudio-login-split #loginform input[type=text],
 			body.login.uxstudio-login-split #loginform input[type=password] {
 				width: 100%;
+				box-sizing: border-box;
 				height: 44px;
 				border-radius: 10px;
 				border: 1px solid rgba(0,0,0,.15);
@@ -318,8 +339,8 @@ final class Login {
 			}
 			body.login.uxstudio-login-split #loginform input[type=text]:focus,
 			body.login.uxstudio-login-split #loginform input[type=password]:focus {
-				border-color: #6366f1;
-				box-shadow: 0 0 0 3px rgba(99,102,241,.25);
+				border-color: #ff5b2e;
+				box-shadow: 0 0 0 3px rgba(255,91,46,.25);
 			}
 			body.login.uxstudio-login-split #loginform p.forgetmenot {
 				display: flex;
@@ -359,8 +380,8 @@ final class Login {
 				box-shadow: none;
 				border: 0;
 				margin-top: 4px;
-				background: #111827;
-				border-color: #111827;
+				background: #0b0d12;
+				border-color: #0b0d12;
 				color: #fff;
 			}
 			.uxstudio-login-footer {
