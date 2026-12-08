@@ -239,40 +239,21 @@ final class Login {
 				display: flex;
 				min-height: 100vh;
 				overflow-x: hidden;
-				background: #eef1f4;
-				align-items: center;
-				justify-content: center;
-				box-sizing: border-box;
-				padding-left: 50%;
+				background: #fff;
 			}
-			/* The form sits in a black rounded frame (the look of the dark cards on ux1.cz) around a light gradient panel. */
 			body.login.uxstudio-login-split #login {
-				position: relative;
-				width: calc(100% - 48px);
-				max-width: 480px;
-				margin: 24px;
-				min-height: 0;
+				width: 50%;
+				max-width: none;
+				margin: 0 0 0 50%;
+				min-height: 100vh;
 				box-sizing: border-box;
 				display: flex;
 				flex-direction: column;
 				align-items: center;
 				justify-content: center;
-				padding: 52px 48px 40px;
-				background: #0b0d12;
-				border-radius: 28px;
-				box-shadow: 0 30px 60px -28px rgba(11, 13, 18, .55);
-			}
-			body.login.uxstudio-login-split #login::before {
-				content: "";
-				position: absolute;
-				inset: 14px;
-				border-radius: 20px;
-				background: linear-gradient(135deg, #dbe6ff 0%, #f6f8fc 42%, #ffffff 62%, #cfeaff 100%);
-				z-index: 0;
+				padding: 5vh 6vw;
 			}
 			body.login.uxstudio-login-split #login > * {
-				position: relative;
-				z-index: 1;
 				width: 100%;
 				max-width: 400px;
 			}
@@ -455,8 +436,7 @@ final class Login {
 			}
 			@media (max-width: 782px) {
 				body.login.uxstudio-login-split { display: block; }
-				body.login.uxstudio-login-split { padding-left: 0; }
-				body.login.uxstudio-login-split #login { width: calc(100% - 24px); margin: 12px; min-height: 0; padding: 40px 24px 28px; }
+				body.login.uxstudio-login-split #login { width: 100%; margin: 0; min-height: 0; padding: 24px 20px; }
 				.uxstudio-login-media { display: none; }
 			}
 		';

@@ -4,7 +4,7 @@
 
 - Changed: UX1 Studio screens use the colours of ux1.cz - ink black (#0b0d12) for buttons and the active item, orange (#ff5b2e) as the accent, the light grey page (#eef1f4) and the same greys for text and borders. The dark theme follows (black page, orange accent).
 - Added: the animated UX1 lightning bolt (the drawing from the ux1.cz logo, drawn in a loop on a black rounded tile) in the header of the UX1 Studio sidebar.
-- Changed: Login page, split layout - the form sits in a black rounded frame around a light gradient panel (the look of the dark cards on ux1.cz), the badge above the form is the animated lightning bolt (an uploaded logo still replaces it), the page is light grey, and focus and the sign-in button use the new palette. The bolt stands still for visitors who prefer reduced motion.
+- Changed: Login page, split layout - the badge above the form is the animated lightning bolt on its black rounded tile with the light ring (an uploaded logo still replaces it), and focus and the sign-in button use the new palette. The bolt stands still for visitors who prefer reduced motion.
 
 ## 0.27.2 - 2026-12-08
 
