@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.2 - 2026-12-08
+
+- Changed: AI Assistant in the WordPress menu - the item is highlighted while the module is open (instead of "UX1 Studio") and has the tabs of the module as sub-items (Settings, Widget, Usage, Conversations, Handoff, Inquiries, ...). The current tab is in the address (`&tab=`), so the sub-items, the sidebar and the browser's back button all switch it and the menu highlight follows.
+
 ## 0.27.1 - 2026-12-08
 
 - Fixed: AI Assistant - the link in the WordPress menu (0.27.0) showed only with the Admin Customiser switch "module links", so on most sites it was missing. The AI Assistant now has its own top-level menu item (with the count bubble of chats waiting for an operator and new inquiries), independent of that switch.

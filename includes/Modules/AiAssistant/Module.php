@@ -85,17 +85,88 @@ final class Module extends BaseModule {
 		add_action( 'admin_menu', array( $this, 'add_admin_menu' ), 9998 );
 	}
 
+	/** Tabs of the module screen as sub-items of its WordPress menu item (id => label); same ids as the screen's tabs. */
+	private static function menu_tabs(): array {
+		return array(
+			'settings'      => __( 'Settings', 'ux-studio' ),
+			'widget'        => __( 'Widget', 'ux-studio' ),
+			'usage'         => __( 'Usage', 'ux-studio' ),
+			'conversations' => __( 'Conversations', 'ux-studio' ),
+			'handoff'       => __( 'Handoff', 'ux-studio' ),
+			'inquiries'     => __( 'Inquiries', 'ux-studio' ),
+			'knowledge'     => __( 'Knowledge Hub', 'ux-studio' ),
+			'rag'           => __( 'RAG Training', 'ux-studio' ),
+			'content'       => __( 'Content Creator', 'ux-studio' ),
+			'blog-pilot'    => __( 'Blog Pilot', 'ux-studio' ),
+			'internal-chat' => __( 'Internal Chat', 'ux-studio' ),
+			'mcp'           => __( 'MCP', 'ux-studio' ),
+		);
+	}
+
 	/**
-	 * Own top-level item in the WordPress menu (independent of the module-links switch of the Admin Customiser),
-	 * opening the module page. The bubble counts visitors waiting for an operator plus new inquiries.
+	 * Own top-level item in the WordPress menu (independent of the module-links switch of the Admin Customiser)
+	 * with the tabs of the module screen as sub-items. The bubble counts visitors waiting for an operator plus new
+	 * inquiries. Which item is highlighted is decided in the browser, see print_menu_sync().
 	 */
 	public function add_admin_menu(): void {
 		$count = \UxStudio\Modules\AdminCustomiser\ModuleLinks::count( 'ai-assistant' );
 		$label = __( 'AI Assistant', 'ux-studio' );
 		$title = $label . ( $count > 0 ? ' <span class="update-plugins count-' . $count . '"><span class="plugin-count">' . number_format_i18n( $count ) . '</span></span>' : '' );
-		add_menu_page( $label, $title, 'manage_options', 'admin.php?page=ux-studio#/module?id=ai-assistant', '', 'dashicons-format-chat', 30 );
+		$slug  = 'admin.php?page=ux-studio#/module?id=ai-assistant';
+		add_menu_page( $label, $title, 'manage_options', $slug, '', 'dashicons-format-chat', 30 );
+		foreach ( self::menu_tabs() as $tab => $tab_label ) {
+			// The first sub-item repeats the top-level link (WordPress would add it anyway, under the top-level title).
+			add_submenu_page( $slug, $tab_label, $tab_label, 'manage_options', 'settings' === $tab ? $slug : $slug . '&tab=' . $tab );
+		}
+		add_action( 'admin_footer', array( $this, 'print_menu_sync' ) );
 	}
 
+	/**
+	 * The module screen is a page of UX1 Studio (hash routing), so WordPress highlights "UX1 Studio" there. This
+	 * moves the highlight to the AI Assistant item and its current tab while the screen shows this module, and
+	 * back when the visitor goes elsewhere in the app. Runs on every hash change; no request is made.
+	 */
+	public function print_menu_sync(): void {
+		if ( 'ux-studio' !== ( $_GET['page'] ?? '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+		?>
+<script id="uxs-ai-menu-sync">
+( function () {
+	var menu = document.getElementById( 'adminmenu' );
+	if ( ! menu ) { return; }
+	var mine = menu.querySelector( 'li.menu-top > a[href*="id=ai-assistant"]' );
+	var app = menu.querySelector( 'li.menu-top > a[href$="page=ux-studio"]' );
+	if ( ! mine || ! app ) { return; }
+	var mineLi = mine.parentNode, appLi = app.parentNode;
+	var open = [ 'wp-has-current-submenu', 'wp-menu-open' ], shut = [ 'wp-not-current-submenu' ];
+	var appWasCurrent = appLi.classList.contains( 'wp-has-current-submenu' );
+	function mark( li, a, on ) {
+		open.forEach( function ( c ) { li.classList.toggle( c, on ); a.classList.toggle( c, on ); } );
+		shut.forEach( function ( c ) { li.classList.toggle( c, ! on ); a.classList.toggle( c, ! on ); } );
+		li.classList.toggle( 'current', on && li === mineLi );
+	}
+	function sync() {
+		var hash = window.location.hash;
+		var isAi = /[?&]id=ai-assistant(&|$)/.test( hash );
+		var tab = ( hash.match( /[?&]tab=([\w-]+)/ ) || [] )[1] || 'settings';
+		mark( mineLi, mine, isAi );
+		mark( appLi, app, ! isAi && appWasCurrent );
+		mineLi.querySelectorAll( '.wp-submenu li' ).forEach( function ( li ) {
+			var a = li.querySelector( 'a' );
+			var href = a ? a.getAttribute( 'href' ) || '' : '';
+			var m = href.match( /[?&]tab=([\w-]+)/ );
+			var on = isAi && ( ( m ? m[1] : 'settings' ) === tab );
+			li.classList.toggle( 'current', on );
+			if ( a ) { a.classList.toggle( 'current', on ); }
+		} );
+	}
+	window.addEventListener( 'hashchange', sync );
+	sync();
+} )();
+</script>
+		<?php
+	}
 	/**
 	 * Unschedule the retention purge when the module is switched off.
 	 */
