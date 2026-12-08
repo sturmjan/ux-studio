@@ -82,6 +82,18 @@ final class Module extends BaseModule {
 		InternalChatBootstrap::register();
 		McpBootstrap::register();
 		ModelCatalog::register();
+		add_action( 'admin_menu', array( $this, 'add_admin_menu' ), 9998 );
+	}
+
+	/**
+	 * Own top-level item in the WordPress menu (independent of the module-links switch of the Admin Customiser),
+	 * opening the module page. The bubble counts visitors waiting for an operator plus new inquiries.
+	 */
+	public function add_admin_menu(): void {
+		$count = \UxStudio\Modules\AdminCustomiser\ModuleLinks::count( 'ai-assistant' );
+		$label = __( 'AI Assistant', 'ux-studio' );
+		$title = $label . ( $count > 0 ? ' <span class="update-plugins count-' . $count . '"><span class="plugin-count">' . number_format_i18n( $count ) . '</span></span>' : '' );
+		add_menu_page( $label, $title, 'manage_options', 'admin.php?page=ux-studio#/module?id=ai-assistant', '', 'dashicons-format-chat', 30 );
 	}
 
 	/**
@@ -460,6 +472,37 @@ final class Module extends BaseModule {
 	 * usage limits and general chat behaviour.
 	 */
 	public function settings_schema(): array {
+		return $this->with_key_status( $this->build_settings_schema() );
+	}
+
+	/**
+	 * A stored key is never sent back to the browser, so the field is empty after saving. Dots as a placeholder and a
+	 * help line under each key field therefore say that a key is stored, otherwise a saved key looks like a lost one.
+	 *
+	 * @param array<int, array<string, mixed>> $schema Schema.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function with_key_status( array $schema ): array {
+		foreach ( $schema as $i => $field ) {
+			$key = (string) ( $field['key'] ?? '' );
+			foreach ( self::PROVIDER_SECRETS as $provider_id => $secret_option ) {
+				if ( $provider_id . '_api_key' !== $key ) {
+					continue;
+				}
+				$saved                = '' !== Security::get_secret( $secret_option );
+				$schema[ $i ]['help'] = $saved
+					? __( '✓ A key is saved (stored encrypted, the real value is never shown again). The dots are only a marker - enter a new key to replace it, otherwise leave the field alone.', 'ux-studio' )
+					: __( 'No key saved yet. Paste it here and save; it is stored encrypted.', 'ux-studio' );
+				if ( $saved ) {
+					// Placeholder, not a value: nothing that looks like a key is ever submitted back.
+					$schema[ $i ]['placeholder'] = str_repeat( '•', 24 );
+				}
+			}
+		}
+		return $schema;
+	}
+
+	private function build_settings_schema(): array {
 		$providers      = ProviderFactory::get_all_providers();
 		$provider_names = wp_list_pluck( $providers, 'label' );
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.1 - 2026-12-08
+
+- Fixed: AI Assistant - the link in the WordPress menu (0.27.0) showed only with the Admin Customiser switch "module links", so on most sites it was missing. The AI Assistant now has its own top-level menu item (with the count bubble of chats waiting for an operator and new inquiries), independent of that switch.
+- Changed: AI Assistant settings - a saved API key shows dots in its (otherwise empty) field and the help line under every key field says whether a key is saved. A stored key is never sent back to the browser, which made a saved key look lost.
+
 ## 0.27.0 - 2026-12-08
 
 - Changed: AI Assistant - Claude models are now the 5.5 family (Opus 5.5, Sonnet 5.5, Haiku 5.5). A model saved from an older list (Opus 4.8, Sonnet 5, Haiku 4.5) moves to the current model of the same family once.

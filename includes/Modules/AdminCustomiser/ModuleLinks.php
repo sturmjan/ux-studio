@@ -73,7 +73,6 @@ final class ModuleLinks {
 			array( 'popup-manager', __( 'Popups', 'ux-studio' ), self::HUB, '' ),
 			array( 'exit-popup', __( 'Exit Popup', 'ux-studio' ), self::HUB, '' ),
 			array( 'forms', __( 'Forms', 'ux-studio' ), self::HUB, 'forms' ),
-			array( 'ai-assistant', __( 'AI Assistant', 'ux-studio' ), self::HUB, 'ai-assistant' ),
 			array( 'opening-hours', __( 'Opening Hours', 'ux-studio' ), self::HUB, '' ),
 			array( 'notice-board', __( 'Notice Board', 'ux-studio' ), self::HUB, '' ),
 			array( 'review-aggregator', __( 'Reviews', 'ux-studio' ), self::HUB, '' ),
