@@ -69,8 +69,10 @@ jobs:
           # sites), CI helpers (bin/ - merge-json-translations.php already ran
           # above), internal docs and build config. Anchored (/x) so vendor/
           # and build/ content is never touched. Nothing here is read at runtime.
+          # /src is the SPA source in the repo root ONLY - an unanchored "src" would also strip
+          # vendor/ux1-ai-core/src (the AI core classes) and fatal the AI assistant on client sites.
           rsync -a --exclude node_modules --exclude .git --exclude .github \
-                --exclude src --exclude dist --exclude "*.zip" \
+                --exclude /src --exclude dist --exclude "*.zip" \
                 --exclude /tests --exclude /bin --exclude "/PLAN*.md" \
                 --exclude /DESIGN.md --exclude /AUDIT.md --exclude /PARITY.md \
                 --exclude /languages/.build --exclude /.gitignore \
@@ -87,6 +89,15 @@ jobs:
           # The plugin requires the AI core on every request; a zip without it would fatal on client sites.
           test -f dist/ux-studio/vendor/ux1-ai-core/autoload.php
           cd dist && zip -rq ux-studio.zip ux-studio
+          cd ..
+
+      # The zip must carry the vendored core byte for byte: unpack the finished archive and verify it against
+      # vendor/ux1-ai-core/checksums.json (catches missing src/ as well as stray or edited files).
+      - name: Guard - zip contains the complete ux1-ai-core
+        run: |
+          rm -rf dist/verify && mkdir dist/verify
+          unzip -q dist/ux-studio.zip -d dist/verify
+          php bin/sync-core.php --check dist/verify/ux-studio
 
       # Detached Ed25519 signature over the zip's SHA-384 hash (base64), checked
       # by Core\GithubUpdater before install when a public key is configured.

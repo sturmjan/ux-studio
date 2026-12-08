@@ -4,7 +4,8 @@
  * not edited by hand. Never edit vendor/ux1-ai-core directly: change the core repo, release it, sync here.
  *
  *   php bin/sync-core.php [path-to-ux1-ai-core]     copy autoload.php, src/, README.md; write VERSION + checksums.json
- *   php bin/sync-core.php --check                   exit 1 when a vendored file differs from checksums.json
+ *   php bin/sync-core.php --check [plugin-root]     exit 1 when a vendored file differs from checksums.json
+ *                                                   (plugin-root: verify an unpacked release zip instead of this checkout)
  *
  * Source path: the argument, else env UX1_AI_CORE_SRC, else ../.komponenty/ux1-ai-core next to the plugin folder.
  * The sync refuses a core checkout with uncommitted changes (pass --allow-dirty for local experiments only).
@@ -39,6 +40,10 @@ function ux1_hashes( string $root ): array {
 }
 
 if ( in_array( '--check', $args, true ) ) {
+	$check_root = array_values( array_filter( $args, static fn( $a ) => ! str_starts_with( $a, '--' ) ) )[0] ?? null;
+	if ( null !== $check_root ) {
+		$target = rtrim( str_replace( '\\', '/', $check_root ), '/' ) . '/vendor/ux1-ai-core';
+	}
 	$manifest = $target . '/checksums.json';
 	if ( ! is_file( $manifest ) ) {
 		fwrite( STDERR, "vendor/ux1-ai-core/checksums.json missing - run bin/sync-core.php\n" );
