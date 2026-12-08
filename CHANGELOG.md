@@ -2,7 +2,8 @@
 
 ## 0.27.1 - 2026-12-08
 
-- Changed: AI Assistant settings - under every API key field the help line now says whether a key is saved. The field itself stays empty after saving (a stored key is never sent back to the browser), which made a saved key look lost.
+- Fixed: AI Assistant - the link in the WordPress menu (0.27.0) showed only with the Admin Customiser switch "module links", so on most sites it was missing. The AI Assistant now has its own top-level menu item (with the count bubble of chats waiting for an operator and new inquiries), independent of that switch.
+- Changed: AI Assistant settings - a saved API key shows dots in its (otherwise empty) field and the help line under every key field says whether a key is saved. A stored key is never sent back to the browser, which made a saved key look lost.
 
 ## 0.27.0 - 2026-12-08
 

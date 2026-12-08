@@ -45,6 +45,8 @@ export interface Field {
 	help?: string;
 	/** A `reveal`: the text of the button that opens the hidden part of the form. */
 	button?: string;
+	/** Grey hint inside an empty text input (a stored secret shows dots here, the real value is never sent). */
+	placeholder?: string;
 	/** Plain-language details (what it does, the risk, when to switch it off), shown in the help window of the "?" button. */
 	explain?: Explain;
 	default?: Value;
@@ -427,6 +429,8 @@ export function FieldInput( {
 					id={ `uxs-${ field.key }` }
 					type="text"
 					value={ String( value ?? '' ) }
+					placeholder={ field.placeholder }
+					autoComplete="off"
 					onChange={ ( e ) => onChange( e.target.value ) }
 				/>
 			);
