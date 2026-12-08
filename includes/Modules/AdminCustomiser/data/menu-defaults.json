@@ -1,0 +1,51 @@
+{
+	"layout": "vertical",
+	"categories": {
+		"dashboard": "Nástěnka",
+		"benecko": "Benecko",
+		"content": "Obsah",
+		"media": "Média",
+		"appearance": "Vzhled",
+		"commerce": "Obchod",
+		"marketing": "Marketing",
+		"users": "Uživatelé",
+		"system": "Systém",
+		"other": "Ostatní"
+	},
+	"category_order": ["dashboard", "benecko", "content", "media", "appearance", "commerce", "marketing", "users", "system", "other"],
+	"assignments": {
+		"benecko-demands": "benecko",
+		"homey-listings": "content"
+	},
+	"order": {
+		"benecko": ["benecko-demands"],
+		"content": ["uxs-content", "homey-listings"]
+	},
+	"item_titles": {
+		"benecko-demands": "Benecko"
+	},
+	"hidden_items": [
+		"homey-experiences", "elementor-home", "elementor", "edit.php?post_type=elementor_library", "wpseo_dashboard",
+		"gtmkit_general", "litespeed", "asl_settings", "wp-mail-smtp", "loco", "homey_dashboard", "mlang", "complianz",
+		"homey_options", "sb-instagram-feed", "edit.php?post_type=acf-field-group", "beneckonastaveni",
+		"benecko-registrations", "benecko-survey", "tablepress"
+	],
+	"sub_hidden": {
+		"homey_options>homey_options&tab=20": ["*"],
+		"homey_options>homey_options&tab=31": ["*"],
+		"homey_options>homey_options&tab=38": ["*"],
+		"homey_options>homey_options&tab=77": ["*"],
+		"homey_options>homey_options&tab=78": ["*"],
+		"homey_options>homey_options&tab=82": ["*"],
+		"homey_options>homey_options&tab=89": ["*"],
+		"homey_options>homey_options&tab=90": ["*"],
+		"homey_options>homey_options&tab=34": ["*"],
+		"homey_options>homey_options&tab=42": ["*"],
+		"homey_dashboard>fcc_currencies": ["*"],
+		"homey_dashboard>fcc_api_settings": ["*"]
+	},
+	"show_icons_level1": true,
+	"show_icons_level2": true,
+	"show_icons_level3": true,
+	"native_flyouts": true
+}

@@ -289,12 +289,33 @@ final class MenuOrganizer {
 	}
 
 	/**
+	 * The sample layout shipped with the plugin (data/menu-defaults.json), used until the site saves its
+	 * own. Slugs of plugins that are not installed are harmless: they simply match no menu item.
+	 *
+	 * @return array<string, mixed> Empty when the file is missing or invalid.
+	 */
+	public static function bundled_defaults(): array {
+		$file = __DIR__ . '/data/menu-defaults.json';
+		if ( ! is_readable( $file ) ) {
+			return array();
+		}
+		$data = json_decode( (string) file_get_contents( $file ), true );
+		return is_array( $data ) ? $data : array();
+	}
+
+	/**
 	 * Load saved menu config, merged over defaults. Does NOT include the
 	 * `enabled` flag - that lives in the shared module settings row
 	 * (`menu_organizer_enabled`), see is_enabled().
 	 */
 	public function get_config(): array {
-		$config = get_option( self::CONFIG_OPTION, array() );
+		// Only a site that has NEVER saved a layout gets the bundled sample one. The moment anything is
+		// saved the option exists and the sample is never consulted again: it can't overwrite or merge
+		// into a layout somebody arranged themselves.
+		$config = get_option( self::CONFIG_OPTION, null );
+		if ( null === $config ) {
+			$config = self::bundled_defaults();
+		}
 		if ( ! is_array( $config ) ) {
 			$config = array();
 		}
