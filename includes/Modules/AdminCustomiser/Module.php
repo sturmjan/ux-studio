@@ -267,13 +267,6 @@ final class Module extends BaseModule {
 				'default' => '',
 			),
 			array(
-				'key'     => 'login_split_show_logo',
-				'section' => __( 'Login page', 'ux-studio' ),
-				'type'    => 'toggle',
-				'label'   => __( 'Split layout: show logo over the media panel', 'ux-studio' ),
-				'default' => true,
-			),
-			array(
 				'key'     => 'admin_footer_text',
 				'section' => __( 'Admin screens', 'ux-studio' ),
 				'type'    => 'text',

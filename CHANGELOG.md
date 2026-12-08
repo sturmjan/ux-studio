@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+
+- Changed: Login page, split layout - an uploaded logo now replaces the round black badge above the form instead of being drawn over the media panel; the logo and the heading are centred. The setting "show logo over the media panel" is gone.
 ## 0.24.0 - 2026-12-01
 
 - Changed: CAPTCHA placement now defaults to "Inline widget in the form" (new installs): the Cloudflare Turnstile check sits inside the login form, so there is no separate verification page and no extra "Continue" click. Sites that already saved the "Standalone page before login" option keep it.

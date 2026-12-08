@@ -107,7 +107,7 @@ $has  = static function ( string $key, string $ctl, string $op, $val ) use ( $co
 check( 'mp4 field only for video', $has( 'login_split_media_video_url', 'login_split_media_type', 'equals', 'video' ) );
 check( 'YouTube field only for youtube', $has( 'login_split_media_youtube_url', 'login_split_media_type', 'equals', 'youtube' ) );
 check( 'image / poster field for image and video', $has( 'login_split_media_image', 'login_split_media_type', 'in', array( 'image', 'video' ) ) );
-check( 'media fields only in the split layout', $has( 'login_split_media_type', 'login_style', 'equals', 'split' ) && $has( 'login_split_show_logo', 'login_style', 'equals', 'split' ) );
+check( 'media fields only in the split layout', $has( 'login_split_media_type', 'login_style', 'equals', 'split' ) );
 check( 'background image only in the classic layout', $has( 'login_background_image', 'login_style', 'equals', 'classic' ) );
 check( 'login settings need the login switch', $has( 'login_style', 'login_customization_enabled', 'truthy', true ) && $has( 'login_button_bg_color', 'login_customization_enabled', 'truthy', true ) );
 check( 'the login switch itself is never hidden', array() === $cond( 'login_customization_enabled' ) );

@@ -30,7 +30,7 @@ final class LoginExtras {
 		$css = '';
 
 		if ( self::logo_hidden( $settings ) ) {
-			$css .= '#login .wp-login-logo,#login>h1:not(.uxstudio-login-brand__title),.uxstudio-login-media__logo,.uxstudio-login-brand__icon{display:none!important}';
+			$css .= '#login .wp-login-logo,#login>h1:not(.uxstudio-login-brand__title),.uxstudio-login-brand__icon{display:none!important}';
 			if ( ! $split ) {
 				// Keep the form where it was: the hidden logo block was ~100px tall.
 				$css .= '#login{padding-top:calc(5% + 100px)}';
