@@ -29,6 +29,7 @@ eval( 'namespace UxStudio\Core; final class Settings { public static array $valu
 final class WP_Error { public function __construct( private string $code = '', private string $message = '' ) {} public function get_error_message() { return $this->message; } }
 $GLOBALS['uxs_http'] = array( 'calls' => array(), 'next' => null );
 function wp_remote_request( $url, $args ) { $GLOBALS['uxs_http']['calls'][] = array( $url, $args ); return $GLOBALS['uxs_http']['next']; }
+function get_option( $k, $d = false ) { return $d; }
 function is_wp_error( $thing ) { return $thing instanceof WP_Error; }
 function wp_remote_retrieve_response_code( $r ) { return $r['response']['code'] ?? 0; }
 function wp_remote_retrieve_body( $r ) { return $r['body'] ?? ''; }
@@ -48,7 +49,7 @@ function check( string $name, bool $ok, string $detail = '' ): void {
 $all = ProviderFactory::get_all_providers();
 check( 'factory: same provider ids in the same order', array( 'claude', 'openai', 'deepseek', 'claude_code' ) === array_keys( $all ) );
 check( 'factory: same labels', array( 'Claude (Anthropic)', 'ChatGPT (OpenAI)', 'DeepSeek', 'Claude Code Bridge (local PC)' ) === array_column( $all, 'label' ) );
-check( 'factory: same model ids', array( 'claude-opus-4-8', 'claude-sonnet-5', 'claude-haiku-4-5-20251001' ) === array_keys( $all['claude']['models'] )
+check( 'factory: same model ids', array( 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5' ) === array_keys( $all['claude']['models'] )
 	&& array( 'gpt-5.1', 'gpt-5.1-mini', 'gpt-5.1-nano' ) === array_keys( $all['openai']['models'] )
 	&& array( 'deepseek-chat', 'deepseek-reasoner' ) === array_keys( $all['deepseek']['models'] )
 	&& array( 'claude-code' ) === array_keys( $all['claude_code']['models'] ) );

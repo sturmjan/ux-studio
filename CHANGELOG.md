@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.27.0 - 2026-12-08
+
+- Changed: AI Assistant - Claude models are now the 5.5 family (Opus 5.5, Sonnet 5.5, Haiku 5.5). A model saved from an older list (Opus 4.8, Sonnet 5, Haiku 4.5) moves to the current model of the same family once.
+- Added: AI Assistant - the list of Claude models updates itself. Once a day (and when an admin page is opened with a list older than a day) the plugin asks Anthropic's model list with the site's own key and offers the newest Opus, Sonnet and Haiku; without a key or offline the built-in 5.5 list is used.
+- Changed: AI Assistant settings - only the key and model fields of the chosen provider are shown (no more OpenAI or DeepSeek fields while Claude is selected). The new button "Add a backup provider" reveals a "Backup AI provider" choice; the backup answers only when the default provider fails. Sites that never chose a backup keep the earlier behaviour (any other provider with a key) until the settings are saved.
+- Added: AI Assistant in the WordPress menu (Content, or under Posts when the hub is off) with a count bubble: visitors waiting for an operator plus new inquiries, refreshed every 30 seconds. Shown with the other module links.
+
 ## 0.26.1 - 2026-12-08
 
 - Fixed: the release zip (0.24.0 - 0.26.0) was missing `vendor/ux1-ai-core/src`, so the AI Assistant module fataled with `Class "Ux1\AiCore\Provider\ClaudeProvider" not found`. The package now ships the complete AI core, and the release build verifies the unpacked zip against the core's `checksums.json`.

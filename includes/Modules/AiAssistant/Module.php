@@ -81,6 +81,7 @@ final class Module extends BaseModule {
 		BlogPilotBootstrap::register();
 		InternalChatBootstrap::register();
 		McpBootstrap::register();
+		ModelCatalog::register();
 	}
 
 	/**
@@ -88,6 +89,7 @@ final class Module extends BaseModule {
 	 */
 	public function on_disable(): void {
 		Retention::unschedule( self::RETENTION_HOOK );
+		ModelCatalog::unschedule();
 	}
 
 	/**
@@ -470,7 +472,28 @@ final class Module extends BaseModule {
 				'default' => 'claude',
 			),
 			array(
+				'key'     => 'fallback_open',
+				'type'    => 'reveal',
+				'label'   => __( 'Backup AI provider', 'ux-studio' ),
+				'button'  => __( 'Add a backup provider', 'ux-studio' ),
+				'default' => false,
+				'show_if' => array(
+					array( 'key' => 'fallback_open', 'truthy' => false ),
+					array( 'key' => 'fallback_provider', 'truthy' => false ),
+				),
+			),
+			array(
+				'key'     => 'fallback_provider',
+				'type'    => 'select',
+				'label'   => __( 'Backup AI provider', 'ux-studio' ),
+				'help'    => __( 'Used only when the default provider fails (outage, limit, invalid key). Pick "Select an option" to have no backup.', 'ux-studio' ),
+				'options' => $provider_names,
+				'default' => '',
+				'show_if' => array( 'any' => array( array( 'key' => 'fallback_open', 'truthy' => true ), array( 'key' => 'fallback_provider', 'truthy' => true ) ) ),
+			),
+			array(
 				'key'     => 'claude_api_key',
+				'show_if' => array( 'any' => array( array( 'key' => 'default_provider', 'equals' => 'claude' ), array( 'key' => 'fallback_provider', 'equals' => 'claude' ) ) ),
 				'type'    => 'text',
 				'label'   => __( 'Claude API key', 'ux-studio' ),
 				'help'    => __( 'Stored encrypted. Leave blank to keep the current key.', 'ux-studio' ),
@@ -478,6 +501,7 @@ final class Module extends BaseModule {
 			),
 			array(
 				'key'     => 'claude_model',
+				'show_if' => array( 'any' => array( array( 'key' => 'default_provider', 'equals' => 'claude' ), array( 'key' => 'fallback_provider', 'equals' => 'claude' ) ) ),
 				'type'    => 'select',
 				'label'   => __( 'Claude model', 'ux-studio' ),
 				'options' => self::models_with_current( $providers['claude']['models'], 'claude_model' ),
@@ -485,6 +509,7 @@ final class Module extends BaseModule {
 			),
 			array(
 				'key'     => 'openai_api_key',
+				'show_if' => array( 'any' => array( array( 'key' => 'default_provider', 'equals' => 'openai' ), array( 'key' => 'fallback_provider', 'equals' => 'openai' ) ) ),
 				'type'    => 'text',
 				'label'   => __( 'OpenAI API key', 'ux-studio' ),
 				'help'    => __( 'Stored encrypted. Leave blank to keep the current key.', 'ux-studio' ),
@@ -492,6 +517,7 @@ final class Module extends BaseModule {
 			),
 			array(
 				'key'     => 'openai_model',
+				'show_if' => array( 'any' => array( array( 'key' => 'default_provider', 'equals' => 'openai' ), array( 'key' => 'fallback_provider', 'equals' => 'openai' ) ) ),
 				'type'    => 'select',
 				'label'   => __( 'OpenAI model', 'ux-studio' ),
 				'options' => self::models_with_current( $providers['openai']['models'], 'openai_model' ),
@@ -499,6 +525,7 @@ final class Module extends BaseModule {
 			),
 			array(
 				'key'     => 'deepseek_api_key',
+				'show_if' => array( 'any' => array( array( 'key' => 'default_provider', 'equals' => 'deepseek' ), array( 'key' => 'fallback_provider', 'equals' => 'deepseek' ) ) ),
 				'type'    => 'text',
 				'label'   => __( 'DeepSeek API key', 'ux-studio' ),
 				'help'    => __( 'Stored encrypted. Leave blank to keep the current key.', 'ux-studio' ),
@@ -506,6 +533,7 @@ final class Module extends BaseModule {
 			),
 			array(
 				'key'     => 'deepseek_model',
+				'show_if' => array( 'any' => array( array( 'key' => 'default_provider', 'equals' => 'deepseek' ), array( 'key' => 'fallback_provider', 'equals' => 'deepseek' ) ) ),
 				'type'    => 'select',
 				'label'   => __( 'DeepSeek model', 'ux-studio' ),
 				'options' => self::models_with_current( $providers['deepseek']['models'], 'deepseek_model' ),
@@ -513,6 +541,7 @@ final class Module extends BaseModule {
 			),
 			array(
 				'key'     => 'claude_code_api_key',
+				'show_if' => array( 'any' => array( array( 'key' => 'default_provider', 'equals' => 'claude_code' ), array( 'key' => 'fallback_provider', 'equals' => 'claude_code' ) ) ),
 				'type'    => 'text',
 				'label'   => __( 'Claude Code Bridge token', 'ux-studio' ),
 				'help'    => __( 'Development provider: a local Claude Code Bridge daemon. Stored encrypted. Leave blank to keep the current token.', 'ux-studio' ),
@@ -520,6 +549,7 @@ final class Module extends BaseModule {
 			),
 			array(
 				'key'     => 'claude_code_url',
+				'show_if' => array( 'any' => array( array( 'key' => 'default_provider', 'equals' => 'claude_code' ), array( 'key' => 'fallback_provider', 'equals' => 'claude_code' ) ) ),
 				'type'    => 'text',
 				'label'   => __( 'Claude Code Bridge URL', 'ux-studio' ),
 				'help'    => __( 'For example http://127.0.0.1:7777 (without a trailing slash).', 'ux-studio' ),
@@ -527,6 +557,7 @@ final class Module extends BaseModule {
 			),
 			array(
 				'key'     => 'claude_code_workdir',
+				'show_if' => array( 'any' => array( array( 'key' => 'default_provider', 'equals' => 'claude_code' ), array( 'key' => 'fallback_provider', 'equals' => 'claude_code' ) ) ),
 				'type'    => 'text',
 				'label'   => __( 'Claude Code Bridge working directory', 'ux-studio' ),
 				'help'    => __( 'Must be on the bridge allowlist.', 'ux-studio' ),

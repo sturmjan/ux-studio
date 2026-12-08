@@ -108,6 +108,7 @@ final class Settings {
 	private static function sanitize_field( $value, array $field ) {
 		switch ( $field['type'] ) {
 			case 'toggle':
+			case 'reveal':
 				return (bool) $value;
 			case 'number':
 				return is_numeric( $value ) ? +$value : 0;
@@ -163,7 +164,7 @@ final class Settings {
 	private static function defaults_of( array $fields ): array {
 		$out = array();
 		foreach ( $fields as $field ) {
-			$out[ $field['key'] ] = $field['default'] ?? ( 'toggle' === $field['type'] ? false : '' );
+			$out[ $field['key'] ] = $field['default'] ?? ( in_array( $field['type'], array( 'toggle', 'reveal' ), true ) ? false : '' );
 		}
 		return $out;
 	}

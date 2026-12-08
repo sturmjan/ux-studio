@@ -41436,3 +41436,24 @@ msgstr "Všechna nastavení nástěnky"
 
 msgid "These plugins stay active (the transfer is not complete)"
 msgstr "Tyto pluginy zůstávají aktivní (přenos není úplný)"
+
+msgid "Backup AI provider"
+msgstr "Záložní poskytovatel AI"
+
+msgid "Add a backup provider"
+msgstr "Přidat záložního poskytovatele"
+
+msgid "Used only when the default provider fails (outage, limit, invalid key). Pick \"Select an option\" to have no backup."
+msgstr "Použije se jen když výchozí poskytovatel selže (výpadek, vyčerpaný limit, neplatný klíč). Volbou „Vyberte možnost“ záložního poskytovatele nepoužijete."
+
+msgid "A second AI company that answers when the default one fails (outage, exhausted limit, invalid key)."
+msgstr "Druhá AI společnost, která odpoví, když výchozí selže (výpadek, vyčerpaný limit, neplatný klíč)."
+
+msgid "The visitor still gets an answer; the request goes to the backup provider with the API key you saved for it."
+msgstr "Návštěvník dostane odpověď i tak; požadavek jde záložnímu poskytovateli s API klíčem, který jste pro něj uložili."
+
+msgid "The texts of your visitors then leave the site to a second company and are billed there. The style of the answers can differ."
+msgstr "Texty vašich návštěvníků pak odcházejí z webu i k druhé společnosti a platí se tam. Styl odpovědí se může lišit."
+
+msgid "Leave it unselected to use one provider only."
+msgstr "Nechte nevybráno, pokud chcete používat jen jednoho poskytovatele."

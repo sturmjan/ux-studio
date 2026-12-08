@@ -14,7 +14,10 @@ defined( 'ABSPATH' ) || exit;
 
 final class CoreProvider implements AiProviderInterface {
 
-	public function __construct( private readonly TextProvider $provider ) {}
+	/**
+	 * @param array<string, string>|null $models Replaces the core's model list when given.
+	 */
+	public function __construct( private readonly TextProvider $provider, private readonly ?array $models = null ) {}
 
 	/** The wrapped core provider. */
 	public function core(): TextProvider {
@@ -30,7 +33,7 @@ final class CoreProvider implements AiProviderInterface {
 	}
 
 	public function get_models(): array {
-		return $this->provider->get_models();
+		return $this->models ?? $this->provider->get_models();
 	}
 
 	public function generate_content( string $system_prompt, string $user_prompt, string $model, array $options = array() ): array {
