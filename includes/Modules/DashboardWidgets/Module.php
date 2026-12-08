@@ -81,6 +81,7 @@ final class Module extends BaseModule {
 		( new ExtraWidgets( $this, $this->settings ) )->boot();
 		( new ModuleWidgets( $this->settings ) )->boot();
 		( new Preview( $this ) )->boot();
+		( new LiveEditor() )->boot();
 		$this->layout()->boot();
 	}
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added: Dashboard Widgets - at the bottom of the wp-admin dashboard (administrators only) a link "Dashboard settings" to the module screen and a button "Edit the dashboard here". The button opens a dialog that lists the widgets on the dashboard and the hidden ones: "Hide" removes the box at once, "Show" brings it back after a reload, and every change is saved through the same rules as the module screen.
+
 ## 0.25.1 - 2026-12-08
 
 - Added: AI Assistant - new setting "Show the chat only to logged-in administrators (for testing)" on the Widget tab. When ticked, the chat bubble is rendered only for users who can manage options, so the chat can be tried on the live site while visitors see nothing.

@@ -1,0 +1,11 @@
+.uxs-dw-live-bar { display: flex; gap: 16px; align-items: center; justify-content: flex-end; padding: 8px 0 20px; clear: both; }
+.uxs-dw-live-bar[hidden] { display: none; }
+.uxs-dw-live-dialog { width: min(640px, 92vw); max-height: 85vh; border: 0; border-radius: 10px; padding: 20px 24px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); overflow: auto; }
+.uxs-dw-live-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.uxs-dw-live-dialog h2 { margin: 0 0 12px; font-size: 18px; }
+.uxs-dw-live-dialog h3 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+.uxs-dw-live-list { list-style: none; margin: 0; padding: 0; }
+.uxs-dw-live-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; }
+.uxs-dw-live-list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uxs-dw-live-note { min-height: 20px; margin: 12px 0 0; font-size: 13px; }
+.uxs-dw-live-actions { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 0; }
