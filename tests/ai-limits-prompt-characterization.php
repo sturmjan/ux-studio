@@ -128,7 +128,8 @@ check( 'prompt: tells the page the visitor is on (cs)', str_contains( $prompt, '
 check( 'prompt: RAG source header with relevance', str_contains( $prompt, '[Source: content - Luhačovice | Relevance: 87%]' ) );
 check( 'prompt: knowledge entry with its title', str_contains( $prompt, "--- Sleva ---\nKód ZIMA dává 7 %." ) );
 check( 'prompt: FAQ answer is stripped of HTML', str_contains( $prompt, 'Odpověď: V sobotu.' ) );
-check( 'prompt: page content is cut to 500 characters', str_contains( $prompt, str_repeat( 'x', 500 ) . "\n" ) && ! str_contains( $prompt, str_repeat( 'x', 501 ) ) );
+check( 'prompt: page content within the snippet budget is kept whole', str_contains( $prompt, str_repeat( 'x', 900 ) . "
+" ) );
 check( 'prompt: product line with price, stock and categories', str_contains( $prompt, 'Produkt #2116: Valašský víkend - 5350.00 | Skladem: ano | Kategorie: Luhačovice' ) );
 check( 'prompt: the current product is marked', str_contains( $prompt, ">> AKTUÁLNÍ PRODUKT (návštěvník je právě na stránce tohoto produktu) <<\nProdukt #2390" ) );
 check( 'prompt: out-of-stock product says no', str_contains( $prompt, 'Produkt #2390: Lázně na zkoušku - 9705.00 | Skladem: ne' ) );
