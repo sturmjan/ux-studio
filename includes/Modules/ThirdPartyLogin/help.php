@@ -26,7 +26,7 @@ return array(
 	'allowed_roles'       => array(
 		'does'   => __( 'Only users whose role is ticked here may log in through a provider, and only accounts with these roles are created automatically.', 'ux-studio' ),
 		'effect' => __( 'Typically you tick only the roles of customers or members. Everybody else keeps using the normal login.', 'ux-studio' ),
-		'risk'   => __( 'With nothing ticked nobody can use third-party login at all. Ticking Administrator means a hacked provider account can open your admin, so do it only when you really need it.', 'ux-studio' ),
+		'risk'   => __( 'With nothing ticked nobody can use third-party login at all. Administrator is ticked to begin with so that you can connect your own account straight away. It means that a hacked provider account can open your admin, so secure that account with two-step verification (or untick Administrator once you do not need it).', 'ux-studio' ),
 	),
 	'auto_create_enabled' => array(
 		'does'   => __( 'When somebody signs in with a provider and this site does not know them yet, a new WordPress account is created on the spot. The account gets the e-mail address from the provider, a username made from it, a long random password and the role chosen below. An existing account is never taken over: when the e-mail address already belongs to a user, the login is refused and that user must link the provider from the profile after a normal login.', 'ux-studio' ),

@@ -121,6 +121,19 @@ function AccountsTab(): JSX.Element {
 export default function Page(): JSX.Element {
 	const [ tab, setTab ] = useState< Tab >( 'settings' );
 	const { data, isLoading, draft, setDraft, save, saved } = useModuleSettings( 'third-party-login' );
+	const allowedRoles = Array.isArray( draft.allowed_roles ) ? ( draft.allowed_roles as string[] ) : [];
+	const providers = Array.isArray( draft.enabled_providers ) ? ( draft.enabled_providers as string[] ) : [];
+	const rolesMissing = providers.length > 0 && allowedRoles.length === 0;
+	// Not a block, only a word of advice: whoever gets into the Google account gets into the administration.
+	const notes = allowedRoles.includes( 'administrator' )
+		? {
+				allowed_roles: (
+					<p className="uxs-form__help">
+						{ __( 'Administrator: if somebody gets access to your Google account, they get into the administration too. Secure it with two-step verification.', 'ux-studio' ) }
+					</p>
+				),
+		  }
+		: undefined;
 
 	return (
 		<>
@@ -152,7 +165,12 @@ export default function Page(): JSX.Element {
 			) }
 			{ tab === 'settings' && data && (
 				<>
-					<SettingsFields schema={ data.schema } draft={ draft } setDraft={ setDraft } />
+					{ rolesMissing && (
+						<div className="uxs-notice is-wide is-warning" role="status">
+							<p>{ __( 'Sign-in is on, but no role is allowed, so nobody can sign in. The buttons are hidden on the login page until you allow a role.', 'ux-studio' ) }</p>
+						</div>
+					) }
+					<SettingsFields schema={ data.schema } draft={ draft } setDraft={ setDraft } notes={ notes } />
 					<p>
 						{ draft.has_hmac_secret
 							? __( 'An HMAC secret is currently set.', 'ux-studio' )

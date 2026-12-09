@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.0 - 2026-12-09
+
+- Changed: Third-Party Login - while the list of allowed roles has never been saved, the Administrator is allowed (before: nobody, and the buttons ended in an error). The administrator can connect their own account at once; the other roles are switched on by hand. A saved list, also an emptied one, is never changed. Auto-created accounts still never get the administrator role. The settings point out that a hacked provider account opens the administration and advise two-step verification.
+- Fixed: Third-Party Login - when a provider is on but no role is allowed, the login page shows no provider buttons (and the address that starts a sign-in refuses with a message), the module settings show a yellow box "Sign-in is on, but no role is allowed", and administrators get a notice in wp-admin with a link to the settings. The buttons were already hidden when the UX1 Network app address or the secret is missing.
+- Added: Third-Party Login - section "Connected accounts" at the top of profile.php and user-edit.php: every enabled provider with its state (connected, e-mail, date) and a Connect / Disconnect button. On your own profile both work (a user whose role is not allowed sees a note); on somebody else's profile an administrator can only disconnect. The "link your account" notice stays as a quick link.
+
 ## 0.31.0 - 2026-12-09
 
 - Added: AI Assistant - switch "Let visitors send a message by e-mail" (default on). Off: the envelope button and the contact form are gone from the chat, a failed answer shows only the message (no way to a form), and the server answers the form with 403.

@@ -41546,3 +41546,42 @@ msgstr "Zablokované pokusy robotů a spamu za posledních 30 dní: %d. Podrobno
 #: build/index.js:1
 msgid "Calling an operator is turned off: the button is not shown in the chat and the server refuses such requests. Turn on \"Let visitors call an operator\" below to use this tab."
 msgstr "Přivolání operátora je vypnuté: tlačítko se v chatu nezobrazuje a server takové žádosti odmítá. Pro použití této záložky zapněte níže „Nechat návštěvníky přivolat operátora“."
+
+msgid "Administrator is on to begin with, so you can connect your own account at once; the other roles are switched on by hand. With no role selected nobody can sign in this way."
+msgstr "Administrátor je zapnutý hned od začátku, takže si můžete propojit svůj účet okamžitě; ostatní role se zapínají ručně. Když není vybraná žádná role, nepřihlásí se tak nikdo."
+
+msgid "Sign-in is on, but no role is allowed, so nobody can sign in. The buttons are hidden on the login page until you allow a role."
+msgstr "Přihlášení je zapnuté, ale žádná role není povolená, takže se nikdo nepřihlásí. Tlačítka na přihlašovací stránce jsou skrytá, dokud nepovolíte nějakou roli."
+
+msgid "Administrator: if somebody gets access to your Google account, they get into the administration too. Secure it with two-step verification."
+msgstr "Administrátor: pokud někdo získá přístup k vašemu Google účtu, dostane se i do administrace. Zabezpečte jej dvoufázovým ověřením."
+
+msgid "Third-party login is on, but no role is allowed, so nobody can sign in with it."
+msgstr "Přihlášení přes třetí strany je zapnuté, ale žádná role není povolená, takže se tak nikdo nepřihlásí."
+
+msgid "Allow a role in the settings"
+msgstr "Povolit roli v nastavení"
+
+msgid "Your role is not allowed to sign in through a third party, so accounts cannot be connected here."
+msgstr "Vaše role není povolená pro přihlášení přes třetí stranu, proto zde nelze účty propojit."
+
+msgid "The role of this user is not allowed to sign in through a third party."
+msgstr "Role tohoto uživatele není povolená pro přihlášení přes třetí stranu."
+
+msgid "Connected %1$s%2$s"
+msgstr "Propojeno %1$s%2$s"
+
+msgid "Not connected"
+msgstr "Nepropojeno"
+
+msgid "Connecting needs the UX1 Network app address and the secret in the settings of Third-Party Login."
+msgstr "Propojení vyžaduje adresu UX1 Network app a secret v nastavení Přihlášení přes třetí strany."
+
+msgid "An account is connected by its owner on their own profile. Here you can only disconnect it."
+msgstr "Účet propojuje jeho vlastník na svém profilu. Tady ho můžete jen odpojit."
+
+msgid "You may not change this user."
+msgstr "Tohoto uživatele nesmíte měnit."
+
+msgid "Administrator is ticked to begin with so that you can connect your own account straight away. It means that a hacked provider account can open your admin, so secure that account with two-step verification (or untick Administrator once you do not need it)."
+msgstr "Administrátor je zaškrtnutý hned od začátku, abyste mohli propojit vlastní účet. Znamená to, že napadený účet u poskytovatele otevře vaši administraci, proto jej zabezpečte dvoufázovým ověřením (nebo Administrátora odškrtněte, až ho nebudete potřebovat)."

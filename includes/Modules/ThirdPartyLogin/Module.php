@@ -62,6 +62,9 @@ final class Module extends BaseModule {
 	/** Providers this module understands. Order drives the login-form buttons. */
 	public const PROVIDERS = array( 'google', 'facebook', 'apple', 'seznam' );
 
+	/** Roles allowed while the list has never been saved. */
+	public const DEFAULT_ROLES = array( 'administrator' );
+
 	/** Query var that starts a login handshake from the front end. */
 	public const INIT_QUERY_VAR = 'uxstudio_tpl';
 
@@ -102,6 +105,9 @@ final class Module extends BaseModule {
 
 		// "Link your account" admin notice + login-screen error messages.
 		( new Notice( $this ) )->boot();
+
+		// "Connected accounts" at the top of profile.php and user-edit.php.
+		( new Profile( $this ) )->boot();
 	}
 
 	/**
@@ -201,9 +207,9 @@ final class Module extends BaseModule {
 				'key'     => 'allowed_roles',
 				'type'    => 'multiselect',
 				'label'   => __( 'Allowed roles', 'ux-studio' ),
-				'help'    => __( 'Only users whose role is selected here may log in (or be auto-created) via a provider. Leave empty to block third-party login for everyone.', 'ux-studio' ),
+				'help'    => __( 'Only users whose role is selected here may log in (or be auto-created) via a provider. Administrator is on to begin with, so you can connect your own account at once; the other roles are switched on by hand. With no role selected nobody can sign in this way.', 'ux-studio' ),
 				'options' => $all_roles,
-				'default' => array(),
+				'default' => self::DEFAULT_ROLES,
 			),
 			array(
 				'key'     => 'auto_create_enabled',
@@ -338,7 +344,19 @@ final class Module extends BaseModule {
 	 * @return array<int, string>
 	 */
 	public function allowed_roles(): array {
+		// Not saved yet (the module was just switched on): the administrator may connect an account at once, every
+		// other role is switched on by hand. A saved list - also an emptied one - is never changed.
+		if ( ! array_key_exists( 'allowed_roles', $this->settings->all() ) ) {
+			return self::DEFAULT_ROLES;
+		}
 		return array_map( 'strval', (array) $this->settings->get( 'allowed_roles', array() ) );
+	}
+
+	/**
+	 * Third-party login is set up (a provider is on) but no role may use it, so nobody can sign in.
+	 */
+	public function roles_missing(): bool {
+		return array() !== $this->enabled_providers() && array() === $this->allowed_roles();
 	}
 
 	/**
@@ -511,6 +529,11 @@ final class Module extends BaseModule {
 
 		if ( ! in_array( $provider, $this->enabled_providers(), true ) ) {
 			wp_safe_redirect( add_query_arg( 'uxstudio_tpl_error', 'provider', wp_login_url() ) );
+			exit;
+		}
+		// No role may sign in this way: do not even leave for the provider.
+		if ( array() === $this->allowed_roles() ) {
+			wp_safe_redirect( add_query_arg( 'uxstudio_tpl_error', 'role', wp_login_url() ) );
 			exit;
 		}
 
@@ -730,7 +753,8 @@ final class Module extends BaseModule {
 	 * is not configured or no provider is on.
 	 */
 	public function login_buttons_html(): string {
-		if ( '' === $this->central_app_url() || ! $this->has_secret() ) {
+		// Not configured (no UX1 Network app address, no secret) or no role may sign in: a button would only end in an error.
+		if ( '' === $this->central_app_url() || ! $this->has_secret() || array() === $this->allowed_roles() ) {
 			return '';
 		}
 		$enabled = $this->enabled_providers();

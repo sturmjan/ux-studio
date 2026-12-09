@@ -101,6 +101,20 @@ final class Notice {
 		if ( ! is_user_logged_in() ) {
 			return;
 		}
+
+		// Set up, but no role may sign in: the buttons are hidden and the administrator is told where to fix it.
+		if ( $this->module->roles_missing() && current_user_can( 'manage_options' ) ) {
+			?>
+			<div class="notice notice-warning">
+				<p>
+					<?php esc_html_e( 'Third-party login is on, but no role is allowed, so nobody can sign in with it.', 'ux-studio' ); ?>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=ux-studio#/module?id=third-party-login' ) ); ?>"><?php esc_html_e( 'Allow a role in the settings', 'ux-studio' ); ?></a>
+				</p>
+			</div>
+			<?php
+			return;
+		}
+
 		if ( ! $this->module->notice_enabled() || '' === $this->module->central_app_url() || ! $this->module->has_secret() ) {
 			return;
 		}
