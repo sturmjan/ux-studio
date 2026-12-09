@@ -759,6 +759,13 @@ final class Module extends BaseModule {
 				'default' => false,
 			),
 			array(
+				'key'     => 'log_tool_calls',
+				'type'    => 'toggle',
+				'label'   => __( 'Log tool calls (for debugging)', 'ux-studio' ),
+				'help'    => __( 'Saves what the model searched for and what it got back to the error log (type "tool"), so you can see why it answered as it did. Contains page texts; switch it off when you are done.', 'ux-studio' ),
+				'default' => false,
+			),
+			array(
 				'key'     => 'language',
 				'type'    => 'select',
 				'label'   => __( 'Chat language', 'ux-studio' ),

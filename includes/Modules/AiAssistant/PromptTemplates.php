@@ -64,7 +64,10 @@ final class PromptTemplates {
 	/**
 	 * Behavioural rules appended at the end of the system prompt.
 	 */
-	public static function rules( string $language ): string {
+	public static function rules( string $language, bool $shop = true ): string {
+		if ( ! $shop ) {
+			return self::site_rules( $language );
+		}
 		if ( 'cs' === $language ) {
 			return "=== PRAVIDLA ===\n"
 				. "- Pokud najdeš vhodný produkt, vlož tag [product:ID] do odpovědi\n"
@@ -84,6 +87,31 @@ final class PromptTemplates {
 			. "- If you don't know the answer, say so honestly and offer to put them in touch with support\n"
 			. "- Never invent product information - only use the data given in the context above\n"
 			. "- When site content (pages/posts) is available, use it for accurate answers\n"
+			. "- Keep answers short, at most 2-3 paragraphs\n"
+			. "- Do not use markdown formatting (no **, ##, etc.)\n";
+	}
+
+	/**
+	 * Rules for a site without a shop (information from the pages, no products).
+	 */
+	private static function site_rules( string $language ): string {
+		if ( 'cs' === $language ) {
+			return "=== PRAVIDLA ===\n"
+				. "- Odpovídej podle obsahu webu (stránky a příspěvky z kontextu nebo z nástroje search_content)\n"
+				. "- Ceny, časy a další čísla přebírej přesně tak, jak jsou v textu; u tabulky projdi všechny řádky a sloupce, než odpovíš\n"
+				. "- Když výsledek hledání odpověď neobsahuje, zkus hledání znovu jinými slovy, než napíšeš, že informaci nemáš\n"
+				. "- Pokud odpověď opravdu v podkladech není, řekni to upřímně a nabídni kontakt na provozovatele\n"
+				. "- Nevymýšlej informace, používej jen údaje z podkladů\n"
+				. "- Odpovídej stručně, max 2-3 odstavce\n"
+				. "- Nepoužívej markdown formátování (žádné **, ##, atd.)\n";
+		}
+
+		return "=== RULES ===\n"
+			. "- Answer from the content of the website (pages and posts from the context or from the search_content tool)\n"
+			. "- Take prices, times and other numbers exactly as they are in the text; for a table go through all rows and columns before you answer\n"
+			. "- When a search result does not hold the answer, search again with other words before you say the information is missing\n"
+			. "- If the answer really is not in the material, say so honestly and offer the contact of the operator\n"
+			. "- Never invent information - use only what the material says\n"
 			. "- Keep answers short, at most 2-3 paragraphs\n"
 			. "- Do not use markdown formatting (no **, ##, etc.)\n";
 	}

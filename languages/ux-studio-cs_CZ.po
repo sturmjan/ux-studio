@@ -41472,3 +41472,9 @@ msgstr "Zobrazí v chatu tlačítko „přivolat operátora“. Když je vypnut�
 
 msgid "Calling an operator is turned off."
 msgstr "Přivolání operátora je vypnuté."
+
+msgid "Log tool calls (for debugging)"
+msgstr "Zaznamenávat volání nástrojů (ladění)"
+
+msgid "Saves what the model searched for and what it got back to the error log (type \"tool\"), so you can see why it answered as it did. Contains page texts; switch it off when you are done."
+msgstr "Uloží do chybového logu (typ „tool“), na co se model ptal a co dostal zpět, aby bylo vidět, proč odpověděl, jak odpověděl. Obsahuje texty stránek; po ladění ho vypněte."

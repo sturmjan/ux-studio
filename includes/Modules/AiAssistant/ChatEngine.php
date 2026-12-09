@@ -226,6 +226,34 @@ final class ChatEngine {
 	}
 
 	/**
+	 * Runs one tool call of the model. With the setting "Log tool calls" on, what the model asked for and what it got
+	 * back is saved to the error log (type "tool") - otherwise there is no way to tell what the model saw.
+	 *
+	 * @param array<string, mixed> $tool_call Tool call as decoded from the provider ("name", "arguments").
+	 */
+	private function run_tool( array $tool_call, string $chat_target, string $session_id, string $provider_id, string $model ): string {
+		$name      = (string) ( $tool_call['name'] ?? '' );
+		$arguments = (array) ( $tool_call['arguments'] ?? array() );
+		$result    = ChatTools::execute( $name, $arguments, $chat_target );
+
+		if ( (bool) self::settings()->get( 'log_tool_calls', false ) ) {
+			ErrorLogger::log(
+				array(
+					'session_id'       => $session_id,
+					'provider'         => $provider_id,
+					'model'            => $model,
+					'error_type'       => ErrorLogger::TYPE_TOOL,
+					'error_message'    => $name . ': ' . wp_json_encode( $arguments, JSON_UNESCAPED_UNICODE ) . ' -> ' . mb_strlen( $result ) . ' characters',
+					'response_excerpt' => $result,
+					'quiet'            => true,
+				)
+			);
+		}
+
+		return $result;
+	}
+
+	/**
 	 * Non-streaming tool-calling loop: lets the model call search_* tools
 	 * (see ChatTools) before producing its final answer. Used only when the
 	 * "Turn on MCP (tool calling)" setting is on.
@@ -235,7 +263,7 @@ final class ChatEngine {
 	 */
 	private function run_tool_calling_turn( AiProviderInterface $provider, string $provider_id, string $model, array $chat_messages, array $context, string $chat_target, string $session_id, string $message, string $page_url ): string {
 		$language      = $context['language'] ?? 'cs';
-		$system_prompt = PromptTemplates::intro( $language, get_bloginfo( 'name' ) ) . "\n" . PromptTemplates::rules( $language );
+		$system_prompt = PromptTemplates::intro( $language, get_bloginfo( 'name' ) ) . "\n" . PromptTemplates::rules( $language, ProductIndexer::is_woocommerce_active() );
 		$custom_prompt = (string) self::settings()->get( 'custom_system_prompt', '' );
 		if ( '' !== $custom_prompt ) {
 			$system_prompt .= "\n{$custom_prompt}\n";
@@ -272,7 +300,7 @@ final class ChatEngine {
 			foreach ( $result['tool_calls'] as $tool_call ) {
 				$tool_results[] = array(
 					'tool_call_id' => $tool_call['id'],
-					'content'      => ChatTools::execute( $tool_call['name'], (array) $tool_call['arguments'], $chat_target ),
+					'content'      => $this->run_tool( $tool_call, $chat_target, $session_id, $provider_id, $model ),
 				);
 			}
 			foreach ( $provider->format_tool_results( $tool_results ) as $formatted_message ) {

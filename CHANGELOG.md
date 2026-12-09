@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.0 - 2026-12-09
+
+- Fixed: AI Assistant - answers about long pages (a price list) were unreliable. The model was handed five WHOLE pages (tens of KB, every Czech letter written as a six-byte escape) and lost the row it needed. The content search now returns, for each page, only the part that matches the question (the matching lines with their neighbours, a whole small table when one matches, about 2,000 characters), as plain unicode. The same snippet replaces the "first 500 characters" in the prompt of the non-tool mode.
+- Fixed: AI Assistant - the index kept page text without structure ("1 den (9-17)740 Kč560 Kč"). Table cells are now separated by " | ", rows, paragraphs, list items and headings by line breaks, and shortcodes are dropped. Pages are re-indexed on save; run "Reindex" in the module to rebuild the pages already indexed.
+- Changed: AI Assistant - the default rules of the prompt for a site without WooCommerce speak about the website (pages, prices and numbers taken exactly as written, search again before saying the information is missing) instead of products and customers.
+- Added: AI Assistant - setting "Log tool calls (for debugging)": saves what the model searched for and what it got back to the error log (type "tool"). Off by default.
+- Changed: AI Assistant - the chat stream sends `X-LiteSpeed-Cache-Control: no-cache`, switches off output compression and drops every output buffer. Note: with MCP (tool calling) on, the answer is produced in one piece by design and is sent at once; it streams only with tool calling off.
+
 ## 0.29.0 - 2026-12-09
 
 - Changed: the active tab, pill and chip have a black frame instead of an orange one (the dark theme uses a light frame).

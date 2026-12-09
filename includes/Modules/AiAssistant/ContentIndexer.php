@@ -280,12 +280,13 @@ final class ContentIndexer {
 
 		$attrs = function_exists( 'get_field_objects' ) ? self::get_acf_fields( $post_id ) : array();
 
-		$content_text = wp_strip_all_tags( $post->post_content );
+		// Text with its structure kept (table cells " | ", rows and paragraphs on their own lines, no shortcodes).
+		$content_text = ContentText::clean( $post->post_content );
 		if ( ! empty( $post->post_excerpt ) ) {
-			$content_text = wp_strip_all_tags( $post->post_excerpt ) . ' ' . $content_text;
+			$content_text = ContentText::clean( $post->post_excerpt ) . "\n" . $content_text;
 		}
 		if ( ! empty( $attrs ) ) {
-			$content_text .= ' ' . implode( ' ', array_values( $attrs ) );
+			$content_text .= "\n" . implode( "\n", array_values( $attrs ) );
 		}
 
 		$wpdb->replace(

@@ -268,8 +268,16 @@ final class ChatRestController extends Controller {
 		header( 'Cache-Control: no-cache' );
 		header( 'Connection: keep-alive' );
 		header( 'X-Accel-Buffering: no' );
+		// LiteSpeed / proxies must not hold the stream back or compress it into one block.
+		header( 'X-LiteSpeed-Cache-Control: no-cache' );
+		if ( function_exists( 'ini_set' ) ) {
+			@ini_set( 'zlib.output_compression', '0' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.PHP.IniSet.Risky
+		}
+		if ( function_exists( 'apache_setenv' ) ) {
+			@apache_setenv( 'no-gzip', '1' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
 
-		if ( ob_get_level() ) {
+		while ( ob_get_level() ) {
 			ob_end_clean();
 		}
 

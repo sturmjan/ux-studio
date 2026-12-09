@@ -120,7 +120,9 @@ final class ChatTools {
 				return self::encode( FaqManager::search( $query, 5, $chat_target ) );
 
 			case 'search_content':
-				return self::encode( ContentIndexer::search( $query, 5 ) );
+				// Not whole pages: the part of each page that answers the question (a 17,000-character price list drowns the one
+				// row that is asked for).
+				return self::encode( self::content_snippets( ContentIndexer::search( $query, 5 ), $query ) );
 
 			case 'search_products':
 				if ( ! ProductIndexer::is_woocommerce_active() ) {
@@ -157,7 +159,28 @@ final class ChatTools {
 	/**
 	 * @param mixed $data Value to JSON-encode for a tool result.
 	 */
+	/**
+	 * Content search rows reduced to what the model needs: title, address, kind and the matching part of the text.
+	 *
+	 * @param array<int, array<string, mixed>> $rows  Rows of ContentIndexer::search().
+	 * @param string                           $query The model's query.
+	 * @return array<int, array<string, string>>
+	 */
+	private static function content_snippets( array $rows, string $query ): array {
+		$out = array();
+		foreach ( $rows as $row ) {
+			$out[] = array(
+				'title'   => (string) ( $row['post_title'] ?? '' ),
+				'url'     => (string) ( $row['permalink'] ?? '' ),
+				'type'    => (string) ( $row['post_type'] ?? '' ),
+				'content' => ContentText::snippet( (string) ( $row['content_text'] ?? '' ), $query ),
+			);
+		}
+		return $out;
+	}
+
+	/** Unescaped unicode: with the default every Czech letter reached the model as six bytes of escape. */
 	private static function encode( $data ): string {
-		return (string) wp_json_encode( $data );
+		return (string) wp_json_encode( $data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
 	}
 }
