@@ -54,12 +54,41 @@ foreach ( array(
 }
 check( 'snippet carries the table header', false !== strpos( ContentText::snippet( $text, 'cena večerní lyžování' ), 'Skipas | Dospělí | Děti' ) || false !== strpos( ContentText::snippet( $text, 'cena večerní lyžování' ), '1 den' ) );
 check( 'short text is returned whole', 'Krátký text' === ContentText::snippet( 'Krátký text', 'cokoliv' ) );
-check( 'no match: beginning of the page', 0 === strpos( ContentText::snippet( $text, 'xyzzy' ), 'Ceník skipasů' ) );
+check( 'no match: beginning of the page', 0 === strpos( ContentText::snippet( $text, 'xyzzy' ), '## Ceník skipasů' ) );
 
 // Text indexed before line breaks were kept: one long line.
 $flat = str_replace( "\n", ' ', $text );
 $s    = ContentText::snippet( $flat, 'kolik stojí Veselé soboty' );
 check( 'flat text: still finds the row', false !== strpos( $s, 'Veselé soboty' ) && mb_strlen( $s ) <= 2100 );
+
+
+// A page built like the real price list: two sections (online / box office) with the same table, prose that repeats
+// the words of the question, a lot of other text. Every question must get the table rows WITH the section heading.
+$page = '<h1>Zimní sezóna</h1>';
+foreach ( array( 'online' => array( '500 Kč', '740 Kč', '390 Kč' ), 'na kase' => array( '560 Kč', '810 Kč', '430 Kč' ) ) as $where => $p ) {
+	$page .= '<h2>Skipasy zakoupené ' . $where . '</h2><h3>Jednodenní skipasy</h3><p>Lyžujte nepřetržitě po dobu 4 hodin od průchodu terminálem. Večerní lyžování se na akci Veselé soboty nevztahuje.</p>';
+	$page .= '<table><tr><th>dospělí</th><th>děti</th></tr><tr><td>2 hodiny</td><td>' . $p[0] . '</td></tr><tr><td>1 den (9-17)</td><td>' . $p[1] . '</td></tr><tr><td>večerní</td><td>' . $p[2] . '</td></tr></table>';
+	$page .= '<h3>Vícedenní skipasy</h3><p>Vícedenní skipasy platí i na večerní lyžování.</p><table><tr><th>dospělí</th></tr><tr><td>3 dny</td><td>2 180 Kč</td></tr></table>';
+	for ( $i = 0; $i < 25; $i++ ) {
+		$page .= '<p>Skipas platí pro všechny vleky, večerní lyžování je možné na vybraných svazích, lyžařská škola a půjčovna jsou v areálu.</p>';
+	}
+}
+$page_text = ContentText::clean( $page );
+$cases     = array(
+	'kolik stojí celodenní skipas' => array( '1 den (9-17) | 740 Kč', '1 den (9-17) | 810 Kč' ),
+	'kolik stojí večerní lyžování' => array( 'večerní | 390 Kč', 'večerní | 430 Kč' ),
+	'cena skipasu na pokladně'     => array( '## Skipasy zakoupené na kase', '1 den (9-17) | 810 Kč' ),
+	'kolik stojí skipas na 3 dny'  => array( '3 dny | 2 180 Kč' ),
+);
+foreach ( $cases as $q => $needles ) {
+	$s  = ContentText::snippet( $page_text, $q );
+	$ok = mb_strlen( $s ) <= 2100;
+	foreach ( $needles as $needle ) {
+		$ok = $ok && false !== strpos( $s, $needle );
+	}
+	check( "page: '{$q}' gets the rows with their section", $ok );
+}
+check( 'page: money question is recognised', ContentText::asks_for_money( 'kolik stojí skipas' ) && ContentText::asks_for_money( 'cena na pokladně' ) && ! ContentText::asks_for_money( 'kdy máte otevřeno' ) );
 
 echo $failed ? "\n{$failed} failed\n" : "\nall passed\n";
 exit( $failed ? 1 : 0 );

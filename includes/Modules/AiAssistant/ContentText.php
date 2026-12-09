@@ -23,6 +23,16 @@ final class ContentText {
 	/** Default budget of one snippet (characters). */
 	public const SNIPPET_CHARS = 2000;
 
+	/** Groups of word stems that mean the same thing on a typical business site. */
+	private const SYNONYMS = array(
+		array( 'celoden', 'jednoden', '1 den', 'den (' ),
+		array( 'pokladn', 'kase', 'kasa', 'kasy' ),
+		array( 'jízdn', 'jizdn', 'vstupn', 'vstupenk', 'jízdenk', 'jizdenk', 'skipas', 'lístek', 'listek' ),
+		array( 'večern', 'vecern', 'večer' ),
+		array( 'dospěl', 'dospel', 'dospěl' ),
+		array( 'dět', 'dit', 'dětsk', 'detsk' ),
+	);
+
 	/**
 	 * Plain text with line breaks between blocks and " | " between table cells.
 	 */
@@ -30,6 +40,12 @@ final class ContentText {
 		// Shortcodes ([mapster_wp_map id=1], [/caption]) are not content.
 		$html = (string) preg_replace( '/\[\/?[a-z][a-z0-9_-]*(?:\s[^\]\[]*)?\]/i', ' ', $html );
 		$html = (string) preg_replace( '#<(script|style)\b[^>]*>.*?</\1>#is', ' ', $html );
+		// Headings stay recognisable ("## Title"): they say which section a table belongs to ("on the box office" or "online").
+		$html = (string) preg_replace_callback(
+			'#<h([1-6])\b[^>]*>(.*?)</h\1\s*>#is',
+			static fn( array $m ): string => "\n" . str_repeat( '#', min( 3, (int) $m[1] ) ) . ' ' . trim( strip_tags( $m[2] ) ) . "\n",
+			$html
+		);
 		$html = (string) preg_replace( '#</t[dh]\s*>#i', ' | ', $html );
 		$html = (string) preg_replace( '#<br\s*/?>|</(tr|p|li|h[1-6]|div|section|article|ul|ol|table|blockquote|figcaption|dt|dd)\s*>#i', "\n", $html );
 		$text = strip_tags( $html );
@@ -62,12 +78,29 @@ final class ContentText {
 			}
 			$stems[ $word ] = $len >= 6 ? mb_substr( $word, 0, $len - 2 ) : ( $len >= 4 ? mb_substr( $word, 0, $len - 1 ) : $word );
 		}
+		// A few everyday equivalents, so "celodenní skipas" finds "1 den" and "na pokladně" finds "na kase".
+		foreach ( self::SYNONYMS as $group ) {
+			foreach ( $group as $member ) {
+				foreach ( $stems as $stem ) {
+					if ( 0 === strpos( $stem, $member ) || 0 === strpos( $member, $stem ) && mb_strlen( $stem ) >= 5 ) {
+						$stems = array_merge( $stems, $group );
+						break 2;
+					}
+				}
+			}
+		}
 		return array_values( array_unique( $stems ) );
 	}
 
 	/**
-	 * The part of a page that answers the question: matching lines plus their neighbours, in page order, within $max
-	 * characters. A page that fits is returned whole.
+	 * The part of a page that answers the question, within $max characters; a page that fits is returned whole.
+	 *
+	 * The page is cut into units: a TABLE (consecutive lines with " | ", with the heading lines above it) and single
+	 * lines of prose. A unit scores the stems of the question it holds, each weighted by how rare it is on the page
+	 * ("skipas" is on every line and says nothing, "večerní" is on three). A question about money ("kolik stojí",
+	 * "cena") also favours tables that hold amounts: the row asked for rarely names the thing the visitor says
+	 * ("celodenní skipas" is the row "1 den (9-17)"), so the whole table goes to the model and it picks the row.
+	 * The best units are taken until the budget is used and printed in page order.
 	 */
 	public static function snippet( string $text, string $query, int $max = self::SNIPPET_CHARS ): string {
 		$text = trim( $text );
@@ -75,109 +108,151 @@ final class ContentText {
 			return $text;
 		}
 
-		$lines = self::segments( $text );
+		$units = self::units( self::segments( $text ) );
 		$stems = self::stems( $query );
-		if ( ! $stems ) {
-			return self::cut( $text, $max );
+		$money = self::asks_for_money( $query );
+
+		// How many units each stem is in: rare stems weigh more.
+		$total  = max( 1, count( $units ) );
+		$weight = array();
+		foreach ( $stems as $stem ) {
+			$df = 0;
+			foreach ( $units as $unit ) {
+				if ( false !== mb_strpos( $unit['lower'], $stem ) ) {
+					++$df;
+				}
+			}
+			$weight[ $stem ] = $df > 0 ? log( 1 + $total / $df ) : 0.0;
 		}
 
-		$scores = array();
-		foreach ( $lines as $i => $line ) {
-			$haystack = mb_strtolower( $line );
-			$score    = 0;
+		$scored = array();
+		foreach ( $units as $i => $unit ) {
+			$score = 0.0;
 			foreach ( $stems as $stem ) {
-				if ( false !== mb_strpos( $haystack, $stem ) ) {
-					++$score;
+				if ( false !== mb_strpos( $unit['lower'], $stem ) ) {
+					$score += $weight[ $stem ];
 				}
+			}
+			if ( $money && $unit['table'] && $unit['amounts'] ) {
+				// Money question: a price table beats prose that merely repeats the words (it is the answer, the prose is
+				// a remark about it); a table that matches nothing still comes after the ones that do.
+				$score += $score > 0 ? 4.0 : 1.5;
 			}
 			if ( $score > 0 ) {
-				$scores[ $i ] = $score;
+				$scored[ $i ] = $score;
 			}
 		}
-		if ( ! $scores ) {
+		if ( ! $scored ) {
 			return self::cut( $text, $max );
 		}
 
-		// Best lines first (ties: earlier in the page); each brings the line before it (the header of a table) and after.
-		uksort(
-			$scores,
-			static fn( int $a, int $b ): int => $scores[ $b ] <=> $scores[ $a ] ?: $a <=> $b
-		);
-		$blocks = self::table_blocks( $lines );
+		uksort( $scored, static fn( int $x, int $y ): int => $scored[ $y ] <=> $scored[ $x ] ?: $x <=> $y );
 		$picked = array();
 		$used   = 0;
-		foreach ( array_keys( $scores ) as $i ) {
-			// A match inside a table brings the whole table when it fits: the row asked for rarely names the thing
-			// the visitor says ("celodenní skipas" is the row "1 den (9-17)" under the header "Skipas").
-			$rows = array( $i - 1, $i, $i + 1 );
-			if ( isset( $blocks[ $i ] ) ) {
-				$rows = $blocks[ $i ];
-			}
-			foreach ( $rows as $j ) {
-				if ( isset( $lines[ $j ] ) && ! isset( $picked[ $j ] ) ) {
-					$cost = mb_strlen( $lines[ $j ] ) + 1;
-					if ( $used + $cost > $max ) {
-						if ( $j === $i && ! $picked ) {
-							$picked[ $j ] = self::cut( $lines[ $j ], $max );
-							$used         = $max;
-						}
-						continue;
-					}
-					$picked[ $j ] = $lines[ $j ];
-					$used        += $cost;
+		foreach ( array_keys( $scored ) as $i ) {
+			$cost = mb_strlen( $units[ $i ]['text'] ) + 1;
+			if ( $used + $cost > $max ) {
+				if ( ! $picked ) {
+					$picked[ $i ] = self::cut( $units[ $i ]['text'], $max );
+					$used         = $max;
 				}
+				continue;
 			}
-			if ( $used >= $max ) {
-				break;
-			}
+			$picked[ $i ] = $units[ $i ]['text'];
+			$used        += $cost;
 		}
 		ksort( $picked );
 
+		// A heading that a picked table already carries is not printed again as a line of its own.
+		$carried = array();
+		foreach ( array_keys( $picked ) as $i ) {
+			foreach ( $units[ $i ]['ctx'] ?? array() as $ctx_line ) {
+				$carried[ $ctx_line ] = true;
+			}
+		}
 		$out  = array();
 		$prev = null;
-		foreach ( $picked as $i => $line ) {
+		foreach ( $picked as $i => $unit_text ) {
+			if ( isset( $carried[ $unit_text ] ) && ! isset( $units[ $i ]['ctx'] ) ) {
+				continue;
+			}
 			if ( null !== $prev && $i > $prev + 1 ) {
 				$out[] = '…';
 			}
-			$out[] = $line;
+			$out[] = $unit_text;
 			$prev  = $i;
 		}
 		return implode( "\n", $out );
 	}
 
+	/** Does the question ask for a price or an amount? */
+	public static function asks_for_money( string $query ): bool {
+		return 1 === preg_match( '/(kolik\s+(stoj|je|činí|platím|zaplat)|\bcen[aáěyuo]|\bceník|\bcenik|\bstojí|zaplat|\bkč\b|korun|\beur\b|\bprice|\bcost|how\s+much|\bfee)/iu', $query );
+	}
+
 	/**
-	 * Tables of the text: line number => the line numbers of its whole block, for blocks of consecutive lines that hold
-	 * " | " when the block is small enough to hand over whole.
+	 * Units of the page: a table (with up to two short heading lines above it) or one line of prose.
 	 *
 	 * @param string[] $lines Lines.
-	 * @return array<int, int[]>
+	 * @return array<int, array{text:string,lower:string,table:bool,amounts:bool,ctx?:string[]}>
 	 */
-	private static function table_blocks( array $lines ): array {
-		$map   = array();
-		$block = array();
-		$flush = static function () use ( &$block, &$map, $lines ): void {
-			if ( count( $block ) >= 2 && count( $block ) <= 40 ) {
-				$chars = 0;
-				foreach ( $block as $n ) {
-					$chars += mb_strlen( $lines[ $n ] ) + 1;
-				}
-				if ( $chars <= 1800 ) {
-					foreach ( $block as $n ) {
-						$map[ $n ] = $block;
+	private static function units( array $lines ): array {
+		$units = array();
+		$stack = array(); // Level => the heading line that is open at that level.
+		$n     = count( $lines );
+		$i     = 0;
+		while ( $i < $n ) {
+			if ( false === strpos( $lines[ $i ], ' | ' ) ) {
+				if ( 1 === preg_match( '/^(#{1,3}) /', $lines[ $i ], $m ) ) {
+					$level = strlen( $m[1] );
+					foreach ( array_keys( $stack ) as $deeper ) {
+						if ( $deeper >= $level ) {
+							unset( $stack[ $deeper ] );
+						}
 					}
+					$stack[ $level ] = $lines[ $i ];
 				}
+				$units[] = self::unit( array( $lines[ $i ] ), false );
+				++$i;
+				continue;
 			}
 			$block = array();
-		};
-		foreach ( $lines as $n => $line ) {
-			if ( false !== strpos( $line, ' | ' ) ) {
-				$block[] = $n;
-			} else {
-				$flush();
+			while ( $i < $n && false !== strpos( $lines[ $i ], ' | ' ) && count( $block ) < 60 ) {
+				$block[] = $lines[ $i ];
+				++$i;
 			}
+			// What the table is: the headings that are open here ("## Skipasy zakoupené na kase") and, for text without
+			// headings, the short lines right above it.
+			$head = array_values( $stack );
+			if ( ! $head ) {
+				while ( $units && count( $head ) < 2 ) {
+					$last = $units[ count( $units ) - 1 ];
+					if ( $last['table'] || mb_strlen( $last['text'] ) > 90 ) {
+						break;
+					}
+					array_unshift( $head, $last['text'] );
+					array_pop( $units );
+				}
+			}
+			$unit        = self::unit( array_merge( $head, $block ), true );
+			$unit['ctx'] = $head;
+			$units[]     = $unit;
 		}
-		$flush();
-		return $map;
+		return $units;
+	}
+
+	/**
+	 * @param string[] $parts Lines of the unit.
+	 * @return array{text:string,lower:string,table:bool,amounts:bool}
+	 */
+	private static function unit( array $parts, bool $table ): array {
+		$text = implode( "\n", $parts );
+		return array(
+			'text'    => $text,
+			'lower'   => mb_strtolower( $text ),
+			'table'   => $table,
+			'amounts' => 1 === preg_match( '/\d[\d\s.,]*\s?(kč|czk|eur|€|,-)/iu', $text ),
+		);
 	}
 
 	/**

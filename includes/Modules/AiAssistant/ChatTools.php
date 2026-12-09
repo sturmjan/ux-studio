@@ -10,6 +10,8 @@
 
 namespace UxStudio\Modules\AiAssistant;
 
+use UxStudio\Modules\AiAssistant\Rag\VectorSearch;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -122,7 +124,7 @@ final class ChatTools {
 			case 'search_content':
 				// Not whole pages: the part of each page that answers the question (a 17,000-character price list drowns the one
 				// row that is asked for).
-				return self::encode( self::content_snippets( ContentIndexer::search( $query, 5 ), $query ) );
+				return self::encode( array_merge( self::rag_content( $query, $chat_target ), self::content_snippets( ContentIndexer::search( $query, 5 ), $query ) ) );
 
 			case 'search_products':
 				if ( ! ProductIndexer::is_woocommerce_active() ) {
@@ -159,6 +161,38 @@ final class ChatTools {
 	/**
 	 * @param mixed $data Value to JSON-encode for a tool result.
 	 */
+	/**
+	 * Page chunks found by MEANING (the vector search of RAG Training), when the vectors exist: they find "celodenní
+	 * skipas" in the row "1 den (9-17)" where the keyword search cannot. Best chunks first, each short.
+	 *
+	 * @return array<int, array<string, string>>
+	 */
+	private static function rag_content( string $query, string $chat_target ): array {
+		if ( ! class_exists( VectorSearch::class ) || ! VectorSearch::is_available( $chat_target ) ) {
+			return array();
+		}
+		try {
+			$hits = ( new VectorSearch( $chat_target ) )->hybrid_search( $query, 4, 'content' );
+		} catch ( \Throwable $e ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $hits as $hit ) {
+			$text = trim( (string) ( $hit['chunk_text'] ?? '' ) );
+			if ( '' === $text ) {
+				continue;
+			}
+			$meta  = (array) ( $hit['metadata'] ?? array() );
+			$out[] = array(
+				'title'   => (string) ( $meta['title'] ?? '' ),
+				'url'     => (string) ( $meta['url'] ?? '' ),
+				'type'    => 'match',
+				'content' => mb_strlen( $text ) > 1500 ? mb_substr( $text, 0, 1500 ) . '…' : $text,
+			);
+		}
+		return $out;
+	}
+
 	/**
 	 * Content search rows reduced to what the model needs: title, address, kind and the matching part of the text.
 	 *
