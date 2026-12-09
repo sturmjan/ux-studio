@@ -63,6 +63,7 @@ final class PromptBuilder {
 
 		if ( class_exists( ContentIndexer::class ) ) {
 			$context['content'] = ContentIndexer::search( $message, 5 );
+			$context['query']   = $message;
 		}
 
 		if ( class_exists( ProductIndexer::class ) && ProductIndexer::is_woocommerce_active() ) {
@@ -142,7 +143,8 @@ final class PromptBuilder {
 			$prompt .= PromptTemplates::content_heading( $language );
 			foreach ( $context['content'] as $item ) {
 				$prompt .= ( 'cs' === $language ? 'Stránka' : 'Page' ) . ': ' . self::field( $item, 'post_title' ) . "\n";
-				$desc    = mb_substr( self::field( $item, 'content_text' ), 0, 500 );
+				// The part of the page that answers the question, not its first 500 characters (the price is rarely there).
+				$desc    = ContentText::snippet( self::field( $item, 'content_text' ), (string) ( $context['query'] ?? '' ), 1500 );
 				if ( '' !== $desc ) {
 					$prompt .= "{$desc}\n";
 				}
@@ -180,7 +182,7 @@ final class PromptBuilder {
 			}
 		}
 
-		$prompt .= PromptTemplates::rules( $language );
+		$prompt .= PromptTemplates::rules( $language, ProductIndexer::is_woocommerce_active() );
 
 		$custom_prompt = (string) self::settings()->get( 'custom_system_prompt', '' );
 		if ( '' !== $custom_prompt ) {

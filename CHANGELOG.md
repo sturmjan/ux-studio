@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.30.0 - 2026-12-09
+
+- Fixed: AI Assistant - answers about long pages (a price list) were unreliable. The model was handed five WHOLE pages (tens of KB, every Czech letter written as a six-byte escape) and lost the row it needed. The content search now returns, for each page, only the part that answers the question, as plain unicode: a price question gets the whole price tables (with the headings above them, so "online" and "on the box office" stay apart), other questions the best matching lines; words count by how rare they are on the page, and a few everyday equivalents are known ("celodenní" ~ "1 den", "pokladna" ~ "kasa"). Tested on the real price list of benecko.info: all six questions of the report get their rows. When the vectors of RAG Training exist, the best chunks found by meaning come first. The same snippet replaces the "first 500 characters" in the prompt of the non-tool mode.
+- Fixed: AI Assistant - the index kept page text without structure ("1 den (9-17)740 Kč560 Kč"). Table cells are now separated by " | ", rows, paragraphs, list items and headings by line breaks, and shortcodes are dropped. Pages are re-indexed on save; run "Reindex" in the module to rebuild the pages already indexed.
+- Changed: AI Assistant - the default rules of the prompt for a site without WooCommerce speak about the website (pages, prices and numbers taken exactly as written, search again before saying the information is missing) instead of products and customers.
+- Added: AI Assistant - setting "Log tool calls (for debugging)": saves what the model searched for and what it got back to the error log (type "tool"). Off by default.
+- Changed: AI Assistant - the chat stream sends `X-LiteSpeed-Cache-Control: no-cache`, switches off output compression and drops every output buffer. Note: with MCP (tool calling) on, the answer is produced in one piece by design and is sent at once; it streams only with tool calling off.
+
+## 0.29.0 - 2026-12-09
+
+- Changed: the active tab, pill and chip have a black frame instead of an orange one (the dark theme uses a light frame).
+- Added: AI Assistant - the switch "Let visitors call an operator" (Handoff tab). When off, the "call an operator" button is gone from the chat and the server refuses such requests. On by default.
+- Fixed: Menu Organizer - when the current page is a sub-item that was moved under another top-level item (for example "Events" under "Content"), that item is now open and highlighted in the WordPress menu instead of staying collapsed.
+
 ## 0.28.1 - 2026-12-08
 
 - Fixed: Hide admin notices - notices that a plugin or theme prints through the WordPress settings API (class `settings-error`, for example the TGM Plugin Activation notice "This theme recommends the following plugin ..." of themes such as Ave) stayed on every screen instead of moving under the bell. They now move into the tray; only on the screen that results from saving ("Settings saved.", a validation error) they stay in place.

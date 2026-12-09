@@ -22,6 +22,8 @@ final class ErrorLogger {
 	public const TYPE_RATELIMIT  = 'ratelimit';
 	public const TYPE_CONFIG     = 'config';
 	public const TYPE_UNKNOWN    = 'unknown';
+	/** Debug record of a tool call of the model (what it asked for and what it got); only written when the setting is on. */
+	public const TYPE_TOOL = 'tool';
 
 	/**
 	 * @param array<string, mixed> $data Error details.
@@ -50,6 +52,10 @@ final class ErrorLogger {
 		);
 
 		$wpdb->insert( $table, $row );
+
+		if ( ! empty( $data['quiet'] ) ) {
+			return;
+		}
 
 		// Mirror to the PHP error log for easier debugging.
 		error_log( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log

@@ -96,7 +96,7 @@ const isIndexKey = ( key: string ): boolean => key.startsWith( 'index_' );
 const isUsageKey = ( key: string ): boolean =>
 	[ 'monthly_token_limit', 'daily_request_limit', 'user_daily_request_limit', 'usage_retention_days' ].includes( key );
 const isHandoffKey = ( key: string ): boolean =>
-	[ 'operator_notifications_enabled', 'operator_notification_email', 'contact_email', 'notification_email_hourly_limit' ].includes( key );
+	[ 'handoff_enabled', 'operator_notifications_enabled', 'operator_notification_email', 'contact_email', 'notification_email_hourly_limit' ].includes( key );
 const isMcpKey = ( key: string ): boolean => 'mcp_enabled' === key;
 const isInternalChatTopicKey = ( key: string ): boolean =>
 	isInternalChatKey( key ) || 'chat_history_retention_days' === key || 'chat_images_enabled' === key;

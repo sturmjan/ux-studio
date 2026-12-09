@@ -10,6 +10,8 @@
 
 namespace UxStudio\Modules\AiAssistant;
 
+use UxStudio\Modules\AiAssistant\Rag\VectorSearch;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -120,7 +122,9 @@ final class ChatTools {
 				return self::encode( FaqManager::search( $query, 5, $chat_target ) );
 
 			case 'search_content':
-				return self::encode( ContentIndexer::search( $query, 5 ) );
+				// Not whole pages: the part of each page that answers the question (a 17,000-character price list drowns the one
+				// row that is asked for).
+				return self::encode( array_merge( self::rag_content( $query, $chat_target ), self::content_snippets( ContentIndexer::search( $query, 5 ), $query ) ) );
 
 			case 'search_products':
 				if ( ! ProductIndexer::is_woocommerce_active() ) {
@@ -157,7 +161,60 @@ final class ChatTools {
 	/**
 	 * @param mixed $data Value to JSON-encode for a tool result.
 	 */
+	/**
+	 * Page chunks found by MEANING (the vector search of RAG Training), when the vectors exist: they find "celodenní
+	 * skipas" in the row "1 den (9-17)" where the keyword search cannot. Best chunks first, each short.
+	 *
+	 * @return array<int, array<string, string>>
+	 */
+	private static function rag_content( string $query, string $chat_target ): array {
+		if ( ! class_exists( VectorSearch::class ) || ! VectorSearch::is_available( $chat_target ) ) {
+			return array();
+		}
+		try {
+			$hits = ( new VectorSearch( $chat_target ) )->hybrid_search( $query, 4, 'content' );
+		} catch ( \Throwable $e ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $hits as $hit ) {
+			$text = trim( (string) ( $hit['chunk_text'] ?? '' ) );
+			if ( '' === $text ) {
+				continue;
+			}
+			$meta  = (array) ( $hit['metadata'] ?? array() );
+			$out[] = array(
+				'title'   => (string) ( $meta['title'] ?? '' ),
+				'url'     => (string) ( $meta['url'] ?? '' ),
+				'type'    => 'match',
+				'content' => mb_strlen( $text ) > 1500 ? mb_substr( $text, 0, 1500 ) . '…' : $text,
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Content search rows reduced to what the model needs: title, address, kind and the matching part of the text.
+	 *
+	 * @param array<int, array<string, mixed>> $rows  Rows of ContentIndexer::search().
+	 * @param string                           $query The model's query.
+	 * @return array<int, array<string, string>>
+	 */
+	private static function content_snippets( array $rows, string $query ): array {
+		$out = array();
+		foreach ( $rows as $row ) {
+			$out[] = array(
+				'title'   => (string) ( $row['post_title'] ?? '' ),
+				'url'     => (string) ( $row['permalink'] ?? '' ),
+				'type'    => (string) ( $row['post_type'] ?? '' ),
+				'content' => ContentText::snippet( (string) ( $row['content_text'] ?? '' ), $query ),
+			);
+		}
+		return $out;
+	}
+
+	/** Unescaped unicode: with the default every Czech letter reached the model as six bytes of escape. */
 	private static function encode( $data ): string {
-		return (string) wp_json_encode( $data );
+		return (string) wp_json_encode( $data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
 	}
 }
