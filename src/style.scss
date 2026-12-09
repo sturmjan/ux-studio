@@ -1994,6 +1994,13 @@ $uxs-text-fields: 'input[type="text"], input[type="url"], input[type="email"], i
 	margin-bottom: var(--uxs-sp-3);
 }
 
+/* Yellow warning box (a feature that is on but cannot work). */
+.uxs-notice.is-warning {
+	background: color-mix(in srgb, var(--uxs-warning) 14%, var(--uxs-surface));
+	border-color: color-mix(in srgb, var(--uxs-warning) 45%, var(--uxs-border));
+	p { color: var(--uxs-text); margin-bottom: 0; }
+}
+
 .uxs-notice__actions {
 	display: flex;
 	flex-wrap: wrap;

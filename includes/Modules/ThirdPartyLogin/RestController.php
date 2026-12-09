@@ -148,6 +148,16 @@ final class RestController extends Controller {
 			return $this->bad_request();
 		}
 
+		// An administrator may disconnect an account of somebody else (the profile screen of that user); connecting is
+		// only ever done by the owner.
+		$target = absint( $request->get_param( 'user_id' ) );
+		if ( $target > 0 && $target !== $user_id ) {
+			if ( ! current_user_can( 'edit_user', $target ) || ! get_userdata( $target ) ) {
+				return new WP_Error( 'uxstudio_tpl_forbidden', __( 'You may not change this user.', 'ux-studio' ), array( 'status' => 403 ) );
+			}
+			$user_id = $target;
+		}
+
 		delete_user_meta( $user_id, $this->module->sub_meta_key( $provider ) );
 		delete_user_meta( $user_id, $this->module->email_meta_key( $provider ) );
 		delete_user_meta( $user_id, $this->module->linked_at_meta_key( $provider ) );

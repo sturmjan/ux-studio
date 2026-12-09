@@ -183,6 +183,9 @@ final class AssistantConfig {
 			'autoOpenCooldown'      => self::int_in( 'widget_auto_open_cooldown', 30, 0, 365 ),
 			'inactivityTimeout'     => self::int_in( 'widget_inactivity_timeout', 60, 0, 600 ),
 			'handoffEnabled'        => self::flag( 'handoff_enabled', true ),
+			'contactEnabled'        => self::flag( 'widget_contact_enabled', true ),
+			'captcha'               => SpamGuard::widget_captcha(),
+			'protectChat'           => SpamGuard::protect_chat(),
 			'handoffTimeout'        => self::int_in( 'widget_handoff_timeout', 120, 0, 3600 ),
 			'handoffTimeoutMessage' => $area( 'widget_handoff_timeout_message', $defaults['handoff'] ),
 		);
@@ -323,6 +326,7 @@ final class AssistantConfig {
 					'messageSent' => __( 'Message sent! We will get back to you as soon as possible.', 'ux-studio' ),
 					'sendFailed' => __( 'Could not send the message.', 'ux-studio' ),
 					'connectionError' => __( 'Connection error. Please try again.', 'ux-studio' ),
+					'verifyFailed' => __( 'Verification failed. Please try again.', 'ux-studio' ),
 					'phoneNumberLabel' => __( 'Phone number', 'ux-studio' ),
 					'noteLabel' => __( 'Note', 'ux-studio' ),
 					'optional' => __( '(optional)', 'ux-studio' ),

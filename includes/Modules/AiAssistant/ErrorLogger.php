@@ -24,6 +24,8 @@ final class ErrorLogger {
 	public const TYPE_UNKNOWN    = 'unknown';
 	/** Debug record of a tool call of the model (what it asked for and what it got); only written when the setting is on. */
 	public const TYPE_TOOL = 'tool';
+	/** A blocked attempt of a robot or spam on the public chat (hash of the address only). */
+	public const TYPE_SPAM = 'spam';
 
 	/**
 	 * @param array<string, mixed> $data Error details.

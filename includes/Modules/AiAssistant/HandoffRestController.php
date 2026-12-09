@@ -154,18 +154,35 @@ final class HandoffRestController extends Controller {
 
 	// ─── Public handlers ─────────────────────────────────────────────
 
+	/** Customer-side handoff routes are refused (403) while "Let visitors call an operator" is off. */
+	private function handoff_off(): ?WP_REST_Response {
+		if ( AssistantConfig::flag( 'handoff_enabled', true ) ) {
+			return null;
+		}
+		return new WP_REST_Response( array( 'error' => __( 'Calling an operator is turned off.', 'ux-studio' ) ), 403 );
+	}
+
 	public function request_handoff( WP_REST_Request $request ): WP_REST_Response {
+		$off = $this->handoff_off();
+		if ( null !== $off ) {
+			return $off;
+		}
+
 		$session_id = $this->sanitize_session( $request->get_param( 'session_id' ) );
 		if ( '' === $session_id ) {
 			return new WP_REST_Response( array( 'error' => __( 'session_id is required.', 'ux-studio' ) ), 400 );
 		}
 
-		if ( ! $this->check_rate_limit( $session_id ) || ! PublicGuard::hit( 'handoff_request', self::REQUEST_HOURLY_LIMIT, HOUR_IN_SECONDS ) ) {
-			return new WP_REST_Response( array( 'error' => __( 'Too many requests. Please try again shortly.', 'ux-studio' ) ), 429 );
+		if ( SpamGuard::protect_chat() ) {
+			$problem = SpamGuard::check_token( (string) $request->get_param( 'pass' ), 'chat', $session_id, 0 );
+			if ( '' !== $problem ) {
+				SpamGuard::report( 'handoff', 'pass_' . $problem );
+				return new WP_REST_Response( array( 'error' => __( 'Please reload the page and try again.', 'ux-studio' ) ), 403 );
+			}
 		}
 
-		if ( ! AssistantConfig::flag( 'handoff_enabled', true ) ) {
-			return new WP_REST_Response( array( 'error' => __( 'Calling an operator is turned off.', 'ux-studio' ) ), 403 );
+		if ( ! $this->check_rate_limit( $session_id ) || ! PublicGuard::hit( 'handoff_request', self::REQUEST_HOURLY_LIMIT, HOUR_IN_SECONDS ) ) {
+			return new WP_REST_Response( array( 'error' => __( 'Too many requests. Please try again shortly.', 'ux-studio' ) ), 429 );
 		}
 
 		$reason = mb_substr( sanitize_textarea_field( (string) ( $request->get_param( 'reason' ) ?? '' ) ), 0, 500 );
@@ -183,6 +200,10 @@ final class HandoffRestController extends Controller {
 	}
 
 	public function cancel_request( WP_REST_Request $request ): WP_REST_Response {
+		$off = $this->handoff_off();
+		if ( null !== $off ) {
+			return $off;
+		}
 		$session_id = $this->sanitize_session( $request->get_param( 'session_id' ) );
 		if ( '' === $session_id ) {
 			return new WP_REST_Response( array( 'error' => __( 'session_id is required.', 'ux-studio' ) ), 400 );
@@ -201,6 +222,10 @@ final class HandoffRestController extends Controller {
 	}
 
 	public function customer_message( WP_REST_Request $request ): WP_REST_Response {
+		$off = $this->handoff_off();
+		if ( null !== $off ) {
+			return $off;
+		}
 		$session_id = $this->sanitize_session( $request->get_param( 'session_id' ) );
 		$message    = mb_substr( sanitize_textarea_field( (string) ( $request->get_param( 'message' ) ?? '' ) ), 0, ChatRestController::MAX_MESSAGE_LENGTH );
 		$page_url   = mb_substr( esc_url_raw( (string) ( $request->get_param( 'page_url' ) ?? '' ) ), 0, 500 );
@@ -231,6 +256,10 @@ final class HandoffRestController extends Controller {
 	}
 
 	public function customer_poll( WP_REST_Request $request ): WP_REST_Response {
+		$off = $this->handoff_off();
+		if ( null !== $off ) {
+			return $off;
+		}
 		$session_id = $this->sanitize_session( $request->get_param( 'session_id' ) );
 		$since      = max( 0, (int) $request->get_param( 'since' ) );
 
