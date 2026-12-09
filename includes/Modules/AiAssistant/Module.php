@@ -28,6 +28,7 @@ final class Module extends BaseModule {
 	private const SECRET_OPENAI   = 'uxstudio_secret_ai_assistant_openai_api_key';
 	private const SECRET_DEEPSEEK = 'uxstudio_secret_ai_assistant_deepseek_api_key';
 	private const SECRET_CLAUDE_CODE = 'uxstudio_secret_ai_assistant_claude_code_api_key';
+	private const SECRET_CAPTCHA     = 'uxstudio_secret_ai_assistant_captcha_api_key';
 	private const SECRET_IMAGE_GEMINI = 'uxstudio_secret_ai_assistant_image_gemini_api_key';
 	private const SECRET_IMAGE_OPENAI = 'uxstudio_secret_ai_assistant_image_openai_api_key';
 
@@ -41,6 +42,7 @@ final class Module extends BaseModule {
 		'openai'      => self::SECRET_OPENAI,
 		'deepseek'    => self::SECRET_DEEPSEEK,
 		'claude_code' => self::SECRET_CLAUDE_CODE,
+		'captcha'     => self::SECRET_CAPTCHA,
 		// Image providers (the settings fields are image_gemini_api_key / image_openai_api_key).
 		'image_gemini' => self::SECRET_IMAGE_GEMINI,
 		'image_openai' => self::SECRET_IMAGE_OPENAI,
@@ -60,6 +62,7 @@ final class Module extends BaseModule {
 		'widget_auto_open_cooldown' => array( 0, 365 ),
 		'widget_inactivity_timeout' => array( 0, 600 ),
 		'widget_handoff_timeout'    => array( 0, 3600 ),
+		'spam_max_links'            => array( 0, 20 ),
 	);
 
 	/**
@@ -911,6 +914,63 @@ final class Module extends BaseModule {
 				'default' => 60,
 			),
 			array(
+				'key'     => 'widget_contact_enabled',
+				'type'    => 'toggle',
+				'label'   => __( 'Let visitors send a message by e-mail', 'ux-studio' ),
+				'help'    => __( 'Shows the envelope button with the contact form in the chat and offers the form when the assistant fails. When off, the button and the form are gone and the server refuses the form.', 'ux-studio' ),
+				'default' => true,
+			),
+			array(
+				'key'     => 'spam_captcha_provider',
+				'type'    => 'select',
+				'label'   => __( 'Captcha for the contact form', 'ux-studio' ),
+				'help'    => __( 'The honeypot, the time trap and the other checks are always on. A captcha is an extra step; its script is loaded only when the form opens.', 'ux-studio' ),
+				'options' => array(
+					'none'      => __( 'None', 'ux-studio' ),
+					'turnstile' => 'Cloudflare Turnstile',
+					'recaptcha' => 'Google reCAPTCHA v3',
+					'hcaptcha'  => 'hCaptcha',
+				),
+				'default' => 'none',
+			),
+			array(
+				'key'     => 'spam_captcha_site_key',
+				'type'    => 'text',
+				'label'   => __( 'Captcha site key', 'ux-studio' ),
+				'help'    => __( 'The public key of the captcha (it is in the page anyway).', 'ux-studio' ),
+				'default' => '',
+				'show_if' => array( 'key' => 'spam_captcha_provider', 'in' => array( 'turnstile', 'recaptcha', 'hcaptcha' ) ),
+			),
+			array(
+				'key'     => 'captcha_api_key',
+				'type'    => 'text',
+				'label'   => __( 'Captcha secret key', 'ux-studio' ),
+				'help'    => __( 'Stored encrypted. Leave blank to keep the current key.', 'ux-studio' ),
+				'default' => '',
+				'show_if' => array( 'key' => 'spam_captcha_provider', 'in' => array( 'turnstile', 'recaptcha', 'hcaptcha' ) ),
+			),
+			array(
+				'key'     => 'spam_protect_chat',
+				'type'    => 'toggle',
+				'label'   => __( 'Protect the chat itself too', 'ux-studio' ),
+				'help'    => __( 'The chat and the operator request need a pass the widget gets first (after the captcha, when one is set). Stops robots from using up the token limit. Off by default so that the chat stays fluent.', 'ux-studio' ),
+				'default' => false,
+			),
+			array(
+				'key'     => 'spam_max_links',
+				'type'    => 'number',
+				'label'   => __( 'Most links in a message', 'ux-studio' ),
+				'help'    => __( 'A contact message with more links is refused as spam.', 'ux-studio' ),
+				'default' => SpamGuard::DEFAULT_MAX_LINKS,
+			),
+			array(
+				'key'     => 'spam_banned_words',
+				'type'    => 'textarea',
+				'label'   => __( 'Banned words', 'ux-studio' ),
+				'help'    => __( 'One per line or separated by commas. A message that contains one of them is refused.', 'ux-studio' ),
+				'default' => '',
+			),
+			array(
 				'key'     => 'handoff_enabled',
 				'type'    => 'toggle',
 				'label'   => __( 'Let visitors call an operator', 'ux-studio' ),
@@ -1126,6 +1186,8 @@ final class Module extends BaseModule {
 		foreach ( array( 'index_post_types', 'index_acf_types' ) as $list_key ) {
 			$values[ $list_key ] = AssistantConfig::to_list( $values[ $list_key ] );
 		}
+
+		$values['spam_blocked_30d'] = SpamGuard::blocked_last_30_days();
 
 		foreach ( self::PROVIDER_SECRETS as $provider_id => $secret_option ) {
 			$values[ $provider_id . '_api_key' ]   = '';

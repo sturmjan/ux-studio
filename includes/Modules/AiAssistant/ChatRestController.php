@@ -97,6 +97,16 @@ final class ChatRestController extends Controller {
 
 		register_rest_route(
 			self::NS,
+			'/ai-assistant/pass',
+			array(
+				'methods'             => 'POST',
+				'callback'            => ChatLocale::wrap( array( $this, 'pass' ) ),
+				'permission_callback' => '__return_true',
+			)
+		);
+
+		register_rest_route(
+			self::NS,
 			'/ai-assistant/contact',
 			array(
 				'methods'             => 'POST',
@@ -234,6 +244,15 @@ final class ChatRestController extends Controller {
 			return;
 		}
 
+		if ( SpamGuard::protect_chat() ) {
+			$problem = SpamGuard::check_token( (string) $request->get_param( 'pass' ), 'chat', $session_id, 0 );
+			if ( '' !== $problem ) {
+				SpamGuard::report( 'chat', 'pass_' . $problem );
+				$this->send_json_error( __( 'Please reload the page and try again.', 'ux-studio' ) );
+				return;
+			}
+		}
+
 		if ( ! $this->check_chat_rate_limit( $session_id ) ) {
 			ErrorLogger::log(
 				array(
@@ -359,13 +378,48 @@ final class ChatRestController extends Controller {
 		return $this->ok( array( 'success' => true ) );
 	}
 
-	public function contact( WP_REST_Request $request ) {
+	/**
+	 * A signed token for the widget. "form": issued when the contact form opens, accepted at the earliest a few seconds
+	 * later. "chat": needed by /chat and /handoff/request when the chat itself is protected; it is issued after the
+	 * captcha (when one is set up) has passed.
+	 */
+	public function pass( WP_REST_Request $request ) {
 		$session_id = self::sanitize_session( $request->get_param( 'session_id' ) );
-		$name       = mb_substr( sanitize_text_field( (string) $request->get_param( 'name' ) ), 0, 255 );
+		$purpose    = 'chat' === $request->get_param( 'purpose' ) ? 'chat' : 'form';
+		if ( '' === $session_id ) {
+			return new WP_Error( 'uxstudio_missing_session', __( 'Please reload the page and try again.', 'ux-studio' ), array( 'status' => 400 ) );
+		}
+		if ( ! PublicGuard::hit( 'pass', 60, HOUR_IN_SECONDS ) ) {
+			return new WP_Error( 'uxstudio_rate_limited', __( 'Too many requests. Please try again shortly.', 'ux-studio' ), array( 'status' => 429 ) );
+		}
+		if ( 'chat' === $purpose ) {
+			$problem = SpamGuard::verify_captcha( (string) $request->get_param( 'captcha_token' ), 'chat' );
+			if ( '' !== $problem ) {
+				SpamGuard::report( 'pass', 'captcha_' . $problem );
+				return new WP_Error( 'uxstudio_captcha', __( 'Verification failed. Please try again.', 'ux-studio' ), array( 'status' => 403 ) );
+			}
+		}
+		return $this->ok( array( 'token' => SpamGuard::make_token( $purpose, $session_id ) ) );
+	}
+
+	public function contact( WP_REST_Request $request ) {
+		if ( ! AssistantConfig::flag( 'widget_contact_enabled', true ) ) {
+			return new WP_Error( 'uxstudio_contact_off', __( 'The contact form is turned off.', 'ux-studio' ), array( 'status' => 403 ) );
+		}
+
+		$session_id = self::sanitize_session( $request->get_param( 'session_id' ) );
+		$name       = mb_substr( sanitize_text_field( (string) $request->get_param( 'name' ) ), 0, 100 );
 		$email      = mb_substr( sanitize_email( (string) $request->get_param( 'email' ) ), 0, 255 );
-		$phone      = mb_substr( sanitize_text_field( (string) $request->get_param( 'phone' ) ), 0, 50 );
-		$message    = mb_substr( sanitize_textarea_field( (string) $request->get_param( 'message' ) ), 0, 5000 );
+		$phone      = mb_substr( sanitize_text_field( (string) $request->get_param( 'phone' ) ), 0, 30 );
+		$raw_text   = (string) $request->get_param( 'message' );
+		$message    = mb_substr( sanitize_textarea_field( $raw_text ), 0, 5000 );
 		$page_url   = mb_substr( esc_url_raw( (string) $request->get_param( 'page_url' ) ), 0, 500 );
+
+		// Honeypot: a field no person sees. Filled in = a robot; it is told it worked and nothing is stored or sent.
+		if ( '' !== trim( (string) $request->get_param( 'uxs_website' ) ) ) {
+			SpamGuard::report( 'contact', 'honeypot' );
+			return $this->ok( array( 'success' => true ) );
+		}
 
 		if ( '' === $name || '' === $email || '' === $message ) {
 			return new WP_Error( 'uxstudio_missing_fields', __( 'Please fill in all fields.', 'ux-studio' ), array( 'status' => 400 ) );
@@ -374,8 +428,43 @@ final class ChatRestController extends Controller {
 		if ( '' === $reply_to ) {
 			return new WP_Error( 'uxstudio_invalid_email', __( 'Invalid e-mail address.', 'ux-studio' ), array( 'status' => 400 ) );
 		}
+
+		// Time trap: a token issued when the form opened, valid for this chat session, not sooner than a few seconds ago.
+		$problem = SpamGuard::check_token( (string) $request->get_param( 'form_token' ), 'form', $session_id, SpamGuard::MIN_AGE );
+		if ( '' !== $problem ) {
+			SpamGuard::report( 'contact', 'token_' . $problem );
+			$wait = 'too_fast' === $problem;
+			return new WP_Error(
+				'uxstudio_spam',
+				$wait ? __( 'Please wait a moment and send the message again.', 'ux-studio' ) : __( 'The message could not be sent. Please reload the page and try again.', 'ux-studio' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		// The form makes sense only after the visitor has talked to the chat.
+		if ( ! SpamGuard::session_has_messages( $session_id ) ) {
+			SpamGuard::report( 'contact', 'no_conversation' );
+			return new WP_Error( 'uxstudio_spam', __( 'Please write to the chat first.', 'ux-studio' ), array( 'status' => 400 ) );
+		}
+
+		$problem = SpamGuard::check_text( $raw_text . ' ' . (string) $request->get_param( 'name' ) . ' ' . (string) $request->get_param( 'phone' ), SpamGuard::max_links(), SpamGuard::banned_words() );
+		if ( '' !== $problem ) {
+			SpamGuard::report( 'contact', 'text_' . $problem );
+			return new WP_Error( 'uxstudio_spam', __( 'The message could not be sent. Please remove links and markup and try again.', 'ux-studio' ), array( 'status' => 400 ) );
+		}
+
+		$problem = SpamGuard::verify_captcha( (string) $request->get_param( 'captcha_token' ), 'contact' );
+		if ( '' !== $problem ) {
+			SpamGuard::report( 'contact', 'captcha_' . $problem );
+			return new WP_Error( 'uxstudio_captcha', __( 'Verification failed. Please try again.', 'ux-studio' ), array( 'status' => 403 ) );
+		}
+
 		if ( ! $this->check_form_rate_limit( 'contact' ) ) {
 			return new WP_Error( 'uxstudio_rate_limited', __( 'You have reached the maximum number of messages. Please try again later.', 'ux-studio' ), array( 'status' => 429 ) );
+		}
+		if ( SpamGuard::is_repeat( $message ) ) {
+			SpamGuard::report( 'contact', 'repeat' );
+			return $this->ok( array( 'success' => true ) ); // The same message was already received: nothing more to store.
 		}
 
 		// Stored first - the e-mail is only a notification and may be capped.

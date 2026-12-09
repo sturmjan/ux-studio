@@ -22,7 +22,7 @@ use UxStudio\Modules\AiAssistant\UsageLimiter;
 define( 'ABSPATH', __DIR__ . '/' );
 
 // Settings double (declared via eval so the guard above stays the first statement): values per test case.
-eval( 'namespace UxStudio\Core; final class Settings { public static array $values = array(); public function __construct( string $option ) {} public function get( string $key, $default = null ) { return array_key_exists( $key, self::$values ) ? self::$values[ $key ] : $default; } }' );
+eval( 'namespace UxStudio\Core; final class Settings { public static array $values = array(); public function __construct( string $option ) {} public function all(): array { return self::$values; } public function get( string $key, $default = null ) { return array_key_exists( $key, self::$values ) ? self::$values[ $key ] : $default; } }' );
 
 $GLOBALS['uxs_user_id'] = 0;
 function get_current_user_id() { return $GLOBALS['uxs_user_id']; }

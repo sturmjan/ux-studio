@@ -76,6 +76,7 @@
         messageSent: 'Message sent! We will get back to you as soon as possible.',
         sendFailed: 'Could not send the message.',
         connectionError: 'Connection error. Please try again.',
+        verifyFailed: 'Verification failed. Please try again.',
         phoneNumberLabel: 'Phone number',
         noteLabel: 'Note',
         optional: '(optional)',
@@ -325,6 +326,102 @@
         scrollToBottom();
     });
 
+    var handoffOn = opts.handoffEnabled !== false;
+    var contactOn = opts.contactEnabled !== false;
+    var captchaCfg = opts.captcha || {};
+
+    // ---------------------------------------------------------------------------
+    // Protection against robots: pass for the chat, token for the contact form, optional captcha
+    // ---------------------------------------------------------------------------
+
+    var scriptPromises = {};
+    function loadScript(src) {
+        if (!scriptPromises[src]) {
+            scriptPromises[src] = new Promise(function(resolve, reject) {
+                var tag = document.createElement('script');
+                tag.src = src;
+                tag.async = true;
+                tag.onload = function() { resolve(); };
+                tag.onerror = function() { delete scriptPromises[src]; reject(new Error('captcha script')); };
+                document.head.appendChild(tag);
+            });
+        }
+        return scriptPromises[src];
+    }
+
+    // The captcha answer for an action; '' when no captcha is set up. The script is loaded only now (when the form opens
+    // or the chat needs its pass), never on every page.
+    function captchaToken(action, host) {
+        var provider = captchaCfg.provider || '';
+        var siteKey = captchaCfg.siteKey || '';
+        if (!provider || !siteKey) return Promise.resolve('');
+
+        var done = new Promise(function(resolve, reject) {
+            var timer = setTimeout(function() { reject(new Error('captcha timeout')); }, 25000);
+            function ok(token) { clearTimeout(timer); resolve(token || ''); }
+            function fail() { clearTimeout(timer); reject(new Error('captcha failed')); }
+            var box = host || panel;
+            if (provider === 'recaptcha') {
+                loadScript('https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(siteKey)).then(function() {
+                    window.grecaptcha.ready(function() {
+                        window.grecaptcha.execute(siteKey, { action: action }).then(ok, fail);
+                    });
+                }, fail);
+            } else if (provider === 'turnstile') {
+                loadScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit').then(function() {
+                    var slot = el('div', 'uxstudio-ais-captcha');
+                    box.appendChild(slot);
+                    window.turnstile.render(slot, {
+                        sitekey: siteKey,
+                        action: action,
+                        appearance: 'interaction-only',
+                        callback: function(token) { ok(token); slot.remove(); },
+                        'error-callback': fail,
+                        'timeout-callback': fail
+                    });
+                }, fail);
+            } else if (provider === 'hcaptcha') {
+                loadScript('https://js.hcaptcha.com/1/api.js?render=explicit').then(function() {
+                    var slot = el('div', 'uxstudio-ais-captcha');
+                    box.appendChild(slot);
+                    var id = window.hcaptcha.render(slot, {
+                        sitekey: siteKey,
+                        size: 'invisible',
+                        callback: function(token) { ok(token); slot.remove(); },
+                        'error-callback': fail
+                    });
+                    window.hcaptcha.execute(id);
+                }, fail);
+            } else {
+                ok('');
+            }
+        });
+        return done;
+    }
+
+    // Signed token of the server ("form" for the contact form, "chat" for the chat).
+    function fetchPass(purpose, captcha) {
+        return apiPostJson('/pass', { session_id: sessionId, purpose: purpose, captcha_token: captcha || '' }).then(function(body) {
+            var data = (body && body.data) ? body.data : body;
+            return (data && data.token) || '';
+        });
+    }
+
+    // The pass of the chat (only when "Protect the chat itself too" is on); kept for the session, renewed after 90 minutes.
+    var chatPass = { token: '', session: '', at: 0 };
+    function ensureChatPass() {
+        if (!opts.protectChat) return Promise.resolve('');
+        if (chatPass.token && chatPass.session === sessionId && Date.now() - chatPass.at < 90 * 60 * 1000) {
+            return Promise.resolve(chatPass.token);
+        }
+        return captchaToken('chat').then(function(captcha) {
+            return fetchPass('chat', captcha);
+        }).then(function(token) {
+            chatPass = { token: token, session: sessionId, at: Date.now() };
+            return token;
+        });
+    }
+
     // Operator handoff button in header ("call a human operator")
     var operatorBtn = el('button', 'uxstudio-ais-header-email', {
         'type': 'button',
@@ -383,7 +480,9 @@
         headerActions.appendChild(operatorBtn);
     }
     headerActions.appendChild(phoneBtn);
-    headerActions.appendChild(emailBtn);
+    if (contactOn) {
+        headerActions.appendChild(emailBtn);
+    }
     if (opts.type !== 'sidebar') {
         headerActions.appendChild(maximizeBtn);
     }
@@ -969,6 +1068,7 @@
     }
 
     function showHandoffBanner() {
+        if (!handoffOn) return;
         if (handoffBannerEl && handoffBannerEl.parentNode) {
             return;
         }
@@ -1010,16 +1110,19 @@
     }
 
     function requestHandoff() {
-        if (handoffStatus === 'requested' || handoffStatus === 'human') {
+        if (!handoffOn || handoffStatus === 'requested' || handoffStatus === 'human') {
             return;
         }
 
         ensureGdprConsent();
 
         operatorBtn.disabled = true;
-        apiPost('/handoff/request', {
-            session_id: sessionId,
-            reason: t('handoffReason')
+        ensureChatPass().then(function(pass) {
+            return apiPost('/handoff/request', {
+                session_id: sessionId,
+                reason: t('handoffReason'),
+                pass: pass
+            });
         })
         .then(function(r) { return r.json(); })
         .then(function(data) {
@@ -1108,7 +1211,7 @@
     }
 
     function startHandoffPolling() {
-        if (handoffPollTimer) return;
+        if (!handoffOn || handoffPollTimer) return;
         handoffPollTimer = setInterval(pollHandoff, 2500);
         // Spustit ihned
         pollHandoff();
@@ -1130,6 +1233,7 @@
 
     function startHandoffTimeoutTimer(remainingSeconds) {
         clearHandoffTimeoutTimer();
+        if (!handoffOn) return;
         var total = (typeof remainingSeconds === 'number') ? remainingSeconds : (parseInt(opts.handoffTimeout, 10) || 0);
         if (total <= 0) return;
         handoffTimeoutTimer = setTimeout(handleHandoffTimeout, total * 1000);
@@ -1350,6 +1454,7 @@
 
     // Při obnovení session zkontroluj stav handoffu (např. po reloadu stránky)
     function checkHandoffOnLoad() {
+        if (!handoffOn) return;
         apiPostJson('/handoff/poll', { session_id: sessionId, since: 0 })
             .then(function(data) {
                 if (!data) return;
@@ -1453,11 +1558,14 @@
         var currentProducts = [];
 
         // SSE streaming via fetch + ReadableStream
-        apiPost('/chat', {
-            message: text,
-            session_id: sessionId,
-            page_url: window.location.href,
-            product_id: cfg.productId || 0
+        ensureChatPass().then(function(pass) {
+            return apiPost('/chat', {
+                message: text,
+                session_id: sessionId,
+                page_url: window.location.href,
+                product_id: cfg.productId || 0,
+                pass: pass
+            });
         })
         .then(function(response) {
             if (!response.ok) {
@@ -1497,7 +1605,7 @@
                                 scrollToBottom();
                             }
 
-                            if (data.handoff_triggered) {
+                            if (data.handoff_triggered && handoffOn) {
                                 handoffStatus = 'requested';
                                 updateOperatorButtonVisibility();
                                 showHandoffBanner();
@@ -1607,6 +1715,11 @@
     }
 
     function showErrorWithContactForm(errorText) {
+        // The contact form is switched off: only the message, no way to a form.
+        if (!contactOn) {
+            showError(errorText || t('serverError'));
+            return;
+        }
         // Remove existing overlay if any
         var existing = panel.querySelector('.uxstudio-ais-contact-overlay');
         if (existing) existing.remove();
@@ -1659,6 +1772,16 @@
             msgTextarea.value = prefill.join('\n');
         }
 
+        // Honeypot: a field that no person sees (off screen, not reachable by keyboard or by a screen reader).
+        var trap = el('div', 'uxstudio-ais-contact-trap', { 'aria-hidden': 'true' });
+        trap.style.cssText = 'position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;';
+        var trapInput = el('input', '', { type: 'text', name: 'uxs_website', tabindex: '-1', autocomplete: 'off' });
+        trap.appendChild(trapInput);
+
+        // The time trap: a token of the server issued now, accepted a few seconds later.
+        var formToken = '';
+        fetchPass('form').then(function(token) { formToken = token; }).catch(function() { formToken = ''; });
+
         var submitBtn = el('button', 'uxstudio-ais-contact-submit');
         submitBtn.textContent = t('sendMessage');
         submitBtn.type = 'button';
@@ -1680,18 +1803,27 @@
             status.textContent = t('sending');
             status.className = 'uxstudio-ais-contact-status';
 
-            fetch(restUrl + '/contact', {
-                method: 'POST',
-                headers: apiHeaders(true),
-                credentials: 'same-origin',
-                body: JSON.stringify({
-                    name: name,
-                    email: email,
-                    phone: phoneInput.value.trim(),
-                    message: msg,
-                    session_id: sessionId,
-                    page_url: window.location.href
-                })
+            // A token that failed to arrive is fetched now (the server then asks to wait a moment).
+            var tokenReady = formToken ? Promise.resolve(formToken) : fetchPass('form');
+            tokenReady.then(function(token) {
+                return captchaToken('contact', form).catch(function() { throw new Error('captcha'); }).then(function(captcha) {
+                    return fetch(restUrl + '/contact', {
+                        method: 'POST',
+                        headers: apiHeaders(true),
+                        credentials: 'same-origin',
+                        body: JSON.stringify({
+                            name: name,
+                            email: email,
+                            phone: phoneInput.value.trim(),
+                            message: msg,
+                            session_id: sessionId,
+                            page_url: window.location.href,
+                            uxs_website: trapInput.value,
+                            form_token: token,
+                            captcha_token: captcha
+                        })
+                    });
+                });
             })
             .then(function(r) { return r.json(); })
             .then(function(data) {
@@ -1702,13 +1834,13 @@
                     form.appendChild(success);
                     setTimeout(function() { overlay.remove(); }, 3000);
                 } else {
-                    status.textContent = data.error || t('sendFailed');
+                    status.textContent = data.error || data.message || t('sendFailed');
                     status.className = 'uxstudio-ais-contact-status uxstudio-ais-contact-status--error';
                     submitBtn.disabled = false;
                 }
             })
-            .catch(function() {
-                status.textContent = t('connectionError');
+            .catch(function(err) {
+                status.textContent = (err && err.message === 'captcha') ? t('verifyFailed') : t('connectionError');
                 status.className = 'uxstudio-ais-contact-status uxstudio-ais-contact-status--error';
                 submitBtn.disabled = false;
             });
@@ -1722,6 +1854,7 @@
         form.appendChild(phoneInput);
         form.appendChild(msgLabel);
         form.appendChild(msgTextarea);
+        form.appendChild(trap);
         form.appendChild(submitBtn);
         form.appendChild(status);
 

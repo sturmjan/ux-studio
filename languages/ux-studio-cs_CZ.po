@@ -41478,3 +41478,71 @@ msgstr "Zaznamenávat volání nástrojů (ladění)"
 
 msgid "Saves what the model searched for and what it got back to the error log (type \"tool\"), so you can see why it answered as it did. Contains page texts; switch it off when you are done."
 msgstr "Uloží do chybového logu (typ „tool“), na co se model ptal a co dostal zpět, aby bylo vidět, proč odpověděl, jak odpověděl. Obsahuje texty stránek; po ladění ho vypněte."
+
+msgid "Let visitors send a message by e-mail"
+msgstr "Nechat návštěvníky poslat zprávu e-mailem"
+
+msgid "Shows the envelope button with the contact form in the chat and offers the form when the assistant fails. When off, the button and the form are gone and the server refuses the form."
+msgstr "Zobrazí v chatu tlačítko obálky s kontaktním formulářem a nabídne formulář, když asistent selže. Když je vypnuto, tlačítko i formulář zmizí a server formulář odmítne."
+
+msgid "Captcha for the contact form"
+msgstr "Captcha pro kontaktní formulář"
+
+msgid "The honeypot, the time trap and the other checks are always on. A captcha is an extra step; its script is loaded only when the form opens."
+msgstr "Skrytá past, časová past a ostatní kontroly jsou zapnuté vždy. Captcha je navíc; její skript se načte až při otevření formuláře."
+
+msgid "Captcha site key"
+msgstr "Veřejný klíč captchy (site key)"
+
+msgid "The public key of the captcha (it is in the page anyway)."
+msgstr "Veřejný klíč captchy (na stránce je stejně vidět)."
+
+msgid "Captcha secret key"
+msgstr "Tajný klíč captchy (secret key)"
+
+msgid "Protect the chat itself too"
+msgstr "Chránit i samotný chat"
+
+msgid "The chat and the operator request need a pass the widget gets first (after the captcha, when one is set). Stops robots from using up the token limit. Off by default so that the chat stays fluent."
+msgstr "Chat a žádost o operátora vyžadují propustku, kterou widget nejdřív dostane (po captcha, když je nastavená). Brání robotům vyčerpat limit tokenů. Ve výchozím stavu vypnuto, aby chat zůstal plynulý."
+
+msgid "Most links in a message"
+msgstr "Nejvíc odkazů ve zprávě"
+
+msgid "A contact message with more links is refused as spam."
+msgstr "Zpráva s více odkazy se odmítne jako spam."
+
+msgid "Banned words"
+msgstr "Zakázaná slova"
+
+msgid "One per line or separated by commas. A message that contains one of them is refused."
+msgstr "Jedno na řádek nebo oddělená čárkou. Zpráva, která některé obsahuje, se odmítne."
+
+msgid "The contact form is turned off."
+msgstr "Kontaktní formulář je vypnutý."
+
+msgid "Please reload the page and try again."
+msgstr "Načtěte prosím stránku znovu a zkuste to ještě jednou."
+
+msgid "Verification failed. Please try again."
+msgstr "Ověření se nezdařilo. Zkuste to prosím znovu."
+
+msgid "Please wait a moment and send the message again."
+msgstr "Chvilku počkejte a zprávu odešlete znovu."
+
+msgid "The message could not be sent. Please reload the page and try again."
+msgstr "Zprávu se nepodařilo odeslat. Načtěte prosím stránku znovu a zkuste to ještě jednou."
+
+msgid "Please write to the chat first."
+msgstr "Nejdřív prosím napište do chatu."
+
+msgid "The message could not be sent. Please remove links and markup and try again."
+msgstr "Zprávu se nepodařilo odeslat. Odstraňte prosím odkazy a značky a zkuste to znovu."
+
+#: build/index.js:1
+msgid "Blocked attempts of robots and spam in the last 30 days: %d. Details are in the error log (type \"spam\")."
+msgstr "Zablokované pokusy robotů a spamu za posledních 30 dní: %d. Podrobnosti jsou v chybovém logu (typ „spam“)."
+
+#: build/index.js:1
+msgid "Calling an operator is turned off: the button is not shown in the chat and the server refuses such requests. Turn on \"Let visitors call an operator\" below to use this tab."
+msgstr "Přivolání operátora je vypnuté: tlačítko se v chatu nezobrazuje a server takové žádosti odmítá. Pro použití této záložky zapněte níže „Nechat návštěvníky přivolat operátora“."

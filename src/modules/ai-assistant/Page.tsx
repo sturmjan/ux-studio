@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle } from 'lucide-react';
 import { api } from '../../app/api';
@@ -100,8 +100,10 @@ const isHandoffKey = ( key: string ): boolean =>
 const isMcpKey = ( key: string ): boolean => 'mcp_enabled' === key;
 const isInternalChatTopicKey = ( key: string ): boolean =>
 	isInternalChatKey( key ) || 'chat_history_retention_days' === key || 'chat_images_enabled' === key;
+const isSpamKey = ( key: string ): boolean => key.startsWith( 'spam_' ) || 'captcha_api_key' === key;
 const isGeneralKey = ( key: string ): boolean =>
 	! isWidgetKey( key ) &&
+	! isSpamKey( key ) &&
 	! isInternalChatTopicKey( key ) &&
 	! isContentKey( key ) &&
 	! isIndexKey( key ) &&
@@ -112,9 +114,11 @@ const isGeneralKey = ( key: string ): boolean =>
 export function SettingsTab( {
 	filter = isGeneralKey,
 	showKeyStatus = false,
+	showSpamStatus = false,
 }: {
 	filter?: ( key: string ) => boolean;
 	showKeyStatus?: boolean;
+	showSpamStatus?: boolean;
 } ): JSX.Element {
 	const { data, isLoading, draft, setDraft, save, saved } = useModuleSettings( 'ai-assistant' );
 
@@ -129,6 +133,15 @@ export function SettingsTab( {
 	return (
 		<>
 			<SettingsFields schema={ data.schema.filter( ( f ) => filter( f.key ) ) } draft={ draft } setDraft={ setDraft } />
+			{ showSpamStatus && (
+				<p>
+					{ sprintf(
+						/* translators: %d: number of blocked attempts */
+						__( 'Blocked attempts of robots and spam in the last 30 days: %d. Details are in the error log (type "spam").', 'ux-studio' ),
+						Number( draft.spam_blocked_30d ?? 0 )
+					) }
+				</p>
+			) }
 			{ showKeyStatus && (
 			<p>
 				{ draft.has_claude_api_key
@@ -279,6 +292,19 @@ function initialTab(): TabId {
 	return requested && ( TAB_IDS as string[] ).includes( requested ) ? ( requested as TabId ) : 'settings';
 }
 
+/** Warns on the Handoff tab that the feature is switched off (the button is gone from the chat). */
+function HandoffOffNotice(): JSX.Element | null {
+	const { draft } = useModuleSettings( 'ai-assistant' );
+	if ( false !== draft.handoff_enabled && '0' !== draft.handoff_enabled && 0 !== draft.handoff_enabled ) {
+		return null;
+	}
+	return (
+		<p className="uxs-notice is-warning" role="status">
+			{ __( 'Calling an operator is turned off: the button is not shown in the chat and the server refuses such requests. Turn on "Let visitors call an operator" below to use this tab.', 'ux-studio' ) }
+		</p>
+	);
+}
+
 export default function Page(): JSX.Element {
 	const [ tab, setTab ] = useState< TabId >( initialTab );
 	const newInquiries = useNewInquiryCount();
@@ -322,7 +348,7 @@ export default function Page(): JSX.Element {
 				) ) }
 			</TabsNav>
 			{ tab === 'settings' && <SettingsTab showKeyStatus /> }
-			{ tab === 'widget' && <SettingsTab filter={ isWidgetKey } /> }
+			{ tab === 'widget' && <SettingsTab filter={ ( key ) => isWidgetKey( key ) || isSpamKey( key ) } showSpamStatus /> }
 			{ tab === 'usage' && (
 				<>
 					<SettingsPanel title={ __( 'Limits and retention', 'ux-studio' ) } filter={ isUsageKey } />
@@ -333,6 +359,7 @@ export default function Page(): JSX.Element {
 			{ tab === 'inquiries' && <InquiriesTab /> }
 			{ tab === 'handoff' && (
 				<>
+					<HandoffOffNotice />
 					<SettingsPanel title={ __( 'Notifications and contact e-mail', 'ux-studio' ) } filter={ isHandoffKey } />
 					<HandoffTab />
 				</>

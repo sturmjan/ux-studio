@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.31.0 - 2026-12-09
+
+- Added: AI Assistant - switch "Let visitors send a message by e-mail" (default on). Off: the envelope button and the contact form are gone from the chat, a failed answer shows only the message (no way to a form), and the server answers the form with 403.
+- Changed: AI Assistant - "Let visitors call an operator" now switches the whole operator feature off: no button, no banner, no waiting timer, no polling, and the server refuses the request, the customer message, the poll and the cancel with 403. The Handoff tab warns that it is off. When both the operator call and the e-mail form are off, the prompt no longer offers "support" or "the operator" and points to the contacts on the website.
+- Added: AI Assistant - protection of the contact form against robots: a honeypot field (filled in = silently dropped), a time trap (a signed token issued when the form opens, valid for this chat session, accepted after 3 seconds and for 2 hours), the form is accepted only for a chat session that holds a message of the visitor, no HTML, a limit of links (default 2), banned words, the same message from one address is stored once an hour, shorter name and phone.
+- Added: AI Assistant - optional captcha for the contact form: Cloudflare Turnstile, Google reCAPTCHA v3 or hCaptcha (site key in the settings, secret key stored encrypted like the API keys; the script is loaded only when the form opens, the answer is verified on the server and a failed or unreachable verification refuses the form).
+- Added: AI Assistant - "Protect the chat itself too" (off by default): /chat and the operator request need a pass the widget gets first (after the captcha, when one is set), so a robot cannot use up the monthly token limit by posting to the endpoint.
+- Added: AI Assistant - blocked attempts go to the error log as type "spam" (only a salted hash of the address) and the Widget tab shows how many were blocked in the last 30 days.
+
 ## 0.30.0 - 2026-12-09
 
 - Fixed: AI Assistant - answers about long pages (a price list) were unreliable. The model was handed five WHOLE pages (tens of KB, every Czech letter written as a six-byte escape) and lost the row it needed. The content search now returns, for each page, only the part that answers the question, as plain unicode: a price question gets the whole price tables (with the headings above them, so "online" and "on the box office" stay apart), other questions the best matching lines; words count by how rare they are on the page, and a few everyday equivalents are known ("celodenní" ~ "1 den", "pokladna" ~ "kasa"). Tested on the real price list of benecko.info: all six questions of the report get their rows. When the vectors of RAG Training exist, the best chunks found by meaning come first. The same snippet replaces the "first 500 characters" in the prompt of the non-tool mode.

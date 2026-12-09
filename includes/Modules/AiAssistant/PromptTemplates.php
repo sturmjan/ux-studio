@@ -65,6 +65,26 @@ final class PromptTemplates {
 	 * Behavioural rules appended at the end of the system prompt.
 	 */
 	public static function rules( string $language, bool $shop = true ): string {
+		$rules = self::base_rules( $language, $shop );
+		// "Offer the support" only when the chat has a way to reach somebody (operator button, e-mail form).
+		if ( ! AssistantConfig::flag( 'handoff_enabled', true ) && ! AssistantConfig::flag( 'widget_contact_enabled', true ) ) {
+			$rules = self::without_contact_offers( $rules );
+		}
+		return $rules;
+	}
+
+	/** Replaces the lines that send the visitor to support / the operator by "use the contacts on the website". */
+	private static function without_contact_offers( string $rules ): string {
+		$map = array(
+			"- Pokud nevíš odpověď, řekni to upřímně a nabídni kontaktování podpory\n"                                  => "- Pokud nevíš odpověď, řekni to upřímně a doporuč kontakty uvedené na webu\n",
+			"- Pokud odpověď opravdu v podkladech není, řekni to upřímně a nabídni kontakt na provozovatele\n"            => "- Pokud odpověď opravdu v podkladech není, řekni to upřímně a doporuč kontakty uvedené na webu\n",
+			"- If you don't know the answer, say so honestly and offer to put them in touch with support\n"               => "- If you don't know the answer, say so honestly and point to the contacts on the website\n",
+			"- If the answer really is not in the material, say so honestly and offer the contact of the operator\n"     => "- If the answer really is not in the material, say so honestly and point to the contacts on the website\n",
+		);
+		return strtr( $rules, $map );
+	}
+
+	private static function base_rules( string $language, bool $shop ): string {
 		if ( ! $shop ) {
 			return self::site_rules( $language );
 		}
