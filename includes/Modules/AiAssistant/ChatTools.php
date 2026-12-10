@@ -72,7 +72,7 @@ final class ChatTools {
 						),
 						'latest_of_topic' => array(
 							'type'        => 'boolean',
-							'description' => __( 'Set true for CURRENT operation (opening hours today, snow, which lift or trail runs): returns only the single newest post about the topic, with its date. A post marked as expired no longer applies. Use short keywords of the topic (for example "půjčovna Husky"), not the whole question.', 'ux-studio' ),
+							'description' => __( 'DEFAULT CHOICE for any question about how things are NOW: "how is / how are ...", "is it open", "until when is ... open today", "what are the conditions", "is ... running", anything with today / now / currently (rental, lifts, trails, snow, weather, opening hours, operation). Returns only the single newest post about the topic, with its date; a post marked EXPIRED no longer applies. Use it instead of newest unless the visitor wants a list of news. Query: short keywords of the topic (for example "půjčovna Husky", "běžky"), not the whole question.', 'ux-studio' ),
 						),
 					),
 					'required'   => array( 'query' ),
@@ -168,7 +168,7 @@ final class ChatTools {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public static function take_sources(): array {
-		$sources       = self::$sources;
+		$sources       = ContentRecency::select_sources( array_values( self::$sources ) );
 		self::$sources = array();
 		return $sources;
 	}

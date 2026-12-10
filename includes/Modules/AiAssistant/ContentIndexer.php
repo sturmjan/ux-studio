@@ -24,6 +24,12 @@ final class ContentIndexer {
 	private const TOTAL_OPTION = 'uxstudio_ai_assistant_content_total';
 	private const BATCH_SIZE   = 20;
 
+	/** Post field, filled in by hand: the last day the post applies (Y-m-d). Wins over the derived one. */
+	public const META_VALID_UNTIL = 'uxstudio_ai_valid_until';
+
+	/** Post field written by the indexer: the last day derived from the title and the first paragraph. */
+	public const META_VALID_UNTIL_AUTO = '_uxstudio_ai_valid_until_auto';
+
 	/** Post types indexed by default. */
 	private const DEFAULT_POST_TYPES = array( 'post', 'page' );
 
@@ -177,10 +183,14 @@ final class ContentIndexer {
 			if ( ! in_array( (int) $row['post_id'], $ids, true ) ) {
 				continue;
 			}
-			$until = ContentRecency::valid_until(
+			// The field filled in by hand wins over the date derived at indexing; a post indexed before 0.34.1
+			// has none and is derived here.
+			$manual = (string) get_post_meta( (int) $row['post_id'], self::META_VALID_UNTIL, true );
+			$auto   = (string) get_post_meta( (int) $row['post_id'], self::META_VALID_UNTIL_AUTO, true );
+			$until  = ContentRecency::valid_until(
 				(string) ( $row['post_title'] ?? '' ),
 				(string) ( $row['content_text'] ?? '' ),
-				(string) get_post_meta( (int) $row['post_id'], 'uxstudio_ai_valid_until', true ),
+				'' !== $manual ? $manual : $auto,
 				(string) ( $row['post_date'] ?? '' )
 			);
 			if ( null !== $until ) {
@@ -410,6 +420,15 @@ final class ContentIndexer {
 			),
 			array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
+
+		// The last day a news post applies, derived from its title and first paragraph ("5.-6.12."). The field
+		// filled in by hand (META_VALID_UNTIL) is never touched and wins when the chat reads it.
+		$auto = ContentRecency::is_dated_type( $post->post_type ) ? ContentRecency::valid_until( $post->post_title, $content_text, '', $post->post_date ) : null;
+		if ( null !== $auto ) {
+			update_post_meta( $post_id, self::META_VALID_UNTIL_AUTO, $auto );
+		} else {
+			delete_post_meta( $post_id, self::META_VALID_UNTIL_AUTO );
+		}
 	}
 
 	/**

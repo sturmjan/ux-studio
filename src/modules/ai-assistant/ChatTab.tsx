@@ -31,6 +31,7 @@ interface ChatSource {
 	url: string;
 	date: string;
 	stale: boolean;
+	expired?: boolean;
 }
 
 interface ChatMessage {
@@ -150,7 +151,7 @@ export function ConversationDetailModal( { id, onClose }: { id: number; onClose:
 												<span key={ n } style={ { display: 'block', color: src.stale ? '#b32d2e' : undefined } }>
 													{ src.title || src.url }
 													{ src.date ? ' (' + src.date + ')' : '' }
-													{ src.stale ? ' - ' + __( 'older than 14 days', 'ux-studio' ) : '' }
+													{ src.expired ? ' - ' + __( 'no longer applies', 'ux-studio' ) : src.stale ? ' - ' + __( 'older than 14 days', 'ux-studio' ) : '' }
 												</span>
 											) ) }
 										</div>

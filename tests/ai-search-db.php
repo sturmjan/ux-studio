@@ -78,7 +78,8 @@ namespace {
 	function get_option( $name, $default = false ) { return $default; }
 	function wp_date( $format, $ts ) { return date( $format, $ts ); }
 	function update_meta_cache( $type, $ids ) {}
-	function get_post_meta( $id, $key, $single ) { return ''; }
+	function get_post_meta( $id, $key, $single ) { return $GLOBALS['uxs_meta'][ $id ][ $key ] ?? ''; }
+	$GLOBALS['uxs_meta'] = array();
 
 	$base = dirname( __DIR__ ) . '/includes/Modules/AiAssistant/';
 	require $base . 'QueryPlanner.php';
@@ -112,6 +113,12 @@ namespace {
 	add( 5, 'post', 'Běžecké tratě', '2026-03-02 10:00:00', 'Upravené běžecké tratě v okolí, stopa je klasická i bruslařská.' );
 	add( 6, 'post', 'Běžkujeme', '2026-11-27 10:00:00', 'Stopy jsou upravené, sněhu je dost, lze vyrazit na dlouhé trasy.' );
 	add( 7, 'post', 'Mikulášská 5.-6.12.', '2026-12-01 10:00:00', 'Mikuláš na sjezdovce. Půjčovna Husky otevřena dlouho do večera.' );
+	add( 8, 'post', 'Skibus o víkendu', '2026-12-02 10:00:00', "(5.-6.12.) Skibus jezdí z parkoviště každou hodinu.
+Další informace." );
+	add( 9, 'post', 'Slavnost 5.-6.12.', '2026-12-02 10:00:00', 'Slavnost sněhuláků pro děti.' );
+	add( 10, 'post', 'Bruslení', '2026-12-02 10:00:00', 'Bruslení na zamrzlém rybníku, ledová plocha.' );
+	$GLOBALS['uxs_meta'][9]['uxstudio_ai_valid_until']        = '2026-12-31';
+	$GLOBALS['uxs_meta'][10]['_uxstudio_ai_valid_until_auto'] = '2026-12-20';
 	for ( $i = 100; $i < 130; $i++ ) {
 		add( $i, 'post', 'Aktualita číslo ' . $i, '2026-0' . ( 1 + $i % 9 ) . '-1' . ( $i % 9 ) . ' 10:00:00', 'Obecná zpráva o dění v obci číslo ' . $i . ', parkování a doprava.' );
 	}
@@ -152,6 +159,16 @@ namespace {
 	$got = array_map( 'intval', array_column( $r, 'post_id' ) );
 	check( 'normal: a question made of stop words and a topic still finds the topic', in_array( 4, $got, true ) && in_array( 1, $got, true ) );
 	check( 'normal: nothing for a query that matches nothing', array() === search( 'xyzzy plugh', 5 ) );
+
+	// Validity: from the first paragraph, the field by hand wins, the value stored at indexing is used.
+	$r = search( 'skibus', 5 );
+	check( 'valid_until: "(5.-6.12.)" in the text of the post -> 2026-12-06', '2026-12-06' === ( $r[0]['valid_until'] ?? '' ) );
+	$r = search( 'slavnost sněhuláků', 5 );
+	check( 'valid_until: the field filled in by hand wins over the title (5.-6.12.)', '2026-12-31' === ( $r[0]['valid_until'] ?? '' ) );
+	$r = search( 'bruslení rybník', 5 );
+	check( 'valid_until: the value stored at indexing is used', '2026-12-20' === ( $r[0]['valid_until'] ?? '' ) );
+	$r = search( 'Husky', 5, false, true );
+	check( 'valid_until: a post with no date has none', ! isset( $r[0]['valid_until'] ) );
 
 	$db->query( 'DROP DATABASE uxs_ai_test' );
 	echo $failed ? "\n$failed FAILED\n" : "\nAll passed\n";
