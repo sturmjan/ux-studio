@@ -93,9 +93,10 @@ final class ContentRecency {
 
 	/**
 	 * The last day a news post applies (Y-m-d), or null. In this order: the field "uxstudio_ai_valid_until" ($meta,
-	 * Y-m-d), a date or a range in the TITLE ("5.-6.12.", "5. 12. - 6. 12. 2026", the latest one counts), the phrase
-	 * "platí do / až do / do 6. 12." in the first 400 characters of the text. A date without a year takes the year of
-	 * the post (the next one when that would be before the post).
+	 * Y-m-d), else the latest date or range found in the TITLE and the FIRST PARAGRAPH of the text ("5.-6.12.",
+	 * "5. 12.", "5. 12. - 6. 12. 2026", "od 5.12. do 6.12.", "do 6. 12."; "od 5. 12." alone is a start and is not
+	 * counted). A date without a year takes the year of the post (the next one when that would put it a month
+	 * before the post, so "10.-11.1." of a December post is January).
 	 */
 	public static function valid_until( string $title, string $content, string $meta, string $post_date ): ?string {
 		if ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})/', trim( $meta ), $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
@@ -120,6 +121,18 @@ final class ContentRecency {
 			$found[] = $date;
 		};
 
+		// The title and the first paragraph of the text (not the whole page: a price list is full of dates). The
+		// lead is usually where "(5.-6.12.)" stands.
+		$lead = '';
+		foreach ( preg_split( '/\R/u', $content ) ?: array() as $line ) {
+			$line = trim( $line );
+			if ( '' !== $line && 0 !== strpos( $line, '#' ) ) {
+				$lead = mb_substr( $line, 0, 500 );
+				break;
+			}
+		}
+		$title = $title . "\n" . $lead;
+
 		$title = (string) preg_replace( '/[\x{2013}\x{2014}]/u', '-', $title );
 		// "od 1. 12." (from) says when it starts, not when it ends.
 		$title = (string) preg_replace( '/\bod\s+\d{1,2}\.\s*\d{1,2}\.(?:\s*\d{4})?/ui', ' ', $title );
@@ -133,14 +146,6 @@ final class ContentRecency {
 		if ( preg_match_all( '/(?<!\d)(\d{1,2})\.\s*(\d{1,2})\.(?:\s*(\d{4}))?/u', $title, $dates, PREG_SET_ORDER ) ) {
 			foreach ( $dates as $d ) {
 				$add( (int) $d[1], (int) $d[2], (int) ( $d[3] ?? 0 ) );
-			}
-		}
-		if ( empty( $found ) ) {
-			$lead = mb_substr( $content, 0, 400 );
-			if ( preg_match_all( '/(?:platí\s+do|platnost\s+do|až\s+do|\bdo)\s+(\d{1,2})\.\s*(\d{1,2})\.(?:\s*(\d{4}))?/ui', $lead, $lead_dates, PREG_SET_ORDER ) ) {
-				foreach ( $lead_dates as $d ) {
-					$add( (int) $d[1], (int) $d[2], (int) ( $d[3] ?? 0 ) );
-				}
 			}
 		}
 		if ( empty( $found ) ) {
@@ -286,11 +291,40 @@ final class ContentRecency {
 	public static function source_record( array $item, int $now ): array {
 		$date = (string) ( $item['date'] ?? '' );
 		$age  = '' !== $date ? self::age_days( $date, $now ) : null;
+		$expired = ! empty( $item['expired'] );
 		return array(
-			'title' => (string) ( $item['title'] ?? '' ),
-			'url'   => (string) ( $item['url'] ?? '' ),
-			'date'  => $date,
-			'stale' => ! empty( $item['expired'] ) || ( isset( $item['type'] ) && null !== $age && $age > self::STALE_DAYS ),
+			'title'   => (string) ( $item['title'] ?? '' ),
+			'url'     => (string) ( $item['url'] ?? '' ),
+			'date'    => $date,
+			'dated'   => isset( $item['type'] ) && '' !== $date,
+			'expired' => $expired,
+			'stale'   => $expired || ( isset( $item['type'] ) && null !== $age && $age > self::STALE_DAYS ),
 		);
+	}
+
+	/**
+	 * Which of the results an answer was built from are worth showing as its sources. The model looks at several
+	 * candidates and uses one; listing all of them (four old posts next to the one that answered) misleads the admin.
+	 * Rule: when any current post (dated, not older than STALE_DAYS, not expired) is among them, only the current ones
+	 * are shown; older ones only when no current one exists. The same title is one entry (the newest). At most $max.
+	 *
+	 * @param array<int, array<string, mixed>> $sources Records of source_record(), best match first.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function select_sources( array $sources, int $max = 3 ): array {
+		$by_title = array();
+		foreach ( $sources as $source ) {
+			$key = mb_strtolower( trim( (string) ( $source['title'] ?? '' ) ) );
+			if ( '' === $key ) {
+				$key = (string) ( $source['url'] ?? '' );
+			}
+			if ( ! isset( $by_title[ $key ] ) || (string) ( $source['date'] ?? '' ) > (string) ( $by_title[ $key ]['date'] ?? '' ) ) {
+				$by_title[ $key ] = $source;
+			}
+		}
+		$unique  = array_values( $by_title );
+		$current = array_values( array_filter( $unique, static fn( array $s ): bool => ! empty( $s['dated'] ) && empty( $s['stale'] ) ) );
+		$pool    = ! empty( $current ) ? $current : $unique;
+		return array_slice( $pool, 0, max( 1, $max ) );
 	}
 }

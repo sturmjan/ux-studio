@@ -121,5 +121,54 @@ $one = R::latest_of_topic( array( $expired ), $now );
 check( 'latest_of_topic: an expired post is still returned when it is all there is (marked)', 20 === $one[0]['post_id'] );
 check( 'latest_of_topic: no rows, no result', array() === R::latest_of_topic( array(), $now ) );
 
+// Validity derived from the first paragraph of the text (the report: "Víkendový provoz skiareálu ... (5.-6.12.)").
+$lead = "Víkendový provoz skiareálu (5.-6.12.)\nPůjčovna Husky je otevřena 8-16 hodin.";
+check( 'valid_until: range in the first paragraph "(5.-6.12.)"', '2026-12-06' === R::valid_until( 'Víkendový provoz skiareálu', $lead, '', $post_date ) );
+check( 'valid_until: a single date "5. 12." in the lead', '2026-12-05' === R::valid_until( 'Provoz', "Sobota 5. 12. otevřeno.\nDalší text.", '', $post_date ) );
+check( 'valid_until: "od 5.12. do 6.12." in the lead ends on the 6th', '2026-12-06' === R::valid_until( 'Provoz', 'Platí od 5.12. do 6.12.', '', $post_date ) );
+check( 'valid_until: a date only in the second paragraph is ignored (price lists are full of dates)', null === R::valid_until( 'Provoz', "Půjčovna otevřena.\nPředchozí akce 5.-6.12.", '', $post_date ) );
+check( 'valid_until: a heading line is skipped, the first paragraph counts', '2026-12-06' === R::valid_until( 'Provoz', "## Provoz\nO víkendu 5.-6.12. otevřeno.", '', $post_date ) );
+check( 'valid_until: the year change "10.-11.1." of a post from 28 Dec is January of the next year', '2027-01-11' === R::valid_until( 'Víkend 10.-11.1.', '', '', '2026-12-28 10:00:00' ) );
+check( 'valid_until: the same range of a post from January stays in that year', '2026-01-11' === R::valid_until( 'Víkend 10.-11.1.', '', '', '2026-01-05 10:00:00' ) );
+
+// Expiry: today after the end, inside the range, no date, over New Year.
+$end = R::valid_until( 'Víkendový provoz skiareálu', $lead, '', $post_date );
+check( 'expiry: today (10 Dec) is after the end of 5.-6.12. - expired', R::is_expired( $end, $now ) );
+check( 'expiry: inside the range (6 Dec, 12:00) - still valid', ! R::is_expired( $end, strtotime( '2026-12-06 12:00:00' ) ) );
+check( 'expiry: before the range - not expired', ! R::is_expired( $end, strtotime( '2026-12-04 12:00:00' ) ) );
+check( 'expiry: no date - never expired', ! R::is_expired( R::valid_until( 'Provoz', 'Otevřeno denně.', '', $post_date ), $now ) );
+$ny = R::valid_until( 'Víkend 10.-11.1.', '', '', '2026-12-28 10:00:00' );
+check( 'expiry over New Year: 5 Jan 2027 still valid, 12 Jan expired', ! R::is_expired( $ny, strtotime( '2027-01-05 12:00:00' ) ) && R::is_expired( $ny, strtotime( '2027-01-12 12:00:00' ) ) );
+check( 'date_line: the derived expired post says UPLYNULO', false !== strpos( R::date_line( 'post', $post_date, $post_date, $end, $now ), 'UPLYNULO' ) );
+$src = R::source_record( array( 'title' => 'Víkendový provoz', 'type' => 'post', 'date' => '2026-12-02', 'expired' => true ), $now );
+check( 'source_record: expired is its own flag and makes the source stale', true === $src['expired'] && true === $src['stale'] );
+
+// Sources of an answer: only what helped.
+function src( string $title, string $date, bool $stale, bool $dated = true, bool $expired = false ): array {
+	return array( 'title' => $title, 'url' => 'https://x.cz/' . md5( $title ), 'date' => $date, 'dated' => $dated, 'expired' => $expired, 'stale' => $stale );
+}
+function titles( array $s ): string { return implode( '|', array_column( $s, 'title' ) ); }
+
+$husky = array(
+	src( 'Víkendový provoz skiareálu', '2026-12-02', false ),
+	src( 'Pohádkový večer u Huskyho', '2026-11-25', true ),
+	src( 'Pohádkový večer u Huskyho', '2026-11-25', true ),
+	src( 'Pohádkový večer u Huskyho', '2026-11-25', true ),
+	src( 'Pohádkový večer u Huskyho', '2026-11-25', true ),
+);
+check( 'sources: a current post and four copies of an old one -> only the current one', 'Víkendový provoz skiareálu' === titles( R::select_sources( $husky ) ) );
+
+$bezky_old = array( src( 'Běžecké tratě', '2026-03-02', true ), src( 'Závody na běžeckých tratích', '2026-03-10', true ), src( 'Víkend 10.-11.1.', '2026-01-05', true ), src( 'Běžecké tratě', '2026-03-02', true ) );
+check( 'sources: nothing current exists -> the old ones are shown, the same title once', 'Běžecké tratě|Závody na běžeckých tratích|Víkend 10.-11.1.' === titles( R::select_sources( $bezky_old ) ) );
+check( 'sources: at most three', 3 === count( R::select_sources( array( src( 'a', '2026-01-01', true ), src( 'b', '2026-01-02', true ), src( 'c', '2026-01-03', true ), src( 'd', '2026-01-04', true ) ) ) ) );
+
+$mixed = array( src( 'Ceník', '', false, false ), src( 'Běžkujeme', '2026-11-27', false ), src( 'Běžecké tratě', '2026-03-02', true ) );
+check( 'sources: a page and an old post are dropped when a current post exists', 'Běžkujeme' === titles( R::select_sources( $mixed ) ) );
+check( 'sources: with no dated post at all (a page, an FAQ) they are all kept', 'Ceník|Časté dotazy' === titles( R::select_sources( array( src( 'Ceník', '', false, false ), src( 'Časté dotazy', '2026-01-01', false, false ) ) ) ) );
+check( 'sources: an expired post is not "current" - the other current one is shown alone', 'Běžkujeme' === titles( R::select_sources( array( src( 'Provoz 5.-6.12.', '2026-12-02', true, true, true ), src( 'Běžkujeme', '2026-12-08', false ) ) ) ) );
+check( 'sources: when the expired post is all there is, it is shown (marked)', 'Provoz 5.-6.12.' === titles( R::select_sources( array( src( 'Provoz 5.-6.12.', '2026-12-02', true, true, true ) ) ) ) );
+check( 'sources: the same title keeps the newest copy', '2026-12-08' === R::select_sources( array( src( 'Provoz', '2026-12-01', false ), src( 'Provoz', '2026-12-08', false ) ) )[0]['date'] );
+check( 'sources: no sources, no result', array() === R::select_sources( array() ) );
+
 echo $failed ? "\n$failed FAILED\n" : "\nAll passed\n";
 exit( $failed ? 1 : 0 );
