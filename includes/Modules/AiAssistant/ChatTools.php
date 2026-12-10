@@ -57,13 +57,17 @@ final class ChatTools {
 			),
 			array(
 				'name'        => 'search_content',
-				'description' => __( 'Search the site\'s pages and posts for information relevant to the visitor\'s question.', 'ux-studio' ),
+				'description' => __( 'Search the site\'s pages and posts for information relevant to the visitor\'s question. Posts carry a publication date: prefer the newest and mention its date.', 'ux-studio' ),
 				'parameters'  => array(
 					'type'       => 'object',
 					'properties' => array(
-						'query' => array(
+						'query'  => array(
 							'type'        => 'string',
 							'description' => __( 'Search query.', 'ux-studio' ),
+						),
+						'newest' => array(
+							'type'        => 'boolean',
+							'description' => __( 'Set true for questions about current operation (opening hours, snow, what is open today): posts and news come newest first.', 'ux-studio' ),
 						),
 					),
 					'required'   => array( 'query' ),
@@ -124,7 +128,7 @@ final class ChatTools {
 			case 'search_content':
 				// Not whole pages: the part of each page that answers the question (a 17,000-character price list drowns the one
 				// row that is asked for).
-				return self::encode( array_merge( self::rag_content( $query, $chat_target ), self::content_snippets( ContentIndexer::search( $query, 5 ), $query ) ) );
+				return self::encode( array_merge( self::rag_content( $query, $chat_target ), self::content_snippets( ContentIndexer::search( $query, 5, ! empty( $arguments['newest'] ) ), $query ) ) );
 
 			case 'search_products':
 				if ( ! ProductIndexer::is_woocommerce_active() ) {
@@ -183,11 +187,14 @@ final class ChatTools {
 				continue;
 			}
 			$meta  = (array) ( $hit['metadata'] ?? array() );
+			$post  = ! empty( $hit['source_id'] ) ? get_post( (int) $hit['source_id'] ) : null;
+			$line  = $post ? ContentIndexer::date_line( $post->post_type, $post->post_date, $post->post_modified ) : '';
+			$text  = mb_strlen( $text ) > 1500 ? mb_substr( $text, 0, 1500 ) . '…' : $text;
 			$out[] = array(
 				'title'   => (string) ( $meta['title'] ?? '' ),
 				'url'     => (string) ( $meta['url'] ?? '' ),
 				'type'    => 'match',
-				'content' => mb_strlen( $text ) > 1500 ? mb_substr( $text, 0, 1500 ) . '…' : $text,
+				'content' => ( '' !== $line ? $line . "\n" : '' ) . $text,
 			);
 		}
 		return $out;
@@ -203,12 +210,19 @@ final class ChatTools {
 	private static function content_snippets( array $rows, string $query ): array {
 		$out = array();
 		foreach ( $rows as $row ) {
-			$out[] = array(
+			$type = (string) ( $row['post_type'] ?? '' );
+			$line = ContentIndexer::date_line( $type, (string) ( $row['post_date'] ?? '' ), (string) ( $row['post_modified'] ?? '' ) );
+			$item = array(
 				'title'   => (string) ( $row['post_title'] ?? '' ),
 				'url'     => (string) ( $row['permalink'] ?? '' ),
-				'type'    => (string) ( $row['post_type'] ?? '' ),
-				'content' => ContentText::snippet( (string) ( $row['content_text'] ?? '' ), $query ),
+				'type'    => $type,
+				'content' => ( '' !== $line ? $line . "\n" : '' ) . ContentText::snippet( (string) ( $row['content_text'] ?? '' ), $query ),
 			);
+			if ( '' !== $line ) {
+				$item['date']     = substr( (string) $row['post_date'], 0, 10 );
+				$item['modified'] = substr( (string) ( $row['post_modified'] ?? '' ), 0, 10 );
+			}
+			$out[] = $item;
 		}
 		return $out;
 	}
