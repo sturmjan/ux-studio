@@ -774,6 +774,13 @@ final class Module extends BaseModule {
 				'default' => 'normal',
 			),
 			array(
+				'key'     => 'search_synonyms',
+				'type'    => 'textarea',
+				'label'   => __( 'Search vocabulary (synonyms)', 'ux-studio' ),
+				'help'    => __( 'Words that mean the same on your site, one group per line, separated by commas. A question with one of them also searches for the others (pages, posts and the vector search of RAG Training). Example: "běžky, běžkování, běžkujeme, běžecké tratě" and "půjčovna, půjčovny, zápůjčka".', 'ux-studio' ),
+				'default' => '',
+			),
+			array(
 				'key'     => 'log_tool_calls',
 				'type'    => 'toggle',
 				'label'   => __( 'Log tool calls (for debugging)', 'ux-studio' ),

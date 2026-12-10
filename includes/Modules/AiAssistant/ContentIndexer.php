@@ -28,15 +28,20 @@ final class ContentIndexer {
 	private const DEFAULT_POST_TYPES = array( 'post', 'page' );
 
 	/**
-	 * FULLTEXT search with LIKE fallbacks (attributes, then title/content/attributes).
-	 * Called by the chat engine - the return shape (associative arrays keyed
-	 * like the table columns, plus a numeric 'relevance' on FULLTEXT hits) is
-	 * part of the cross-module contract and must not change without updating
-	 * the caller.
+	 * Search of the indexed pages and posts. The query is first reduced to its keywords (no stop words, no time words
+	 * like "dnes" or "otevírací doba"), each keyword is widened by the site's synonym vocabulary (setting
+	 * "search_synonyms") and searched as a word stem, so "běžky" finds "Běžkujeme". Candidates come from the FULLTEXT
+	 * index AND from an OR search over all stems; they are ordered by how many keywords they hold.
+	 *
+	 * $newest: only posts and events (not pages), newest first, those older than a season left out while a newer one
+	 * exists. $latest: the single newest post of the topic.
+	 *
+	 * Called by the chat engine - the return shape (associative arrays keyed like the table columns, plus numeric
+	 * 'relevance', 'post_date', 'post_modified') is part of the cross-module contract.
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	public static function search( string $query, int $limit, bool $newest = false ): array {
+	public static function search( string $query, int $limit, bool $newest = false, bool $latest = false ): array {
 		global $wpdb;
 
 		$query = trim( $query );
@@ -44,74 +49,144 @@ final class ContentIndexer {
 			return array();
 		}
 
-		$table = "{$wpdb->prefix}uxstudio_ai_assistant_content_index";
-		$limit = max( 1, $limit );
-		$stems = self::extract_stems( self::significant_words( $query ) );
+		$settings = new Settings( 'uxstudio_ai_assistant' );
+		$plan     = QueryPlanner::plan( $query, QueryPlanner::parse_synonyms( (string) $settings->get( 'search_synonyms', '' ) ) );
+		$terms    = $plan['terms'];
+		$stems    = $plan['stems'];
+		$ft_text  = '' !== $plan['text'] ? $plan['text'] : $query;
+
+		$table  = "{$wpdb->prefix}uxstudio_ai_assistant_content_index";
+		$limit  = max( 1, $limit );
+		$recent = $newest || $latest;
+		$pool   = $recent ? 60 : max( 20, $limit * 4 );
+
+		// Posts and events only when the visitor asks for the latest news; pages and listings are reference material.
+		$type_sql    = '';
+		$type_params = array();
+		if ( $recent ) {
+			$undated = array_values( (array) apply_filters( 'uxstudio_ai_assistant_undated_post_types', array( 'page', 'listing' ) ) );
+			if ( ! empty( $undated ) ) {
+				$type_sql    = ' AND ci.post_type NOT IN (' . implode( ',', array_fill( 0, count( $undated ), '%s' ) ) . ')';
+				$type_params = $undated;
+			}
+		}
+
+		$select = "SELECT ci.*, p.post_date, p.post_modified FROM {$table} ci INNER JOIN {$wpdb->posts} p ON p.ID = ci.post_id AND p.post_status = 'publish'";
 
 		$seen    = array();
 		$results = array();
-		// A wider pool than the answer needs: recency can only promote a newer post that was a candidate at all.
-		$half    = max( 3, (int) ceil( $limit / 2 ), $limit * 2 );
 
-		$ft_results = $wpdb->get_results(
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $type_sql / $where are built from %s placeholders only.
+		$ft_rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT *, MATCH(post_title, content_text) AGAINST(%s IN NATURAL LANGUAGE MODE) AS relevance
-				 FROM {$table}
-				 WHERE MATCH(post_title, content_text) AGAINST(%s IN NATURAL LANGUAGE MODE)
+				"SELECT ci.*, p.post_date, p.post_modified, MATCH(ci.post_title, ci.content_text) AGAINST(%s IN NATURAL LANGUAGE MODE) AS relevance
+				 FROM {$table} ci INNER JOIN {$wpdb->posts} p ON p.ID = ci.post_id AND p.post_status = 'publish'
+				 WHERE MATCH(ci.post_title, ci.content_text) AGAINST(%s IN NATURAL LANGUAGE MODE){$type_sql}
 				 ORDER BY relevance DESC
 				 LIMIT %d",
-				$query,
-				$query,
-				$half
+				...array_merge( array( $ft_text, $ft_text ), $type_params, array( $pool ) )
 			),
 			ARRAY_A
 		);
-		self::merge_rows( $ft_results, $results, $seen, 'post_id' );
+		self::merge_rows( $ft_rows, $results, $seen, 'post_id' );
 
-		if ( count( $results ) < $limit && ! empty( $stems ) ) {
-			list( $where, $params ) = self::like_where( $stems, array( 'attributes' ) );
-			$params[]               = $limit;
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where built from %s placeholders only.
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE ({$where}) ORDER BY indexed_at DESC LIMIT %d", ...$params ), ARRAY_A );
-			self::merge_rows( $rows, $results, $seen, 'post_id' );
+		if ( ! empty( $stems ) ) {
+			list( $where, $params ) = self::like_where( $stems, array( 'ci.post_title', 'ci.content_text', 'ci.attributes' ) );
+			$order                  = $recent ? 'p.post_date DESC' : 'ci.indexed_at DESC';
+			$like_rows              = $wpdb->get_results(
+				$wpdb->prepare( "{$select} WHERE ({$where}){$type_sql} ORDER BY {$order} LIMIT %d", ...array_merge( $params, $type_params, array( $pool ) ) ),
+				ARRAY_A
+			);
+			self::merge_rows( $like_rows, $results, $seen, 'post_id' );
+		}
+		// phpcs:enable
+
+		$now     = (int) current_time( 'timestamp' );
+		$results = self::score_by_keywords( $results, $terms, $recent );
+		$results = self::attach_validity( $results );
+
+		if ( $latest ) {
+			return ContentRecency::latest_of_topic( $results, $now );
 		}
 
-		if ( count( $results ) < $limit && ! empty( $stems ) ) {
-			list( $where, $params ) = self::like_where( $stems, array( 'post_title', 'content_text', 'attributes' ) );
-			$params[]               = $limit;
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE ({$where}) ORDER BY indexed_at DESC LIMIT %d", ...$params ), ARRAY_A );
-			self::merge_rows( $rows, $results, $seen, 'post_id' );
-		}
-
-		$results = self::attach_dates( $results );
-		$level   = (string) ( new Settings( 'uxstudio_ai_assistant' ) )->get( 'recency_boost', ContentRecency::LEVEL_NORMAL );
-		$results = ContentRecency::rank( $results, $newest, $level, (int) current_time( 'timestamp' ) );
+		$level   = (string) $settings->get( 'recency_boost', ContentRecency::LEVEL_NORMAL );
+		$results = ContentRecency::rank( $results, $newest, $level, $now );
 
 		return array_slice( $results, 0, $limit );
 	}
 
 	/**
-	 * Adds post_date and post_modified (read from the posts table, so they are always current and need no reindex).
+	 * Puts the number of held keywords into 'relevance' (with the FULLTEXT score as a minor part) and, when the
+	 * visitor wants the latest news, keeps only the rows that hold (nearly) the most keywords - the newest post that
+	 * mentions only "půjčovna" must not beat the one about "půjčovna Husky".
 	 *
-	 * @param array<int, array<string, mixed>> $rows Search rows.
+	 * @param array<int, array<string, mixed>> $rows   Candidates.
+	 * @param array<int, string[]>             $terms  Terms of QueryPlanner::plan().
+	 * @param bool                             $strict Drop the rows with weak keyword coverage.
 	 * @return array<int, array<string, mixed>>
 	 */
-	private static function attach_dates( array $rows ): array {
-		global $wpdb;
-		$ids = array_values( array_unique( array_map( 'intval', array_column( $rows, 'post_id' ) ) ) );
+	private static function score_by_keywords( array $rows, array $terms, bool $strict ): array {
+		$n = count( $terms );
+		if ( 0 === $n || empty( $rows ) ) {
+			return $rows;
+		}
+		$max_ft = 0.0;
+		foreach ( $rows as $row ) {
+			$max_ft = max( $max_ft, (float) ( $row['relevance'] ?? 0 ) );
+		}
+		$best = 0;
+		foreach ( $rows as $i => $row ) {
+			$body                = (string) ( $row['content_text'] ?? '' ) . ' ' . (string) ( $row['attributes'] ?? '' );
+			$matched             = QueryPlanner::matched( $terms, (string) ( $row['post_title'] ?? '' ), $body );
+			$rows[ $i ]['_held'] = QueryPlanner::matched_terms( $terms, (string) ( $row['post_title'] ?? '' ), $body );
+			$ft                  = $max_ft > 0 ? (float) ( $row['relevance'] ?? 0 ) / $max_ft : 0.0;
+			$rows[ $i ]['relevance'] = 100 * ( 0.6 * ( $matched / ( 1.5 * $n ) ) + 0.4 * $ft );
+			$best                = max( $best, $rows[ $i ]['_held'] );
+		}
+		if ( $strict && $best > 0 ) {
+			$need = $n >= 3 ? max( 1, $best - 1 ) : $best;
+			$kept = array_values( array_filter( $rows, static fn( array $r ): bool => $r['_held'] >= $need ) );
+			$rows = ! empty( $kept ) ? $kept : $rows;
+		}
+		foreach ( $rows as &$row ) {
+			unset( $row['_held'] );
+		}
+		unset( $row );
+		return $rows;
+	}
+
+	/**
+	 * Adds 'valid_until' (Y-m-d) to dated rows that say until when they apply: the field "uxstudio_ai_valid_until"
+	 * of the post, or a date in its title / the start of its text (see ContentRecency::valid_until()).
+	 *
+	 * @param array<int, array<string, mixed>> $rows Rows with post_date.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function attach_validity( array $rows ): array {
+		$ids = array();
+		foreach ( $rows as $row ) {
+			if ( ContentRecency::is_dated_type( (string) ( $row['post_type'] ?? '' ) ) ) {
+				$ids[] = (int) $row['post_id'];
+			}
+		}
 		if ( empty( $ids ) ) {
 			return $rows;
 		}
-		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders only.
-		$dates = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_date, post_modified FROM {$wpdb->posts} WHERE ID IN ({$placeholders})", ...$ids ), OBJECT_K );
-		foreach ( $rows as &$row ) {
-			$d                    = $dates[ (int) $row['post_id'] ] ?? null;
-			$row['post_date']     = $d ? (string) $d->post_date : '';
-			$row['post_modified'] = $d ? (string) $d->post_modified : '';
+		update_meta_cache( 'post', $ids );
+		foreach ( $rows as $i => $row ) {
+			if ( ! in_array( (int) $row['post_id'], $ids, true ) ) {
+				continue;
+			}
+			$until = ContentRecency::valid_until(
+				(string) ( $row['post_title'] ?? '' ),
+				(string) ( $row['content_text'] ?? '' ),
+				(string) get_post_meta( (int) $row['post_id'], 'uxstudio_ai_valid_until', true ),
+				(string) ( $row['post_date'] ?? '' )
+			);
+			if ( null !== $until ) {
+				$rows[ $i ]['valid_until'] = $until;
+			}
 		}
-		unset( $row );
 		return $rows;
 	}
 
@@ -425,52 +500,6 @@ final class ContentIndexer {
 			return false;
 		}
 		return ! in_array( mb_strtolower( $trimmed ), array( 'null', 'n/a', '-', '--', '---', 'none' ), true );
-	}
-
-	/**
-	 * Words of at least 3 characters from a query string.
-	 *
-	 * @return array<int, string>
-	 */
-	private static function significant_words( string $query ): array {
-		$words = preg_split( '/\s+/', $query );
-		return array_values( array_filter( array_map( 'trim', (array) $words ), static fn( string $w ): bool => mb_strlen( $w ) >= 3 ) );
-	}
-
-	/**
-	 * Rough Czech-declension-aware stemming (strips common noun/adjective
-	 * suffixes) so LIKE fallbacks still match declined search terms.
-	 *
-	 * @param array<int, string> $words Significant words.
-	 * @return array<int, string>
-	 */
-	private static function extract_stems( array $words ): array {
-		$suffixes = array( 'ších', 'ními', 'ích', 'ých', 'ách', 'ech', 'ími', 'ové', 'ého', 'ému', 'ými', 'ním', 'ům', 'em', 'ém', 'ým', 'ím', 'ám', 'mi', 'ou', 'ky', 'ny', 'ty', 'ry', 'ly', 'ů', 'í', 'é', 'ý', 'á', 'ě', 'y', 'i', 'u' );
-
-		$stems = array();
-		foreach ( $words as $word ) {
-			$len = mb_strlen( $word );
-			if ( $len < 3 ) {
-				continue;
-			}
-			$stem = $word;
-			foreach ( $suffixes as $suffix ) {
-				$suff_len = mb_strlen( $suffix );
-				if ( $len <= $suff_len ) {
-					continue;
-				}
-				if ( mb_substr( $word, -$suff_len ) === $suffix ) {
-					$candidate = mb_substr( $word, 0, $len - $suff_len );
-					if ( mb_strlen( $candidate ) >= 3 ) {
-						$stem = $candidate;
-						break;
-					}
-				}
-			}
-			$stems[] = $stem;
-		}
-
-		return array_values( array_unique( $stems ) );
 	}
 
 	/**

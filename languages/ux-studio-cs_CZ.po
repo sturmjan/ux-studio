@@ -41600,3 +41600,9 @@ msgstr "Zdroje:"
 
 msgid "older than 14 days"
 msgstr "starší než 14 dní"
+
+msgid "Search vocabulary (synonyms)"
+msgstr "Slovník hledání (synonyma)"
+
+msgid "Words that mean the same on your site, one group per line, separated by commas. A question with one of them also searches for the others (pages, posts and the vector search of RAG Training). Example: \"běžky, běžkování, běžkujeme, běžecké tratě\" and \"půjčovna, půjčovny, zápůjčka\"."
+msgstr "Slova, která na vašem webu znamenají totéž, jedna skupina na řádek, oddělená čárkami. Dotaz s jedním z nich hledá i ostatní (stránky, příspěvky i vektorové hledání RAG Training). Příklad: „běžky, běžkování, běžkujeme, běžecké tratě“ a „půjčovna, půjčovny, zápůjčka“."

@@ -81,5 +81,45 @@ check( 'source_record: five days old is not', false === $src['stale'] );
 $src = R::source_record( array( 'title' => 'Otázka', 'date' => '2025-01-01' ), $now );
 check( 'source_record: FAQ entry (no type) is never flagged', false === $src['stale'] );
 
+// "Platí do": the field, the title, the start of the text.
+$post_date = '2026-12-02 10:00:00';
+check( 'valid_until: range in the title "5.-6.12."', '2026-12-06' === R::valid_until( 'Víkend 5.-6.12.', '', '', $post_date ) );
+check( 'valid_until: range with spaces and a year', '2026-12-06' === R::valid_until( 'Provoz 5. - 6. 12. 2026', '', '', $post_date ) );
+check( 'valid_until: both ends "5.12.-6.12."', '2026-12-06' === R::valid_until( 'Provoz 5.12.-6.12.', '', '', $post_date ) );
+check( 'valid_until: "od 1. 12." is a start, not an end', null === R::valid_until( 'Otevřeno od 1. 12.', '', '', $post_date ) );
+check( 'valid_until: "od 5. 12. do 7. 12." ends on the 7th', '2026-12-07' === R::valid_until( 'Provoz od 5. 12. do 7. 12.', '', '', $post_date ) );
+check( 'valid_until: a title with no date', null === R::valid_until( 'Víkendový provoz skiareálu', 'Půjčovna Husky otevřena do 16:00.', '', $post_date ) );
+check( 'valid_until: "do 6. 12." at the start of the text', '2026-12-06' === R::valid_until( 'Provoz', 'Platí do 6. 12. Půjčovna otevřena do 16:00.', '', $post_date ) );
+check( 'valid_until: the field wins', '2026-12-31' === R::valid_until( 'Víkend 5.-6.12.', '', '2026-12-31', $post_date ) );
+check( 'valid_until: year rollover (post of 20 Dec, "30.12.-2.1.")', '2027-01-02' === R::valid_until( 'Silvestr 30.12.-2.1.', '', '', '2026-12-20 10:00:00' ) );
+check( 'valid_until: an impossible date is ignored', null === R::valid_until( 'Kód 31.2.', '', '', $post_date ) );
+
+check( 'is_expired: yesterday is, today is not', R::is_expired( '2026-12-09', $now ) && ! R::is_expired( '2026-12-10', $now ) && ! R::is_expired( null, $now ) );
+$line = R::date_line( 'post', '2026-12-02 10:00:00', '2026-12-02 10:00:00', '2026-12-06', $now );
+check( 'date_line: an expired post says UPLYNULO', false !== strpos( $line, 'UPLYNULO' ) && false !== strpos( $line, '6. 12. 2026' ) );
+check( 'date_line: a valid one says "platí do"', false !== strpos( R::date_line( 'post', '2026-12-02 10:00:00', '2026-12-02 10:00:00', '2026-12-12', $now ), 'platí do 12. 12. 2026' ) );
+check( 'source_record: an expired post is flagged even when fresh', true === R::source_record( array( 'title' => 'x', 'type' => 'post', 'date' => '2026-12-08', 'expired' => true ), $now )['stale'] );
+
+$expired = array( 'post_id' => 20, 'post_type' => 'post', 'post_date' => '2026-12-05 10:00:00', 'relevance' => 9.0, 'valid_until' => '2026-12-06' );
+$current = array( 'post_id' => 21, 'post_type' => 'post', 'post_date' => '2026-12-02 10:00:00', 'relevance' => 8.0 );
+check( 'rank: an expired post loses to a current one at similar relevance', ids( R::rank( array( $expired, $current ), false, 'normal', $now ) ) === '21,20' );
+check( 'rank newest: expired goes after current even when it is newer', ids( R::rank( array( $expired, $current ), true, 'normal', $now ) ) === '21,20' );
+
+// latest_of_topic: one post, the best match of the last 60 days.
+$husky_new  = array( 'post_id' => 30, 'post_type' => 'post', 'post_date' => '2026-12-02 10:00:00', 'relevance' => 90.0 );
+$husky_old  = array( 'post_id' => 31, 'post_type' => 'post', 'post_date' => '2025-12-19 10:00:00', 'relevance' => 95.0 );
+$other_new  = array( 'post_id' => 32, 'post_type' => 'post', 'post_date' => '2026-12-08 10:00:00', 'relevance' => 40.0 );
+$a_page     = array( 'post_id' => 33, 'post_type' => 'page', 'post_date' => '2026-12-09 10:00:00', 'relevance' => 99.0 );
+$one        = R::latest_of_topic( array( $husky_old, $other_new, $husky_new, $a_page ), $now );
+check( 'latest_of_topic: exactly one row', 1 === count( $one ) );
+check( 'latest_of_topic: the best match of the last 60 days (not the better-matching old one, not the page)', 30 === $one[0]['post_id'] );
+$one = R::latest_of_topic( array( $husky_old, array( 'post_id' => 34, 'post_type' => 'post', 'post_date' => '2026-03-01 10:00:00', 'relevance' => 10.0 ) ), $now );
+check( 'latest_of_topic: nothing within 60 days - the newest one (its date warns the model)', 34 === $one[0]['post_id'] );
+$one = R::latest_of_topic( array( $expired, $current ), $now );
+check( 'latest_of_topic: an expired post is passed over for a current one', 21 === $one[0]['post_id'] );
+$one = R::latest_of_topic( array( $expired ), $now );
+check( 'latest_of_topic: an expired post is still returned when it is all there is (marked)', 20 === $one[0]['post_id'] );
+check( 'latest_of_topic: no rows, no result', array() === R::latest_of_topic( array(), $now ) );
+
 echo $failed ? "\n$failed FAILED\n" : "\nAll passed\n";
 exit( $failed ? 1 : 0 );
