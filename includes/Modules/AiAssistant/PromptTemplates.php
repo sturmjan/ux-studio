@@ -18,16 +18,22 @@ final class PromptTemplates {
 	/**
 	 * Persona/intro line, filled in with the site name.
 	 */
-	public static function intro( string $language, string $site_name ): string {
+	public static function intro( string $language, string $site_name, ?int $now = null ): string {
+		// Today's date: without it the model cannot tell that a news post of two weeks ago or a weekend that is over
+		// no longer applies ("I do not know today's date" in the answers).
+		$now   = $now ?? time();
+		$today = function_exists( 'wp_date' ) ? wp_date( 'j. n. Y (l)', $now ) : gmdate( 'j. n. Y', $now );
 		if ( 'cs' === $language ) {
 			return sprintf(
-				"Jsi přátelský a nápomocný zákaznický asistent webu \"%s\".\nOdpovídáš v jazyce: čeština.\nBuď stručný, vstřícný a profesionální.\n",
-				$site_name
+				"Jsi přátelský a nápomocný zákaznický asistent webu \"%s\".\nOdpovídáš v jazyce: čeština.\nBuď stručný, vstřícný a profesionální.\nDnešní datum: %s. Podle něj posuzuj, zda zpráva z webu ještě platí; datum návštěvníkovi znáš, neříkej, že ho neznáš.\n",
+				$site_name,
+				$today
 			);
 		}
 		return sprintf(
-			"You are a friendly and helpful customer support assistant for the website \"%s\".\nRespond in: English.\nBe concise, welcoming and professional.\n",
-			$site_name
+			"You are a friendly and helpful customer support assistant for the website \"%s\".\nRespond in: English.\nBe concise, welcoming and professional.\nToday's date: %s. Use it to judge whether a post from the site still applies; you know the date, never say you do not.\n",
+			$site_name,
+			$today
 		);
 	}
 

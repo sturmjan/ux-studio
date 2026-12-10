@@ -128,7 +128,7 @@ Další informace." );
 	$r = search( $q, 5, true );
 	check( 'newest: "' . $q . '" -> the post of 2 Dec 2026 first', '4' === (string) ( $r[0]['post_id'] ?? '' ) );
 	check( 'newest: pages (Ceník, Bowling) are not among the results', ! array_intersect( array( 1, 2 ), array_map( 'intval', array_column( $r, 'post_id' ) ) ) );
-	check( 'newest: the expired Mikulášská post (5.-6.12.) is after the current ones', 7 === (int) end( $r )['post_id'] || ! in_array( 7, array_map( 'intval', array_column( $r, 'post_id' ) ), true ) );
+	check( 'newest: the expired Mikulášská post (5.-6.12.) stays in the results but after the newer current post', in_array( 7, array_map( 'intval', array_column( $r, 'post_id' ) ), true ) && array_search( 7, array_map( 'intval', array_column( $r, 'post_id' ) ), true ) > array_search( 4, array_map( 'intval', array_column( $r, 'post_id' ) ), true ) );
 	check( 'newest: each row has post_date', ! empty( $r[0]['post_date'] ) );
 
 	$r = search( 'půjčovna Husky otevírací doba', 5, true );

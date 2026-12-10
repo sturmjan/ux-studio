@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.34.2 - 2026-12-10
+
+- Fixed: AI Assistant - a post that has ended (UPLYNULO, e.g. "Víkendový provoz skiareálu" with "(5.-6.12.)") was passed over for ANY current post, even an unrelated or half-year-old one, and in `newest` mode it was put behind every other post. On benecko.info the questions about the Husky rental and the lift got "I do not have the information" with posts from June or last season. Now a current post of the last 60 days still comes first, but an ended recent post beats an old current one, and when the ended post is newer than the pick it goes along as a second row (marked UPLYNULO), so the model can say "this applied on the weekend of 5.-6.12., it is over". In `newest` mode the posts are strictly newest first, an ended one stays in the results with its mark.
+- Fixed: AI Assistant - `search_content` with `newest=true`: a recurring event stored as several copies with one title (five times "Veselá sobota") filled the whole limit and pushed every other event out. The copies of one title collapse to the newest one.
+- Added: AI Assistant - today's date (with the weekday) is part of the system prompt of the chat. Without it the model answered "I do not know today's date" and could not judge the 14-day warning or an ended post.
+- Changed: tests - ended posts stay visible (tests/ai-recency.php, tests/ai-search-db.php), copies of one event collapse.
+
+
 ## 0.34.1 - 2026-12-10
 
 - Fixed: AI Assistant - "Sources" of an answer listed candidates the model did not use (the answer about the Husky rental came from "Víkendový provoz skiareálu", but four copies of "Pohádkový večer u Huskyho" and, for "běžky", posts from January and March were listed too). Now, when a current post (not older than 14 days, not expired) is among the results, only the current ones are shown (at most three); older ones only when no current one exists. The same title is one entry (the newest copy).

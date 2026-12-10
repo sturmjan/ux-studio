@@ -158,7 +158,7 @@ final class ContentRecency {
 	/**
 	 * The one newest post of the topic: among dated rows of the last $days days the best match (score in
 	 * 'relevance'), a tie goes to the newer one. When nothing is that fresh, the newest dated row (its date tells the
-	 * model it is old). Expired posts are taken only when nothing else is left.
+	 * model it is old). A current post is preferred, but an expired recent one is never lost: it beats an old current one and goes along (marked) when it is newer than the pick.
 	 *
 	 * @param array<int, array<string, mixed>> $rows Rows with post_type, post_date, relevance, optional valid_until.
 	 * @return array<int, array<string, mixed>> Zero or one row.
@@ -175,18 +175,32 @@ final class ContentRecency {
 		if ( empty( $dated ) ) {
 			return array_slice( $rows, 0, 1 );
 		}
-		$live = array_values( array_filter( $dated, static fn( array $r ): bool => ! self::is_expired( $r['valid_until'] ?? null, $now ) ) );
-		$pool = ! empty( $live ) ? $live : $dated;
-		$best = array_values( array_filter( $pool, static fn( array $r ): bool => $r['_age'] <= $days ) );
-		if ( ! empty( $best ) ) {
-			usort( $best, static fn( array $a, array $b ): int => ( (float) ( $b['relevance'] ?? 0 ) <=> (float) ( $a['relevance'] ?? 0 ) ) ?: ( $a['_age'] <=> $b['_age'] ) );
-			$pick = $best[0];
+		$expired_of = static fn( array $r ): bool => self::is_expired( isset( $r['valid_until'] ) ? (string) $r['valid_until'] : null, $now );
+		$recent     = array_values( array_filter( $dated, static fn( array $r ): bool => $r['_age'] <= $days ) );
+		$live       = array_values( array_filter( $recent, static fn( array $r ): bool => ! $expired_of( $r ) ) );
+		// A current post of the last $days days is preferred; when there is none, an expired recent post still beats an
+		// old current one (it is the newest word on the topic and says UPLYNULO), and only then the newest of all.
+		$pool = ! empty( $live ) ? $live : $recent;
+		if ( ! empty( $pool ) ) {
+			usort( $pool, static fn( array $a, array $b ): int => ( (float) ( $b['relevance'] ?? 0 ) <=> (float) ( $a['relevance'] ?? 0 ) ) ?: ( $a['_age'] <=> $b['_age'] ) );
 		} else {
+			$pool = $dated;
 			usort( $pool, static fn( array $a, array $b ): int => $a['_age'] <=> $b['_age'] );
-			$pick = $pool[0];
 		}
-		unset( $pick['_age'] );
-		return array( $pick );
+		$pick = $pool[0];
+		$out  = array( $pick );
+		// The expired post that is newer than the pick goes along (marked), so the model knows what already ended.
+		if ( ! $expired_of( $pick ) ) {
+			$newer = array_values( array_filter( $recent, static fn( array $r ): bool => $expired_of( $r ) && $r['_age'] < $pick['_age'] ) );
+			if ( ! empty( $newer ) ) {
+				usort( $newer, static fn( array $a, array $b ): int => ( (float) ( $b['relevance'] ?? 0 ) <=> (float) ( $a['relevance'] ?? 0 ) ) ?: ( $a['_age'] <=> $b['_age'] ) );
+				$out[] = $newer[0];
+			}
+		}
+		foreach ( $out as $i => $row ) {
+			unset( $out[ $i ]['_age'] );
+		}
+		return $out;
 	}
 
 	/** "Aktualizováno 2. 12. 2026" for FAQ and knowledge-base entries (no post type, always dated). */
@@ -263,9 +277,7 @@ final class ContentRecency {
 					if ( $meta[ $a ]['dated'] !== $meta[ $b ]['dated'] ) {
 						return $meta[ $a ]['dated'] ? -1 : 1;
 					}
-					if ( $meta[ $a ]['expired'] !== $meta[ $b ]['expired'] ) {
-						return $meta[ $a ]['expired'] ? 1 : -1;
-					}
+					// Newest first, expired or not: an ended post is still the newest word and carries UPLYNULO.
 					if ( $meta[ $a ]['dated'] && $meta[ $a ]['age'] !== $meta[ $b ]['age'] ) {
 						return $meta[ $a ]['age'] <=> $meta[ $b ]['age'];
 					}
@@ -274,8 +286,18 @@ final class ContentRecency {
 			}
 		);
 
-		$out = array();
+		$out  = array();
+		$seen = array();
 		foreach ( $order as $i ) {
+			// "What events are coming": a recurring event is stored as several copies with one title; five copies of
+			// the same row push every other event out of the limit. In newest mode the first (newest) copy stands.
+			if ( $newest && ! empty( $meta[ $i ]['dated'] ) && ! empty( $rows[ $i ]['post_title'] ) ) {
+				$key = mb_strtolower( trim( (string) $rows[ $i ]['post_title'] ) );
+				if ( isset( $seen[ $key ] ) ) {
+					continue;
+				}
+				$seen[ $key ] = true;
+			}
 			$out[] = $rows[ $i ];
 		}
 		return $out;

@@ -103,7 +103,8 @@ check( 'source_record: an expired post is flagged even when fresh', true === R::
 $expired = array( 'post_id' => 20, 'post_type' => 'post', 'post_date' => '2026-12-05 10:00:00', 'relevance' => 9.0, 'valid_until' => '2026-12-06' );
 $current = array( 'post_id' => 21, 'post_type' => 'post', 'post_date' => '2026-12-02 10:00:00', 'relevance' => 8.0 );
 check( 'rank: an expired post loses to a current one at similar relevance', ids( R::rank( array( $expired, $current ), false, 'normal', $now ) ) === '21,20' );
-check( 'rank newest: expired goes after current even when it is newer', ids( R::rank( array( $expired, $current ), true, 'normal', $now ) ) === '21,20' );
+check( 'rank newest: newest first, the expired one stays (flagged) and is not pushed behind older posts', ids( R::rank( array( $current, $expired ), true, 'normal', $now ) ) === '20,21' );
+$d1 = array( 'post_id' => 41, 'post_type' => 'akce', 'post_title' => 'Veselá sobota', 'post_date' => '2026-12-08 10:00:00', 'relevance' => 5.0 );$d2 = array( 'post_id' => 42, 'post_type' => 'akce', 'post_title' => 'Veselá sobota', 'post_date' => '2026-12-07 10:00:00', 'relevance' => 5.0 );$d3 = array( 'post_id' => 43, 'post_type' => 'akce', 'post_title' => 'SNOW SPLASH 2027', 'post_date' => '2026-11-25 10:00:00', 'relevance' => 5.0 );check( 'rank newest: copies of one recurring event collapse to the newest, other events stay', ids( R::rank( array( $d2, $d3, $d1 ), true, 'normal', $now ) ) === '41,43' );check( 'rank (not newest): copies are kept', 3 === count( R::rank( array( $d2, $d3, $d1 ), false, 'normal', $now ) ) );
 
 // latest_of_topic: one post, the best match of the last 60 days.
 $husky_new  = array( 'post_id' => 30, 'post_type' => 'post', 'post_date' => '2026-12-02 10:00:00', 'relevance' => 90.0 );
@@ -116,7 +117,10 @@ check( 'latest_of_topic: the best match of the last 60 days (not the better-matc
 $one = R::latest_of_topic( array( $husky_old, array( 'post_id' => 34, 'post_type' => 'post', 'post_date' => '2026-03-01 10:00:00', 'relevance' => 10.0 ) ), $now );
 check( 'latest_of_topic: nothing within 60 days - the newest one (its date warns the model)', 34 === $one[0]['post_id'] );
 $one = R::latest_of_topic( array( $expired, $current ), $now );
-check( 'latest_of_topic: an expired post is passed over for a current one', 21 === $one[0]['post_id'] );
+check( 'latest_of_topic: the current post is the pick and the newer expired one goes along', 21 === $one[0]['post_id'] && 2 === count( $one ) && 20 === $one[1]['post_id'] );
+$old_live = array( 'post_id' => 22, 'post_type' => 'post', 'post_date' => '2026-06-26 10:00:00', 'relevance' => 12.0 );
+$one = R::latest_of_topic( array( $old_live, $expired ), $now );
+check( 'latest_of_topic: a recent expired post beats an old current one (půjčovna Husky case)', 20 === $one[0]['post_id'] && 1 === count( $one ) );
 $one = R::latest_of_topic( array( $expired ), $now );
 check( 'latest_of_topic: an expired post is still returned when it is all there is (marked)', 20 === $one[0]['post_id'] );
 check( 'latest_of_topic: no rows, no result', array() === R::latest_of_topic( array(), $now ) );
