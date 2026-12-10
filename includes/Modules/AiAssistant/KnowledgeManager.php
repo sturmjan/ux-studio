@@ -47,7 +47,7 @@ final class KnowledgeManager {
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $flag is one of two hardcoded column names, never user input.
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT id, document_id, title, content, chunk_index, metadata,
+				"SELECT id, document_id, title, content, chunk_index, metadata, updated_at,
 						MATCH(content, title) AGAINST(%s IN NATURAL LANGUAGE MODE) AS relevance
 				 FROM {$table}
 				 WHERE {$flag} = 1 AND MATCH(content, title) AGAINST(%s IN NATURAL LANGUAGE MODE)

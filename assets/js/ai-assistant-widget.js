@@ -698,6 +698,97 @@
     }
 
     // ---------------------------------------------------------------------------
+    // Safe link rendering: http(s) URLs and [text](url) become real <a> elements built through the DOM
+    // (never innerHTML), so message text can not inject markup.
+    // ---------------------------------------------------------------------------
+
+    var LINK_RE = /\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>"']+/gi;
+
+    // A bare address on this very website becomes a small card: readable page name ("Vikendovy provoz skiarealu")
+    // instead of the long URL. Anything else keeps its text.
+    function readableLabel(href) {
+        try {
+            var u = new URL(href);
+            if (u.hostname.replace(/^www./, '') !== window.location.hostname.replace(/^www./, '')) return null;
+            var parts = u.pathname.split('/').filter(Boolean);
+            if (!parts.length) return null;
+            var slug = decodeURIComponent(parts[parts.length - 1]).replace(/[-_]+/g, ' ').trim();
+            if (!slug) return null;
+            return slug.charAt(0).toUpperCase() + slug.slice(1);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function appendLink(parent, href, label, bare) {
+        var a = document.createElement('a');
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        var nice = bare ? readableLabel(href) : null;
+        if (nice) {
+            a.className = 'uxstudio-ais-link-card';
+            a.title = href;
+            a.textContent = nice + ' →';
+        } else {
+            a.textContent = label;
+        }
+        parent.appendChild(a);
+    }
+
+    // Trailing punctuation is not part of the address; a closing bracket stays only when its opening one is inside the URL.
+    function trimUrl(url) {
+        var tail = '';
+        while (url.length) {
+            var last = url.charAt(url.length - 1);
+            var cut = false;
+            if ('.,;:!?\'"'.indexOf(last) !== -1) {
+                cut = true;
+            } else if (last === ')' && url.split('(').length < url.split(')').length) {
+                cut = true;
+            } else if (last === ']' && url.split('[').length - 1 < url.split(']').length - 1) {
+                cut = true;
+            }
+            if (!cut) break;
+            tail = last + tail;
+            url = url.slice(0, -1);
+        }
+        return { url: url, tail: tail };
+    }
+
+    function setRichText(target, text) {
+        text = String(text == null ? '' : text);
+        while (target.firstChild) {
+            target.removeChild(target.firstChild);
+        }
+        var pos = 0;
+        var m;
+        LINK_RE.lastIndex = 0;
+        while ((m = LINK_RE.exec(text)) !== null) {
+            if (m.index > pos) {
+                target.appendChild(document.createTextNode(text.slice(pos, m.index)));
+            }
+            if (m[2]) {
+                appendLink(target, m[2], m[1]);
+            } else {
+                var parts = trimUrl(m[0]);
+                if (/^https?:\/\/[^\s]+$/i.test(parts.url)) {
+                    appendLink(target, parts.url, parts.url, true);
+                } else {
+                    target.appendChild(document.createTextNode(parts.url));
+                }
+                if (parts.tail) {
+                    target.appendChild(document.createTextNode(parts.tail));
+                }
+            }
+            pos = m.index + m[0].length;
+        }
+        if (pos < text.length) {
+            target.appendChild(document.createTextNode(text.slice(pos)));
+        }
+    }
+
+    // ---------------------------------------------------------------------------
     // Message rendering
     // ---------------------------------------------------------------------------
 
@@ -707,7 +798,7 @@
             wrapper.classList.add(extraClass);
         }
         var textEl = el('div', 'uxstudio-ais-msg-text');
-        textEl.textContent = text;
+        setRichText(textEl, text);
         wrapper.appendChild(textEl);
         return { wrapper: wrapper, textEl: textEl };
     }
@@ -1442,7 +1533,7 @@
             name.textContent = msg.agent_name || t('operatorName');
             wrapper.appendChild(name);
             var textEl = el('div', 'uxstudio-ais-msg-text');
-            textEl.textContent = content;
+            setRichText(textEl, content);
             wrapper.appendChild(textEl);
             messagesArea.appendChild(wrapper);
             messages.push({ role: 'agent', text: content, agent_name: msg.agent_name });
@@ -1601,7 +1692,7 @@
 
                             if (data.text) {
                                 currentBotBuffer += data.text;
-                                currentBotTextEl.textContent = cleanBotText(currentBotBuffer);
+                                setRichText(currentBotTextEl, cleanBotText(currentBotBuffer));
                                 scrollToBottom();
                             }
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.33.0 - 2026-12-10
+
+- Fixed: AI Assistant - the chat answered from last season's post when a newer one existed on the same topic (found on benecko.info: "Husky rental opening hours" returned the post of 19. 12. 2025 and not "Weekend operation" of 2. 12. 2026). The results of `search_content` now carry the date: the first line of the text is "Publikováno 2. 12. 2026" (plus "upraveno ..." when edited later) and the fields `date` and `modified`; the same line is in the prompt of the mode without tool calling. Pages have no date line.
+- Added: AI Assistant - recency boost. Posts and events (every type except pages and listings; filter `uxstudio_ai_assistant_undated_post_types`) rank higher when newer and lower when older than a year, pages are untouched. The search looks at twice as many candidates, so a newer post that matched worse can still win. Setting "Prefer newer posts" (Normal / Strong / Off) in the Chat settings.
+- Added: AI Assistant - the tool `search_content` has a parameter `newest`: with true the posts come newest first and posts older than a season are left out as long as a newer one exists (for questions about current operation).
+- Added: AI Assistant - FAQ and knowledge-base results carry the date of their last edit ("Aktualizováno 2. 12. 2026"), so an old answer does not look as current as a new one.
+- Changed: AI Assistant - the default rules of the prompt (a site without a shop): use the newest post, always state its date and warn when it is older than 14 days that it may not apply today.
+- Added: AI Assistant - the conversation in the admin shows the sources of each answer (title, date; in red when older than 14 days), so you can see when the chat answered from an old post. Saved with the assistant message, never sent back to the model.
+- Fixed: AI Assistant - addresses (http/https) in the chat are clickable (they were plain text and the visitor had to copy them). Built through the DOM, never innerHTML: target _blank, rel noopener noreferrer, trailing dot, comma and bracket are cut off, [text](url) works for http(s) only, also for messages loaded from the history and for operator messages. An address of a page on the same website is shown as a small card with the name of the page.
+- Added: tests/ai-recency.php - tests of the ranking, the dates and the source records without WordPress (`php tests/ai-recency.php`).
+
 ## 0.32.0 - 2026-12-09
 
 - Changed: Third-Party Login - while the list of allowed roles has never been saved, the Administrator is allowed (before: nobody, and the buttons ended in an error). The administrator can connect their own account at once; the other roles are switched on by hand. A saved list, also an emptied one, is never changed. Auto-created accounts still never get the administrator role. The settings point out that a hacked provider account opens the administration and advise two-step verification.

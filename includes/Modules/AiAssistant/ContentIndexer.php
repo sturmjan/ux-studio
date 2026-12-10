@@ -8,6 +8,8 @@
 
 namespace UxStudio\Modules\AiAssistant;
 
+use UxStudio\Core\Settings;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -34,7 +36,7 @@ final class ContentIndexer {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	public static function search( string $query, int $limit ): array {
+	public static function search( string $query, int $limit, bool $newest = false ): array {
 		global $wpdb;
 
 		$query = trim( $query );
@@ -48,7 +50,8 @@ final class ContentIndexer {
 
 		$seen    = array();
 		$results = array();
-		$half    = max( 3, (int) ceil( $limit / 2 ) );
+		// A wider pool than the answer needs: recency can only promote a newer post that was a candidate at all.
+		$half    = max( 3, (int) ceil( $limit / 2 ), $limit * 2 );
 
 		$ft_results = $wpdb->get_results(
 			$wpdb->prepare(
@@ -81,7 +84,35 @@ final class ContentIndexer {
 			self::merge_rows( $rows, $results, $seen, 'post_id' );
 		}
 
+		$results = self::attach_dates( $results );
+		$level   = (string) ( new Settings( 'uxstudio_ai_assistant' ) )->get( 'recency_boost', ContentRecency::LEVEL_NORMAL );
+		$results = ContentRecency::rank( $results, $newest, $level, (int) current_time( 'timestamp' ) );
+
 		return array_slice( $results, 0, $limit );
+	}
+
+	/**
+	 * Adds post_date and post_modified (read from the posts table, so they are always current and need no reindex).
+	 *
+	 * @param array<int, array<string, mixed>> $rows Search rows.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function attach_dates( array $rows ): array {
+		global $wpdb;
+		$ids = array_values( array_unique( array_map( 'intval', array_column( $rows, 'post_id' ) ) ) );
+		if ( empty( $ids ) ) {
+			return $rows;
+		}
+		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders only.
+		$dates = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_date, post_modified FROM {$wpdb->posts} WHERE ID IN ({$placeholders})", ...$ids ), OBJECT_K );
+		foreach ( $rows as &$row ) {
+			$d                    = $dates[ (int) $row['post_id'] ] ?? null;
+			$row['post_date']     = $d ? (string) $d->post_date : '';
+			$row['post_modified'] = $d ? (string) $d->post_modified : '';
+		}
+		unset( $row );
+		return $rows;
 	}
 
 	/**
