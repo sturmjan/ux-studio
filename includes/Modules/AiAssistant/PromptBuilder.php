@@ -143,7 +143,7 @@ final class PromptBuilder {
 			$prompt .= PromptTemplates::content_heading( $language );
 			foreach ( $context['content'] as $item ) {
 				$prompt   .= ( 'cs' === $language ? 'Stránka' : 'Page' ) . ': ' . self::field( $item, 'post_title' ) . "\n";
-				$date_line = ContentRecency::date_line( self::field( $item, 'post_type' ), self::field( $item, 'post_date' ), self::field( $item, 'post_modified' ) );
+				$date_line = ContentRecency::date_line( self::field( $item, 'post_type' ), self::field( $item, 'post_date' ), self::field( $item, 'post_modified' ), self::field( $item, 'valid_until' ) );
 				if ( '' !== $date_line ) {
 					$prompt .= "{$date_line}\n";
 				}

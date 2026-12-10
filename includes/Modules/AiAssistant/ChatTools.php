@@ -10,6 +10,7 @@
 
 namespace UxStudio\Modules\AiAssistant;
 
+use UxStudio\Core\Settings;
 use UxStudio\Modules\AiAssistant\Rag\VectorSearch;
 
 defined( 'ABSPATH' ) || exit;
@@ -67,7 +68,11 @@ final class ChatTools {
 						),
 						'newest' => array(
 							'type'        => 'boolean',
-							'description' => __( 'Set true for questions about current operation (opening hours, snow, what is open today): posts and news come newest first.', 'ux-studio' ),
+							'description' => __( 'Set true to get posts and news newest first (pages are left out) - for "what is new" questions.', 'ux-studio' ),
+						),
+						'latest_of_topic' => array(
+							'type'        => 'boolean',
+							'description' => __( 'Set true for CURRENT operation (opening hours today, snow, which lift or trail runs): returns only the single newest post about the topic, with its date. A post marked as expired no longer applies. Use short keywords of the topic (for example "půjčovna Husky"), not the whole question.', 'ux-studio' ),
 						),
 					),
 					'required'   => array( 'query' ),
@@ -128,7 +133,12 @@ final class ChatTools {
 			case 'search_content':
 				// Not whole pages: the part of each page that answers the question (a 17,000-character price list drowns the one
 				// row that is asked for).
-				return self::record( array_merge( self::rag_content( $query, $chat_target ), self::content_snippets( ContentIndexer::search( $query, 5, ! empty( $arguments['newest'] ) ), $query ) ) );
+				$latest = ! empty( $arguments['latest_of_topic'] );
+				$plan   = QueryPlanner::plan( $query, QueryPlanner::parse_synonyms( (string) ( new Settings( 'uxstudio_ai_assistant' ) )->get( 'search_synonyms', '' ) ) );
+				$words  = '' !== $plan['text'] ? $plan['text'] : $query; // Keywords plus the synonyms of the site.
+				// The vector chunks carry no order by date, so for the latest news only the dated posts are used.
+				$chunks = $latest ? array() : self::rag_content( $words, $chat_target );
+				return self::record( array_merge( $chunks, self::content_snippets( ContentIndexer::search( $query, 5, ! empty( $arguments['newest'] ), $latest ), $words ) ) );
 
 			case 'search_products':
 				if ( ! ProductIndexer::is_woocommerce_active() ) {
@@ -271,8 +281,9 @@ final class ChatTools {
 		$out = array();
 		foreach ( $rows as $row ) {
 			$type = (string) ( $row['post_type'] ?? '' );
-			$line = ContentRecency::date_line( $type, (string) ( $row['post_date'] ?? '' ), (string) ( $row['post_modified'] ?? '' ) );
-			$item = array(
+			$until = isset( $row['valid_until'] ) ? (string) $row['valid_until'] : null;
+			$line  = ContentRecency::date_line( $type, (string) ( $row['post_date'] ?? '' ), (string) ( $row['post_modified'] ?? '' ), $until );
+			$item  = array(
 				'title'   => (string) ( $row['post_title'] ?? '' ),
 				'url'     => (string) ( $row['permalink'] ?? '' ),
 				'type'    => $type,
@@ -281,6 +292,10 @@ final class ChatTools {
 			if ( '' !== $line ) {
 				$item['date']     = substr( (string) $row['post_date'], 0, 10 );
 				$item['modified'] = substr( (string) ( $row['post_modified'] ?? '' ), 0, 10 );
+				if ( null !== $until ) {
+					$item['valid_until'] = $until;
+					$item['expired']     = ContentRecency::is_expired( $until, (int) current_time( 'timestamp' ) );
+				}
 			}
 			$out[] = $item;
 		}

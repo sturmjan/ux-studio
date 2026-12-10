@@ -61,7 +61,7 @@ final class ContentRecency {
 	}
 
 	/** First line for the model: "Publikováno 2. 12. 2026" (+ the edit date when it differs), empty for pages. */
-	public static function date_line( string $post_type, string $post_date, string $post_modified ): string {
+	public static function date_line( string $post_type, string $post_date, string $post_modified, ?string $valid_until = null, ?int $now = null ): string {
 		if ( '' === $post_date || ! self::is_dated_type( $post_type ) ) {
 			return '';
 		}
@@ -71,7 +71,117 @@ final class ContentRecency {
 		if ( '' !== $mod && substr( $post_modified, 0, 10 ) !== substr( $post_date, 0, 10 ) ) {
 			$line .= ( $cs ? ', upraveno ' : ', updated ' ) . $mod;
 		}
+		if ( null !== $valid_until && '' !== $valid_until ) {
+			$until = self::format_date( $valid_until );
+			if ( self::is_expired( $valid_until, $now ?? (int) current_time( 'timestamp' ) ) ) {
+				$line .= $cs ? " - UPLYNULO (platilo do {$until}, už neplatí)" : " - EXPIRED (was valid until {$until}, no longer applies)";
+			} else {
+				$line .= ( $cs ? ', platí do ' : ', valid until ' ) . $until;
+			}
+		}
 		return $line;
+	}
+
+	/** True when the last day a post applies (Y-m-d) lies before today. */
+	public static function is_expired( ?string $valid_until, int $now ): bool {
+		if ( null === $valid_until || '' === $valid_until ) {
+			return false;
+		}
+		$end = strtotime( substr( $valid_until, 0, 10 ) . ' 23:59:59' );
+		return $end && $end < $now;
+	}
+
+	/**
+	 * The last day a news post applies (Y-m-d), or null. In this order: the field "uxstudio_ai_valid_until" ($meta,
+	 * Y-m-d), a date or a range in the TITLE ("5.-6.12.", "5. 12. - 6. 12. 2026", the latest one counts), the phrase
+	 * "platí do / až do / do 6. 12." in the first 400 characters of the text. A date without a year takes the year of
+	 * the post (the next one when that would be before the post).
+	 */
+	public static function valid_until( string $title, string $content, string $meta, string $post_date ): ?string {
+		if ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})/', trim( $meta ), $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
+			return $m[1] . '-' . $m[2] . '-' . $m[3];
+		}
+
+		$found = array();
+		$year  = (int) substr( $post_date, 0, 4 );
+		$add   = static function ( int $d, int $mo, int $y ) use ( &$found, $year, $post_date ): void {
+			$explicit = $y > 0;
+			$y        = $explicit ? $y : $year;
+			if ( $y < 2000 || ! checkdate( $mo, $d, $y ) ) {
+				return;
+			}
+			$date = sprintf( '%04d-%02d-%02d', $y, $mo, $d );
+			if ( ! $explicit && '' !== $post_date && strtotime( $date ) < strtotime( substr( $post_date, 0, 10 ) ) - 30 * 86400 ) {
+				$date = sprintf( '%04d-%02d-%02d', $y + 1, $mo, $d );
+				if ( ! checkdate( $mo, $d, $y + 1 ) ) {
+					return;
+				}
+			}
+			$found[] = $date;
+		};
+
+		$title = (string) preg_replace( '/[\x{2013}\x{2014}]/u', '-', $title );
+		// "od 1. 12." (from) says when it starts, not when it ends.
+		$title = (string) preg_replace( '/\bod\s+\d{1,2}\.\s*\d{1,2}\.(?:\s*\d{4})?/ui', ' ', $title );
+		// "5.-6.12." / "5. - 6. 12. 2026" - the month (and year) is shared.
+		if ( preg_match_all( '/(\d{1,2})\.\s*-\s*(\d{1,2})\.\s*(\d{1,2})\.(?:\s*(\d{4}))?/u', $title, $ranges, PREG_SET_ORDER ) ) {
+			foreach ( $ranges as $r ) {
+				$add( (int) $r[2], (int) $r[3], (int) ( $r[4] ?? 0 ) );
+			}
+		}
+		// Full dates "5.12." / "5. 12. 2026" (also both ends of "5.12.-6.12.").
+		if ( preg_match_all( '/(?<!\d)(\d{1,2})\.\s*(\d{1,2})\.(?:\s*(\d{4}))?/u', $title, $dates, PREG_SET_ORDER ) ) {
+			foreach ( $dates as $d ) {
+				$add( (int) $d[1], (int) $d[2], (int) ( $d[3] ?? 0 ) );
+			}
+		}
+		if ( empty( $found ) ) {
+			$lead = mb_substr( $content, 0, 400 );
+			if ( preg_match_all( '/(?:platí\s+do|platnost\s+do|až\s+do|\bdo)\s+(\d{1,2})\.\s*(\d{1,2})\.(?:\s*(\d{4}))?/ui', $lead, $lead_dates, PREG_SET_ORDER ) ) {
+				foreach ( $lead_dates as $d ) {
+					$add( (int) $d[1], (int) $d[2], (int) ( $d[3] ?? 0 ) );
+				}
+			}
+		}
+		if ( empty( $found ) ) {
+			return null;
+		}
+		rsort( $found );
+		return $found[0];
+	}
+
+	/**
+	 * The one newest post of the topic: among dated rows of the last $days days the best match (score in
+	 * 'relevance'), a tie goes to the newer one. When nothing is that fresh, the newest dated row (its date tells the
+	 * model it is old). Expired posts are taken only when nothing else is left.
+	 *
+	 * @param array<int, array<string, mixed>> $rows Rows with post_type, post_date, relevance, optional valid_until.
+	 * @return array<int, array<string, mixed>> Zero or one row.
+	 */
+	public static function latest_of_topic( array $rows, int $now, int $days = 60 ): array {
+		$dated = array();
+		foreach ( $rows as $row ) {
+			$age = self::is_dated_type( (string) ( $row['post_type'] ?? '' ) ) ? self::age_days( (string) ( $row['post_date'] ?? '' ), $now ) : null;
+			if ( null !== $age ) {
+				$row['_age'] = $age;
+				$dated[]     = $row;
+			}
+		}
+		if ( empty( $dated ) ) {
+			return array_slice( $rows, 0, 1 );
+		}
+		$live = array_values( array_filter( $dated, static fn( array $r ): bool => ! self::is_expired( $r['valid_until'] ?? null, $now ) ) );
+		$pool = ! empty( $live ) ? $live : $dated;
+		$best = array_values( array_filter( $pool, static fn( array $r ): bool => $r['_age'] <= $days ) );
+		if ( ! empty( $best ) ) {
+			usort( $best, static fn( array $a, array $b ): int => ( (float) ( $b['relevance'] ?? 0 ) <=> (float) ( $a['relevance'] ?? 0 ) ) ?: ( $a['_age'] <=> $b['_age'] ) );
+			$pick = $best[0];
+		} else {
+			usort( $pool, static fn( array $a, array $b ): int => $a['_age'] <=> $b['_age'] );
+			$pick = $pool[0];
+		}
+		unset( $pick['_age'] );
+		return array( $pick );
 	}
 
 	/** "Aktualizováno 2. 12. 2026" for FAQ and knowledge-base entries (no post type, always dated). */
@@ -111,10 +221,12 @@ final class ContentRecency {
 			if ( null !== $age ) {
 				$boost = $age <= self::SEASON_DAYS ? $fresh - ( $fresh - 1.0 ) * ( $age / self::SEASON_DAYS ) : $old;
 			}
+			$expired    = self::is_expired( isset( $row['valid_until'] ) ? (string) $row['valid_until'] : null, $now );
 			$meta[ $i ] = array(
-				'dated' => $dated && null !== $age,
-				'age'   => $age,
-				'score' => $base * $boost,
+				'dated'   => $dated && null !== $age,
+				'age'     => $age,
+				'expired' => $expired,
+				'score'   => $base * $boost * ( $expired ? 0.4 : 1.0 ),
 			);
 		}
 
@@ -146,6 +258,9 @@ final class ContentRecency {
 					if ( $meta[ $a ]['dated'] !== $meta[ $b ]['dated'] ) {
 						return $meta[ $a ]['dated'] ? -1 : 1;
 					}
+					if ( $meta[ $a ]['expired'] !== $meta[ $b ]['expired'] ) {
+						return $meta[ $a ]['expired'] ? 1 : -1;
+					}
 					if ( $meta[ $a ]['dated'] && $meta[ $a ]['age'] !== $meta[ $b ]['age'] ) {
 						return $meta[ $a ]['age'] <=> $meta[ $b ]['age'];
 					}
@@ -175,7 +290,7 @@ final class ContentRecency {
 			'title' => (string) ( $item['title'] ?? '' ),
 			'url'   => (string) ( $item['url'] ?? '' ),
 			'date'  => $date,
-			'stale' => isset( $item['type'] ) && null !== $age && $age > self::STALE_DAYS,
+			'stale' => ! empty( $item['expired'] ) || ( isset( $item['type'] ) && null !== $age && $age > self::STALE_DAYS ),
 		);
 	}
 }
