@@ -8,6 +8,8 @@
 
 namespace UxStudio\Modules\AiAssistant;
 
+use UxStudio\Core\Settings;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -83,15 +85,10 @@ final class ContentIndexer {
 		}
 
 		$results = self::attach_dates( $results );
-		$results = self::rank_by_recency( $results, $newest );
+		$level   = (string) ( new Settings( 'uxstudio_ai_assistant' ) )->get( 'recency_boost', ContentRecency::LEVEL_NORMAL );
+		$results = ContentRecency::rank( $results, $newest, $level, (int) current_time( 'timestamp' ) );
 
 		return array_slice( $results, 0, $limit );
-	}
-
-	/** Types without a publication date that matters: pages are reference material, not news. */
-	private static function is_dated_type( string $post_type ): bool {
-		$undated = (array) apply_filters( 'uxstudio_ai_assistant_undated_post_types', array( 'page', 'listing' ) );
-		return ! in_array( $post_type, $undated, true );
 	}
 
 	/**
@@ -116,82 +113,6 @@ final class ContentIndexer {
 		}
 		unset( $row );
 		return $rows;
-	}
-
-	/**
-	 * Recency boost for dated types (posts, events): at similar relevance the newer wins, anything older than 12 months
-	 * is lightly pushed down. Pages are not touched. With $newest the dated rows go strictly newest first.
-	 *
-	 * @param array<int, array<string, mixed>> $rows Rows with post_date.
-	 * @return array<int, array<string, mixed>>
-	 */
-	private static function rank_by_recency( array $rows, bool $newest ): array {
-		if ( count( $rows ) < 2 ) {
-			return $rows;
-		}
-		$now     = (int) current_time( 'timestamp' );
-		$max_rel = 0.0;
-		foreach ( $rows as $row ) {
-			$max_rel = max( $max_rel, (float) ( $row['relevance'] ?? 0 ) );
-		}
-		foreach ( $rows as $i => &$row ) {
-			$ts    = '' !== (string) ( $row['post_date'] ?? '' ) ? (int) strtotime( (string) $row['post_date'] ) : 0;
-			$base  = isset( $row['relevance'] ) && $max_rel > 0 ? (float) $row['relevance'] / $max_rel : 0.4; // LIKE hits have no score.
-			$boost = 1.0;
-			if ( $ts > 0 && self::is_dated_type( (string) ( $row['post_type'] ?? '' ) ) ) {
-				$age   = max( 0, $now - $ts ) / DAY_IN_SECONDS;
-				$boost = $age <= 365 ? 1.5 - 0.5 * ( $age / 365 ) : 0.8;
-			}
-			$row['_ts']    = $ts;
-			$row['_score'] = $base * $boost;
-			$row['_pos']   = $i;
-		}
-		unset( $row );
-
-		usort(
-			$rows,
-			static function ( array $a, array $b ) use ( $newest ): int {
-				if ( $newest ) {
-					$a_dated = self::is_dated_type( (string) $a['post_type'] );
-					$b_dated = self::is_dated_type( (string) $b['post_type'] );
-					if ( $a_dated !== $b_dated ) {
-						return $a_dated ? -1 : 1;
-					}
-					if ( $a_dated && $a['_ts'] !== $b['_ts'] ) {
-						return $b['_ts'] <=> $a['_ts'];
-					}
-				}
-				return ( $b['_score'] <=> $a['_score'] ) ?: ( $a['_pos'] <=> $b['_pos'] );
-			}
-		);
-		foreach ( $rows as &$row ) {
-			unset( $row['_ts'], $row['_score'], $row['_pos'] );
-		}
-		return $rows;
-	}
-
-	/** "2. 12. 2026" for Czech sites, the site's own date format otherwise. */
-	public static function format_date( string $mysql_date ): string {
-		$ts = strtotime( $mysql_date );
-		if ( ! $ts ) {
-			return '';
-		}
-		$format = 0 === strpos( get_locale(), 'cs' ) ? 'j. n. Y' : (string) get_option( 'date_format', 'Y-m-d' );
-		return wp_date( $format, $ts );
-	}
-
-	/** First line for the model: "Publikováno 2. 12. 2026" (+ the edit date when it differs), empty for pages. */
-	public static function date_line( string $post_type, string $post_date, string $post_modified ): string {
-		if ( '' === $post_date || ! self::is_dated_type( $post_type ) ) {
-			return '';
-		}
-		$cs   = 0 === strpos( get_locale(), 'cs' );
-		$line = ( $cs ? 'Publikováno ' : 'Published ' ) . self::format_date( $post_date );
-		$mod  = self::format_date( $post_modified );
-		if ( '' !== $mod && substr( $post_modified, 0, 10 ) !== substr( $post_date, 0, 10 ) ) {
-			$line .= ( $cs ? ', upraveno ' : ', updated ' ) . $mod;
-		}
-		return $line;
 	}
 
 	/**

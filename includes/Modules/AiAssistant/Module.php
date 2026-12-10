@@ -762,6 +762,18 @@ final class Module extends BaseModule {
 				'default' => false,
 			),
 			array(
+				'key'     => 'recency_boost',
+				'type'    => 'select',
+				'label'   => __( 'Prefer newer posts', 'ux-studio' ),
+				'help'    => __( 'When the chat searches the site, newer posts and events rank higher and posts older than a year lower (pages are not affected). Strong suits a site whose news changes weekly (a ski resort); off ranks by text match only.', 'ux-studio' ),
+				'options' => array(
+					'normal' => __( 'Normal', 'ux-studio' ),
+					'strong' => __( 'Strong', 'ux-studio' ),
+					'off'    => __( 'Off', 'ux-studio' ),
+				),
+				'default' => 'normal',
+			),
+			array(
 				'key'     => 'log_tool_calls',
 				'type'    => 'toggle',
 				'label'   => __( 'Log tool calls (for debugging)', 'ux-studio' ),

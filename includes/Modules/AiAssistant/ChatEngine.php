@@ -104,6 +104,7 @@ final class ChatEngine {
 			);
 		}
 
+		ChatTools::take_sources(); // Forget anything left over from another request in this process.
 		$mcp_enabled   = (bool) self::settings()->get( 'mcp_enabled', false );
 		$full_response = '';
 		$last_error    = null;
@@ -183,6 +184,12 @@ final class ChatEngine {
 			'role'    => 'assistant',
 			'content' => $full_response,
 		);
+		// What the answer was built from (title, address, date, possibly out of date) - the admin sees it in the
+		// conversation. Never sent back to the model: history is rebuilt from role and content only.
+		$sources = ChatTools::take_sources();
+		if ( ! empty( $sources ) ) {
+			$assistant_message['sources'] = array_values( $sources );
+		}
 
 		// Save by APPENDING this turn's two messages to the stored row, never by writing back the copy read at the
 		// start: the answer may have streamed for a minute, and meanwhile the handoff code can have added system

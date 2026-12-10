@@ -26,9 +26,17 @@ interface ConversationListItem {
 	updated_at: string;
 }
 
+interface ChatSource {
+	title: string;
+	url: string;
+	date: string;
+	stale: boolean;
+}
+
 interface ChatMessage {
 	role: string;
 	content: string;
+	sources?: ChatSource[];
 }
 
 interface ConversationDetail extends ConversationListItem {
@@ -135,6 +143,18 @@ export function ConversationDetailModal( { id, onClose }: { id: number; onClose:
 									} }
 								>
 									{ m.content }
+									{ m.sources && m.sources.length ? (
+										<div style={ { marginTop: 6, fontSize: 11, opacity: 0.8 } }>
+											{ __( 'Sources:', 'ux-studio' ) }
+											{ m.sources.map( ( src, n ) => (
+												<span key={ n } style={ { display: 'block', color: src.stale ? '#b32d2e' : undefined } }>
+													{ src.title || src.url }
+													{ src.date ? ' (' + src.date + ')' : '' }
+													{ src.stale ? ' - ' + __( 'older than 14 days', 'ux-studio' ) : '' }
+												</span>
+											) ) }
+										</div>
+									) : null }
 								</div>
 							) ) }
 							{ ! messages.length ? <p>{ __( 'No messages.', 'ux-studio' ) }</p> : null }

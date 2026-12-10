@@ -41585,3 +41585,18 @@ msgstr "Tohoto uživatele nesmíte měnit."
 
 msgid "Administrator is ticked to begin with so that you can connect your own account straight away. It means that a hacked provider account can open your admin, so secure that account with two-step verification (or untick Administrator once you do not need it)."
 msgstr "Administrátor je zaškrtnutý hned od začátku, abyste mohli propojit vlastní účet. Znamená to, že napadený účet u poskytovatele otevře vaši administraci, proto jej zabezpečte dvoufázovým ověřením (nebo Administrátora odškrtněte, až ho nebudete potřebovat)."
+
+msgid "Prefer newer posts"
+msgstr "Upřednostňovat novější příspěvky"
+
+msgid "When the chat searches the site, newer posts and events rank higher and posts older than a year lower (pages are not affected). Strong suits a site whose news changes weekly (a ski resort); off ranks by text match only."
+msgstr "Když chat hledá na webu, novější příspěvky a akce se řadí výš a příspěvky starší než rok níž (stránek se to netýká). Silně se hodí pro web, kde se aktuality mění každý týden (skiareál); vypnuto řadí jen podle shody textu."
+
+msgid "Strong"
+msgstr "Silně"
+
+msgid "Sources:"
+msgstr "Zdroje:"
+
+msgid "older than 14 days"
+msgstr "starší než 14 dní"

@@ -120,15 +120,15 @@ final class ChatTools {
 
 		switch ( $name ) {
 			case 'search_knowledge':
-				return self::encode( KnowledgeManager::search( $query, 5, $chat_target ) );
+				return self::record( self::stamp_updated( KnowledgeManager::search( $query, 5, $chat_target ), 'title' ) );
 
 			case 'search_faq':
-				return self::encode( FaqManager::search( $query, 5, $chat_target ) );
+				return self::record( self::stamp_updated( FaqManager::search( $query, 5, $chat_target ), 'question' ) );
 
 			case 'search_content':
 				// Not whole pages: the part of each page that answers the question (a 17,000-character price list drowns the one
 				// row that is asked for).
-				return self::encode( array_merge( self::rag_content( $query, $chat_target ), self::content_snippets( ContentIndexer::search( $query, 5, ! empty( $arguments['newest'] ) ), $query ) ) );
+				return self::record( array_merge( self::rag_content( $query, $chat_target ), self::content_snippets( ContentIndexer::search( $query, 5, ! empty( $arguments['newest'] ) ), $query ) ) );
 
 			case 'search_products':
 				if ( ! ProductIndexer::is_woocommerce_active() ) {
@@ -146,6 +146,62 @@ final class ChatTools {
 			default:
 				return self::encode( array( 'error' => __( 'Unknown tool.', 'ux-studio' ) ) );
 		}
+	}
+
+	/** @var array<int, array<string, mixed>> What the answer being built was taken from (see take_sources()). */
+	private static array $sources = array();
+
+	/**
+	 * Returns what the tool calls since the last call found (title, address, date, stale) and forgets it. The chat
+	 * engine saves this with the assistant message so the admin can see which post an answer came from.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function take_sources(): array {
+		$sources       = self::$sources;
+		self::$sources = array();
+		return $sources;
+	}
+
+	/**
+	 * Encodes a result for the model and remembers its rows as sources.
+	 *
+	 * @param array<int, array<string, mixed>> $rows Result rows.
+	 */
+	private static function record( array $rows ): string {
+		$now = (int) current_time( 'timestamp' );
+		foreach ( $rows as $row ) {
+			$source = ContentRecency::source_record( $row, $now );
+			if ( '' === $source['title'] && '' === $source['url'] ) {
+				continue;
+			}
+			$key                   = $source['url'] . '|' . $source['title'];
+			self::$sources[ $key ] = $source;
+		}
+		self::$sources = array_slice( self::$sources, -20, null, true );
+		return self::encode( $rows );
+	}
+
+	/**
+	 * FAQ and knowledge rows carry the date of their last edit: an old answer about opening hours must not look
+	 * as current as a new one.
+	 *
+	 * @param array<int, array<string, mixed>> $rows      Rows of FaqManager/KnowledgeManager::search().
+	 * @param string                           $title_key Column holding the title of the row.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function stamp_updated( array $rows, string $title_key ): array {
+		foreach ( $rows as &$row ) {
+			$updated = (string) ( $row['updated_at'] ?? '' );
+			$line    = ContentRecency::updated_line( $updated );
+			if ( '' !== $line ) {
+				$row['updated'] = $line;
+				$row['date']    = substr( $updated, 0, 10 );
+			}
+			$row['title'] = (string) ( $row['title'] ?? $row[ $title_key ] ?? '' );
+		}
+		unset( $row );
+		return $rows;
 	}
 
 	/**
@@ -188,14 +244,18 @@ final class ChatTools {
 			}
 			$meta  = (array) ( $hit['metadata'] ?? array() );
 			$post  = ! empty( $hit['source_id'] ) ? get_post( (int) $hit['source_id'] ) : null;
-			$line  = $post ? ContentIndexer::date_line( $post->post_type, $post->post_date, $post->post_modified ) : '';
+			$line  = $post ? ContentRecency::date_line( $post->post_type, $post->post_date, $post->post_modified ) : '';
 			$text  = mb_strlen( $text ) > 1500 ? mb_substr( $text, 0, 1500 ) . '…' : $text;
-			$out[] = array(
+			$item  = array(
 				'title'   => (string) ( $meta['title'] ?? '' ),
 				'url'     => (string) ( $meta['url'] ?? '' ),
 				'type'    => 'match',
 				'content' => ( '' !== $line ? $line . "\n" : '' ) . $text,
 			);
+			if ( '' !== $line && $post ) {
+				$item['date'] = substr( $post->post_date, 0, 10 );
+			}
+			$out[] = $item;
 		}
 		return $out;
 	}
@@ -211,7 +271,7 @@ final class ChatTools {
 		$out = array();
 		foreach ( $rows as $row ) {
 			$type = (string) ( $row['post_type'] ?? '' );
-			$line = ContentIndexer::date_line( $type, (string) ( $row['post_date'] ?? '' ), (string) ( $row['post_modified'] ?? '' ) );
+			$line = ContentRecency::date_line( $type, (string) ( $row['post_date'] ?? '' ), (string) ( $row['post_modified'] ?? '' ) );
 			$item = array(
 				'title'   => (string) ( $row['post_title'] ?? '' ),
 				'url'     => (string) ( $row['permalink'] ?? '' ),

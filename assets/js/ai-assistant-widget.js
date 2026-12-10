@@ -704,12 +704,35 @@
 
     var LINK_RE = /\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>"']+/gi;
 
-    function appendLink(parent, href, label) {
+    // A bare address on this very website becomes a small card: readable page name ("Vikendovy provoz skiarealu")
+    // instead of the long URL. Anything else keeps its text.
+    function readableLabel(href) {
+        try {
+            var u = new URL(href);
+            if (u.hostname.replace(/^www./, '') !== window.location.hostname.replace(/^www./, '')) return null;
+            var parts = u.pathname.split('/').filter(Boolean);
+            if (!parts.length) return null;
+            var slug = decodeURIComponent(parts[parts.length - 1]).replace(/[-_]+/g, ' ').trim();
+            if (!slug) return null;
+            return slug.charAt(0).toUpperCase() + slug.slice(1);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function appendLink(parent, href, label, bare) {
         var a = document.createElement('a');
         a.href = href;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        a.textContent = label;
+        var nice = bare ? readableLabel(href) : null;
+        if (nice) {
+            a.className = 'uxstudio-ais-link-card';
+            a.title = href;
+            a.textContent = nice + ' →';
+        } else {
+            a.textContent = label;
+        }
         parent.appendChild(a);
     }
 
@@ -750,7 +773,7 @@
             } else {
                 var parts = trimUrl(m[0]);
                 if (/^https?:\/\/[^\s]+$/i.test(parts.url)) {
-                    appendLink(target, parts.url, parts.url);
+                    appendLink(target, parts.url, parts.url, true);
                 } else {
                     target.appendChild(document.createTextNode(parts.url));
                 }
