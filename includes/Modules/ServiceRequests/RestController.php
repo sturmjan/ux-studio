@@ -58,11 +58,11 @@ final class RestController extends Controller {
 			'page_url'        => $text( 'esc_url_raw' ),
 			'type'            => $text( 'sanitize_key' ),
 			'priority'        => $text( 'sanitize_key' ),
-			'attachment_ids'  => array(
+			'file_keys'       => array(
 				'required'          => false,
 				'type'              => 'array',
-				'items'             => array( 'type' => 'integer' ),
-				'sanitize_callback' => static fn( $ids ): array => array_values( array_filter( array_map( 'absint', (array) $ids ) ) ),
+				'items'             => array( 'type' => 'string' ),
+				'sanitize_callback' => static fn( $keys ): array => array_values( array_filter( array_map( 'sanitize_key', (array) $keys ), array( Files::class, 'is_key' ) ) ),
 			),
 		);
 	}
@@ -127,14 +127,7 @@ final class RestController extends Controller {
 						'sanitize_callback' => 'sanitize_text_field',
 					),
 				),
-				self::field_args(),
-				array(
-					'attachment_id' => array(
-						'required'          => false,
-						'type'              => 'integer',
-						'sanitize_callback' => 'absint',
-					),
-				)
+				self::field_args()
 			)
 		);
 
@@ -163,6 +156,9 @@ final class RestController extends Controller {
 		);
 
 		$this->route( '/service-requests/items/(?P<id>\d+)', 'GET', array( $this, 'get_item' ) );
+
+		$this->route( '/service-requests/files', 'POST', array( $this, 'upload_file' ) );
+		$this->route( '/service-requests/files/(?P<id>\d+)/(?P<key>[a-f0-9]{32})', 'GET', array( $this, 'download_file' ) );
 
 		$this->route(
 			'/service-requests/items/(?P<id>\d+)',
@@ -251,6 +247,50 @@ final class RestController extends Controller {
 	}
 
 	/**
+	 * Upload one file (multipart field `file`). It is private and pending until a request claims it by key.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function upload_file( WP_REST_Request $request ) {
+		$files = $request->get_file_params();
+		if ( empty( $files['file'] ) || ! is_array( $files['file'] ) ) {
+			return new WP_Error( 'uxstudio_no_file', __( 'No file was sent.', 'ux-studio' ), array( 'status' => 400 ) );
+		}
+		$stored = Files::store_upload( $files['file'] );
+		return $stored instanceof WP_Error ? $stored : $this->ok( $stored );
+	}
+
+	/**
+	 * Stream a file of a request to an administrator (forced download, never rendered in the browser).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function download_file( WP_REST_Request $request ) {
+		$item = $this->module->get_item( absint( $request->get_param( 'id' ) ) );
+		$key  = (string) $request->get_param( 'key' );
+		$file = null;
+		foreach ( (array) ( $item['attachments'] ?? array() ) as $attachment ) {
+			if ( ! empty( $attachment['private'] ) && $attachment['id'] === $key ) {
+				$file = $attachment;
+			}
+		}
+		$path = null !== $file ? Files::path( $key ) : '';
+		if ( null === $file || '' === $path ) {
+			return new WP_Error( 'uxstudio_file_not_found', __( 'File not found.', 'ux-studio' ), array( 'status' => 404 ) );
+		}
+
+		while ( ob_get_level() > 0 ) {
+			ob_end_clean();
+		}
+		nocache_headers();
+		header( 'Content-Type: ' . ( '' !== $file['mime'] ? $file['mime'] : 'application/octet-stream' ) );
+		header( 'X-Content-Type-Options: nosniff' );
+		header( 'Content-Disposition: attachment; filename="' . str_replace( array( '"', "\r", "\n", '\\' ), '', $file['filename'] ) . '"; filename*=UTF-8\'\'' . rawurlencode( $file['filename'] ) );
+		header( 'Content-Length: ' . (string) filesize( $path ) );
+		readfile( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
+		exit;
+	}
+	/**
 	 * One request with its history and attachments.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -277,8 +317,7 @@ final class RestController extends Controller {
 			'requester_phone' => (string) $request->get_param( 'requester_phone' ),
 			'budget'          => (string) $request->get_param( 'budget' ),
 			'deadline'        => (string) $request->get_param( 'deadline' ),
-			'attachment_id'   => absint( $request->get_param( 'attachment_id' ) ),
-			'attachment_ids'  => (array) $request->get_param( 'attachment_ids' ),
+			'file_keys'       => (array) $request->get_param( 'file_keys' ),
 			'page_url'        => (string) $request->get_param( 'page_url' ),
 			'type'            => (string) $request->get_param( 'type' ),
 			'priority'        => (string) $request->get_param( 'priority' ),
@@ -298,7 +337,7 @@ final class RestController extends Controller {
 	 */
 	public function update_item( WP_REST_Request $request ) {
 		$fields = array();
-		foreach ( array( 'title', 'description', 'page_url', 'requester_phone', 'budget', 'deadline', 'admin_note', 'status', 'type', 'priority', 'attachment_ids' ) as $key ) {
+		foreach ( array( 'title', 'description', 'page_url', 'requester_phone', 'budget', 'deadline', 'admin_note', 'status', 'type', 'priority', 'file_keys' ) as $key ) {
 			if ( $request->has_param( $key ) ) {
 				$fields[ $key ] = $request->get_param( $key );
 			}

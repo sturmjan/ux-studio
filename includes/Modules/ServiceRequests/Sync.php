@@ -209,15 +209,11 @@ final class Sync {
 		// The attachment goes as a separate signed upload - putting file bytes
 		// in the JSON body would base64-inflate them by a third and blow past
 		// UX1 Network app's body limits on anything bigger than a screenshot.
-		foreach ( self::attachment_ids( $row ) as $attachment_id ) {
-			$path = get_attached_file( $attachment_id );
-			if ( ! is_string( $path ) || '' === $path ) {
-				continue;
-			}
+		foreach ( self::files( $row ) as $file ) {
 			$upload = CentralClient::upload(
 				self::external_id( (int) $row['id'] ),
-				$path,
-				(string) basename( $path )
+				$file['path'],
+				$file['name']
 			);
 			if ( $upload instanceof WP_Error ) {
 				// The ticket itself is through; a failed attachment must
@@ -255,18 +251,37 @@ final class Sync {
 	}
 
 	/**
-	 * Attachment ids of a local row (multi-file column, else the single legacy one).
+	 * Files of a local row that can be uploaded: its private files plus the media
+	 * library item of a request filed before attachments became private.
 	 *
 	 * @param array $row Local request row.
-	 * @return int[]
+	 * @return array<int, array{path: string, name: string}>
 	 */
-	private static function attachment_ids( array $row ): array {
-		$ids = json_decode( (string) ( $row['attachment_ids'] ?? '' ), true );
-		$ids = is_array( $ids ) ? array_values( array_filter( array_map( 'absint', $ids ) ) ) : array();
-		if ( array() === $ids && (int) ( $row['attachment_id'] ?? 0 ) > 0 ) {
-			$ids = array( (int) $row['attachment_id'] );
+	private static function files( array $row ): array {
+		$out = array();
+		foreach ( (array) json_decode( (string) ( $row['files'] ?? '' ), true ) as $f ) {
+			if ( is_array( $f ) && Files::is_key( $f['key'] ?? null ) ) {
+				$path = Files::path( (string) $f['key'] );
+				if ( '' !== $path ) {
+					$out[] = array(
+						'path' => $path,
+						'name' => (string) ( $f['name'] ?? $f['key'] ),
+					);
+				}
+			}
 		}
-		return $ids;
+		// Requests filed before attachments became private point at a media library item.
+		$legacy = (int) ( $row['attachment_id'] ?? 0 );
+		if ( $legacy > 0 ) {
+			$path = get_attached_file( $legacy );
+			if ( is_string( $path ) && '' !== $path ) {
+				$out[] = array(
+					'path' => $path,
+					'name' => (string) basename( $path ),
+				);
+			}
+		}
+		return $out;
 	}
 
 	// ══════════════════════════════════════════════════════════════════

@@ -21,7 +21,10 @@ interface ThreadMessage {
 }
 
 interface Attachment {
-	id: number;
+	/** File key (private files) or "media-<id>" for a request filed before attachments became private. */
+	id: string;
+	/** Private files can be removed; the old media library ones are shown read-only. */
+	private: boolean;
 	url: string;
 	filename: string;
 	size: number;
@@ -74,25 +77,6 @@ interface ListResponse {
 	per_page: number;
 	counts: Record< string, number >;
 	sync_enabled: boolean;
-}
-
-interface WpMediaAttachment {
-	id: number;
-	url: string;
-	filename?: string;
-	title?: string;
-	filesizeInBytes?: number;
-	mime?: string;
-}
-
-interface WpMediaSelection {
-	toJSON: () => WpMediaAttachment[];
-}
-
-interface WpMedia {
-	open: () => void;
-	on: ( ev: string, cb: () => void ) => void;
-	state: () => { get: ( k: string ) => WpMediaSelection };
 }
 
 const KEY = [ 'service-requests', 'items' ];
@@ -202,20 +186,10 @@ function revisionValue( field: string, value: string ): string {
 	return value === '' ? '—' : value;
 }
 
-function toAttachment( att: WpMediaAttachment ): Attachment {
-	return {
-		id: att.id,
-		url: att.url,
-		filename: att.filename ?? att.title ?? att.url,
-		size: att.filesizeInBytes ?? 0,
-		mime: att.mime ?? '',
-	};
-}
-
 /**
- * Attachment picker backed by the WP media modal only - no custom upload
- * endpoint, matching the DownloadFiles module's pattern. The modal has its
- * own "Upload files" tab with drag and drop, and allows several files at once.
+ * Files are uploaded one by one to a private folder (not the media library, so
+ * they have no public address) and attached to the request by key. Choose
+ * files or drop them on the box.
  */
 function AttachmentPicker( {
 	attachments,
@@ -224,47 +198,108 @@ function AttachmentPicker( {
 	attachments: Attachment[];
 	onChange: ( attachments: Attachment[] ) => void;
 } ): JSX.Element {
-	const wp = ( window as unknown as { wp?: { media?: ( opts: unknown ) => WpMedia } } ).wp;
+	const [ busy, setBusy ] = useState( false );
+	const [ over, setOver ] = useState( false );
+	const [ error, setError ] = useState( '' );
 
-	const pick = (): void => {
-		if ( ! wp?.media ) {
-			return;
+	const upload = async ( files: FileList | File[] ): Promise< void > => {
+		const boot = window.uxStudioBoot;
+		const next = [ ...attachments ];
+		setBusy( true );
+		setError( '' );
+		for ( const file of Array.from( files ) ) {
+			if ( next.length >= 10 ) {
+				setError( __( 'A request can have at most 10 files.', 'ux-studio' ) );
+				break;
+			}
+			const body = new FormData();
+			body.append( 'file', file );
+			try {
+				const res = await fetch( `${ boot.restUrl }/service-requests/files`, {
+					method: 'POST',
+					headers: { 'X-WP-Nonce': boot.nonce },
+					body,
+				} );
+				const json: { data?: { key: string; name: string; size: number; mime: string }; message?: string } = await res.json().catch( () => ( {} ) );
+				if ( ! res.ok || ! json.data ) {
+					setError( `${ file.name }: ${ json.message ?? `HTTP ${ res.status }` }` );
+					continue;
+				}
+				next.push( { id: json.data.key, private: true, url: '', filename: json.data.name, size: json.data.size, mime: json.data.mime } );
+			} catch ( e ) {
+				setError( `${ file.name }: ${ e instanceof Error ? e.message : String( e ) }` );
+			}
 		}
-		const frame = wp.media( {
-			title: __( 'Attach files', 'ux-studio' ),
-			multiple: 'add',
-			library: {},
-		} );
-		frame.on( 'select', () => {
-			const picked = frame.state().get( 'selection' ).toJSON().map( toAttachment );
-			const known = new Set( attachments.map( ( a ) => a.id ) );
-			onChange( [ ...attachments, ...picked.filter( ( a ) => ! known.has( a.id ) ) ].slice( 0, 10 ) );
-		} );
-		frame.open();
+		onChange( next );
+		setBusy( false );
 	};
 
 	return (
 		<div className="uxs-media">
-			<button type="button" className="button" onClick={ pick }>
-				<Paperclip size={ 14 } /> { __( 'Attach files', 'ux-studio' ) }
-			</button>
+			<div
+				onDragOver={ ( e ) => {
+					e.preventDefault();
+					setOver( true );
+				} }
+				onDragLeave={ () => setOver( false ) }
+				onDrop={ ( e ) => {
+					e.preventDefault();
+					setOver( false );
+					if ( e.dataTransfer.files.length > 0 ) {
+						void upload( e.dataTransfer.files );
+					}
+				} }
+				style={ {
+					border: `2px dashed ${ over ? 'var(--uxs-accent, #2271b1)' : 'var(--uxs-border, #c3c4c7)' }`,
+					borderRadius: 6,
+					padding: 'var(--uxs-sp-3)',
+					textAlign: 'center',
+				} }
+			>
+				{ busy ? <LoaderCircle size={ 14 } /> : <Paperclip size={ 14 } /> }{ ' ' }
+				{ __( 'Drop files here or', 'ux-studio' ) }{ ' ' }
+				<label className="button" style={ { cursor: 'pointer' } }>
+					{ __( 'choose files', 'ux-studio' ) }
+					<input
+						type="file"
+						multiple
+						style={ { display: 'none' } }
+						onChange={ ( e ) => {
+							if ( e.target.files && e.target.files.length > 0 ) {
+								void upload( e.target.files );
+							}
+							e.target.value = '';
+						} }
+					/>
+				</label>
+				<p className="uxs-form__help" style={ { margin: 'var(--uxs-sp-1) 0 0' } }>
+					{ __( 'Up to 10 files, 10 MB each (images, PDF, Office documents, text, ZIP). They are stored privately and only administrators can download them.', 'ux-studio' ) }
+				</p>
+			</div>
+			{ error ? <p className="uxs-form__help" style={ { color: 'var(--uxs-danger, #b32d2e)' } }>{ error }</p> : null }
 			{ attachments.length > 0 ? (
 				<ul style={ { listStyle: 'none', padding: 0, margin: 'var(--uxs-sp-2) 0 0' } }>
 					{ attachments.map( ( a ) => (
 						<li key={ a.id } style={ { display: 'flex', gap: 'var(--uxs-sp-2)', alignItems: 'center' } }>
-							<a href={ a.url } target="_blank" rel="noreferrer">
-								{ a.filename }
-							</a>
+							{ a.url ? (
+								<a href={ a.url } target="_blank" rel="noreferrer">
+									{ a.filename }
+								</a>
+							) : (
+								<span>{ a.filename }</span>
+							) }
 							<span className="uxs-form__help">{ formatSize( a.size ) }</span>
-							<button
-								type="button"
-								className="button-link"
-								aria-label={ __( 'Remove', 'ux-studio' ) }
-								onClick={ () => onChange( attachments.filter( ( x ) => x.id !== a.id ) ) }
-								style={ { background: 'none', border: 'none', cursor: 'pointer', padding: 0 } }
-							>
-								<X size={ 14 } />
-							</button>
+							{ a.private ? (
+								<button
+									type="button"
+									className="button-link"
+									aria-label={ __( 'Remove', 'ux-studio' ) }
+									onClick={ () => onChange( attachments.filter( ( x ) => x.id !== a.id ) ) }
+									style={ { background: 'none', border: 'none', cursor: 'pointer', padding: 0 } }
+								>
+									<X size={ 14 } />
+								</button>
+							) : null }
 						</li>
 					) ) }
 				</ul>
@@ -341,7 +376,7 @@ function NewRequestForm( { syncEnabled, onDone }: { syncEnabled: boolean; onDone
 					page_url: pageUrl,
 					type,
 					priority,
-					attachment_ids: attachments.map( ( a ) => a.id ),
+					file_keys: attachments.filter( ( a ) => a.private ).map( ( a ) => a.id ),
 				} ),
 			} ),
 		onSuccess: () => {
@@ -472,7 +507,7 @@ function RequestDetail( { id, onClose }: { id: number; onClose: () => void } ): 
 		mutationFn: () =>
 			api< ServiceRequest >( `service-requests/items/${ id }`, {
 				method: 'POST',
-				body: JSON.stringify( { ...draft, attachment_ids: ( draft?.attachments ?? [] ).map( ( a ) => a.id ), attachments: undefined } ),
+				body: JSON.stringify( { ...draft, file_keys: ( draft?.attachments ?? [] ).filter( ( a ) => a.private ).map( ( a ) => a.id ), attachments: undefined } ),
 			} ),
 		onSuccess: refresh,
 	} );

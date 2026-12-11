@@ -16,12 +16,12 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Ported/redesigned from the legacy service-requests module as a group-C
- * module with its own SPA screen. Same attachment pattern as
- * UxStudio\Modules\DownloadFiles\Module: an attachment is picked from the
- * standard WP media library (wp.media) in the admin UI and only the
- * resulting attachment_id is ever persisted - there is no custom upload
- * handler and no filesystem path ever comes from client input, which
- * eliminates path traversal risk entirely.
+ * module with its own SPA screen. Works on its own; when the site is paired
+ * with UX1 Network app every request is also sent there.
+ *
+ * Attachments are private (see Files): stored outside the media library in a
+ * folder the web server refuses to serve, and downloaded only through an
+ * authenticated route. Only random keys come from the client, never a path.
  */
 final class Module extends BaseModule {
 
@@ -62,7 +62,7 @@ final class Module extends BaseModule {
 						priority VARCHAR(10) NOT NULL DEFAULT 'normal',
 						environment LONGTEXT NULL,
 						attachment_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
-						attachment_ids LONGTEXT NULL,
+						files LONGTEXT NULL,
 						requester_phone VARCHAR(50) NOT NULL DEFAULT '',
 						budget VARCHAR(100) NOT NULL DEFAULT '',
 						deadline DATE NULL,
@@ -324,39 +324,57 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Keep only ids of real media-library attachments, unique, in order.
-	 * Only ids are ever stored - no path or URL comes from the client.
+	 * Private files of a raw row.
 	 *
-	 * @param mixed $ids Raw ids.
-	 * @return int[]
+	 * @param array<string, mixed> $row Raw row.
+	 * @return array<int, array{key: string, name: string, size: int, mime: string}>
 	 */
-	private static function clean_attachment_ids( $ids ): array {
+	private function files_of( array $row ): array {
 		$out = array();
-		foreach ( is_array( $ids ) ? $ids : array() as $id ) {
-			$id = absint( $id );
-			if ( $id > 0 && 'attachment' === get_post_type( $id ) && ! in_array( $id, $out, true ) ) {
-				$out[] = $id;
-			}
-			if ( count( $out ) >= 10 ) {
-				break;
+		foreach ( (array) json_decode( (string) ( $row['files'] ?? '' ), true ) as $f ) {
+			if ( is_array( $f ) && Files::is_key( $f['key'] ?? null ) ) {
+				$out[] = array(
+					'key'  => (string) $f['key'],
+					'name' => (string) ( $f['name'] ?? $f['key'] ),
+					'size' => (int) ( $f['size'] ?? 0 ),
+					'mime' => (string) ( $f['mime'] ?? '' ),
+				);
 			}
 		}
 		return $out;
 	}
 
 	/**
+	 * The files a request should have after an edit: the ones it already has
+	 * that are still wanted, plus pending uploads of the current user.
+	 *
+	 * @param array<int, array{key: string, name: string, size: int, mime: string}> $current Files it has now.
+	 * @param mixed                                                                  $keys    Wanted keys, in order.
+	 * @return array<int, array{key: string, name: string, size: int, mime: string}>
+	 */
+	private function resolve_files( array $current, $keys ): array {
+		$have    = array_column( $current, null, 'key' );
+		$wanted  = array_values( array_unique( array_filter( (array) $keys, array( Files::class, 'is_key' ) ) ) );
+		$pending = Files::claim( array_values( array_diff( $wanted, array_keys( $have ) ) ) );
+		$out     = array();
+		foreach ( $wanted as $key ) {
+			$entry = $have[ $key ] ?? ( $pending[ $key ] ?? null );
+			if ( null !== $entry && count( $out ) < Files::MAX_FILES ) {
+				$out[] = $entry;
+			}
+		}
+		return $out;
+	}
+	/**
 	 * Create a new service request and notify the delivery email.
 	 *
-	 * @param array $data title, description, requester_email, requester_phone, budget, deadline, page_url, type, priority, attachment_ids.
+	 * @param array $data title, description, requester_email, requester_phone, budget, deadline, page_url, type, priority, file_keys.
 	 * @return array<string, mixed>
 	 */
 	public function create_item( array $data ): array {
 		global $wpdb;
 
-		$ids = self::clean_attachment_ids( $data['attachment_ids'] ?? array() );
-		if ( array() === $ids && ! empty( $data['attachment_id'] ) ) {
-			$ids = self::clean_attachment_ids( array( $data['attachment_id'] ) );
-		}
+		$files = $this->resolve_files( array(), $data['file_keys'] ?? array() );
 
 		$user     = wp_get_current_user();
 		$page_url = isset( $data['page_url'] ) ? esc_url_raw( (string) $data['page_url'] ) : '';
@@ -386,8 +404,7 @@ final class Module extends BaseModule {
 			'type'              => in_array( (string) ( $data['type'] ?? '' ), self::TYPES, true ) ? (string) $data['type'] : 'bug',
 			'priority'          => in_array( (string) ( $data['priority'] ?? '' ), self::PRIORITIES, true ) ? (string) $data['priority'] : 'normal',
 			'environment'       => (string) wp_json_encode( $environment ),
-			'attachment_id'     => $ids[0] ?? 0,
-			'attachment_ids'    => (string) wp_json_encode( $ids ),
+			'files'             => (string) wp_json_encode( $files ),
 			// Without the central channel the request stays local; when the
 			// site is paired later, Sync::run() queues these for delivery.
 			'sync_state'        => $this->sync_enabled() ? 'pending' : 'local',
@@ -399,6 +416,9 @@ final class Module extends BaseModule {
 		$wpdb->insert( "{$wpdb->prefix}uxstudio_service_requests", $row );
 
 		$id = (int) $wpdb->insert_id;
+		foreach ( $files as $file ) {
+			Files::release_claim( $file['key'] );
+		}
 
 		ActivityLog::log( 'service-requests', 'create', 'service_request', $id );
 
@@ -434,7 +454,7 @@ final class Module extends BaseModule {
 	 * there (it is refreshed on every sync) and is not changed from here.
 	 *
 	 * @param int                  $id     Row id.
-	 * @param array<string, mixed> $fields Subset of title, description, page_url, requester_phone, budget, deadline, admin_note, status, type, priority, attachment_ids.
+	 * @param array<string, mixed> $fields Subset of title, description, page_url, requester_phone, budget, deadline, admin_note, status, type, priority, file_keys.
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function update_item( int $id, array $fields ) {
@@ -487,10 +507,10 @@ final class Module extends BaseModule {
 			}
 		}
 
-		$old_ids = $this->attachment_ids_of( $row );
-		$new_ids = null;
-		if ( array_key_exists( 'attachment_ids', $fields ) ) {
-			$new_ids = self::clean_attachment_ids( $fields['attachment_ids'] );
+		$old_files = $this->files_of( $row );
+		$new_files = null;
+		if ( array_key_exists( 'file_keys', $fields ) ) {
+			$new_files = $this->resolve_files( $old_files, $fields['file_keys'] );
 		}
 
 		$changes = array();
@@ -503,10 +523,10 @@ final class Module extends BaseModule {
 				);
 			}
 		}
-		if ( null !== $new_ids && $new_ids !== $old_ids ) {
+		if ( null !== $new_files && array_column( $new_files, 'key' ) !== array_column( $old_files, 'key' ) ) {
 			$changes['attachments'] = array(
-				'old' => (string) count( $old_ids ),
-				'new' => (string) count( $new_ids ),
+				'old' => implode( ', ', array_column( $old_files, 'name' ) ),
+				'new' => implode( ', ', array_column( $new_files, 'name' ) ),
 			);
 		}
 
@@ -516,14 +536,25 @@ final class Module extends BaseModule {
 
 		$update = $new;
 		unset( $update['deadline'] );
-		if ( null !== $new_ids ) {
-			$update['attachment_ids'] = (string) wp_json_encode( $new_ids );
-			$update['attachment_id']  = $new_ids[0] ?? 0;
+		if ( null !== $new_files ) {
+			$update['files'] = (string) wp_json_encode( $new_files );
 		}
 		$update['revisions']  = (string) wp_json_encode( $this->append_revision( $row, $changes ) );
 		$update['updated_at'] = current_time( 'mysql' );
 
 		$wpdb->update( "{$wpdb->prefix}uxstudio_service_requests", $update, array( 'id' => $id ) );
+
+		if ( null !== $new_files ) {
+			$kept = array_column( $new_files, 'key' );
+			foreach ( $old_files as $file ) {
+				if ( ! in_array( $file['key'], $kept, true ) ) {
+					Files::delete( $file['key'] );
+				}
+			}
+			foreach ( $new_files as $file ) {
+				Files::release_claim( $file['key'] );
+			}
+		}
 
 		// A date column cannot be written as an empty string.
 		if ( array_key_exists( 'deadline', $new ) ) {
@@ -560,21 +591,6 @@ final class Module extends BaseModule {
 			'changes' => $changes,
 		);
 		return array_slice( $history, -100 );
-	}
-
-	/**
-	 * Attachment ids of a raw row (the multi-file column, else the single legacy one).
-	 *
-	 * @param array<string, mixed> $row Raw row.
-	 * @return int[]
-	 */
-	private function attachment_ids_of( array $row ): array {
-		$ids = json_decode( (string) ( $row['attachment_ids'] ?? '' ), true );
-		$ids = is_array( $ids ) ? array_values( array_filter( array_map( 'absint', $ids ) ) ) : array();
-		if ( array() === $ids && (int) ( $row['attachment_id'] ?? 0 ) > 0 ) {
-			$ids = array( (int) $row['attachment_id'] );
-		}
-		return $ids;
 	}
 
 	/**
@@ -727,8 +743,8 @@ final class Module extends BaseModule {
 	public function delete_item( int $id ): bool {
 		global $wpdb;
 
-		$existing = $this->get_item( $id );
-		if ( null === $existing ) {
+		$row = $this->get_row( $id );
+		if ( null === $row ) {
 			return false;
 		}
 
@@ -737,6 +753,9 @@ final class Module extends BaseModule {
 		if ( $deleted ) {
 			// Unsent replies of a request that no longer exists would only fail forever.
 			$wpdb->delete( "{$wpdb->prefix}uxstudio_service_request_outbox", array( 'request_id' => $id ), array( '%d' ) );
+			foreach ( $this->files_of( $row ) as $file ) {
+				Files::delete( $file['key'] );
+			}
 			ActivityLog::log( 'service-requests', 'delete', 'service_request', $id );
 		}
 
@@ -766,6 +785,7 @@ final class Module extends BaseModule {
 	private function notify_new_request( array $item ): void {
 		$mail = $this->build_notification( $item );
 		wp_mail( $mail['to'], $mail['subject'], $mail['message'], $mail['headers'], $mail['attachments'] );
+		Files::remove_temp_copies( $mail['attachments'] );
 	}
 
 	/**
@@ -809,18 +829,19 @@ final class Module extends BaseModule {
 		}
 		$html .= '</table>';
 
-		// Files are attached up to a total size most mail servers still accept.
+		// Files travel as copies under their real name, up to a total size most mail servers still accept.
 		$files = array();
 		$total = 0;
 		foreach ( (array) $item['attachments'] as $attachment ) {
-			$path = get_attached_file( (int) $attachment['id'] );
-			$size = is_string( $path ) && is_readable( $path ) ? (int) filesize( $path ) : 0;
-			if ( $size > 0 && $total + $size <= 10 * MB_IN_BYTES ) {
-				$files[] = $path;
-				$total  += $size;
+			if ( $total + (int) $attachment['size'] > 10 * MB_IN_BYTES ) {
+				continue;
+			}
+			$copy = ! empty( $attachment['private'] ) ? Files::temp_copy( (string) $attachment['id'], (string) $attachment['filename'] ) : '';
+			if ( '' !== $copy ) {
+				$files[] = $copy;
+				$total  += (int) $attachment['size'];
 			}
 		}
-
 		$headers = array( 'Content-Type: text/html; charset=UTF-8' );
 		if ( is_email( (string) $item['requester_email'] ) ) {
 			$headers[] = 'Reply-To: ' . $item['requester_email'];
@@ -847,21 +868,30 @@ final class Module extends BaseModule {
 		$revisions   = json_decode( (string) ( $row['revisions'] ?? '' ), true );
 
 		$attachments = array();
-		foreach ( $this->attachment_ids_of( $row ) as $attachment_id ) {
-			$url = wp_get_attachment_url( $attachment_id );
-			if ( ! is_string( $url ) ) {
-				continue;
-			}
-			$path          = get_attached_file( $attachment_id );
+		foreach ( $this->files_of( $row ) as $file ) {
 			$attachments[] = array(
-				'id'       => $attachment_id,
-				'url'      => $url,
-				'filename' => is_string( $path ) ? wp_basename( $path ) : wp_basename( $url ),
-				'size'     => is_string( $path ) && is_readable( $path ) ? (int) filesize( $path ) : 0,
-				'mime'     => (string) get_post_mime_type( $attachment_id ),
+				'id'       => $file['key'],
+				// Served by the download route, to a logged-in administrator only.
+				'url'      => Files::url( (int) $row['id'], $file['key'] ),
+				'filename' => $file['name'],
+				'size'     => $file['size'],
+				'mime'     => $file['mime'],
+				'private'  => true,
 			);
 		}
-
+		// Requests filed before attachments became private point at a media library item.
+		$legacy_id = (int) ( $row['attachment_id'] ?? 0 );
+		if ( $legacy_id > 0 && is_string( wp_get_attachment_url( $legacy_id ) ) ) {
+			$path          = get_attached_file( $legacy_id );
+			$attachments[] = array(
+				'id'       => 'media-' . $legacy_id,
+				'url'      => (string) wp_get_attachment_url( $legacy_id ),
+				'filename' => is_string( $path ) ? wp_basename( $path ) : '',
+				'size'     => is_string( $path ) && is_readable( $path ) ? (int) filesize( $path ) : 0,
+				'mime'     => (string) get_post_mime_type( $legacy_id ),
+				'private'  => false,
+			);
+		}
 		$deadline = (string) ( $row['deadline'] ?? '' );
 
 		return array(
