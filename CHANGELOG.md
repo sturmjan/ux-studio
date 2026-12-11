@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Added: Service Requests works on its own. Every request is kept on the site and managed in the admin; when the site is paired with UX1 Network app, each request is also sent there (requests filed before pairing are sent once it is paired; migrated requests only on demand with the send button). Status and conversation come from UX1 Network app only for requests that exist there.
-- Added: Service Requests - several attachments per request from the media library (upload tab has drag and drop), attachments listed with links, sent to UX1 Network app one by one.
+- Added: Service Requests - several private attachments per request (up to 10 files of 10 MB; images, PDF, Office, text, ZIP). Uploaded by choosing or dropping files, stored outside the media library in a folder the web server refuses to serve (random names without extension), downloaded only through an administrator-only route, deleted together with the request, sent to UX1 Network app one by one. Requests filed earlier keep their media library file (shown read-only). On nginx point the folder outside the web root (UXSTUDIO_PRIVATE_DIR or the filter uxstudio_service_requests_dir).
 - Added: Service Requests - new fields phone, budget and deadline (past-deadline highlight in the list, in the widget and in the detail); phone, budget and deadline travel to UX1 Network app as a block under the description.
 - Added: Service Requests - list with search, status filter, date range, sortable columns, paging, bulk delete and bulk status change, status change in the row, new status "rejected".
 - Added: Service Requests - detail with editing of all fields, an internal note (stays on the site) and a history of changes (who, when, from what to what).

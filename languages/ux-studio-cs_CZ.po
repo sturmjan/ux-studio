@@ -41711,3 +41711,27 @@ msgstr "Po termínu"
 
 msgid "Open service requests"
 msgstr "Otevřít servisní požadavky"
+
+msgid "A request can have at most 10 files."
+msgstr "Požadavek může mít nejvýše 10 souborů."
+
+msgid "Drop files here or"
+msgstr "Přetáhněte soubory sem nebo"
+
+msgid "choose files"
+msgstr "vyberte soubory"
+
+msgid "Up to 10 files, 10 MB each (images, PDF, Office documents, text, ZIP). They are stored privately and only administrators can download them."
+msgstr "Až 10 souborů, každý do 10 MB (obrázky, PDF, dokumenty Office, text, ZIP). Ukládají se soukromě a stáhnout je mohou jen správci."
+
+msgid "The file could not be uploaded."
+msgstr "Soubor se nepodařilo nahrát."
+
+msgid "The file is empty or larger than 10 MB."
+msgstr "Soubor je prázdný nebo větší než 10 MB."
+
+msgid "This type of file is not allowed."
+msgstr "Tento typ souboru není povolen."
+
+msgid "The folder for attachments cannot be created."
+msgstr "Složku pro přílohy se nepodařilo vytvořit."
