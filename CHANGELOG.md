@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.3 - 2026-12-11
+
+- Fixed: migration from UX1 - SMTP E-mail with the Gmail API. UX1 stored the transport as `gmail_api` and kept the client secret and the OAuth refresh token in plain text inside the module settings; UX1 Studio expects `gmail` and encrypted secrets, so a migrated site looked configured, the log said "success", but the mail went out through the default WordPress mailer (`mailer` = smtp). The migration (and, once, every site that was migrated before) now maps `gmail_api` to `gmail`, moves the secrets to the encrypted store (never overwriting one that is already set), creates the OAuth state option and removes the plain text values. Found on battlezone.cz.
+- Added: tests/migration-smtp-secrets.php.
+
+
 ## 0.34.2 - 2026-12-10
 
 - Fixed: AI Assistant - a post that has ended (UPLYNULO, e.g. "Víkendový provoz skiareálu" with "(5.-6.12.)") was passed over for ANY current post, even an unrelated or half-year-old one, and in `newest` mode it was put behind every other post. On benecko.info the questions about the Husky rental and the lift got "I do not have the information" with posts from June or last season. Now a current post of the last 60 days still comes first, but an ended recent post beats an old current one, and when the ended post is newer than the pick it goes along as a second row (marked UPLYNULO), so the model can say "this applied on the weekend of 5.-6.12., it is over". In `newest` mode the posts are strictly newest first, an ended one stays in the results with its mark.

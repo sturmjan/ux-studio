@@ -242,6 +242,7 @@ final class Migrator {
 		self::remap_pixel_tag_keys( $log, $dry_run );
 		self::apply_key_remaps( $log, $dry_run );
 		self::apply_key_remaps_v2( $log, $dry_run );
+		self::remap_smtp_secrets( $log, $dry_run );
 
 		// 4d) Carry over API keys the operator already filled in on the legacy
 		// plugin, into the encrypted studio secret store, so they don't have to
@@ -496,9 +497,92 @@ final class Migrator {
 			self::apply_key_remaps_v2( $log, false );
 			update_option( self::KEYREMAP_V2_OPTION, gmdate( 'c' ), true );
 		}
+		// Third round (2026-12-11): SMTP secrets and the `gmail_api` mailer id of UX1, for sites migrated before it.
+		if ( ! get_option( self::KEYREMAP_V3_OPTION ) ) {
+			$log = array();
+			self::remap_smtp_secrets( $log, false );
+			update_option( self::KEYREMAP_V3_OPTION, gmdate( 'c' ), true );
+		}
 		// Remaps that need registered post types/taxonomies wait for wp_loaded.
 		if ( ! get_option( self::KEYREMAP_V2_LATE_OPTION ) ) {
 			add_action( 'wp_loaded', array( self::class, 'repair_after_init' ) );
+		}
+	}
+
+	/** Flag: the 2026-12-11 SMTP secrets remap ran. */
+	private const KEYREMAP_V3_OPTION = 'uxstudio_keyremap_v3';
+
+	/**
+	 * smtp-email: UX1 kept the Gmail OAuth data and the provider secrets in plain text inside the module settings and
+	 * called the Gmail transport `gmail_api`. UX1 Studio keeps secrets encrypted (Security::store_secret), the OAuth state
+	 * in its own option and knows the transport as `gmail`. The framework copy moved the blob verbatim, so a migrated site
+	 * looked configured but fell back to the WordPress default mailer (the log said "success" with `mailer` = smtp).
+	 *
+	 * Idempotent: never overwrites a secret that is already stored, removes the plain text values afterwards.
+	 *
+	 * @param string[] $log     Log lines (by reference).
+	 * @param bool     $dry_run When true, only log what would happen.
+	 */
+	private static function remap_smtp_secrets( array &$log, bool $dry_run ): void {
+		$settings = get_option( 'uxstudio_smtp_email', null );
+		if ( ! is_array( $settings ) ) {
+			return;
+		}
+		$changed = false;
+
+		if ( 'gmail_api' === ( $settings['mailer'] ?? '' ) ) {
+			$settings['mailer'] = 'gmail';
+			$changed            = true;
+			$log[]              = 'smtp-email: mailer gmail_api -> gmail';
+		}
+
+		foreach ( \UxStudio\Modules\SmtpEmail\Module::secret_fields() as $key => $secret_option ) {
+			if ( ! array_key_exists( $key, $settings ) ) {
+				continue;
+			}
+			$plain = (string) $settings[ $key ];
+			if ( '' !== $plain ) {
+				$log[] = "secret smtp-email:{$key} -> {$secret_option}";
+				if ( ! $dry_run && '' === Security::get_secret( $secret_option ) ) {
+					Security::store_secret( $secret_option, $plain );
+				}
+			}
+			unset( $settings[ $key ] );
+			$changed = true;
+		}
+
+		$oauth = $settings['gmail_oauth'] ?? null;
+		if ( is_array( $oauth ) ) {
+			$refresh_option = 'uxstudio_secret_smtp_gmail_refresh_token';
+			$refresh        = (string) ( $oauth['refresh_token'] ?? '' );
+			if ( '' !== $refresh ) {
+				$log[] = "secret smtp-email:gmail_oauth.refresh_token -> {$refresh_option}";
+				if ( ! $dry_run && '' === Security::get_secret( $refresh_option ) ) {
+					Security::store_secret( $refresh_option, $refresh );
+				}
+				if ( ! $dry_run && false === get_option( 'uxstudio_smtp_gmail_oauth', false ) ) {
+					// No access token: the module asks Google for a new one on the first send.
+					add_option(
+						'uxstudio_smtp_gmail_oauth',
+						array(
+							'email'        => (string) ( $oauth['email'] ?? '' ),
+							'name'         => (string) ( $oauth['name'] ?? '' ),
+							'access_token' => '',
+							'expires'      => 0,
+							'status'       => 'connected',
+							'last_error'   => '',
+						),
+						'',
+						false
+					);
+				}
+			}
+			unset( $settings['gmail_oauth'] );
+			$changed = true;
+		}
+
+		if ( $changed && ! $dry_run ) {
+			update_option( 'uxstudio_smtp_email', $settings, Settings::should_autoload( $settings ) );
 		}
 	}
 
