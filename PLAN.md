@@ -4985,3 +4985,28 @@ Otázka není technická drobnost: určuje, jak rychle se úprava dostane do obo
 **Lokální vývoj ve všech variantách stejně:** jádro bude v obou lokálních projektech připojené odkazem na jednu složku (junction, stejně jako dnes `ux-studio-csp`), takže úpravu v jádru hned vidím na lokálních pobytech i v lokální CA a otestuju obojí bez kopírování. Kopie s pevnou verzí vzniká až při vydání.
 
 **Doporučení: A**, s automatem na aktualizaci (bez něj by to bylo pomalé). Důvody: oba produkty se vydávají jinak a v jiném tempu (plugin podepsanými ZIPy pro weby klientů, CA nasazením na Hostinger), takže každý potřebuje vlastní pevnou verzi jádra; jádro bude čisté (v samostatném repu nejde omylem zavolat WordPress ani CA); a pozdější třetí hostitel (UX1 Studio pro Joomlu) se připojí stejně. D je lákavé pro rychlost, ale znamená přestavět vydávání obou projektů; dává smysl až později, pokud se A ukáže jako pomalé.
+
+## 46. Servisní požadavky: samostatně i s CA, tickety z nespárovaných webů (2026-12-11, HOTOVO LOKÁLNĚ, větev `feature/service-requests-parity`, nepushnuto)
+
+**Cíl:** modul Servisní požadavky funguje na webu sám (seznam, filtry, hromadné akce, úprava, poznámka, historie, soukromé přílohy, e-mail, menu, widget) a ticket se vždy dostane i do UX1 Network app (CA), také když web není spárovaný. Na ticket jde reagovat z CA i z administrace WordPressu, vlákno a stav jsou synchronizované.
+
+**Režimy odesílání (`CentralClient::mode()`):**
+- `paired`: web je spárovaný (URL + sdílený klíč v nastavení Content Sync), podpis HMAC jako dosud.
+- `identity`: web nespárovaný, podepisuje vlastním klíčem Ed25519 (`Core\CentralApp\SiteKey`). Soukromý klíč je v databázi šifrovaně a nikam se neposílá; veřejný klíč jde v hlavičkách a každý ho vidí na veřejné route `GET /wp-json/uxstudio/v1/identity`, odkud si ho CA přečte a ověří, že patří webu (viz CA PLAN §46). Adresa CA se bere z konstanty `UXSTUDIO_CENTRAL_APP_URL` / filtru `uxstudio_central_app_url`, výchozí `https://app.ux1.cz`.
+- `none`: přepínač "Odesílat do UX1 Network app i bez spárování" je vypnutý, chybí `sodium` (WordPress má vlastní náhradu), nebo CA web nezná (404, odesílání se na den pozastaví a požadavky zůstanou lokální; tlačítko Odeslat/Obnovit to zkusí znovu).
+- Pozastavené propojení (kopie webu, přesun domény) neodesílá v žádném režimu.
+
+**Synchronizace (oba směry):**
+- Web → CA: nový ticket hned po uložení, nedoručené každých 5 minut (fronta s opakováním), přílohy po jedné, telefon/rozpočet/termín jako blok pod popisem; odpovědi klienta přes `outbox`.
+- CA → web: stav a celé vlákno se tahají každých 5 minut cronem a okamžitě při otevření detailu (nejvýš jednou za 30 s na požadavek). U požadavku, který v CA existuje, je stav jen ke čtení (patří CA).
+- Požadavky vzniklé před dostupností kanálu (`local`) se po jeho zapnutí odešlou samy; migrované ze starého UX1 (`legacy`) jen ručně.
+
+**E-maily:** řeší CA (`TicketNotifier`): potvrzení žadateli o přijetí a e-mail operátorům hned, změna stavu (vyřešeno atd.) žadateli hned, odpověď operátora push hned a e-mail po 5 minutách, odpověď klienta operátorům. Web sám posílá HTML e-mail s přílohami na adresu z nastavení modulu při vzniku požadavku.
+
+**Co se nedělá:** web neposílá správci e-mail o odpovědi z CA (chodí žadateli); neověřuje se osoba, jen že ticket podepsal držitel klíče webu.
+
+- [x] soukromé přílohy, seznam, detail, menu 1. úrovně, widget, kalendář (`DatePicker`)
+- [x] podpis klíčem webu, route `identity`, režimy v `CentralClient`, pull při otevření detailu
+- [x] ověřeno lokálně proti CA z pracovní kopie (ticket z nespárovaného webu, odpověď z WP, odpověď z CA, vyřešení)
+- [ ] nasadit CA (migrace 146), pak vydat plugin; ověřit na reálném nespárovaném webu
+- [ ] ověřit v prohlížeči přepínač "bez spárování" a stavové popisky v seznamu

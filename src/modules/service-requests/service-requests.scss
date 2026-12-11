@@ -1,0 +1,49 @@
+/* Compact layout of the service request form and detail. */
+#ux-studio-root .uxs-sr {
+	&__grid {
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: var(--uxs-sp-3) var(--uxs-sp-4);
+		margin-bottom: var(--uxs-sp-4);
+
+		@media (max-width: 1280px) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+		@media (max-width: 720px) { grid-template-columns: minmax(0, 1fr); }
+	}
+
+	&__pair {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+		gap: var(--uxs-sp-3) var(--uxs-sp-4);
+		margin-bottom: var(--uxs-sp-4);
+	}
+
+	&__field {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+
+		> label { font-size: var(--uxs-fs-s); font-weight: 600; color: var(--uxs-text-soft); }
+		> .uxs-input:not(.uxs-datepicker__button),
+		> select,
+		> textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
+		.uxs-datepicker, .uxs-datepicker__field { width: 100%; }
+		.uxs-datepicker__button { width: 100%; }
+	}
+
+	&__wide { grid-column: 1 / -1; }
+
+	&__section {
+		margin-top: var(--uxs-sp-3);
+		border-top: 1px solid var(--uxs-border);
+
+		> summary {
+			padding: var(--uxs-sp-3) 0;
+			cursor: pointer;
+			font-weight: 600;
+		}
+	}
+
+	&__actions { display: flex; flex-wrap: wrap; gap: var(--uxs-sp-2); align-items: center; }
+}
+

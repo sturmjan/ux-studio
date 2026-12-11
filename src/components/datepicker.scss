@@ -1,0 +1,116 @@
+/* Date field with a month calendar (components/DatePicker.tsx). */
+#ux-studio-root .uxs-datepicker {
+	position: relative;
+	display: inline-block;
+	max-width: 100%;
+
+	&__field { position: relative; display: inline-flex; align-items: center; }
+
+	&__button {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--uxs-sp-2);
+		min-width: 150px;
+		text-align: left;
+		cursor: pointer;
+		color: var(--uxs-text);
+	}
+
+	&__placeholder { color: var(--uxs-text-soft); }
+
+	&__clear {
+		position: absolute;
+		right: 6px;
+		display: inline-flex;
+		padding: 2px;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--uxs-text-soft);
+		cursor: pointer;
+
+		&:hover { color: var(--uxs-danger); }
+	}
+
+	&__pop {
+		position: absolute;
+		z-index: 50;
+		top: calc(100% + 4px);
+		left: 0;
+		width: 280px;
+		padding: var(--uxs-sp-3);
+		border: 1px solid var(--uxs-border);
+		border-radius: var(--uxs-radius);
+		background: var(--uxs-surface);
+		box-shadow: var(--uxs-shadow-2);
+	}
+
+	&__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: var(--uxs-sp-2);
+		text-transform: capitalize;
+
+		button {
+			display: inline-flex;
+			padding: 4px;
+			border: 0;
+			border-radius: var(--uxs-radius-s);
+			background: transparent;
+			color: var(--uxs-text);
+			cursor: pointer;
+
+			&:hover { background: var(--uxs-surface-2); }
+		}
+	}
+
+	&__grid {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		gap: 2px;
+	}
+
+	&__dow {
+		padding: 4px 0;
+		text-align: center;
+		font-size: 11px;
+		text-transform: uppercase;
+		color: var(--uxs-text-soft);
+	}
+
+	&__day {
+		aspect-ratio: 1;
+		border: 0;
+		border-radius: var(--uxs-radius-s);
+		background: transparent;
+		color: var(--uxs-text);
+		font-size: var(--uxs-fs-s);
+		cursor: pointer;
+
+		&:hover:not(:disabled) { background: var(--uxs-surface-2); }
+		&.is-out { color: var(--uxs-text-soft); opacity: 0.55; }
+		&.is-today { box-shadow: inset 0 0 0 1px var(--uxs-accent); }
+		&.is-selected,
+		&.is-selected:hover { background: var(--uxs-accent); color: var(--uxs-text-inverse); opacity: 1; }
+		&:disabled { opacity: 0.3; cursor: not-allowed; }
+	}
+
+	&__foot {
+		display: flex;
+		justify-content: space-between;
+		margin-top: var(--uxs-sp-2);
+		padding-top: var(--uxs-sp-2);
+		border-top: 1px solid var(--uxs-border);
+
+		button {
+			border: 0;
+			background: transparent;
+			color: var(--uxs-brand-text);
+			font-size: var(--uxs-fs-s);
+			cursor: pointer;
+
+			&:hover { text-decoration: underline; }
+		}
+	}
+}

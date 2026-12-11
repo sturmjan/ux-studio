@@ -6,6 +6,8 @@
 
 @use './app/wizard/wizard';
 @use './app/mcp';
+@use './components/datepicker';
+@use './modules/service-requests/service-requests';
 @use './app/transfer/transfer';
 
 /* Every text-like field. One list, so a new input type (url, email, search ...) never ends up with the plain WP look

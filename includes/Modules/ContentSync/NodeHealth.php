@@ -609,18 +609,16 @@ final class NodeHealth {
 			'new'         => 'open',
 			'in_progress' => 'in_progress',
 			'completed'   => 'done',
+			'rejected'    => 'rejected',
 		);
 		$to_legacy = array(
 			'open'        => 'new',
 			'in_progress' => 'in_progress',
 			'done'        => 'completed',
+			'rejected'    => 'rejected',
 		);
 
 		$status = sanitize_key( (string) $request->get_param( 'status' ) );
-		if ( 'rejected' === $status ) {
-			// The Studio has no "rejected" state.
-			return new WP_REST_Response( array(), 200 );
-		}
 
 		$module = $this->module_instance( 'service-requests' );
 		if ( $module instanceof ServiceRequestsModule ) {
@@ -653,11 +651,11 @@ final class NodeHealth {
 				'user_name'  => (string) ( $row['requester_name'] ?? '' ),
 				'user_email' => (string) ( $row['requester_email'] ?? '' ),
 				'url'        => (string) ( $row['page_url'] ?? '' ),
-				'budget'     => '',
-				'deadline'   => '',
-				'admin_note' => '',
+				'budget'     => (string) ( $row['budget'] ?? '' ),
+				'deadline'   => (string) ( $row['deadline'] ?? '' ),
+				'admin_note' => (string) ( $row['admin_note'] ?? '' ),
 				'created_at' => (string) ( $row['created_at'] ?? '' ),
-				'updated_at' => (string) ( $row['synced_at'] ?? $row['created_at'] ?? '' ),
+				'updated_at' => (string) ( ! empty( $row['updated_at'] ) ? $row['updated_at'] : ( $row['synced_at'] ?? $row['created_at'] ?? '' ) ),
 			);
 		}
 

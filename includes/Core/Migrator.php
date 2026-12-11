@@ -984,15 +984,23 @@ final class Migrator {
 				break;
 
 			case 'service-requests':
-				// subject->title, user_email->requester_email; legacy multi-file
-				// attachments / budget / phone / admin_note have no new column.
+				// subject->title, user_email->requester_email, user_name->requester_name, user_phone->requester_phone,
+				// url->page_url; budget, deadline, admin_note and the change history are carried over (the history
+				// keeps its legacy shape, the screen reads both). Legacy statuses new/completed map to open/done.
+				// Files of the legacy module lived in its own folder, outside the media library, and are not
+				// migrated. sync_state = legacy: old requests are not pushed to UX1 Network app on their own (the
+				// send button of a request does it on demand).
 				self::copy_when_empty(
 					$wpdb->prefix . 'ux1_service_requests',
 					$wpdb->prefix . 'uxstudio_service_requests',
-					"INSERT INTO %NEW% (created_at, title, description, status, requester_email, attachment_id)
-					 SELECT created_at, LEFT(subject,255), description,
-					        IF(status IN ('open','in_progress','done'), status, 'open'),
-					        user_email, 0 FROM %OLD%"
+					"INSERT INTO %NEW% (created_at, updated_at, title, description, status, requester_email, requester_name,
+					        requester_user_id, requester_phone, page_url, budget, deadline, admin_note, revisions, attachment_id, sync_state)
+					 SELECT created_at, updated_at, LEFT(subject,255), description,
+					        CASE status WHEN 'completed' THEN 'done' WHEN 'done' THEN 'done' WHEN 'rejected' THEN 'rejected'
+					             WHEN 'in_progress' THEN 'in_progress' ELSE 'open' END,
+					        user_email, LEFT(COALESCE(user_name,''),255), COALESCE(user_id,0), LEFT(COALESCE(user_phone,''),50),
+					        LEFT(COALESCE(url,''),500), LEFT(COALESCE(budget,''),100), deadline, admin_note, revisions, 0, 'legacy'
+					 FROM %OLD%"
 				);
 				break;
 

@@ -51,7 +51,7 @@ final class Sync {
 		'waiting_vendor' => 'in_progress',
 		'resolved'       => 'done',
 		'closed'         => 'done',
-		'rejected'       => 'done',
+		'rejected'       => 'rejected',
 	);
 
 	/** After this many failed attempts we stop retrying automatically. */
@@ -123,6 +123,10 @@ final class Sync {
 			return $out;
 		}
 
+		// Requests filed while the site was not paired are delivered now.
+		global $wpdb;
+		$wpdb->query( "UPDATE " . self::table() . " SET sync_state = 'pending' WHERE sync_state = 'local' AND central_ticket_id = 0" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
 		$out['pushed']  = self::push_pending( 20 );
 		$out['replies'] = self::flush_outbox( 40 );
 		$out['pulled']  = self::pull_updates( 30 );
@@ -149,7 +153,7 @@ final class Sync {
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				"SELECT * FROM {$table}
 				  WHERE central_ticket_id = 0
-				    AND sync_state <> 'error'
+				    AND sync_state NOT IN ('error', 'local', 'legacy')
 				    AND sync_attempts < %d
 				  ORDER BY id ASC
 				  LIMIT %d",
@@ -183,7 +187,7 @@ final class Sync {
 			array(
 				'external_id'          => self::external_id( (int) $row['id'] ),
 				'subject'              => (string) $row['title'],
-				'description'          => (string) $row['description'],
+				'description'          => self::central_description( $row ),
 				'url'                  => (string) ( $row['page_url'] ?? '' ),
 				'type'                 => (string) ( $row['type'] ?? 'bug' ),
 				'priority'             => (string) ( $row['priority'] ?? 'normal' ),
@@ -205,26 +209,79 @@ final class Sync {
 		// The attachment goes as a separate signed upload - putting file bytes
 		// in the JSON body would base64-inflate them by a third and blow past
 		// UX1 Network app's body limits on anything bigger than a screenshot.
-		$attachment_id = (int) ( $row['attachment_id'] ?? 0 );
-		if ( $attachment_id > 0 ) {
-			$path = get_attached_file( $attachment_id );
-			if ( is_string( $path ) && '' !== $path ) {
-				$upload = CentralClient::upload(
-					self::external_id( (int) $row['id'] ),
-					$path,
-					(string) basename( $path )
-				);
-				if ( $upload instanceof WP_Error ) {
-					// The ticket itself is through; a failed attachment must
-					// not push the whole row back into the retry queue, or the
-					// UX1 Network app would keep receiving duplicate creates.
-					ActivityLog::log( 'service-requests', 'attachment_failed', 'service_request', (int) $row['id'], array( 'error' => $upload->get_error_message() ) );
+		foreach ( self::files( $row ) as $file ) {
+			$upload = CentralClient::upload(
+				self::external_id( (int) $row['id'] ),
+				$file['path'],
+				$file['name']
+			);
+			if ( $upload instanceof WP_Error ) {
+				// The ticket itself is through; a failed attachment must
+				// not push the whole row back into the retry queue, or the
+				// UX1 Network app would keep receiving duplicate creates.
+				ActivityLog::log( 'service-requests', 'attachment_failed', 'service_request', (int) $row['id'], array( 'error' => $upload->get_error_message() ) );
+			}
+		}
+		ActivityLog::log( 'service-requests', 'pushed', 'service_request', (int) $row['id'], array( 'number' => (string) ( $ticket['number'] ?? '' ) ) );
+		return true;
+	}
+
+	/**
+	 * Description as UX1 Network app receives it: the fields it has no column
+	 * for (phone, budget, deadline) travel as a short block under the text.
+	 *
+	 * @param array $row Local request row.
+	 */
+	private static function central_description( array $row ): string {
+		$text  = (string) ( $row['description'] ?? '' );
+		$extra = array();
+		foreach (
+			array(
+				'requester_phone' => 'Phone',
+				'budget'          => 'Budget',
+				'deadline'        => 'Deadline',
+			) as $key => $label
+		) {
+			$value = trim( (string) ( $row[ $key ] ?? '' ) );
+			if ( '' !== $value && '0000-00-00' !== $value ) {
+				$extra[] = $label . ': ' . $value;
+			}
+		}
+		return array() === $extra ? $text : rtrim( $text ) . "\n\n---\n" . implode( "\n", $extra );
+	}
+
+	/**
+	 * Files of a local row that can be uploaded: its private files plus the media
+	 * library item of a request filed before attachments became private.
+	 *
+	 * @param array $row Local request row.
+	 * @return array<int, array{path: string, name: string}>
+	 */
+	private static function files( array $row ): array {
+		$out = array();
+		foreach ( (array) json_decode( (string) ( $row['files'] ?? '' ), true ) as $f ) {
+			if ( is_array( $f ) && Files::is_key( $f['key'] ?? null ) ) {
+				$path = Files::path( (string) $f['key'] );
+				if ( '' !== $path ) {
+					$out[] = array(
+						'path' => $path,
+						'name' => (string) ( $f['name'] ?? $f['key'] ),
+					);
 				}
 			}
 		}
-
-		ActivityLog::log( 'service-requests', 'pushed', 'service_request', (int) $row['id'], array( 'number' => (string) ( $ticket['number'] ?? '' ) ) );
-		return true;
+		// Requests filed before attachments became private point at a media library item.
+		$legacy = (int) ( $row['attachment_id'] ?? 0 );
+		if ( $legacy > 0 ) {
+			$path = get_attached_file( $legacy );
+			if ( is_string( $path ) && '' !== $path ) {
+				$out[] = array(
+					'path' => $path,
+					'name' => (string) basename( $path ),
+				);
+			}
+		}
+		return $out;
 	}
 
 	// ══════════════════════════════════════════════════════════════════
@@ -524,6 +581,21 @@ final class Sync {
 		global $wpdb;
 
 		$permanent = (bool) ( $error->get_error_data()['permanent'] ?? false );
+
+		// An unpaired site that UX1 Network app does not know (404), or a UX1 Network app that does not understand the
+		// signature of a site yet (400, an older version), is not a problem of the request. It stays local and the
+		// sending pauses for a day (CentralClient::mode()); the Send button tries again.
+		if ( in_array( (int) ( $error->get_error_data()['status'] ?? 0 ), array( 400, 404 ), true ) && 'identity' === CentralClient::mode() ) {
+			set_transient( CentralClient::UNREGISTERED_FLAG, 1, DAY_IN_SECONDS );
+			$wpdb->query(
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					'UPDATE ' . self::table() . " SET sync_state = 'local', sync_error = '', sync_attempts = 0 WHERE id = %d",
+					$request_id
+				)
+			);
+			return;
+		}
 
 		$wpdb->query(
 			$wpdb->prepare(
