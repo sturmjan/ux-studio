@@ -92,6 +92,7 @@ final class ModuleLinks {
 			array( 'elementor-import', __( 'Elementor Import', 'ux-studio' ), 'tools.php', '' ),
 			array( 'activity-log', __( 'Activity Log', 'ux-studio' ), 'tools.php', '' ),
 			array( 'email-log', __( 'E-mail Log', 'ux-studio' ), 'tools.php', 'email-log' ),
+			array( 'service-requests', __( 'Service Requests', 'ux-studio' ), 'tools.php', 'service-requests' ),
 			array( 'dns-manager', __( 'DNS Management', 'ux-studio' ), 'tools.php', '' ),
 			array( 'vulnerability-scanner', __( 'Vulnerability Scanner', 'ux-studio' ), 'tools.php', 'vulnerabilities' ),
 			array( 'page-load', __( 'Page Load', 'ux-studio' ), 'tools.php', '' ),
@@ -304,6 +305,9 @@ final class ModuleLinks {
 				if ( class_exists( '\UxStudio\Modules\AiAssistant\InquiryRestController' ) ) {
 					$count += \UxStudio\Modules\AiAssistant\InquiryRestController::count_new();
 				}
+				break;
+			case 'service-requests':
+				$count = class_exists( '\UxStudio\Modules\ServiceRequests\Module' ) ? \UxStudio\Modules\ServiceRequests\Module::attention_count() : 0;
 				break;
 			case 'email-log':
 				$since = gmdate( 'Y-m-d H:i:s', time() - WEEK_IN_SECONDS );

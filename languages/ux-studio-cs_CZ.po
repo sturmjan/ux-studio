@@ -41609,3 +41609,105 @@ msgstr "Slova, která na vašem webu znamenají totéž, jedna skupina na řáde
 
 msgid "no longer applies"
 msgstr "uplynulo, už neplatí"
+
+msgid "Budget"
+msgstr "Rozpočet"
+
+msgid "Deadline"
+msgstr "Termín"
+
+msgid "Internal note"
+msgstr "Interní poznámka"
+
+msgid "Attach files"
+msgstr "Přiložit soubory"
+
+msgid "New service request"
+msgstr "Nový servisní požadavek"
+
+msgid "A short title that tells the problem in one line."
+msgstr "Krátký název, který popíše problém na jeden řádek."
+
+msgid "The address of the page where the problem is seen. It saves time on finding it."
+msgstr "Adresa stránky, kde je problém vidět. Ušetří čas při hledání."
+
+msgid "Details about this site (WordPress and PHP version, theme, plugins, your browser) are attached automatically, so nobody has to look them up."
+msgstr "Údaje o tomto webu (verze WordPressu a PHP, šablona, pluginy, váš prohlížeč) se přiloží automaticky, takže je nikdo nemusí dohledávat."
+
+msgid "The request is also sent to UX1 Network app."
+msgstr "Požadavek se zároveň odešle do UX1 Network app."
+
+msgid "The request is kept on this site and e-mailed to the notification address."
+msgstr "Požadavek zůstane uložený na tomto webu a odešle se e-mailem na adresu pro upozornění."
+
+msgid "This request has not reached UX1 Network app yet:"
+msgstr "Tento požadavek zatím nedorazil do UX1 Network app:"
+
+msgid "The status of this request is managed in UX1 Network app."
+msgstr "Stav tohoto požadavku se spravuje v UX1 Network app."
+
+msgid "Open the page"
+msgstr "Otevřít stránku"
+
+msgid "Past the deadline."
+msgstr "Termín už uplynul."
+
+msgid "Stays on this site. It is never sent to UX1 Network app."
+msgstr "Zůstává na tomto webu. Do UX1 Network app se nikdy neodesílá."
+
+msgid "Send to UX1 Network app now"
+msgstr "Odeslat do UX1 Network app hned"
+
+msgid "You can reply once the request reaches UX1 Network app."
+msgstr "Odpovědět půjde, až požadavek dorazí do UX1 Network app."
+
+msgid "History of changes"
+msgstr "Historie změn"
+
+msgid "Search requests…"
+msgstr "Hledat v požadavcích…"
+
+msgid "Search requests"
+msgstr "Hledat v požadavcích"
+
+msgid "Filter by status"
+msgstr "Filtrovat podle stavu"
+
+msgid "Requests per page"
+msgstr "Požadavků na stránku"
+
+msgid "selected"
+msgstr "vybráno"
+
+msgid "New status"
+msgstr "Nový stav"
+
+msgid "Change status"
+msgstr "Změnit stav"
+
+msgid "Delete the selected service requests?"
+msgstr "Smazat vybrané servisní požadavky?"
+
+msgid "No service requests found."
+msgstr "Nenalezeny žádné servisní požadavky."
+
+msgid "Deleting removes the copy on this site only. The request itself stays in UX1 Network app so nothing gets lost mid-conversation."
+msgstr "Smazáním zmizí jen kopie na tomto webu. Samotný požadavek zůstává v UX1 Network app, aby se uprostřed konverzace nic neztratilo."
+
+msgid "The title cannot be empty."
+msgstr "Název nesmí být prázdný."
+
+msgid "The conversation needs the connection to UX1 Network app. Use the internal note instead."
+msgstr "Konverzace vyžaduje propojení s UX1 Network app. Použijte místo toho interní poznámku."
+
+msgid "[Service request #%1$d] %2$s"
+msgstr "[Servisní požadavek č. %1$d] %2$s"
+
+msgid "in progress"
+msgstr "ve zpracování"
+
+msgid "Past the deadline"
+msgstr "Po termínu"
+
+msgid "Open service requests"
+msgstr "Otevřít servisní požadavky"

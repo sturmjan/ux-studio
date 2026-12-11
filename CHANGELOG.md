@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Added: Service Requests works on its own. Every request is kept on the site and managed in the admin; when the site is paired with UX1 Network app, each request is also sent there (requests filed before pairing are sent once it is paired; migrated requests only on demand with the send button). Status and conversation come from UX1 Network app only for requests that exist there.
+- Added: Service Requests - several attachments per request from the media library (upload tab has drag and drop), attachments listed with links, sent to UX1 Network app one by one.
+- Added: Service Requests - new fields phone, budget and deadline (past-deadline highlight in the list, in the widget and in the detail); phone, budget and deadline travel to UX1 Network app as a block under the description.
+- Added: Service Requests - list with search, status filter, date range, sortable columns, paging, bulk delete and bulk status change, status change in the row, new status "rejected".
+- Added: Service Requests - detail with editing of all fields, an internal note (stays on the site) and a history of changes (who, when, from what to what).
+- Added: Service Requests - HTML notification e-mail with a table of the fields, the attached files (up to 10 MB in total) and Reply-To of the requester; the subject carries the request number.
+- Added: Service Requests - link in the WordPress menu (Tools) with a bubble for new requests and requests waiting for the client, and an own dashboard widget (counts + latest five).
+- Changed: migration of the legacy Service Requests now carries phone, budget, deadline, internal note, history and author; legacy statuses new/completed map to open/done (completed used to become open). Legacy files are not migrated.
+- Changed: the Content Sync node returns budget, deadline, internal note and the status "rejected" of service requests.
+
+
 ## 0.34.2 - 2026-12-10
 
 - Fixed: AI Assistant - a post that has ended (UPLYNULO, e.g. "Víkendový provoz skiareálu" with "(5.-6.12.)") was passed over for ANY current post, even an unrelated or half-year-old one, and in `newest` mode it was put behind every other post. On benecko.info the questions about the Husky rental and the lift got "I do not have the information" with posts from June or last season. Now a current post of the last 60 days still comes first, but an ended recent post beats an old current one, and when the ended post is newer than the pick it goes along as a second row (marked UPLYNULO), so the model can say "this applied on the weekend of 5.-6.12., it is over". In `newest` mode the posts are strictly newest first, an ended one stays in the results with its mark.

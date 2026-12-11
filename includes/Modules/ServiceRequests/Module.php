@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Module extends BaseModule {
 
-	private const STATUSES = array( 'open', 'in_progress', 'done' );
+	private const STATUSES = array( 'open', 'in_progress', 'done', 'rejected' );
 
 	/**
 	 * Accepted from the submit form; anything else falls back to the default.
@@ -43,7 +43,7 @@ final class Module extends BaseModule {
 
 		\UxStudio\Core\DB::ensure_module_tables(
 			'service-requests',
-			2,
+			3,
 			function ( int $from ): void {
 				global $wpdb;
 				$charset = $wpdb->get_charset_collate();
@@ -62,6 +62,13 @@ final class Module extends BaseModule {
 						priority VARCHAR(10) NOT NULL DEFAULT 'normal',
 						environment LONGTEXT NULL,
 						attachment_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+						attachment_ids LONGTEXT NULL,
+						requester_phone VARCHAR(50) NOT NULL DEFAULT '',
+						budget VARCHAR(100) NOT NULL DEFAULT '',
+						deadline DATE NULL,
+						admin_note LONGTEXT NULL,
+						revisions LONGTEXT NULL,
+						updated_at DATETIME NULL,
 						central_ticket_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
 						central_number VARCHAR(20) NOT NULL DEFAULT '',
 						central_status VARCHAR(20) NULL,
@@ -100,6 +107,7 @@ final class Module extends BaseModule {
 		);
 
 		Sync::schedule();
+		DashboardWidget::register( $this );
 	}
 
 	/**
@@ -139,7 +147,118 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * All requests, newest first, optionally filtered by status.
+	 * Whether tickets are mirrored to UX1 Network app (the site is paired).
+	 *
+	 * The module is complete without it: every request lives in the local
+	 * table and is managed from the admin. Pairing only adds the central copy,
+	 * the conversation and the status that UX1 Network app owns.
+	 */
+	public function sync_enabled(): bool {
+		return CentralClient::is_configured();
+	}
+
+	/**
+	 * Allowed local statuses.
+	 *
+	 * @return string[]
+	 */
+	public static function statuses(): array {
+		return self::STATUSES;
+	}
+
+	/**
+	 * Fields a request can be sorted by (query value => SQL order expression).
+	 *
+	 * @var array<string, string>
+	 */
+	private const ORDER_COLUMNS = array(
+		'created_at'     => 'created_at',
+		'title'          => 'title',
+		'status'         => 'status',
+		'requester_name' => 'requester_name',
+		'priority'       => "FIELD(priority, 'critical', 'high', 'normal', 'low')",
+		'deadline'       => '(deadline IS NULL), deadline',
+	);
+
+	/**
+	 * Requests filtered, searched, sorted and paged.
+	 *
+	 * @param array<string, mixed> $args status, search, date_from, date_to (Y-m-d), orderby, order, page, per_page.
+	 * @return array{items: array<int, array<string, mixed>>, total: int, pages: int, page: int, per_page: int, counts: array<string, int>}
+	 */
+	public function query_items( array $args = array() ): array {
+		global $wpdb;
+		$table = "{$wpdb->prefix}uxstudio_service_requests";
+
+		$where  = array( '1=1' );
+		$params = array();
+
+		$status = (string) ( $args['status'] ?? '' );
+		if ( '' !== $status && in_array( $status, self::STATUSES, true ) ) {
+			$where[]  = 'status = %s';
+			$params[] = $status;
+		}
+
+		$search = trim( (string) ( $args['search'] ?? '' ) );
+		if ( '' !== $search ) {
+			$like     = '%' . $wpdb->esc_like( $search ) . '%';
+			$where[]  = '(title LIKE %s OR description LIKE %s OR requester_name LIKE %s OR requester_email LIKE %s OR central_number LIKE %s OR admin_note LIKE %s OR page_url LIKE %s)';
+			$params   = array_merge( $params, array_fill( 0, 7, $like ) );
+		}
+
+		$from = self::clean_date( (string) ( $args['date_from'] ?? '' ) );
+		if ( '' !== $from ) {
+			$where[]  = 'created_at >= %s';
+			$params[] = $from . ' 00:00:00';
+		}
+		$to = self::clean_date( (string) ( $args['date_to'] ?? '' ) );
+		if ( '' !== $to ) {
+			$where[]  = 'created_at <= %s';
+			$params[] = $to . ' 23:59:59';
+		}
+
+		$where_sql = implode( ' AND ', $where );
+
+		$orderby  = (string) ( $args['orderby'] ?? 'created_at' );
+		$order    = 'ASC' === strtoupper( (string) ( $args['order'] ?? 'DESC' ) ) ? 'ASC' : 'DESC';
+		$order_by = self::ORDER_COLUMNS[ $orderby ] ?? self::ORDER_COLUMNS['created_at'];
+		// Newest first inside equal values, so the order is stable between pages.
+		$order_sql = $order_by . ' ' . $order . ', id DESC';
+
+		$per_page = max( 1, min( 100, (int) ( $args['per_page'] ?? 20 ) ) );
+		$page     = max( 1, (int) ( $args['page'] ?? 1 ) );
+
+		$count_sql = "SELECT COUNT(*) FROM {$table} WHERE {$where_sql}";
+		$total     = (int) ( array() === $params ? $wpdb->get_var( $count_sql ) : $wpdb->get_var( $wpdb->prepare( $count_sql, $params ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$pages     = max( 1, (int) ceil( $total / $per_page ) );
+		$page      = min( $page, $pages );
+
+		$rows_sql = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY {$order_sql} LIMIT %d OFFSET %d";
+		$rows     = $wpdb->get_results(
+			$wpdb->prepare( $rows_sql, array_merge( $params, array( $per_page, ( $page - 1 ) * $per_page ) ) ), // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			ARRAY_A
+		);
+
+		$counts = array_fill_keys( self::STATUSES, 0 );
+		foreach ( (array) $wpdb->get_results( "SELECT status, COUNT(*) AS n FROM {$table} GROUP BY status", ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( isset( $counts[ $row['status'] ] ) ) {
+				$counts[ $row['status'] ] = (int) $row['n'];
+			}
+		}
+
+		return array(
+			'items'    => array_map( array( $this, 'format_row' ), is_array( $rows ) ? $rows : array() ),
+			'total'    => $total,
+			'pages'    => $pages,
+			'page'     => $page,
+			'per_page' => $per_page,
+			'counts'   => $counts,
+		);
+	}
+
+	/**
+	 * All requests, newest first, optionally filtered by status (no paging;
+	 * used by the Content Sync node and the dashboard widget).
 	 *
 	 * @param string $status Optional status filter.
 	 * @return array<int, array<string, mixed>>
@@ -172,33 +291,77 @@ final class Module extends BaseModule {
 	 * @param int $id Row id.
 	 */
 	public function get_item( int $id ): ?array {
+		$row = $this->get_row( $id );
+		return null !== $row ? $this->format_row( $row ) : null;
+	}
+
+	/**
+	 * Raw row by id.
+	 *
+	 * @param int $id Row id.
+	 * @return array<string, mixed>|null
+	 */
+	private function get_row( int $id ): ?array {
 		global $wpdb;
 		$row = $wpdb->get_row(
-			$wpdb->prepare(
-				"SELECT * FROM {$wpdb->prefix}uxstudio_service_requests WHERE id = %d",
-				$id
-			),
+			$wpdb->prepare( "SELECT * FROM {$wpdb->prefix}uxstudio_service_requests WHERE id = %d", $id ),
 			ARRAY_A
 		);
-		return is_array( $row ) ? $this->format_row( $row ) : null;
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * A Y-m-d date or an empty string.
+	 *
+	 * @param string $value Raw value.
+	 */
+	private static function clean_date( string $value ): string {
+		$value = trim( $value );
+		if ( 1 !== preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m ) || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
+			return '';
+		}
+		return $value;
+	}
+
+	/**
+	 * Keep only ids of real media-library attachments, unique, in order.
+	 * Only ids are ever stored - no path or URL comes from the client.
+	 *
+	 * @param mixed $ids Raw ids.
+	 * @return int[]
+	 */
+	private static function clean_attachment_ids( $ids ): array {
+		$out = array();
+		foreach ( is_array( $ids ) ? $ids : array() as $id ) {
+			$id = absint( $id );
+			if ( $id > 0 && 'attachment' === get_post_type( $id ) && ! in_array( $id, $out, true ) ) {
+				$out[] = $id;
+			}
+			if ( count( $out ) >= 10 ) {
+				break;
+			}
+		}
+		return $out;
 	}
 
 	/**
 	 * Create a new service request and notify the delivery email.
 	 *
-	 * @param array $data { title:string, description?:string, requester_email?:string, attachment_id?:int }.
+	 * @param array $data title, description, requester_email, requester_phone, budget, deadline, page_url, type, priority, attachment_ids.
 	 * @return array<string, mixed>
 	 */
 	public function create_item( array $data ): array {
 		global $wpdb;
 
-		$attachment_id = absint( $data['attachment_id'] ?? 0 );
-		if ( $attachment_id > 0 && 'attachment' !== get_post_type( $attachment_id ) ) {
-			$attachment_id = 0;
+		$ids = self::clean_attachment_ids( $data['attachment_ids'] ?? array() );
+		if ( array() === $ids && ! empty( $data['attachment_id'] ) ) {
+			$ids = self::clean_attachment_ids( array( $data['attachment_id'] ) );
 		}
 
 		$user     = wp_get_current_user();
 		$page_url = isset( $data['page_url'] ) ? esc_url_raw( (string) $data['page_url'] ) : '';
+		$deadline = self::clean_date( (string) ( $data['deadline'] ?? '' ) );
+		$now      = current_time( 'mysql' );
 
 		// The environment snapshot is taken HERE, at submit time. Reading it
 		// later would describe the site as it is now, not as it was when the
@@ -206,27 +369,34 @@ final class Module extends BaseModule {
 		// reproducible bug report from a guessing game.
 		$environment = Sync::collect_environment( $page_url );
 
-		$wpdb->insert(
-			"{$wpdb->prefix}uxstudio_service_requests",
-			array(
-				'created_at'        => current_time( 'mysql' ),
-				'title'             => mb_substr( (string) $data['title'], 0, 255 ),
-				'description'       => isset( $data['description'] ) ? sanitize_textarea_field( (string) $data['description'] ) : null,
-				'status'            => 'open',
-				'requester_email'   => isset( $data['requester_email'] ) && '' !== (string) $data['requester_email']
-					? sanitize_email( (string) $data['requester_email'] )
-					: (string) $user->user_email,
-				'requester_name'    => (string) ( $user->display_name ? $user->display_name : $user->user_login ),
-				'requester_user_id' => (int) $user->ID,
-				'page_url'          => $page_url,
-				'type'              => in_array( (string) ( $data['type'] ?? '' ), self::TYPES, true ) ? (string) $data['type'] : 'bug',
-				'priority'          => in_array( (string) ( $data['priority'] ?? '' ), self::PRIORITIES, true ) ? (string) $data['priority'] : 'normal',
-				'environment'       => (string) wp_json_encode( $environment ),
-				'attachment_id'     => $attachment_id,
-				'sync_state'        => 'pending',
-			),
-			array( '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%s' )
+		$row = array(
+			'created_at'        => $now,
+			'updated_at'        => $now,
+			'title'             => mb_substr( sanitize_text_field( (string) $data['title'] ), 0, 255 ),
+			'description'       => isset( $data['description'] ) ? sanitize_textarea_field( (string) $data['description'] ) : null,
+			'status'            => 'open',
+			'requester_email'   => isset( $data['requester_email'] ) && '' !== (string) $data['requester_email']
+				? sanitize_email( (string) $data['requester_email'] )
+				: (string) $user->user_email,
+			'requester_name'    => (string) ( $user->display_name ? $user->display_name : $user->user_login ),
+			'requester_user_id' => (int) $user->ID,
+			'requester_phone'   => mb_substr( sanitize_text_field( (string) ( $data['requester_phone'] ?? '' ) ), 0, 50 ),
+			'budget'            => mb_substr( sanitize_text_field( (string) ( $data['budget'] ?? '' ) ), 0, 100 ),
+			'page_url'          => $page_url,
+			'type'              => in_array( (string) ( $data['type'] ?? '' ), self::TYPES, true ) ? (string) $data['type'] : 'bug',
+			'priority'          => in_array( (string) ( $data['priority'] ?? '' ), self::PRIORITIES, true ) ? (string) $data['priority'] : 'normal',
+			'environment'       => (string) wp_json_encode( $environment ),
+			'attachment_id'     => $ids[0] ?? 0,
+			'attachment_ids'    => (string) wp_json_encode( $ids ),
+			// Without the central channel the request stays local; when the
+			// site is paired later, Sync::run() queues these for delivery.
+			'sync_state'        => $this->sync_enabled() ? 'pending' : 'local',
 		);
+		if ( '' !== $deadline ) {
+			$row['deadline'] = $deadline;
+		}
+
+		$wpdb->insert( "{$wpdb->prefix}uxstudio_service_requests", $row );
 
 		$id = (int) $wpdb->insert_id;
 
@@ -239,18 +409,172 @@ final class Module extends BaseModule {
 		// UX1 Network app is unreachable the row simply stays `pending` and the
 		// 5-minute cron retries it - the request is never lost, which is the
 		// entire reason the local row exists.
-		if ( CentralClient::is_configured() ) {
-			$row = $wpdb->get_row(
-				$wpdb->prepare( "SELECT * FROM {$wpdb->prefix}uxstudio_service_requests WHERE id = %d", $id ),
-				ARRAY_A
-			);
-			if ( is_array( $row ) ) {
-				Sync::push_one( $row );
+		if ( $this->sync_enabled() ) {
+			$raw = $this->get_row( $id );
+			if ( null !== $raw ) {
+				Sync::push_one( $raw );
 			}
 			$item = (array) $this->get_item( $id );
 		}
 
 		return $item;
+	}
+
+	/**
+	 * Fields an administrator may edit, with how a change is recorded.
+	 *
+	 * @var string[]
+	 */
+	private const TRACKED = array( 'title', 'description', 'page_url', 'requester_phone', 'budget', 'deadline', 'admin_note', 'status', 'type', 'priority', 'attachments' );
+
+	/**
+	 * Edit a request. Every change is added to the history of the request.
+	 *
+	 * The status of a request that already exists in UX1 Network app is owned
+	 * there (it is refreshed on every sync) and is not changed from here.
+	 *
+	 * @param int                  $id     Row id.
+	 * @param array<string, mixed> $fields Subset of title, description, page_url, requester_phone, budget, deadline, admin_note, status, type, priority, attachment_ids.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	public function update_item( int $id, array $fields ) {
+		global $wpdb;
+
+		$row = $this->get_row( $id );
+		if ( null === $row ) {
+			return new WP_Error( 'uxstudio_not_found', __( 'Service request not found.', 'ux-studio' ), array( 'status' => 404 ) );
+		}
+
+		$new = array();
+		if ( array_key_exists( 'title', $fields ) ) {
+			$title = mb_substr( sanitize_text_field( (string) $fields['title'] ), 0, 255 );
+			if ( '' === $title ) {
+				return new WP_Error( 'uxstudio_empty_title', __( 'The title cannot be empty.', 'ux-studio' ), array( 'status' => 400 ) );
+			}
+			$new['title'] = $title;
+		}
+		if ( array_key_exists( 'description', $fields ) ) {
+			$new['description'] = sanitize_textarea_field( (string) $fields['description'] );
+		}
+		if ( array_key_exists( 'page_url', $fields ) ) {
+			$new['page_url'] = esc_url_raw( (string) $fields['page_url'] );
+		}
+		if ( array_key_exists( 'requester_phone', $fields ) ) {
+			$new['requester_phone'] = mb_substr( sanitize_text_field( (string) $fields['requester_phone'] ), 0, 50 );
+		}
+		if ( array_key_exists( 'budget', $fields ) ) {
+			$new['budget'] = mb_substr( sanitize_text_field( (string) $fields['budget'] ), 0, 100 );
+		}
+		if ( array_key_exists( 'deadline', $fields ) ) {
+			$new['deadline'] = self::clean_date( (string) $fields['deadline'] );
+		}
+		if ( array_key_exists( 'admin_note', $fields ) ) {
+			$new['admin_note'] = sanitize_textarea_field( (string) $fields['admin_note'] );
+		}
+		if ( array_key_exists( 'type', $fields ) && in_array( (string) $fields['type'], self::TYPES, true ) ) {
+			$new['type'] = (string) $fields['type'];
+		}
+		if ( array_key_exists( 'priority', $fields ) && in_array( (string) $fields['priority'], self::PRIORITIES, true ) ) {
+			$new['priority'] = (string) $fields['priority'];
+		}
+		if ( array_key_exists( 'status', $fields ) ) {
+			$status = (string) $fields['status'];
+			if ( ! in_array( $status, self::STATUSES, true ) ) {
+				return new WP_Error( 'uxstudio_invalid_status', __( 'Invalid status.', 'ux-studio' ), array( 'status' => 400 ) );
+			}
+			if ( (int) $row['central_ticket_id'] <= 0 || ! $this->sync_enabled() ) {
+				$new['status'] = $status;
+			}
+		}
+
+		$old_ids = $this->attachment_ids_of( $row );
+		$new_ids = null;
+		if ( array_key_exists( 'attachment_ids', $fields ) ) {
+			$new_ids = self::clean_attachment_ids( $fields['attachment_ids'] );
+		}
+
+		$changes = array();
+		foreach ( $new as $key => $value ) {
+			$before = (string) ( $row[ $key ] ?? '' );
+			if ( $before !== (string) $value ) {
+				$changes[ $key ] = array(
+					'old' => mb_substr( $before, 0, 200 ),
+					'new' => mb_substr( (string) $value, 0, 200 ),
+				);
+			}
+		}
+		if ( null !== $new_ids && $new_ids !== $old_ids ) {
+			$changes['attachments'] = array(
+				'old' => (string) count( $old_ids ),
+				'new' => (string) count( $new_ids ),
+			);
+		}
+
+		if ( array() === $changes ) {
+			return (array) $this->get_item( $id );
+		}
+
+		$update = $new;
+		unset( $update['deadline'] );
+		if ( null !== $new_ids ) {
+			$update['attachment_ids'] = (string) wp_json_encode( $new_ids );
+			$update['attachment_id']  = $new_ids[0] ?? 0;
+		}
+		$update['revisions']  = (string) wp_json_encode( $this->append_revision( $row, $changes ) );
+		$update['updated_at'] = current_time( 'mysql' );
+
+		$wpdb->update( "{$wpdb->prefix}uxstudio_service_requests", $update, array( 'id' => $id ) );
+
+		// A date column cannot be written as an empty string.
+		if ( array_key_exists( 'deadline', $new ) ) {
+			$wpdb->query(
+				'' === $new['deadline']
+					? $wpdb->prepare( "UPDATE {$wpdb->prefix}uxstudio_service_requests SET deadline = NULL WHERE id = %d", $id )
+					: $wpdb->prepare( "UPDATE {$wpdb->prefix}uxstudio_service_requests SET deadline = %s WHERE id = %d", $new['deadline'], $id )
+			);
+		}
+
+		ActivityLog::log( 'service-requests', 'update', 'service_request', $id, array( 'fields' => array_keys( $changes ) ) );
+		if ( isset( $changes['status'] ) ) {
+			ActivityLog::log( 'service-requests', 'status_change', 'service_request', $id, array( 'status' => $new['status'] ) );
+		}
+
+		return (array) $this->get_item( $id );
+	}
+
+	/**
+	 * History with one more entry, capped so a long-lived request stays small.
+	 *
+	 * @param array<string, mixed>                          $row     Raw row.
+	 * @param array<string, array{old: string, new: string}> $changes Field => old/new.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function append_revision( array $row, array $changes ): array {
+		$history = json_decode( (string) ( $row['revisions'] ?? '' ), true );
+		$history = is_array( $history ) ? $history : array();
+		$user    = wp_get_current_user();
+
+		$history[] = array(
+			'at'      => current_time( 'mysql' ),
+			'user'    => (string) ( $user->display_name ? $user->display_name : $user->user_login ),
+			'changes' => $changes,
+		);
+		return array_slice( $history, -100 );
+	}
+
+	/**
+	 * Attachment ids of a raw row (the multi-file column, else the single legacy one).
+	 *
+	 * @param array<string, mixed> $row Raw row.
+	 * @return int[]
+	 */
+	private function attachment_ids_of( array $row ): array {
+		$ids = json_decode( (string) ( $row['attachment_ids'] ?? '' ), true );
+		$ids = is_array( $ids ) ? array_values( array_filter( array_map( 'absint', $ids ) ) ) : array();
+		if ( array() === $ids && (int) ( $row['attachment_id'] ?? 0 ) > 0 ) {
+			$ids = array( (int) $row['attachment_id'] );
+		}
+		return $ids;
 	}
 
 	/**
@@ -268,6 +592,13 @@ final class Module extends BaseModule {
 		$item = $this->get_item( $id );
 		if ( null === $item ) {
 			return new WP_Error( 'uxstudio_not_found', __( 'Service request not found.', 'ux-studio' ), array( 'status' => 404 ) );
+		}
+		if ( ! $this->sync_enabled() ) {
+			return new WP_Error(
+				'uxstudio_sync_off',
+				__( 'The conversation needs the connection to UX1 Network app. Use the internal note instead.', 'ux-studio' ),
+				array( 'status' => 409 )
+			);
 		}
 		if ( (int) $item['central_ticket_id'] <= 0 ) {
 			return new WP_Error(
@@ -296,7 +627,7 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Force a sync pass for one request (the refresh button in the UI).
+	 * Force a sync pass for one request (the refresh / send button in the UI).
 	 *
 	 * @param int $id Local request id.
 	 * @return array<string, mixed>|WP_Error
@@ -308,13 +639,17 @@ final class Module extends BaseModule {
 		if ( null === $item ) {
 			return new WP_Error( 'uxstudio_not_found', __( 'Service request not found.', 'ux-studio' ), array( 'status' => 404 ) );
 		}
+		if ( ! $this->sync_enabled() ) {
+			return $item;
+		}
 
 		if ( (int) $item['central_ticket_id'] > 0 ) {
 			Sync::pull_one( $id );
 		} else {
 			// A human pressing the button means the cause (wrong key, UX1 Network
 			// app down) has just been dealt with, so the backoff must not keep
-			// the row waiting - the attempt counter is reset.
+			// the row waiting - the attempt counter is reset. This is also how a
+			// request that was only ever local (or migrated) is sent on demand.
 			$wpdb->query(
 				$wpdb->prepare(
 					"UPDATE {$wpdb->prefix}uxstudio_service_requests
@@ -323,11 +658,8 @@ final class Module extends BaseModule {
 					$id
 				)
 			);
-			$row = $wpdb->get_row(
-				$wpdb->prepare( "SELECT * FROM {$wpdb->prefix}uxstudio_service_requests WHERE id = %d", $id ),
-				ARRAY_A
-			);
-			if ( is_array( $row ) ) {
+			$row = $this->get_row( $id );
+			if ( null !== $row ) {
 				Sync::push_one( $row );
 			}
 		}
@@ -340,35 +672,55 @@ final class Module extends BaseModule {
 	 * Update a request's status.
 	 *
 	 * @param int    $id     Row id.
-	 * @param string $status One of open|in_progress|done.
+	 * @param string $status One of open|in_progress|done|rejected.
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function update_status( int $id, string $status ) {
-		if ( ! in_array( $status, self::STATUSES, true ) ) {
-			return new WP_Error( 'uxstudio_invalid_status', __( 'Invalid status.', 'ux-studio' ), array( 'status' => 400 ) );
-		}
-
-		$existing = $this->get_item( $id );
-		if ( null === $existing ) {
-			return new WP_Error( 'uxstudio_not_found', __( 'Service request not found.', 'ux-studio' ), array( 'status' => 404 ) );
-		}
-
-		global $wpdb;
-		$wpdb->update(
-			"{$wpdb->prefix}uxstudio_service_requests",
-			array( 'status' => $status ),
-			array( 'id' => $id ),
-			array( '%s' ),
-			array( '%d' )
-		);
-
-		ActivityLog::log( 'service-requests', 'status_change', 'service_request', $id, array( 'status' => $status ) );
-
-		return (array) $this->get_item( $id );
+		return $this->update_item( $id, array( 'status' => $status ) );
 	}
 
 	/**
-	 * Delete a request (does not delete the underlying media attachment).
+	 * Apply a status to many requests.
+	 *
+	 * @param int[]  $ids    Row ids.
+	 * @param string $status New status.
+	 * @return int|WP_Error Rows changed.
+	 */
+	public function bulk_status( array $ids, string $status ) {
+		if ( ! in_array( $status, self::STATUSES, true ) ) {
+			return new WP_Error( 'uxstudio_invalid_status', __( 'Invalid status.', 'ux-studio' ), array( 'status' => 400 ) );
+		}
+		$done = 0;
+		foreach ( array_unique( array_map( 'absint', $ids ) ) as $id ) {
+			$before = $this->get_item( $id );
+			if ( null === $before || $before['status'] === $status || $before['status_locked'] ) {
+				continue;
+			}
+			if ( ! ( $this->update_item( $id, array( 'status' => $status ) ) instanceof WP_Error ) ) {
+				++$done;
+			}
+		}
+		return $done;
+	}
+
+	/**
+	 * Delete many requests.
+	 *
+	 * @param int[] $ids Row ids.
+	 * @return int Rows deleted.
+	 */
+	public function bulk_delete( array $ids ): int {
+		$done = 0;
+		foreach ( array_unique( array_map( 'absint', $ids ) ) as $id ) {
+			if ( $id > 0 && $this->delete_item( $id ) ) {
+				++$done;
+			}
+		}
+		return $done;
+	}
+
+	/**
+	 * Delete a request (does not delete the underlying media attachments).
 	 *
 	 * @param int $id Row id.
 	 */
@@ -383,6 +735,8 @@ final class Module extends BaseModule {
 		$deleted = $wpdb->delete( "{$wpdb->prefix}uxstudio_service_requests", array( 'id' => $id ), array( '%d' ) );
 
 		if ( $deleted ) {
+			// Unsent replies of a request that no longer exists would only fail forever.
+			$wpdb->delete( "{$wpdb->prefix}uxstudio_service_request_outbox", array( 'request_id' => $id ), array( '%d' ) );
 			ActivityLog::log( 'service-requests', 'delete', 'service_request', $id );
 		}
 
@@ -390,31 +744,95 @@ final class Module extends BaseModule {
 	}
 
 	/**
+	 * Requests that need someone's attention: new ones and ones UX1 Network
+	 * app is waiting on the client for. Drives the menu bubble.
+	 */
+	public static function attention_count(): int {
+		global $wpdb;
+		$table = "{$wpdb->prefix}uxstudio_service_requests";
+		if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) ) {
+			return 0;
+		}
+		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE status = 'open' OR central_status = 'waiting_client'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
 	 * Email the configured delivery address (or the site admin) about a new
-	 * request. Best-effort: failures are not surfaced to the API caller.
+	 * request: an HTML summary with the attached files. Best-effort: failures
+	 * are not surfaced to the API caller.
 	 *
 	 * @param array $item Formatted request row.
 	 */
 	private function notify_new_request( array $item ): void {
+		$mail = $this->build_notification( $item );
+		wp_mail( $mail['to'], $mail['subject'], $mail['message'], $mail['headers'], $mail['attachments'] );
+	}
+
+	/**
+	 * The notification e-mail of a request, ready to send.
+	 *
+	 * @param array $item Formatted request row.
+	 * @return array{to: string, subject: string, message: string, headers: string[], attachments: string[]}
+	 */
+	public function build_notification( array $item ): array {
 		$to = (string) $this->settings->get( 'delivery_email', '' );
 		if ( '' === $to || ! is_email( $to ) ) {
 			$to = (string) get_option( 'admin_email' );
 		}
 
 		$subject = sprintf(
-			/* translators: %s: request title */
-			__( 'New service request: %s', 'ux-studio' ),
+			/* translators: 1: request number, 2: request title */
+			__( '[Service request #%1$d] %2$s', 'ux-studio' ),
+			(int) $item['id'],
 			$item['title']
 		);
-		$body = sprintf(
-			/* translators: 1: title, 2: description, 3: requester email */
-			__( "A new service request was submitted.\n\nTitle: %1\$s\nDescription: %2\$s\nRequester: %3\$s", 'ux-studio' ),
-			$item['title'],
-			$item['description'] ?? '',
-			$item['requester_email'] ?? ''
+
+		$rows = array(
+			__( 'Title', 'ux-studio' )       => (string) $item['title'],
+			__( 'Requester', 'ux-studio' )   => trim( (string) $item['requester_name'] . ' <' . (string) $item['requester_email'] . '>' ),
+			__( 'Phone', 'ux-studio' )       => (string) $item['requester_phone'],
+			__( 'Page', 'ux-studio' )        => (string) $item['page_url'],
+			__( 'Type', 'ux-studio' )        => (string) $item['type'],
+			__( 'Urgency', 'ux-studio' )     => (string) $item['priority'],
+			__( 'Budget', 'ux-studio' )      => (string) $item['budget'],
+			__( 'Deadline', 'ux-studio' )    => (string) $item['deadline'],
+			__( 'Description', 'ux-studio' ) => (string) ( $item['description'] ?? '' ),
 		);
 
-		wp_mail( $to, $subject, $body );
+		$html = '<table cellpadding="8" cellspacing="0" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px;max-width:640px;">';
+		foreach ( $rows as $label => $value ) {
+			if ( '' === trim( $value ) ) {
+				continue;
+			}
+			$html .= '<tr><td style="border-bottom:1px solid #e5e5e5;color:#555;vertical-align:top;white-space:nowrap;"><strong>' . esc_html( $label ) . '</strong></td>'
+				. '<td style="border-bottom:1px solid #e5e5e5;">' . nl2br( esc_html( $value ) ) . '</td></tr>';
+		}
+		$html .= '</table>';
+
+		// Files are attached up to a total size most mail servers still accept.
+		$files = array();
+		$total = 0;
+		foreach ( (array) $item['attachments'] as $attachment ) {
+			$path = get_attached_file( (int) $attachment['id'] );
+			$size = is_string( $path ) && is_readable( $path ) ? (int) filesize( $path ) : 0;
+			if ( $size > 0 && $total + $size <= 10 * MB_IN_BYTES ) {
+				$files[] = $path;
+				$total  += $size;
+			}
+		}
+
+		$headers = array( 'Content-Type: text/html; charset=UTF-8' );
+		if ( is_email( (string) $item['requester_email'] ) ) {
+			$headers[] = 'Reply-To: ' . $item['requester_email'];
+		}
+
+		return array(
+			'to'          => $to,
+			'subject'     => $subject,
+			'message'     => $html,
+			'headers'     => $headers,
+			'attachments' => $files,
+		);
 	}
 
 	/**
@@ -426,20 +844,48 @@ final class Module extends BaseModule {
 	private function format_row( array $row ): array {
 		$thread      = json_decode( (string) ( $row['central_thread'] ?? '' ), true );
 		$environment = json_decode( (string) ( $row['environment'] ?? '' ), true );
+		$revisions   = json_decode( (string) ( $row['revisions'] ?? '' ), true );
+
+		$attachments = array();
+		foreach ( $this->attachment_ids_of( $row ) as $attachment_id ) {
+			$url = wp_get_attachment_url( $attachment_id );
+			if ( ! is_string( $url ) ) {
+				continue;
+			}
+			$path          = get_attached_file( $attachment_id );
+			$attachments[] = array(
+				'id'       => $attachment_id,
+				'url'      => $url,
+				'filename' => is_string( $path ) ? wp_basename( $path ) : wp_basename( $url ),
+				'size'     => is_string( $path ) && is_readable( $path ) ? (int) filesize( $path ) : 0,
+				'mime'     => (string) get_post_mime_type( $attachment_id ),
+			);
+		}
+
+		$deadline = (string) ( $row['deadline'] ?? '' );
 
 		return array(
 			'id'                => (int) $row['id'],
 			'created_at'        => $row['created_at'],
+			'updated_at'        => (string) ( $row['updated_at'] ?? '' ),
 			'title'             => $row['title'],
 			'description'       => $row['description'],
 			'status'            => $row['status'],
+			// The status of a ticket that exists in UX1 Network app is theirs.
+			'status_locked'     => (int) ( $row['central_ticket_id'] ?? 0 ) > 0 && $this->sync_enabled(),
 			'requester_email'   => $row['requester_email'],
 			'requester_name'    => (string) ( $row['requester_name'] ?? '' ),
+			'requester_phone'   => (string) ( $row['requester_phone'] ?? '' ),
+			'budget'            => (string) ( $row['budget'] ?? '' ),
+			'deadline'          => '0000-00-00' === $deadline ? '' : $deadline,
+			'admin_note'        => (string) ( $row['admin_note'] ?? '' ),
+			'revisions'         => self::normalize_revisions( $revisions ),
 			'page_url'          => (string) ( $row['page_url'] ?? '' ),
 			'type'              => (string) ( $row['type'] ?? 'bug' ),
 			'priority'          => (string) ( $row['priority'] ?? 'normal' ),
 			'environment'       => is_array( $environment ) ? $environment : array(),
 			'attachment_id'     => (int) $row['attachment_id'],
+			'attachments'       => $attachments,
 			// Everything below is UX1 Network app's answer, mirrored here.
 			'central_ticket_id' => (int) ( $row['central_ticket_id'] ?? 0 ),
 			'central_number'    => (string) ( $row['central_number'] ?? '' ),
@@ -449,5 +895,27 @@ final class Module extends BaseModule {
 			'sync_error'        => (string) ( $row['sync_error'] ?? '' ),
 			'synced_at'         => $row['synced_at'] ?? null,
 		);
+	}
+
+	/**
+	 * History newest first. Entries migrated from the legacy module use the
+	 * keys timestamp / user_name; both shapes come out as at / user / changes.
+	 *
+	 * @param mixed $revisions Decoded JSON.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function normalize_revisions( $revisions ): array {
+		$out = array();
+		foreach ( is_array( $revisions ) ? $revisions : array() as $rev ) {
+			if ( ! is_array( $rev ) || ! is_array( $rev['changes'] ?? null ) ) {
+				continue;
+			}
+			$out[] = array(
+				'at'      => (string) ( $rev['at'] ?? $rev['timestamp'] ?? '' ),
+				'user'    => (string) ( $rev['user'] ?? $rev['user_name'] ?? '' ),
+				'changes' => $rev['changes'],
+			);
+		}
+		return array_reverse( $out );
 	}
 }

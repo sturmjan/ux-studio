@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, LoaderCircle, Plus, RefreshCw, Send, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowDown, ArrowUp, LoaderCircle, Paperclip, Plus, RefreshCw, Save, Search, Send, Trash2, TriangleAlert, X } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
 import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
@@ -9,8 +9,8 @@ import { TabsNav } from '../../app/SubNav';
 import { formatDate } from '../../app/date';
 
 type Tab = 'requests' | 'settings';
-type Status = 'open' | 'in_progress' | 'done';
-type SyncState = 'pending' | 'synced' | 'error';
+type Status = 'open' | 'in_progress' | 'done' | 'rejected';
+type SyncState = 'pending' | 'synced' | 'error' | 'local' | 'legacy';
 
 interface ThreadMessage {
 	id: number;
@@ -20,24 +20,42 @@ interface ThreadMessage {
 	created_at: string;
 }
 
+interface Attachment {
+	id: number;
+	url: string;
+	filename: string;
+	size: number;
+	mime: string;
+}
+
+interface Revision {
+	at: string;
+	user: string;
+	changes: Record< string, { old: string; new: string } >;
+}
+
 interface ServiceRequest {
 	id: number;
 	created_at: string;
+	updated_at: string;
 	title: string;
 	description: string | null;
 	status: Status;
+	/** True when UX1 Network app owns the status of this request. */
+	status_locked: boolean;
 	requester_email: string;
 	requester_name: string;
+	requester_phone: string;
+	budget: string;
+	deadline: string;
+	admin_note: string;
+	revisions: Revision[];
 	page_url: string;
 	type: string;
 	priority: string;
 	environment: Record< string, string >;
-	attachment_id: number;
-	/**
-	 * Everything below mirrors UX1 Network app. Since F2 UX1 Network app owns
-	 * the request - `status` above is only a coarse local copy, so anything
-	 * shown to the client comes from `central_status`.
-	 */
+	attachments: Attachment[];
+	/** Everything below mirrors UX1 Network app, when the site is paired with it. */
 	central_ticket_id: number;
 	central_number: string;
 	central_status: string;
@@ -45,6 +63,17 @@ interface ServiceRequest {
 	sync_state: SyncState;
 	sync_error: string;
 	synced_at: string | null;
+	sync_enabled?: boolean;
+}
+
+interface ListResponse {
+	items: ServiceRequest[];
+	total: number;
+	pages: number;
+	page: number;
+	per_page: number;
+	counts: Record< string, number >;
+	sync_enabled: boolean;
 }
 
 interface WpMediaAttachment {
@@ -52,13 +81,21 @@ interface WpMediaAttachment {
 	url: string;
 	filename?: string;
 	title?: string;
+	filesizeInBytes?: number;
+	mime?: string;
+}
+
+interface WpMediaSelection {
+	toJSON: () => WpMediaAttachment[];
 }
 
 interface WpMedia {
 	open: () => void;
 	on: ( ev: string, cb: () => void ) => void;
-	state: () => { get: ( k: string ) => { first: () => { toJSON: () => WpMediaAttachment } } };
+	state: () => { get: ( k: string ) => WpMediaSelection };
 }
+
+const KEY = [ 'service-requests', 'items' ];
 
 const CENTRAL_STATUS_LABELS: Record< string, string > = {
 	new: __( 'New', 'ux-studio' ),
@@ -70,6 +107,18 @@ const CENTRAL_STATUS_LABELS: Record< string, string > = {
 	closed: __( 'Closed', 'ux-studio' ),
 	rejected: __( 'Rejected', 'ux-studio' ),
 };
+
+const LOCAL_STATUS_LABELS: Record< string, string > = {
+	open: __( 'New', 'ux-studio' ),
+	in_progress: __( 'In progress', 'ux-studio' ),
+	done: __( 'Done', 'ux-studio' ),
+	rejected: __( 'Rejected', 'ux-studio' ),
+	// Statuses of the old module, still present in migrated history.
+	new: __( 'New', 'ux-studio' ),
+	completed: __( 'Done', 'ux-studio' ),
+};
+
+const STATUS_OPTIONS: Status[] = [ 'open', 'in_progress', 'done', 'rejected' ];
 
 const TYPE_LABELS: Record< string, string > = {
 	bug: __( 'Something is broken', 'ux-studio' ),
@@ -85,26 +134,95 @@ const PRIORITY_LABELS: Record< string, string > = {
 	critical: __( 'Critical - the site is unusable', 'ux-studio' ),
 };
 
-/** What the client sees as the state of their request. */
-function statusLabel( item: ServiceRequest ): string {
-	if ( item.central_status ) {
+const FIELD_LABELS: Record< string, string > = {
+	title: __( 'Title', 'ux-studio' ),
+	description: __( 'Description', 'ux-studio' ),
+	page_url: __( 'Page', 'ux-studio' ),
+	requester_phone: __( 'Phone', 'ux-studio' ),
+	budget: __( 'Budget', 'ux-studio' ),
+	deadline: __( 'Deadline', 'ux-studio' ),
+	admin_note: __( 'Internal note', 'ux-studio' ),
+	status: __( 'Status', 'ux-studio' ),
+	type: __( 'Type', 'ux-studio' ),
+	priority: __( 'Urgency', 'ux-studio' ),
+	attachments: __( 'Attachments', 'ux-studio' ),
+	// Legacy names.
+	subject: __( 'Title', 'ux-studio' ),
+	url: __( 'Page', 'ux-studio' ),
+};
+
+/** What the person sees as the state of a request. */
+function statusLabel( item: ServiceRequest, syncEnabled: boolean ): string {
+	if ( syncEnabled && item.central_status ) {
 		return CENTRAL_STATUS_LABELS[ item.central_status ] ?? item.central_status;
 	}
-	return item.sync_state === 'error'
-		? __( 'Not delivered', 'ux-studio' )
-		: __( 'Sending…', 'ux-studio' );
+	if ( syncEnabled && item.central_ticket_id === 0 ) {
+		if ( item.sync_state === 'error' ) {
+			return __( 'Not delivered', 'ux-studio' );
+		}
+		if ( item.sync_state === 'pending' ) {
+			return __( 'Sending…', 'ux-studio' );
+		}
+	}
+	return LOCAL_STATUS_LABELS[ item.status ] ?? item.status;
+}
+
+function isOverdue( item: ServiceRequest ): boolean {
+	if ( ! item.deadline || item.status === 'done' || item.status === 'rejected' ) {
+		return false;
+	}
+	const today = new Date();
+	const pad = ( n: number ): string => String( n ).padStart( 2, '0' );
+	return item.deadline < `${ today.getFullYear() }-${ pad( today.getMonth() + 1 ) }-${ pad( today.getDate() ) }`;
+}
+
+function formatSize( bytes: number ): string {
+	if ( bytes <= 0 ) {
+		return '';
+	}
+	if ( bytes < 1024 * 1024 ) {
+		return `${ Math.max( 1, Math.round( bytes / 1024 ) ) } KB`;
+	}
+	return `${ ( bytes / ( 1024 * 1024 ) ).toFixed( 1 ) } MB`;
+}
+
+function revisionValue( field: string, value: string ): string {
+	if ( field === 'status' ) {
+		return LOCAL_STATUS_LABELS[ value ] ?? value;
+	}
+	if ( field === 'type' ) {
+		return TYPE_LABELS[ value ] ?? value;
+	}
+	if ( field === 'priority' ) {
+		return PRIORITY_LABELS[ value ] ?? value;
+	}
+	if ( field === 'attachments' ) {
+		return value;
+	}
+	return value === '' ? '—' : value;
+}
+
+function toAttachment( att: WpMediaAttachment ): Attachment {
+	return {
+		id: att.id,
+		url: att.url,
+		filename: att.filename ?? att.title ?? att.url,
+		size: att.filesizeInBytes ?? 0,
+		mime: att.mime ?? '',
+	};
 }
 
 /**
  * Attachment picker backed by the WP media modal only - no custom upload
- * endpoint, matching the DownloadFiles module's pattern.
+ * endpoint, matching the DownloadFiles module's pattern. The modal has its
+ * own "Upload files" tab with drag and drop, and allows several files at once.
  */
 function AttachmentPicker( {
-	attachment,
-	onSelect,
+	attachments,
+	onChange,
 }: {
-	attachment: WpMediaAttachment | null;
-	onSelect: ( attachment: WpMediaAttachment ) => void;
+	attachments: Attachment[];
+	onChange: ( attachments: Attachment[] ) => void;
 } ): JSX.Element {
 	const wp = ( window as unknown as { wp?: { media?: ( opts: unknown ) => WpMedia } } ).wp;
 
@@ -113,35 +231,101 @@ function AttachmentPicker( {
 			return;
 		}
 		const frame = wp.media( {
-			title: __( 'Attach a file', 'ux-studio' ),
-			multiple: false,
+			title: __( 'Attach files', 'ux-studio' ),
+			multiple: 'add',
 			library: {},
 		} );
 		frame.on( 'select', () => {
-			const att = frame.state().get( 'selection' ).first().toJSON();
-			onSelect( att );
+			const picked = frame.state().get( 'selection' ).toJSON().map( toAttachment );
+			const known = new Set( attachments.map( ( a ) => a.id ) );
+			onChange( [ ...attachments, ...picked.filter( ( a ) => ! known.has( a.id ) ) ].slice( 0, 10 ) );
 		} );
 		frame.open();
 	};
 
 	return (
-		<span className="uxs-media">
+		<div className="uxs-media">
 			<button type="button" className="button" onClick={ pick }>
-				{ attachment ? __( 'Change attachment', 'ux-studio' ) : __( 'Attach a file', 'ux-studio' ) }
+				<Paperclip size={ 14 } /> { __( 'Attach files', 'ux-studio' ) }
 			</button>
-			{ attachment ? <span> { attachment.filename ?? attachment.title ?? attachment.url }</span> : null }
-		</span>
+			{ attachments.length > 0 ? (
+				<ul style={ { listStyle: 'none', padding: 0, margin: 'var(--uxs-sp-2) 0 0' } }>
+					{ attachments.map( ( a ) => (
+						<li key={ a.id } style={ { display: 'flex', gap: 'var(--uxs-sp-2)', alignItems: 'center' } }>
+							<a href={ a.url } target="_blank" rel="noreferrer">
+								{ a.filename }
+							</a>
+							<span className="uxs-form__help">{ formatSize( a.size ) }</span>
+							<button
+								type="button"
+								className="button-link"
+								aria-label={ __( 'Remove', 'ux-studio' ) }
+								onClick={ () => onChange( attachments.filter( ( x ) => x.id !== a.id ) ) }
+								style={ { background: 'none', border: 'none', cursor: 'pointer', padding: 0 } }
+							>
+								<X size={ 14 } />
+							</button>
+						</li>
+					) ) }
+				</ul>
+			) : null }
+		</div>
 	);
 }
 
-function NewRequestForm(): JSX.Element {
+function TypePriorityFields( {
+	type,
+	priority,
+	onType,
+	onPriority,
+	idPrefix,
+}: {
+	type: string;
+	priority: string;
+	onType: ( v: string ) => void;
+	onPriority: ( v: string ) => void;
+	idPrefix: string;
+} ): JSX.Element {
+	return (
+		<>
+			<div className="uxs-form__row">
+				<label htmlFor={ `${ idPrefix }-type` }>{ __( 'Type', 'ux-studio' ) }</label>
+				<select id={ `${ idPrefix }-type` } value={ type } onChange={ ( e ) => onType( e.target.value ) }>
+					{ Object.entries( TYPE_LABELS ).map( ( [ value, label ] ) => (
+						<option key={ value } value={ value }>
+							{ label }
+						</option>
+					) ) }
+				</select>
+			</div>
+			<div className="uxs-form__row">
+				<label htmlFor={ `${ idPrefix }-priority` }>{ __( 'Urgency', 'ux-studio' ) }</label>
+				<select id={ `${ idPrefix }-priority` } value={ priority } onChange={ ( e ) => onPriority( e.target.value ) }>
+					{ Object.entries( PRIORITY_LABELS ).map( ( [ value, label ] ) => (
+						<option key={ value } value={ value }>
+							{ label }
+						</option>
+					) ) }
+				</select>
+				<p className="uxs-form__help">
+					{ __( 'How fast it needs an answer. Use the highest level only for a site that is down or loses orders.', 'ux-studio' ) }
+				</p>
+			</div>
+		</>
+	);
+}
+
+function NewRequestForm( { syncEnabled, onDone }: { syncEnabled: boolean; onDone: () => void } ): JSX.Element {
 	const [ title, setTitle ] = useState( '' );
 	const [ description, setDescription ] = useState( '' );
 	const [ requesterEmail, setRequesterEmail ] = useState( '' );
-	const [ pageUrl, setPageUrl ] = useState( '' );
+	const [ phone, setPhone ] = useState( '' );
+	const [ budget, setBudget ] = useState( '' );
+	const [ deadline, setDeadline ] = useState( '' );
+	const [ pageUrl, setPageUrl ] = useState( window.location.origin );
 	const [ type, setType ] = useState( 'bug' );
 	const [ priority, setPriority ] = useState( 'normal' );
-	const [ attachment, setAttachment ] = useState< WpMediaAttachment | null >( null );
+	const [ attachments, setAttachments ] = useState< Attachment[] >( [] );
 
 	const create = useMutation( {
 		mutationFn: () =>
@@ -151,38 +335,34 @@ function NewRequestForm(): JSX.Element {
 					title,
 					description,
 					requester_email: requesterEmail,
+					requester_phone: phone,
+					budget,
+					deadline,
 					page_url: pageUrl,
 					type,
 					priority,
-					attachment_id: attachment?.id ?? 0,
+					attachment_ids: attachments.map( ( a ) => a.id ),
 				} ),
 			} ),
 		onSuccess: () => {
-			void queryClient.invalidateQueries( { queryKey: [ 'service-requests', 'items' ] } );
-			setTitle( '' );
-			setDescription( '' );
-			setRequesterEmail( '' );
-			setPageUrl( '' );
-			setType( 'bug' );
-			setPriority( 'normal' );
-			setAttachment( null );
+			void queryClient.invalidateQueries( { queryKey: KEY } );
+			onDone();
 		},
 	} );
 
-	const canSubmit = title.trim() !== '' && ! create.isPending;
-
 	return (
 		<div className="uxs-form" style={ { marginBottom: 'var(--uxs-sp-5)' } }>
+			<h3>{ __( 'New service request', 'ux-studio' ) }</h3>
 			<div className="uxs-form__row">
 				<label htmlFor="uxs-sr-title">{ __( 'What is it about?', 'ux-studio' ) }</label>
 				<input id="uxs-sr-title" type="text" value={ title } onChange={ ( e ) => setTitle( e.target.value ) } />
-				<p className="uxs-form__help">{ __( 'A short title that tells us the problem in one line.', 'ux-studio' ) }</p>
+				<p className="uxs-form__help">{ __( 'A short title that tells the problem in one line.', 'ux-studio' ) }</p>
 			</div>
 			<div className="uxs-form__row">
 				<label htmlFor="uxs-sr-description">{ __( 'Description', 'ux-studio' ) }</label>
 				<textarea
 					id="uxs-sr-description"
-					rows={ 4 }
+					rows={ 5 }
 					value={ description }
 					onChange={ ( e ) => setDescription( e.target.value ) }
 					placeholder={ __( 'What happens, where it is visible, and what you expected instead.', 'ux-studio' ) }
@@ -190,88 +370,144 @@ function NewRequestForm(): JSX.Element {
 			</div>
 			<div className="uxs-form__row">
 				<label htmlFor="uxs-sr-url">{ __( 'Page it happens on', 'ux-studio' ) }</label>
-				<input
-					id="uxs-sr-url"
-					type="text"
-					value={ pageUrl }
-					onChange={ ( e ) => setPageUrl( e.target.value ) }
-					placeholder="https://…"
-				/>
-				<p className="uxs-form__help">{ __( 'The address of the page where you see the problem. It saves time on finding it.', 'ux-studio' ) }</p>
+				<input id="uxs-sr-url" type="url" value={ pageUrl } onChange={ ( e ) => setPageUrl( e.target.value ) } />
+				<p className="uxs-form__help">{ __( 'The address of the page where the problem is seen. It saves time on finding it.', 'ux-studio' ) }</p>
 			</div>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-sr-type">{ __( 'Type', 'ux-studio' ) }</label>
-				<select id="uxs-sr-type" value={ type } onChange={ ( e ) => setType( e.target.value ) }>
-					{ Object.entries( TYPE_LABELS ).map( ( [ value, label ] ) => (
-						<option key={ value } value={ value }>
-							{ label }
-						</option>
-					) ) }
-				</select>
-			</div>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-sr-priority">{ __( 'Urgency', 'ux-studio' ) }</label>
-				<select id="uxs-sr-priority" value={ priority } onChange={ ( e ) => setPriority( e.target.value ) }>
-					{ Object.entries( PRIORITY_LABELS ).map( ( [ value, label ] ) => (
-						<option key={ value } value={ value }>
-							{ label }
-						</option>
-					) ) }
-				</select>
-				<p className="uxs-form__help">{ __( 'How fast it needs an answer. Use the highest level only for a site that is down or loses orders.', 'ux-studio' ) }</p>
-			</div>
+			<TypePriorityFields type={ type } priority={ priority } onType={ setType } onPriority={ setPriority } idPrefix="uxs-sr" />
 			<div className="uxs-form__row">
 				<label htmlFor="uxs-sr-email">{ __( 'Contact e-mail', 'ux-studio' ) }</label>
 				<input
 					id="uxs-sr-email"
-					type="text"
+					type="email"
 					value={ requesterEmail }
 					onChange={ ( e ) => setRequesterEmail( e.target.value ) }
 					placeholder={ __( 'Leave blank to use your account e-mail', 'ux-studio' ) }
 				/>
-				<p className="uxs-form__help">{ __( 'Where the answer is sent. Empty uses the e-mail of your account.', 'ux-studio' ) }</p>
 			</div>
 			<div className="uxs-form__row">
-				<label>{ __( 'Attachment', 'ux-studio' ) }</label>
-				<AttachmentPicker attachment={ attachment } onSelect={ setAttachment } />
+				<label htmlFor="uxs-sr-phone">{ __( 'Phone', 'ux-studio' ) }</label>
+				<input id="uxs-sr-phone" type="tel" value={ phone } onChange={ ( e ) => setPhone( e.target.value ) } />
+			</div>
+			<div className="uxs-form__row">
+				<label htmlFor="uxs-sr-budget">{ __( 'Budget', 'ux-studio' ) }</label>
+				<input id="uxs-sr-budget" type="text" value={ budget } onChange={ ( e ) => setBudget( e.target.value ) } />
+			</div>
+			<div className="uxs-form__row">
+				<label htmlFor="uxs-sr-deadline">{ __( 'Deadline', 'ux-studio' ) }</label>
+				<input id="uxs-sr-deadline" type="date" value={ deadline } onChange={ ( e ) => setDeadline( e.target.value ) } />
+			</div>
+			<div className="uxs-form__row">
+				<label>{ __( 'Attachments', 'ux-studio' ) }</label>
+				<AttachmentPicker attachments={ attachments } onChange={ setAttachments } />
 			</div>
 			<p className="uxs-form__help">
 				{ __(
-					'Details about this site (WordPress and PHP version, theme, plugins, your browser) are attached automatically, so you do not have to look them up.',
+					'Details about this site (WordPress and PHP version, theme, plugins, your browser) are attached automatically, so nobody has to look them up.',
 					'ux-studio'
-				) }
+				) }{ ' ' }
+				{ syncEnabled
+					? __( 'The request is also sent to UX1 Network app.', 'ux-studio' )
+					: __( 'The request is kept on this site and e-mailed to the notification address.', 'ux-studio' ) }
 			</p>
-			<button type="button" className="button button-primary" disabled={ ! canSubmit } onClick={ () => create.mutate() }>
+			<button
+				type="button"
+				className="button button-primary"
+				disabled={ title.trim() === '' || create.isPending }
+				onClick={ () => create.mutate() }
+			>
 				{ create.isPending ? <LoaderCircle size={ 14 } /> : <Plus size={ 14 } /> } { __( 'Send request', 'ux-studio' ) }
+			</button>{ ' ' }
+			<button type="button" className="button" onClick={ onDone }>
+				{ __( 'Cancel', 'ux-studio' ) }
 			</button>
 			{ create.isError ? <p className="uxs-form__help">{ ( create.error as Error ).message }</p> : null }
 		</div>
 	);
 }
 
-/** One request with its conversation, as mirrored from UX1 Network app. */
-function RequestDetail( { item, onClose }: { item: ServiceRequest; onClose: () => void } ): JSX.Element {
+function RequestDetail( { id, onClose }: { id: number; onClose: () => void } ): JSX.Element {
+	const detailKey = [ ...KEY, 'detail', id ];
+	const { data: item, isLoading } = useQuery( {
+		queryKey: detailKey,
+		queryFn: () => api< ServiceRequest >( `service-requests/items/${ id }` ),
+	} );
+
+	const [ draft, setDraft ] = useState< {
+		title: string;
+		description: string;
+		page_url: string;
+		requester_phone: string;
+		budget: string;
+		deadline: string;
+		admin_note: string;
+		type: string;
+		priority: string;
+		attachments: Attachment[];
+	} | null >( null );
 	const [ body, setBody ] = useState( '' );
 
-	const invalidate = (): void => {
-		void queryClient.invalidateQueries( { queryKey: [ 'service-requests', 'items' ] } );
+	// Fill the form once per loaded version of the request.
+	useEffect( () => {
+		if ( item ) {
+			setDraft( {
+				title: item.title,
+				description: item.description ?? '',
+				page_url: item.page_url,
+				requester_phone: item.requester_phone,
+				budget: item.budget,
+				deadline: item.deadline,
+				admin_note: item.admin_note,
+				type: item.type,
+				priority: item.priority,
+				attachments: item.attachments,
+			} );
+		}
+	}, [ item ] );
+
+	const refresh = (): void => {
+		void queryClient.invalidateQueries( { queryKey: KEY } );
 	};
 
-	const reply = useMutation( {
+	const save = useMutation( {
 		mutationFn: () =>
-			api( `service-requests/items/${ item.id }/reply`, { method: 'POST', body: JSON.stringify( { body } ) } ),
+			api< ServiceRequest >( `service-requests/items/${ id }`, {
+				method: 'POST',
+				body: JSON.stringify( { ...draft, attachment_ids: ( draft?.attachments ?? [] ).map( ( a ) => a.id ), attachments: undefined } ),
+			} ),
+		onSuccess: refresh,
+	} );
+
+	const setStatus = useMutation( {
+		mutationFn: ( status: Status ) =>
+			api< ServiceRequest >( `service-requests/items/${ id }/status`, { method: 'POST', body: JSON.stringify( { status } ) } ),
+		onSuccess: refresh,
+	} );
+
+	const reply = useMutation( {
+		mutationFn: () => api( `service-requests/items/${ id }/reply`, { method: 'POST', body: JSON.stringify( { body } ) } ),
 		onSuccess: () => {
 			setBody( '' );
-			invalidate();
+			refresh();
 		},
 	} );
 
 	const resync = useMutation( {
-		mutationFn: () => api( `service-requests/items/${ item.id }/resync`, { method: 'POST' } ),
-		onSuccess: invalidate,
+		mutationFn: () => api( `service-requests/items/${ id }/resync`, { method: 'POST' } ),
+		onSuccess: refresh,
 	} );
 
+	if ( isLoading || ! item || ! draft ) {
+		return (
+			<div className="uxs-loading">
+				<LoaderCircle size={ 24 } aria-label={ __( 'Loading…', 'ux-studio' ) } />
+			</div>
+		);
+	}
+
+	const syncEnabled = Boolean( item.sync_enabled );
 	const envEntries = Object.entries( item.environment ?? {} );
+	const notSent = syncEnabled && item.central_ticket_id === 0;
+	const set = < K extends keyof typeof draft >( key: K, value: ( typeof draft )[ K ] ): void => setDraft( { ...draft, [ key ]: value } );
 
 	return (
 		<div className="uxs-form" style={ { marginBottom: 'var(--uxs-sp-5)' } }>
@@ -280,180 +516,528 @@ function RequestDetail( { item, onClose }: { item: ServiceRequest; onClose: () =
 			</button>
 
 			<h2 style={ { marginTop: 'var(--uxs-sp-4)' } }>
-				{ item.central_number ? `${ item.central_number } — ` : '' }
+				{ item.central_number ? `${ item.central_number } - ` : `#${ item.id } - ` }
 				{ item.title }
 			</h2>
 			<p className="uxs-form__help">
-				{ statusLabel( item ) } · { formatDate( item.created_at ) }
-				{ item.page_url ? ' · ' : '' }
-				{ item.page_url ? (
-					<a href={ item.page_url } target="_blank" rel="noreferrer">
-						{ item.page_url }
-					</a>
-				) : null }
+				{ statusLabel( item, syncEnabled ) } · { formatDate( item.created_at ) }
+				{ item.requester_name || item.requester_email ? ` · ${ item.requester_name || item.requester_email }` : '' }
 			</p>
 
-			{ item.sync_state === 'error' ? (
+			{ item.sync_state === 'error' && syncEnabled ? (
 				<p className="uxs-form__help">
-					<TriangleAlert size={ 14 } />{ ' ' }
-					{ __( 'This request has not reached us yet:', 'ux-studio' ) } { item.sync_error }
+					<TriangleAlert size={ 14 } /> { __( 'This request has not reached UX1 Network app yet:', 'ux-studio' ) } { item.sync_error }
 				</p>
 			) : null }
 
-			{ item.description ? <p style={ { whiteSpace: 'pre-wrap' } }>{ item.description }</p> : null }
+			<div className="uxs-form__row">
+				<label htmlFor="uxs-srd-status">{ __( 'Status', 'ux-studio' ) }</label>
+				<select
+					id="uxs-srd-status"
+					value={ item.status }
+					disabled={ item.status_locked || setStatus.isPending }
+					onChange={ ( e ) => setStatus.mutate( e.target.value as Status ) }
+				>
+					{ STATUS_OPTIONS.map( ( s ) => (
+						<option key={ s } value={ s }>
+							{ LOCAL_STATUS_LABELS[ s ] }
+						</option>
+					) ) }
+				</select>
+				{ item.status_locked ? (
+					<p className="uxs-form__help">{ __( 'The status of this request is managed in UX1 Network app.', 'ux-studio' ) }</p>
+				) : null }
+			</div>
+
+			<div className="uxs-form__row">
+				<label htmlFor="uxs-srd-title">{ __( 'Title', 'ux-studio' ) }</label>
+				<input id="uxs-srd-title" type="text" value={ draft.title } onChange={ ( e ) => set( 'title', e.target.value ) } />
+			</div>
+			<div className="uxs-form__row">
+				<label htmlFor="uxs-srd-description">{ __( 'Description', 'ux-studio' ) }</label>
+				<textarea id="uxs-srd-description" rows={ 5 } value={ draft.description } onChange={ ( e ) => set( 'description', e.target.value ) } />
+			</div>
+			<div className="uxs-form__row">
+				<label htmlFor="uxs-srd-url">{ __( 'Page it happens on', 'ux-studio' ) }</label>
+				<input id="uxs-srd-url" type="url" value={ draft.page_url } onChange={ ( e ) => set( 'page_url', e.target.value ) } />
+				{ draft.page_url ? (
+					<a href={ draft.page_url } target="_blank" rel="noreferrer">
+						{ __( 'Open the page', 'ux-studio' ) }
+					</a>
+				) : null }
+			</div>
+			<TypePriorityFields
+				type={ draft.type }
+				priority={ draft.priority }
+				onType={ ( v ) => set( 'type', v ) }
+				onPriority={ ( v ) => set( 'priority', v ) }
+				idPrefix="uxs-srd"
+			/>
+			<div className="uxs-form__row">
+				<label htmlFor="uxs-srd-phone">{ __( 'Phone', 'ux-studio' ) }</label>
+				<input id="uxs-srd-phone" type="tel" value={ draft.requester_phone } onChange={ ( e ) => set( 'requester_phone', e.target.value ) } />
+			</div>
+			<div className="uxs-form__row">
+				<label htmlFor="uxs-srd-budget">{ __( 'Budget', 'ux-studio' ) }</label>
+				<input id="uxs-srd-budget" type="text" value={ draft.budget } onChange={ ( e ) => set( 'budget', e.target.value ) } />
+			</div>
+			<div className="uxs-form__row">
+				<label htmlFor="uxs-srd-deadline">{ __( 'Deadline', 'ux-studio' ) }</label>
+				<input id="uxs-srd-deadline" type="date" value={ draft.deadline } onChange={ ( e ) => set( 'deadline', e.target.value ) } />
+				{ isOverdue( item ) ? (
+					<p className="uxs-form__help" style={ { color: 'var(--uxs-danger, #b32d2e)' } }>
+						<TriangleAlert size={ 14 } /> { __( 'Past the deadline.', 'ux-studio' ) }
+					</p>
+				) : null }
+			</div>
+			<div className="uxs-form__row">
+				<label>{ __( 'Attachments', 'ux-studio' ) }</label>
+				<AttachmentPicker attachments={ draft.attachments } onChange={ ( a ) => set( 'attachments', a ) } />
+			</div>
+			<div className="uxs-form__row">
+				<label htmlFor="uxs-srd-note">{ __( 'Internal note', 'ux-studio' ) }</label>
+				<textarea id="uxs-srd-note" rows={ 4 } value={ draft.admin_note } onChange={ ( e ) => set( 'admin_note', e.target.value ) } />
+				<p className="uxs-form__help">{ __( 'Stays on this site. It is never sent to UX1 Network app.', 'ux-studio' ) }</p>
+			</div>
+
+			<button type="button" className="button button-primary" disabled={ save.isPending || draft.title.trim() === '' } onClick={ () => save.mutate() }>
+				{ save.isPending ? <LoaderCircle size={ 14 } /> : <Save size={ 14 } /> } { __( 'Save changes', 'ux-studio' ) }
+			</button>
+			{ save.isSuccess ? <span className="uxs-form__help"> { __( 'Saved', 'ux-studio' ) }</span> : null }
+			{ save.isError ? <p className="uxs-form__help">{ ( save.error as Error ).message }</p> : null }
+			{ setStatus.isError ? <p className="uxs-form__help">{ ( setStatus.error as Error ).message }</p> : null }
 
 			{ envEntries.length > 0 ? (
 				<details style={ { marginTop: 'var(--uxs-sp-3)' } }>
 					<summary>{ __( 'Site details sent with this request', 'ux-studio' ) }</summary>
-					<div className="uxs-table-wrap"><table className="uxs-table">
-						<tbody>
-							{ envEntries.map( ( [ key, value ] ) => (
-								<tr key={ key }>
-									<td>{ key }</td>
-									<td>{ value }</td>
-								</tr>
-							) ) }
-						</tbody>
-					</table></div>
+					<div className="uxs-table-wrap">
+						<table className="uxs-table">
+							<tbody>
+								{ envEntries.map( ( [ key, value ] ) => (
+									<tr key={ key }>
+										<td>{ key }</td>
+										<td>{ value }</td>
+									</tr>
+								) ) }
+							</tbody>
+						</table>
+					</div>
 				</details>
 			) : null }
 
-			<h3 style={ { marginTop: 'var(--uxs-sp-4)' } }>{ __( 'Conversation', 'ux-studio' ) }</h3>
-			{ item.thread.length === 0 ? (
-				<p className="uxs-form__help">{ __( 'No replies yet.', 'ux-studio' ) }</p>
-			) : (
-				<ul style={ { listStyle: 'none', padding: 0 } }>
-					{ item.thread.map( ( message ) => (
-						<li key={ message.id } style={ { marginBottom: 'var(--uxs-sp-3)' } }>
-							<strong>{ message.author }</strong>{ ' ' }
-							<span className="uxs-form__help">{ formatDate( message.created_at ) }</span>
-							<div style={ { whiteSpace: 'pre-wrap' } }>{ message.body }</div>
-						</li>
-					) ) }
-				</ul>
-			) }
+			{ syncEnabled ? (
+				<>
+					<h3 style={ { marginTop: 'var(--uxs-sp-4)' } }>{ __( 'Conversation', 'ux-studio' ) }</h3>
+					{ item.thread.length === 0 ? (
+						<p className="uxs-form__help">{ __( 'No replies yet.', 'ux-studio' ) }</p>
+					) : (
+						<ul style={ { listStyle: 'none', padding: 0 } }>
+							{ item.thread.map( ( message ) => (
+								<li key={ message.id } style={ { marginBottom: 'var(--uxs-sp-3)' } }>
+									<strong>{ message.author }</strong> <span className="uxs-form__help">{ formatDate( message.created_at ) }</span>
+									<div style={ { whiteSpace: 'pre-wrap' } }>{ message.body }</div>
+								</li>
+							) ) }
+						</ul>
+					) }
+					<div className="uxs-form__row">
+						<label htmlFor="uxs-sr-reply">{ __( 'Add a message', 'ux-studio' ) }</label>
+						<textarea id="uxs-sr-reply" rows={ 3 } value={ body } onChange={ ( e ) => setBody( e.target.value ) } />
+						<p className="uxs-form__help">{ __( 'Your reply is added to the request and sent to the team.', 'ux-studio' ) }</p>
+					</div>
+					<button
+						type="button"
+						className="button button-primary"
+						disabled={ body.trim() === '' || reply.isPending || item.central_ticket_id === 0 }
+						onClick={ () => reply.mutate() }
+					>
+						{ reply.isPending ? <LoaderCircle size={ 14 } /> : <Send size={ 14 } /> } { __( 'Send', 'ux-studio' ) }
+					</button>{ ' ' }
+					<button type="button" className="button" disabled={ resync.isPending } onClick={ () => resync.mutate() }>
+						<RefreshCw size={ 14 } /> { notSent ? __( 'Send to UX1 Network app now', 'ux-studio' ) : __( 'Refresh', 'ux-studio' ) }
+					</button>
+					{ reply.isError ? <p className="uxs-form__help">{ ( reply.error as Error ).message }</p> : null }
+					{ notSent ? (
+						<p className="uxs-form__help">
+							{ __( 'You can reply once the request reaches UX1 Network app.', 'ux-studio' ) }
+						</p>
+					) : null }
+				</>
+			) : null }
 
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-sr-reply">{ __( 'Add a message', 'ux-studio' ) }</label>
-				<textarea id="uxs-sr-reply" rows={ 3 } value={ body } onChange={ ( e ) => setBody( e.target.value ) } />
-				<p className="uxs-form__help">{ __( 'Your reply is added to the request and sent to the team.', 'ux-studio' ) }</p>
-			</div>
-			<button
-				type="button"
-				className="button button-primary"
-				disabled={ body.trim() === '' || reply.isPending || item.central_ticket_id === 0 }
-				onClick={ () => reply.mutate() }
-			>
-				{ reply.isPending ? <LoaderCircle size={ 14 } /> : <Send size={ 14 } /> } { __( 'Send', 'ux-studio' ) }
-			</button>{ ' ' }
-			<button type="button" className="button" disabled={ resync.isPending } onClick={ () => resync.mutate() }>
-				<RefreshCw size={ 14 } /> { __( 'Refresh', 'ux-studio' ) }
-			</button>
-			{ reply.isError ? <p className="uxs-form__help">{ ( reply.error as Error ).message }</p> : null }
-			{ item.central_ticket_id === 0 ? (
-				<p className="uxs-form__help">
-					{ __( 'You can reply once the request reaches us. Use Refresh to try again now.', 'ux-studio' ) }
-				</p>
+			{ item.revisions.length > 0 ? (
+				<>
+					<h3 style={ { marginTop: 'var(--uxs-sp-4)' } }>{ __( 'History of changes', 'ux-studio' ) }</h3>
+					<ul style={ { listStyle: 'none', padding: 0 } }>
+						{ item.revisions.map( ( rev, index ) => (
+							<li key={ `${ rev.at }-${ index }` } style={ { marginBottom: 'var(--uxs-sp-3)' } }>
+								<strong>{ rev.user }</strong> <span className="uxs-form__help">{ rev.at ? formatDate( rev.at ) : '' }</span>
+								<ul style={ { margin: 0, paddingLeft: 'var(--uxs-sp-4)' } }>
+									{ Object.entries( rev.changes ).map( ( [ field, change ] ) => (
+										<li key={ field }>
+											{ FIELD_LABELS[ field ] ?? field }: { revisionValue( field, String( change.old ) ) } →{ ' ' }
+											{ revisionValue( field, String( change.new ) ) }
+										</li>
+									) ) }
+								</ul>
+							</li>
+						) ) }
+					</ul>
+				</>
 			) : null }
 		</div>
 	);
 }
 
+type SortKey = 'created_at' | 'title' | 'status' | 'requester_name' | 'priority' | 'deadline';
+
 function RequestsTable(): JSX.Element {
 	const [ openId, setOpenId ] = useState< number | null >( null );
+	const [ showForm, setShowForm ] = useState( false );
+	const [ search, setSearch ] = useState( '' );
+	const [ query, setQuery ] = useState( '' );
+	const [ status, setStatusFilter ] = useState( '' );
+	const [ dateFrom, setDateFrom ] = useState( '' );
+	const [ dateTo, setDateTo ] = useState( '' );
+	const [ orderby, setOrderby ] = useState< SortKey >( 'created_at' );
+	const [ order, setOrder ] = useState< 'asc' | 'desc' >( 'desc' );
+	const [ page, setPage ] = useState( 1 );
+	const [ perPage, setPerPage ] = useState( 20 );
+	const [ selected, setSelected ] = useState< number[] >( [] );
+	const [ bulkStatus, setBulkStatus ] = useState< Status >( 'in_progress' );
+
+	// Typing does not hit the server on every key.
+	useEffect( () => {
+		const t = window.setTimeout( () => {
+			setQuery( search );
+			setPage( 1 );
+		}, 300 );
+		return () => window.clearTimeout( t );
+	}, [ search ] );
+
+	const params = new URLSearchParams( {
+		page: String( page ),
+		per_page: String( perPage ),
+		orderby,
+		order,
+	} );
+	if ( query ) {
+		params.set( 'search', query );
+	}
+	if ( status ) {
+		params.set( 'status', status );
+	}
+	if ( dateFrom ) {
+		params.set( 'date_from', dateFrom );
+	}
+	if ( dateTo ) {
+		params.set( 'date_to', dateTo );
+	}
 
 	const { data, isLoading } = useQuery( {
-		queryKey: [ 'service-requests', 'items' ],
-		queryFn: () => api< ServiceRequest[] >( 'service-requests/items' ),
-		// The status and the conversation live in UX1 Network app, so the list
-		// goes stale on its own schedule, not on ours.
+		queryKey: [ ...KEY, 'list', params.toString() ],
+		queryFn: () => api< ListResponse >( `service-requests/items?${ params.toString() }` ),
+		// When paired, the status and the conversation live in UX1 Network app,
+		// so the list goes stale on its own schedule, not on ours.
 		refetchInterval: 60000,
 	} );
 
+	const refresh = (): void => {
+		void queryClient.invalidateQueries( { queryKey: KEY } );
+	};
+
 	const remove = useMutation( {
 		mutationFn: ( id: number ) => api( `service-requests/items/${ id }`, { method: 'DELETE' } ),
+		onSuccess: refresh,
+	} );
+
+	const inlineStatus = useMutation( {
+		mutationFn: ( { id, value }: { id: number; value: Status } ) =>
+			api( `service-requests/items/${ id }/status`, { method: 'POST', body: JSON.stringify( { status: value } ) } ),
+		onSuccess: refresh,
+	} );
+
+	const bulk = useMutation( {
+		mutationFn: ( payload: { action: 'delete' | 'status'; status?: Status } ) =>
+			api( 'service-requests/items/bulk', { method: 'POST', body: JSON.stringify( { ids: selected, ...payload } ) } ),
 		onSuccess: () => {
-			void queryClient.invalidateQueries( { queryKey: [ 'service-requests', 'items' ] } );
+			setSelected( [] );
+			refresh();
 		},
 	} );
 
-	const open = data?.find( ( item ) => item.id === openId ) ?? null;
-	if ( open ) {
-		return <RequestDetail item={ open } onClose={ () => setOpenId( null ) } />;
+	if ( openId !== null ) {
+		return <RequestDetail id={ openId } onClose={ () => setOpenId( null ) } />;
 	}
+
+	const syncEnabled = Boolean( data?.sync_enabled );
+	const items = data?.items ?? [];
+	const allSelected = items.length > 0 && items.every( ( i ) => selected.includes( i.id ) );
+
+	const sortBy = ( key: SortKey ): void => {
+		if ( key === orderby ) {
+			setOrder( order === 'asc' ? 'desc' : 'asc' );
+		} else {
+			setOrderby( key );
+			setOrder( key === 'created_at' ? 'desc' : 'asc' );
+		}
+		setPage( 1 );
+	};
+
+	const header = ( key: SortKey, label: string ): JSX.Element => (
+		<th>
+			<button
+				type="button"
+				onClick={ () => sortBy( key ) }
+				style={ { background: 'none', border: 'none', cursor: 'pointer', padding: 0, font: 'inherit', fontWeight: 600 } }
+			>
+				{ label }
+				{ orderby === key ? order === 'asc' ? <ArrowUp size={ 12 } /> : <ArrowDown size={ 12 } /> : null }
+			</button>
+		</th>
+	);
 
 	return (
 		<>
-			<NewRequestForm />
+			{ showForm ? (
+				<NewRequestForm syncEnabled={ syncEnabled } onDone={ () => setShowForm( false ) } />
+			) : (
+				<p>
+					<button type="button" className="button button-primary" onClick={ () => setShowForm( true ) }>
+						<Plus size={ 14 } /> { __( 'New service request', 'ux-studio' ) }
+					</button>
+				</p>
+			) }
+
+			<div style={ { display: 'flex', flexWrap: 'wrap', gap: 'var(--uxs-sp-2)', alignItems: 'center', marginBottom: 'var(--uxs-sp-3)' } }>
+				<span style={ { position: 'relative' } }>
+					<Search size={ 14 } style={ { position: 'absolute', left: 8, top: 9 } } />
+					<input
+						type="search"
+						value={ search }
+						onChange={ ( e ) => setSearch( e.target.value ) }
+						placeholder={ __( 'Search requests…', 'ux-studio' ) }
+						aria-label={ __( 'Search requests', 'ux-studio' ) }
+						style={ { paddingLeft: 28 } }
+					/>
+				</span>
+				<select
+					value={ status }
+					aria-label={ __( 'Filter by status', 'ux-studio' ) }
+					onChange={ ( e ) => {
+						setStatusFilter( e.target.value );
+						setPage( 1 );
+					} }
+				>
+					<option value="">{ __( 'All statuses', 'ux-studio' ) }</option>
+					{ STATUS_OPTIONS.map( ( s ) => (
+						<option key={ s } value={ s }>
+							{ LOCAL_STATUS_LABELS[ s ] }
+							{ data ? ` (${ data.counts[ s ] ?? 0 })` : '' }
+						</option>
+					) ) }
+				</select>
+				<label>
+					<span className="uxs-form__help">{ __( 'From', 'ux-studio' ) } </span>
+					<input
+						type="date"
+						value={ dateFrom }
+						onChange={ ( e ) => {
+							setDateFrom( e.target.value );
+							setPage( 1 );
+						} }
+					/>
+				</label>
+				<label>
+					<span className="uxs-form__help">{ __( 'To', 'ux-studio' ) } </span>
+					<input
+						type="date"
+						value={ dateTo }
+						onChange={ ( e ) => {
+							setDateTo( e.target.value );
+							setPage( 1 );
+						} }
+					/>
+				</label>
+				<select
+					value={ perPage }
+					aria-label={ __( 'Requests per page', 'ux-studio' ) }
+					onChange={ ( e ) => {
+						setPerPage( Number( e.target.value ) );
+						setPage( 1 );
+					} }
+				>
+					{ [ 10, 20, 50, 100 ].map( ( n ) => (
+						<option key={ n } value={ n }>
+							{ n }
+						</option>
+					) ) }
+				</select>
+			</div>
+
+			{ selected.length > 0 ? (
+				<div style={ { display: 'flex', flexWrap: 'wrap', gap: 'var(--uxs-sp-2)', alignItems: 'center', marginBottom: 'var(--uxs-sp-3)' } }>
+					<strong>{ selected.length }</strong> { __( 'selected', 'ux-studio' ) }
+					<select value={ bulkStatus } onChange={ ( e ) => setBulkStatus( e.target.value as Status ) } aria-label={ __( 'New status', 'ux-studio' ) }>
+						{ STATUS_OPTIONS.map( ( s ) => (
+							<option key={ s } value={ s }>
+								{ LOCAL_STATUS_LABELS[ s ] }
+							</option>
+						) ) }
+					</select>
+					<button type="button" className="button" disabled={ bulk.isPending } onClick={ () => bulk.mutate( { action: 'status', status: bulkStatus } ) }>
+						{ __( 'Change status', 'ux-studio' ) }
+					</button>
+					<button
+						type="button"
+						className="button"
+						disabled={ bulk.isPending }
+						onClick={ () => {
+							if ( window.confirm( __( 'Delete the selected service requests?', 'ux-studio' ) ) ) {
+								bulk.mutate( { action: 'delete' } );
+							}
+						} }
+					>
+						<Trash2 size={ 14 } /> { __( 'Delete selected', 'ux-studio' ) }
+					</button>
+				</div>
+			) : null }
+			{ bulk.isError ? <p className="uxs-form__help">{ ( bulk.error as Error ).message }</p> : null }
+
 			{ isLoading ? (
 				<div className="uxs-loading">
 					<LoaderCircle size={ 24 } aria-label={ __( 'Loading…', 'ux-studio' ) } />
 				</div>
 			) : null }
-			{ ! isLoading && ( ! data || data.length === 0 ) ? <p>{ __( 'No service requests yet.', 'ux-studio' ) }</p> : null }
-			{ ! isLoading && data && data.length > 0 ? (
-				<div className="uxs-table-wrap"><table className="uxs-table">
-					<thead>
-						<tr>
-							<th>{ __( 'Number', 'ux-studio' ) }</th>
-							<th>{ __( 'Title', 'ux-studio' ) }</th>
-							<th>{ __( 'Status', 'ux-studio' ) }</th>
-							<th>{ __( 'Created', 'ux-studio' ) }</th>
-							<th>{ __( 'Actions', 'ux-studio' ) }</th>
-						</tr>
-					</thead>
-					<tbody>
-						{ data.map( ( item ) => (
-							<tr key={ item.id }>
-								<td>{ item.central_number || '—' }</td>
-								<td>
-									<button
-										type="button"
-										className="button-link"
-										style={ { background: 'none', border: 'none', cursor: 'pointer', padding: 0 } }
-										onClick={ () => setOpenId( item.id ) }
-									>
-										{ item.title }
-									</button>
-									{ item.thread.length > 0 ? (
-										<span className="uxs-form__help"> · { item.thread.length }</span>
-									) : null }
-								</td>
-								<td>
-									{ statusLabel( item ) }
-									{ item.sync_state === 'error' ? (
-										<span title={ item.sync_error }>
-											{ ' ' }
-											<TriangleAlert size={ 14 } />
-										</span>
-									) : null }
-								</td>
-								<td>{ formatDate( item.created_at ) }</td>
-								<td>
-									<button
-										type="button"
-										className="button"
-										disabled={ remove.isPending }
-										onClick={ () => {
-											if ( window.confirm( __( 'Delete this service request?', 'ux-studio' ) ) ) {
-												remove.mutate( item.id );
-											}
-										} }
-									>
-										<Trash2 size={ 14 } /> { __( 'Delete', 'ux-studio' ) }
-									</button>
-								</td>
+			{ ! isLoading && items.length === 0 ? <p>{ __( 'No service requests found.', 'ux-studio' ) }</p> : null }
+			{ ! isLoading && items.length > 0 ? (
+				<div className="uxs-table-wrap">
+					<table className="uxs-table">
+						<thead>
+							<tr>
+								<th style={ { width: 28 } }>
+									<input
+										type="checkbox"
+										checked={ allSelected }
+										aria-label={ __( 'Select all', 'ux-studio' ) }
+										onChange={ () => setSelected( allSelected ? [] : items.map( ( i ) => i.id ) ) }
+									/>
+								</th>
+								<th>{ __( 'Number', 'ux-studio' ) }</th>
+								{ header( 'title', __( 'Title', 'ux-studio' ) ) }
+								{ header( 'requester_name', __( 'Requester', 'ux-studio' ) ) }
+								{ header( 'priority', __( 'Urgency', 'ux-studio' ) ) }
+								{ header( 'status', __( 'Status', 'ux-studio' ) ) }
+								{ header( 'deadline', __( 'Deadline', 'ux-studio' ) ) }
+								{ header( 'created_at', __( 'Created', 'ux-studio' ) ) }
+								<th>{ __( 'Actions', 'ux-studio' ) }</th>
 							</tr>
-						) ) }
-					</tbody>
-				</table></div>
+						</thead>
+						<tbody>
+							{ items.map( ( item ) => (
+								<tr key={ item.id }>
+									<td>
+										<input
+											type="checkbox"
+											checked={ selected.includes( item.id ) }
+											aria-label={ __( 'Select', 'ux-studio' ) }
+											onChange={ () =>
+												setSelected( selected.includes( item.id ) ? selected.filter( ( x ) => x !== item.id ) : [ ...selected, item.id ] )
+											}
+										/>
+									</td>
+									<td>{ item.central_number || `#${ item.id }` }</td>
+									<td>
+										<button
+											type="button"
+											className="button-link"
+											style={ { background: 'none', border: 'none', cursor: 'pointer', padding: 0 } }
+											onClick={ () => setOpenId( item.id ) }
+										>
+											{ item.title }
+										</button>
+										{ item.attachments.length > 0 ? (
+											<span className="uxs-form__help" title={ __( 'Attachments', 'ux-studio' ) }>
+												{ ' ' }
+												<Paperclip size={ 12 } /> { item.attachments.length }
+											</span>
+										) : null }
+										{ item.thread.length > 0 ? <span className="uxs-form__help"> · { item.thread.length }</span> : null }
+									</td>
+									<td>{ item.requester_name || item.requester_email }</td>
+									<td>{ PRIORITY_LABELS[ item.priority ]?.split( ' - ' )[ 0 ] ?? item.priority }</td>
+									<td>
+										{ item.status_locked || ( syncEnabled && item.central_status ) ? (
+											statusLabel( item, syncEnabled )
+										) : (
+											<select
+												value={ item.status }
+												aria-label={ __( 'Status', 'ux-studio' ) }
+												disabled={ inlineStatus.isPending }
+												onChange={ ( e ) => inlineStatus.mutate( { id: item.id, value: e.target.value as Status } ) }
+											>
+												{ STATUS_OPTIONS.map( ( s ) => (
+													<option key={ s } value={ s }>
+														{ LOCAL_STATUS_LABELS[ s ] }
+													</option>
+												) ) }
+											</select>
+										) }
+										{ syncEnabled && item.central_ticket_id === 0 ? <span className="uxs-form__help"> · { statusLabel( item, true ) }</span> : null }
+										{ syncEnabled && item.sync_state === 'error' ? (
+											<span title={ item.sync_error }>
+												{ ' ' }
+												<TriangleAlert size={ 14 } />
+											</span>
+										) : null }
+									</td>
+									<td style={ isOverdue( item ) ? { color: 'var(--uxs-danger, #b32d2e)', fontWeight: 600 } : undefined }>
+										{ item.deadline ? formatDate( item.deadline ) : '—' }
+										{ isOverdue( item ) ? <TriangleAlert size={ 12 } /> : null }
+									</td>
+									<td>{ formatDate( item.created_at ) }</td>
+									<td>
+										<button
+											type="button"
+											className="button"
+											disabled={ remove.isPending }
+											onClick={ () => {
+												if ( window.confirm( __( 'Delete this service request?', 'ux-studio' ) ) ) {
+													remove.mutate( item.id );
+												}
+											} }
+										>
+											<Trash2 size={ 14 } /> { __( 'Delete', 'ux-studio' ) }
+										</button>
+									</td>
+								</tr>
+							) ) }
+						</tbody>
+					</table>
+				</div>
 			) : null }
-			<p className="uxs-form__help">
-				{ __(
-					'Deleting removes your local copy only. The request itself stays with us so nothing gets lost mid-conversation.',
-					'ux-studio'
-				) }
-			</p>
+
+			{ data && data.pages > 1 ? (
+				<p style={ { display: 'flex', gap: 'var(--uxs-sp-2)', alignItems: 'center' } }>
+					<button type="button" className="button" disabled={ data.page <= 1 } onClick={ () => setPage( data.page - 1 ) }>
+						{ __( 'Previous', 'ux-studio' ) }
+					</button>
+					<span>
+						{ data.page } / { data.pages } ({ data.total })
+					</span>
+					<button type="button" className="button" disabled={ data.page >= data.pages } onClick={ () => setPage( data.page + 1 ) }>
+						{ __( 'Next', 'ux-studio' ) }
+					</button>
+				</p>
+			) : null }
+			{ syncEnabled ? (
+				<p className="uxs-form__help">
+					{ __(
+						'Deleting removes the copy on this site only. The request itself stays in UX1 Network app so nothing gets lost mid-conversation.',
+						'ux-studio'
+					) }
+				</p>
+			) : null }
 		</>
 	);
 }
