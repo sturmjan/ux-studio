@@ -7,6 +7,7 @@ import { navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
 import { formatDate } from '../../app/date';
+import DatePicker from '../../components/DatePicker';
 
 type Tab = 'requests' | 'settings';
 type Status = 'open' | 'in_progress' | 'done' | 'rejected';
@@ -308,45 +309,49 @@ function AttachmentPicker( {
 	);
 }
 
-function TypePriorityFields( {
-	type,
-	priority,
-	onType,
-	onPriority,
-	idPrefix,
+function Field( {
+	label,
+	htmlFor,
+	wide,
+	help,
+	children,
 }: {
-	type: string;
-	priority: string;
-	onType: ( v: string ) => void;
-	onPriority: ( v: string ) => void;
-	idPrefix: string;
+	label: string;
+	htmlFor?: string;
+	wide?: boolean;
+	help?: string;
+	children: React.ReactNode;
 } ): JSX.Element {
 	return (
-		<>
-			<div className="uxs-form__row">
-				<label htmlFor={ `${ idPrefix }-type` }>{ __( 'Type', 'ux-studio' ) }</label>
-				<select id={ `${ idPrefix }-type` } value={ type } onChange={ ( e ) => onType( e.target.value ) }>
-					{ Object.entries( TYPE_LABELS ).map( ( [ value, label ] ) => (
-						<option key={ value } value={ value }>
-							{ label }
-						</option>
-					) ) }
-				</select>
-			</div>
-			<div className="uxs-form__row">
-				<label htmlFor={ `${ idPrefix }-priority` }>{ __( 'Urgency', 'ux-studio' ) }</label>
-				<select id={ `${ idPrefix }-priority` } value={ priority } onChange={ ( e ) => onPriority( e.target.value ) }>
-					{ Object.entries( PRIORITY_LABELS ).map( ( [ value, label ] ) => (
-						<option key={ value } value={ value }>
-							{ label }
-						</option>
-					) ) }
-				</select>
-				<p className="uxs-form__help">
-					{ __( 'How fast it needs an answer. Use the highest level only for a site that is down or loses orders.', 'ux-studio' ) }
-				</p>
-			</div>
-		</>
+		<div className={ `uxs-sr__field${ wide ? ' uxs-sr__wide' : '' }` }>
+			<label htmlFor={ htmlFor }>{ label }</label>
+			{ children }
+			{ help ? <span className="uxs-form__help" style={ { margin: 0 } }>{ help }</span> : null }
+		</div>
+	);
+}
+
+function TypeSelect( { id, value, onChange }: { id: string; value: string; onChange: ( v: string ) => void } ): JSX.Element {
+	return (
+		<select id={ id } value={ value } onChange={ ( e ) => onChange( e.target.value ) }>
+			{ Object.entries( TYPE_LABELS ).map( ( [ v, label ] ) => (
+				<option key={ v } value={ v }>
+					{ label }
+				</option>
+			) ) }
+		</select>
+	);
+}
+
+function PrioritySelect( { id, value, onChange }: { id: string; value: string; onChange: ( v: string ) => void } ): JSX.Element {
+	return (
+		<select id={ id } value={ value } onChange={ ( e ) => onChange( e.target.value ) }>
+			{ Object.entries( PRIORITY_LABELS ).map( ( [ v, label ] ) => (
+				<option key={ v } value={ v }>
+					{ label.split( ' - ' )[ 0 ] }
+				</option>
+			) ) }
+		</select>
 	);
 }
 
@@ -387,53 +392,56 @@ function NewRequestForm( { syncEnabled, onDone }: { syncEnabled: boolean; onDone
 
 	return (
 		<div className="uxs-form" style={ { marginBottom: 'var(--uxs-sp-5)' } }>
-			<h3>{ __( 'New service request', 'ux-studio' ) }</h3>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-sr-title">{ __( 'What is it about?', 'ux-studio' ) }</label>
-				<input id="uxs-sr-title" type="text" value={ title } onChange={ ( e ) => setTitle( e.target.value ) } />
-				<p className="uxs-form__help">{ __( 'A short title that tells the problem in one line.', 'ux-studio' ) }</p>
+			<h3 style={ { marginTop: 0 } }>{ __( 'New service request', 'ux-studio' ) }</h3>
+			<div className="uxs-sr__grid">
+				<Field label={ __( 'What is it about?', 'ux-studio' ) } htmlFor="uxs-sr-title" wide help={ __( 'A short title that tells the problem in one line.', 'ux-studio' ) }>
+					<input id="uxs-sr-title" className="uxs-input" type="text" value={ title } onChange={ ( e ) => setTitle( e.target.value ) } />
+				</Field>
+				<Field label={ __( 'Type', 'ux-studio' ) } htmlFor="uxs-sr-type">
+					<TypeSelect id="uxs-sr-type" value={ type } onChange={ setType } />
+				</Field>
+				<Field label={ __( 'Urgency', 'ux-studio' ) } htmlFor="uxs-sr-priority">
+					<PrioritySelect id="uxs-sr-priority" value={ priority } onChange={ setPriority } />
+				</Field>
+				<Field label={ __( 'Deadline', 'ux-studio' ) } htmlFor="uxs-sr-deadline">
+					<DatePicker id="uxs-sr-deadline" value={ deadline } onChange={ setDeadline } min={ undefined } />
+				</Field>
+				<Field label={ __( 'Budget', 'ux-studio' ) } htmlFor="uxs-sr-budget">
+					<input id="uxs-sr-budget" className="uxs-input" type="text" value={ budget } onChange={ ( e ) => setBudget( e.target.value ) } />
+				</Field>
+				<Field label={ __( 'Contact e-mail', 'ux-studio' ) } htmlFor="uxs-sr-email">
+					<input
+						id="uxs-sr-email"
+						className="uxs-input"
+						type="email"
+						value={ requesterEmail }
+						onChange={ ( e ) => setRequesterEmail( e.target.value ) }
+						placeholder={ __( 'Your account e-mail', 'ux-studio' ) }
+					/>
+				</Field>
+				<Field label={ __( 'Phone', 'ux-studio' ) } htmlFor="uxs-sr-phone">
+					<input id="uxs-sr-phone" className="uxs-input" type="tel" value={ phone } onChange={ ( e ) => setPhone( e.target.value ) } />
+				</Field>
 			</div>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-sr-description">{ __( 'Description', 'ux-studio' ) }</label>
-				<textarea
-					id="uxs-sr-description"
-					rows={ 5 }
-					value={ description }
-					onChange={ ( e ) => setDescription( e.target.value ) }
-					placeholder={ __( 'What happens, where it is visible, and what you expected instead.', 'ux-studio' ) }
-				/>
-			</div>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-sr-url">{ __( 'Page it happens on', 'ux-studio' ) }</label>
-				<input id="uxs-sr-url" type="url" value={ pageUrl } onChange={ ( e ) => setPageUrl( e.target.value ) } />
-				<p className="uxs-form__help">{ __( 'The address of the page where the problem is seen. It saves time on finding it.', 'ux-studio' ) }</p>
-			</div>
-			<TypePriorityFields type={ type } priority={ priority } onType={ setType } onPriority={ setPriority } idPrefix="uxs-sr" />
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-sr-email">{ __( 'Contact e-mail', 'ux-studio' ) }</label>
-				<input
-					id="uxs-sr-email"
-					type="email"
-					value={ requesterEmail }
-					onChange={ ( e ) => setRequesterEmail( e.target.value ) }
-					placeholder={ __( 'Leave blank to use your account e-mail', 'ux-studio' ) }
-				/>
-			</div>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-sr-phone">{ __( 'Phone', 'ux-studio' ) }</label>
-				<input id="uxs-sr-phone" type="tel" value={ phone } onChange={ ( e ) => setPhone( e.target.value ) } />
-			</div>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-sr-budget">{ __( 'Budget', 'ux-studio' ) }</label>
-				<input id="uxs-sr-budget" type="text" value={ budget } onChange={ ( e ) => setBudget( e.target.value ) } />
-			</div>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-sr-deadline">{ __( 'Deadline', 'ux-studio' ) }</label>
-				<input id="uxs-sr-deadline" type="date" value={ deadline } onChange={ ( e ) => setDeadline( e.target.value ) } />
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Attachments', 'ux-studio' ) }</label>
-				<AttachmentPicker attachments={ attachments } onChange={ setAttachments } />
+			<div className="uxs-sr__pair">
+				<Field label={ __( 'Description', 'ux-studio' ) } htmlFor="uxs-sr-description">
+					<textarea
+						id="uxs-sr-description"
+						className="uxs-input"
+						rows={ 5 }
+						value={ description }
+						onChange={ ( e ) => setDescription( e.target.value ) }
+						placeholder={ __( 'What happens, where it is visible, and what you expected instead.', 'ux-studio' ) }
+					/>
+				</Field>
+				<div className="uxs-sr__field">
+					<Field label={ __( 'Page it happens on', 'ux-studio' ) } htmlFor="uxs-sr-url" help={ __( 'The address of the page where the problem is seen. It saves time on finding it.', 'ux-studio' ) }>
+						<input id="uxs-sr-url" className="uxs-input" type="url" value={ pageUrl } onChange={ ( e ) => setPageUrl( e.target.value ) } />
+					</Field>
+					<Field label={ __( 'Attachments', 'ux-studio' ) }>
+						<AttachmentPicker attachments={ attachments } onChange={ setAttachments } />
+					</Field>
+				</div>
 			</div>
 			<p className="uxs-form__help">
 				{ __(
@@ -444,17 +452,14 @@ function NewRequestForm( { syncEnabled, onDone }: { syncEnabled: boolean; onDone
 					? __( 'The request is also sent to UX1 Network app.', 'ux-studio' )
 					: __( 'The request is kept on this site and e-mailed to the notification address.', 'ux-studio' ) }
 			</p>
-			<button
-				type="button"
-				className="button button-primary"
-				disabled={ title.trim() === '' || create.isPending }
-				onClick={ () => create.mutate() }
-			>
-				{ create.isPending ? <LoaderCircle size={ 14 } /> : <Plus size={ 14 } /> } { __( 'Send request', 'ux-studio' ) }
-			</button>{ ' ' }
-			<button type="button" className="button" onClick={ onDone }>
-				{ __( 'Cancel', 'ux-studio' ) }
-			</button>
+			<div className="uxs-sr__actions">
+				<button type="button" className="button button-primary" disabled={ title.trim() === '' || create.isPending } onClick={ () => create.mutate() }>
+					{ create.isPending ? <LoaderCircle size={ 14 } /> : <Plus size={ 14 } /> } { __( 'Send request', 'ux-studio' ) }
+				</button>
+				<button type="button" className="button" onClick={ onDone }>
+					{ __( 'Cancel', 'ux-studio' ) }
+				</button>
+			</div>
 			{ create.isError ? <p className="uxs-form__help">{ ( create.error as Error ).message }</p> : null }
 		</div>
 	);
@@ -550,11 +555,11 @@ function RequestDetail( { id, onClose }: { id: number; onClose: () => void } ): 
 				<ArrowLeft size={ 14 } /> { __( 'Back to the list', 'ux-studio' ) }
 			</button>
 
-			<h2 style={ { marginTop: 'var(--uxs-sp-4)' } }>
+			<h2 style={ { margin: 'var(--uxs-sp-3) 0 var(--uxs-sp-1)' } }>
 				{ item.central_number ? `${ item.central_number } - ` : `#${ item.id } - ` }
 				{ item.title }
 			</h2>
-			<p className="uxs-form__help">
+			<p className="uxs-form__help" style={ { marginTop: 0 } }>
 				{ statusLabel( item, syncEnabled ) } · { formatDate( item.created_at ) }
 				{ item.requester_name || item.requester_email ? ` · ${ item.requester_name || item.requester_email }` : '' }
 			</p>
@@ -565,104 +570,82 @@ function RequestDetail( { id, onClose }: { id: number; onClose: () => void } ): 
 				</p>
 			) : null }
 
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-srd-status">{ __( 'Status', 'ux-studio' ) }</label>
-				<select
-					id="uxs-srd-status"
-					value={ item.status }
-					disabled={ item.status_locked || setStatus.isPending }
-					onChange={ ( e ) => setStatus.mutate( e.target.value as Status ) }
+			<div className="uxs-sr__grid">
+				<Field
+					label={ __( 'Status', 'ux-studio' ) }
+					htmlFor="uxs-srd-status"
+					help={ item.status_locked ? __( 'The status of this request is managed in UX1 Network app.', 'ux-studio' ) : undefined }
 				>
-					{ STATUS_OPTIONS.map( ( s ) => (
-						<option key={ s } value={ s }>
-							{ LOCAL_STATUS_LABELS[ s ] }
-						</option>
-					) ) }
-				</select>
-				{ item.status_locked ? (
-					<p className="uxs-form__help">{ __( 'The status of this request is managed in UX1 Network app.', 'ux-studio' ) }</p>
-				) : null }
+					<select id="uxs-srd-status" value={ item.status } disabled={ item.status_locked || setStatus.isPending } onChange={ ( e ) => setStatus.mutate( e.target.value as Status ) }>
+						{ STATUS_OPTIONS.map( ( s ) => (
+							<option key={ s } value={ s }>
+								{ LOCAL_STATUS_LABELS[ s ] }
+							</option>
+						) ) }
+					</select>
+				</Field>
+				<Field label={ __( 'Type', 'ux-studio' ) } htmlFor="uxs-srd-type">
+					<TypeSelect id="uxs-srd-type" value={ draft.type } onChange={ ( v ) => set( 'type', v ) } />
+				</Field>
+				<Field label={ __( 'Urgency', 'ux-studio' ) } htmlFor="uxs-srd-priority">
+					<PrioritySelect id="uxs-srd-priority" value={ draft.priority } onChange={ ( v ) => set( 'priority', v ) } />
+				</Field>
+				<Field
+					label={ __( 'Deadline', 'ux-studio' ) }
+					htmlFor="uxs-srd-deadline"
+					help={ isOverdue( item ) ? __( 'Past the deadline.', 'ux-studio' ) : undefined }
+				>
+					<DatePicker id="uxs-srd-deadline" value={ draft.deadline } onChange={ ( v ) => set( 'deadline', v ) } />
+				</Field>
+				<Field label={ __( 'Budget', 'ux-studio' ) } htmlFor="uxs-srd-budget">
+					<input id="uxs-srd-budget" className="uxs-input" type="text" value={ draft.budget } onChange={ ( e ) => set( 'budget', e.target.value ) } />
+				</Field>
+				<Field label={ __( 'Phone', 'ux-studio' ) } htmlFor="uxs-srd-phone">
+					<input id="uxs-srd-phone" className="uxs-input" type="tel" value={ draft.requester_phone } onChange={ ( e ) => set( 'requester_phone', e.target.value ) } />
+				</Field>
+				<Field label={ __( 'Title', 'ux-studio' ) } htmlFor="uxs-srd-title" wide>
+					<input id="uxs-srd-title" className="uxs-input" type="text" value={ draft.title } onChange={ ( e ) => set( 'title', e.target.value ) } />
+				</Field>
 			</div>
 
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-srd-title">{ __( 'Title', 'ux-studio' ) }</label>
-				<input id="uxs-srd-title" type="text" value={ draft.title } onChange={ ( e ) => set( 'title', e.target.value ) } />
-			</div>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-srd-description">{ __( 'Description', 'ux-studio' ) }</label>
-				<textarea id="uxs-srd-description" rows={ 5 } value={ draft.description } onChange={ ( e ) => set( 'description', e.target.value ) } />
-			</div>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-srd-url">{ __( 'Page it happens on', 'ux-studio' ) }</label>
-				<input id="uxs-srd-url" type="url" value={ draft.page_url } onChange={ ( e ) => set( 'page_url', e.target.value ) } />
-				{ draft.page_url ? (
-					<a href={ draft.page_url } target="_blank" rel="noreferrer">
-						{ __( 'Open the page', 'ux-studio' ) }
-					</a>
-				) : null }
-			</div>
-			<TypePriorityFields
-				type={ draft.type }
-				priority={ draft.priority }
-				onType={ ( v ) => set( 'type', v ) }
-				onPriority={ ( v ) => set( 'priority', v ) }
-				idPrefix="uxs-srd"
-			/>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-srd-phone">{ __( 'Phone', 'ux-studio' ) }</label>
-				<input id="uxs-srd-phone" type="tel" value={ draft.requester_phone } onChange={ ( e ) => set( 'requester_phone', e.target.value ) } />
-			</div>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-srd-budget">{ __( 'Budget', 'ux-studio' ) }</label>
-				<input id="uxs-srd-budget" type="text" value={ draft.budget } onChange={ ( e ) => set( 'budget', e.target.value ) } />
-			</div>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-srd-deadline">{ __( 'Deadline', 'ux-studio' ) }</label>
-				<input id="uxs-srd-deadline" type="date" value={ draft.deadline } onChange={ ( e ) => set( 'deadline', e.target.value ) } />
-				{ isOverdue( item ) ? (
-					<p className="uxs-form__help" style={ { color: 'var(--uxs-danger, #b32d2e)' } }>
-						<TriangleAlert size={ 14 } /> { __( 'Past the deadline.', 'ux-studio' ) }
-					</p>
-				) : null }
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Attachments', 'ux-studio' ) }</label>
-				<AttachmentPicker attachments={ draft.attachments } onChange={ ( a ) => set( 'attachments', a ) } />
-			</div>
-			<div className="uxs-form__row">
-				<label htmlFor="uxs-srd-note">{ __( 'Internal note', 'ux-studio' ) }</label>
-				<textarea id="uxs-srd-note" rows={ 4 } value={ draft.admin_note } onChange={ ( e ) => set( 'admin_note', e.target.value ) } />
-				<p className="uxs-form__help">{ __( 'Stays on this site. It is never sent to UX1 Network app.', 'ux-studio' ) }</p>
+			<div className="uxs-sr__pair">
+				<Field label={ __( 'Description', 'ux-studio' ) } htmlFor="uxs-srd-description">
+					<textarea id="uxs-srd-description" className="uxs-input" rows={ 5 } value={ draft.description } onChange={ ( e ) => set( 'description', e.target.value ) } />
+				</Field>
+				<Field label={ __( 'Internal note', 'ux-studio' ) } htmlFor="uxs-srd-note" help={ __( 'Stays on this site. It is never sent to UX1 Network app.', 'ux-studio' ) }>
+					<textarea id="uxs-srd-note" className="uxs-input" rows={ 5 } value={ draft.admin_note } onChange={ ( e ) => set( 'admin_note', e.target.value ) } />
+				</Field>
 			</div>
 
-			<button type="button" className="button button-primary" disabled={ save.isPending || draft.title.trim() === '' } onClick={ () => save.mutate() }>
-				{ save.isPending ? <LoaderCircle size={ 14 } /> : <Save size={ 14 } /> } { __( 'Save changes', 'ux-studio' ) }
-			</button>
-			{ save.isSuccess ? <span className="uxs-form__help"> { __( 'Saved', 'ux-studio' ) }</span> : null }
-			{ save.isError ? <p className="uxs-form__help">{ ( save.error as Error ).message }</p> : null }
-			{ setStatus.isError ? <p className="uxs-form__help">{ ( setStatus.error as Error ).message }</p> : null }
+			<div className="uxs-sr__pair">
+				<Field label={ __( 'Page it happens on', 'ux-studio' ) } htmlFor="uxs-srd-url">
+					<input id="uxs-srd-url" className="uxs-input" type="url" value={ draft.page_url } onChange={ ( e ) => set( 'page_url', e.target.value ) } />
+					{ draft.page_url ? (
+						<a href={ draft.page_url } target="_blank" rel="noreferrer">
+							{ __( 'Open the page', 'ux-studio' ) }
+						</a>
+					) : null }
+				</Field>
+				<Field label={ __( 'Attachments', 'ux-studio' ) }>
+					<AttachmentPicker attachments={ draft.attachments } onChange={ ( a ) => set( 'attachments', a ) } />
+				</Field>
+			</div>
 
-			{ envEntries.length > 0 ? (
-				<details style={ { marginTop: 'var(--uxs-sp-3)' } }>
-					<summary>{ __( 'Site details sent with this request', 'ux-studio' ) }</summary>
-					<div className="uxs-table-wrap">
-						<table className="uxs-table">
-							<tbody>
-								{ envEntries.map( ( [ key, value ] ) => (
-									<tr key={ key }>
-										<td>{ key }</td>
-										<td>{ value }</td>
-									</tr>
-								) ) }
-							</tbody>
-						</table>
-					</div>
-				</details>
-			) : null }
+			<div className="uxs-sr__actions">
+				<button type="button" className="button button-primary" disabled={ save.isPending || draft.title.trim() === '' } onClick={ () => save.mutate() }>
+					{ save.isPending ? <LoaderCircle size={ 14 } /> : <Save size={ 14 } /> } { __( 'Save changes', 'ux-studio' ) }
+				</button>
+				{ save.isSuccess ? <span className="uxs-form__help" style={ { margin: 0 } }>{ __( 'Saved', 'ux-studio' ) }</span> : null }
+				{ save.isError ? <span className="uxs-form__help" style={ { margin: 0 } }>{ ( save.error as Error ).message }</span> : null }
+				{ setStatus.isError ? <span className="uxs-form__help" style={ { margin: 0 } }>{ ( setStatus.error as Error ).message }</span> : null }
+			</div>
 
 			{ syncEnabled ? (
-				<>
-					<h3 style={ { marginTop: 'var(--uxs-sp-4)' } }>{ __( 'Conversation', 'ux-studio' ) }</h3>
+				<details className="uxs-sr__section" open={ item.thread.length > 0 || notSent }>
+					<summary>
+						{ __( 'Conversation', 'ux-studio' ) }
+						{ item.thread.length > 0 ? ` (${ item.thread.length })` : '' }
+					</summary>
 					{ item.thread.length === 0 ? (
 						<p className="uxs-form__help">{ __( 'No replies yet.', 'ux-studio' ) }</p>
 					) : (
@@ -675,34 +658,32 @@ function RequestDetail( { id, onClose }: { id: number; onClose: () => void } ): 
 							) ) }
 						</ul>
 					) }
-					<div className="uxs-form__row">
-						<label htmlFor="uxs-sr-reply">{ __( 'Add a message', 'ux-studio' ) }</label>
-						<textarea id="uxs-sr-reply" rows={ 3 } value={ body } onChange={ ( e ) => setBody( e.target.value ) } />
-						<p className="uxs-form__help">{ __( 'Your reply is added to the request and sent to the team.', 'ux-studio' ) }</p>
+					<Field label={ __( 'Add a message', 'ux-studio' ) } htmlFor="uxs-sr-reply" help={ __( 'Your reply is added to the request and sent to the team.', 'ux-studio' ) }>
+						<textarea id="uxs-sr-reply" className="uxs-input" rows={ 3 } value={ body } onChange={ ( e ) => setBody( e.target.value ) } />
+					</Field>
+					<div className="uxs-sr__actions" style={ { marginTop: 'var(--uxs-sp-2)' } }>
+						<button
+							type="button"
+							className="button button-primary"
+							disabled={ body.trim() === '' || reply.isPending || item.central_ticket_id === 0 }
+							onClick={ () => reply.mutate() }
+						>
+							{ reply.isPending ? <LoaderCircle size={ 14 } /> : <Send size={ 14 } /> } { __( 'Send', 'ux-studio' ) }
+						</button>
+						<button type="button" className="button" disabled={ resync.isPending } onClick={ () => resync.mutate() }>
+							<RefreshCw size={ 14 } /> { notSent ? __( 'Send to UX1 Network app now', 'ux-studio' ) : __( 'Refresh', 'ux-studio' ) }
+						</button>
 					</div>
-					<button
-						type="button"
-						className="button button-primary"
-						disabled={ body.trim() === '' || reply.isPending || item.central_ticket_id === 0 }
-						onClick={ () => reply.mutate() }
-					>
-						{ reply.isPending ? <LoaderCircle size={ 14 } /> : <Send size={ 14 } /> } { __( 'Send', 'ux-studio' ) }
-					</button>{ ' ' }
-					<button type="button" className="button" disabled={ resync.isPending } onClick={ () => resync.mutate() }>
-						<RefreshCw size={ 14 } /> { notSent ? __( 'Send to UX1 Network app now', 'ux-studio' ) : __( 'Refresh', 'ux-studio' ) }
-					</button>
 					{ reply.isError ? <p className="uxs-form__help">{ ( reply.error as Error ).message }</p> : null }
-					{ notSent ? (
-						<p className="uxs-form__help">
-							{ __( 'You can reply once the request reaches UX1 Network app.', 'ux-studio' ) }
-						</p>
-					) : null }
-				</>
+					{ notSent ? <p className="uxs-form__help">{ __( 'You can reply once the request reaches UX1 Network app.', 'ux-studio' ) }</p> : null }
+				</details>
 			) : null }
 
 			{ item.revisions.length > 0 ? (
-				<>
-					<h3 style={ { marginTop: 'var(--uxs-sp-4)' } }>{ __( 'History of changes', 'ux-studio' ) }</h3>
+				<details className="uxs-sr__section">
+					<summary>
+						{ __( 'History of changes', 'ux-studio' ) } ({ item.revisions.length })
+					</summary>
 					<ul style={ { listStyle: 'none', padding: 0 } }>
 						{ item.revisions.map( ( rev, index ) => (
 							<li key={ `${ rev.at }-${ index }` } style={ { marginBottom: 'var(--uxs-sp-3)' } }>
@@ -718,11 +699,30 @@ function RequestDetail( { id, onClose }: { id: number; onClose: () => void } ): 
 							</li>
 						) ) }
 					</ul>
-				</>
+				</details>
+			) : null }
+
+			{ envEntries.length > 0 ? (
+				<details className="uxs-sr__section">
+					<summary>{ __( 'Site details sent with this request', 'ux-studio' ) }</summary>
+					<div className="uxs-table-wrap">
+						<table className="uxs-table">
+							<tbody>
+								{ envEntries.map( ( [ key, value ] ) => (
+									<tr key={ key }>
+										<td>{ key }</td>
+										<td>{ value }</td>
+									</tr>
+								) ) }
+							</tbody>
+						</table>
+					</div>
+				</details>
 			) : null }
 		</div>
 	);
 }
+
 
 type SortKey = 'created_at' | 'title' | 'status' | 'requester_name' | 'priority' | 'deadline';
 
@@ -872,28 +872,28 @@ function RequestsTable(): JSX.Element {
 						</option>
 					) ) }
 				</select>
-				<label>
-					<span className="uxs-form__help">{ __( 'From', 'ux-studio' ) } </span>
-					<input
-						type="date"
+				<span style={ { display: 'inline-flex', alignItems: 'center', gap: 6 } }>
+					<span className="uxs-form__help" style={ { margin: 0 } }>{ __( 'From', 'ux-studio' ) }</span>
+					<DatePicker
+						ariaLabel={ __( 'From', 'ux-studio' ) }
 						value={ dateFrom }
-						onChange={ ( e ) => {
-							setDateFrom( e.target.value );
+						onChange={ ( v ) => {
+							setDateFrom( v );
 							setPage( 1 );
 						} }
 					/>
-				</label>
-				<label>
-					<span className="uxs-form__help">{ __( 'To', 'ux-studio' ) } </span>
-					<input
-						type="date"
+				</span>
+				<span style={ { display: 'inline-flex', alignItems: 'center', gap: 6 } }>
+					<span className="uxs-form__help" style={ { margin: 0 } }>{ __( 'To', 'ux-studio' ) }</span>
+					<DatePicker
+						ariaLabel={ __( 'To', 'ux-studio' ) }
 						value={ dateTo }
-						onChange={ ( e ) => {
-							setDateTo( e.target.value );
+						onChange={ ( v ) => {
+							setDateTo( v );
 							setPage( 1 );
 						} }
 					/>
-				</label>
+				</span>
 				<select
 					value={ perPage }
 					aria-label={ __( 'Requests per page', 'ux-studio' ) }

@@ -8,7 +8,9 @@
 - Added: Service Requests - list with search, status filter, date range, sortable columns, paging, bulk delete and bulk status change, status change in the row, new status "rejected".
 - Added: Service Requests - detail with editing of all fields, an internal note (stays on the site) and a history of changes (who, when, from what to what).
 - Added: Service Requests - HTML notification e-mail with a table of the fields, the attached files (up to 10 MB in total) and Reply-To of the requester; the subject carries the request number.
-- Added: Service Requests - link in the WordPress menu (Tools) with a bubble for new requests and requests waiting for the client, and an own dashboard widget (counts + latest five).
+- Added: Service Requests - own item on the first level of the WordPress menu (icon, bubble for new requests and requests waiting for the client) and an own dashboard widget (counts + latest five).
+- Added: a calendar for date fields in the look of UX1 Studio (components/DatePicker.tsx: month grid, Czech weekdays starting Monday, Today / Clear) instead of the picker of the browser; used for the deadline and the date filter of Service Requests.
+- Changed: Service Requests - compact detail and new request form (fields in a grid, description next to the internal note, conversation, history and site details in collapsible sections).
 - Changed: migration of the legacy Service Requests now carries phone, budget, deadline, internal note, history and author; legacy statuses new/completed map to open/done (completed used to become open). Legacy files are not migrated.
 - Changed: the Content Sync node returns budget, deadline, internal note and the status "rejected" of service requests.
 

@@ -40,6 +40,8 @@ final class Module extends BaseModule {
 	 */
 	public function boot(): void {
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
+		add_action( 'admin_menu', array( $this, 'register_menu' ) );
+		add_action( 'admin_head', array( $this, 'menu_styles' ) );
 
 		\UxStudio\Core\DB::ensure_module_tables(
 			'service-requests',
@@ -108,6 +110,35 @@ final class Module extends BaseModule {
 
 		Sync::schedule();
 		DashboardWidget::register( $this );
+	}
+
+	/**
+	 * Own item on the first level of the WordPress menu (not hidden under Tools),
+	 * with a bubble for requests that wait for someone: new ones and ones UX1
+	 * Network app waits on the client for. Opens the module screen.
+	 */
+	public function register_menu(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$count = self::attention_count();
+		$label = __( 'Service Requests', 'ux-studio' ) . ( $count > 0 ? ' <span class="update-plugins uxs-sr-bubble"><span class="plugin-count">' . (int) $count . '</span></span>' : '' );
+		add_menu_page(
+			__( 'Service Requests', 'ux-studio' ),
+			$label,
+			'manage_options',
+			'admin.php?page=ux-studio#/module?id=service-requests',
+			'',
+			'dashicons-sos',
+			59
+		);
+	}
+
+	/**
+	 * The bubble in the colour of the UX1 Studio menu bubbles.
+	 */
+	public function menu_styles(): void {
+		echo '<style>#adminmenu .uxs-sr-bubble{background:#2563eb;color:#fff}</style>';
 	}
 
 	/**

@@ -41735,3 +41735,9 @@ msgstr "Tento typ souboru není povolen."
 
 msgid "The folder for attachments cannot be created."
 msgstr "Složku pro přílohy se nepodařilo vytvořit."
+
+msgid "Your account e-mail"
+msgstr "E-mail vašeho účtu"
+
+msgid "Choose a date"
+msgstr "Vyberte datum"
