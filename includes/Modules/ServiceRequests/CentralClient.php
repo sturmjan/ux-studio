@@ -9,6 +9,7 @@ namespace UxStudio\Modules\ServiceRequests;
 
 use UxStudio\Core\CentralApp\Gateway;
 use UxStudio\Core\CentralApp\SiteIdentity;
+use UxStudio\Core\CentralApp\SiteKey;
 use UxStudio\Core\Security;
 use UxStudio\Core\Settings;
 use UxStudio\Modules\ContentSync\HmacAuth;
@@ -39,19 +40,70 @@ final class CentralClient {
 
 	private const TIMEOUT = 20;
 
+	/** Transient: UX1 Network app does not know this unpaired site, so sending is paused for a day. */
+	public const UNREGISTERED_FLAG = 'uxstudio_sr_unregistered';
+
 	/**
-	 * Is the channel usable at all? (central URL + node key both present)
+	 * Is the channel usable at all? Paired (central URL + node key present), or - when the site is not paired -
+	 * able to sign with its own key (setting "send_unpaired", on by default).
 	 */
 	public static function is_configured(): bool {
-		list( $url, $secret ) = self::credentials();
-		return '' !== $url && '' !== $secret && ! SiteIdentity::is_paused();
+		return 'none' !== self::mode() && ! SiteIdentity::is_paused();
 	}
 
 	/**
-	 * Base URL of UX1 Network app, or '' when unset.
+	 * How calls are signed: 'paired' (HMAC with the shared key), 'identity' (Ed25519 key of the site, see
+	 * CentralApp\SiteKey) or 'none'.
+	 */
+	public static function mode(): string {
+		list( $url, $secret ) = self::credentials();
+		if ( '' !== $url && '' !== $secret ) {
+			return 'paired';
+		}
+		$settings = new Settings( 'uxstudio_service_requests' );
+		if ( ! (bool) $settings->get( 'send_unpaired', true ) || ! SiteKey::available() || false !== get_transient( self::UNREGISTERED_FLAG ) ) {
+			return 'none';
+		}
+		return 'identity';
+	}
+
+	/**
+	 * Base URL of UX1 Network app. A site that is not paired uses the public address of the UX1 Network app
+	 * (constant UXSTUDIO_CENTRAL_APP_URL or the filter uxstudio_central_app_url change it).
 	 */
 	public static function central_url(): string {
-		return self::credentials()[0];
+		$paired = self::credentials()[0];
+		if ( '' !== $paired ) {
+			return $paired;
+		}
+		$default = defined( 'UXSTUDIO_CENTRAL_APP_URL' ) ? (string) UXSTUDIO_CENTRAL_APP_URL : 'https://app.ux1.cz';
+		return (string) apply_filters( 'uxstudio_central_app_url', $default );
+	}
+
+	/**
+	 * Signature headers of a call, by mode. Both modes sign the same text (HmacAuth::canonical()).
+	 *
+	 * @param string $mode      paired|identity.
+	 * @param string $secret    Shared key (paired mode).
+	 * @param string $method    HTTP method.
+	 * @param string $url       Full URL.
+	 * @param string $raw       Raw body (file bytes for an upload).
+	 * @param int    $timestamp Unix time.
+	 * @param string $nonce     One-time value.
+	 * @return array<string, string>
+	 */
+	private static function auth_headers( string $mode, string $secret, string $method, string $url, string $raw, int $timestamp, string $nonce ): array {
+		$common = array(
+			HmacAuth::HEADER_TIMESTAMP => (string) $timestamp,
+			HmacAuth::HEADER_NONCE     => $nonce,
+		);
+		if ( 'identity' === $mode ) {
+			return $common + array(
+				'X-UX1-Identity-Key'       => SiteKey::public_key(),
+				'X-UX1-Identity-Signature' => SiteKey::sign( HmacAuth::canonical( $method, $url, $raw, $timestamp, $nonce ) ),
+			);
+		}
+		return $common + array( HmacAuth::HEADER_SIGNATURE => HmacAuth::sign( $method, $url, $raw, $timestamp, $nonce, $secret ) );
 	}
 
 	/**
@@ -68,15 +120,16 @@ final class CentralClient {
 		if ( null !== $blocked ) {
 			return $blocked;
 		}
-		list( $central_url, $secret ) = self::credentials();
-
-		if ( '' === $central_url || '' === $secret ) {
+		$mode = self::mode();
+		if ( 'none' === $mode ) {
 			return new WP_Error(
 				'uxstudio_tickets_not_configured',
-				__( 'UX1 Network app URL or the node API key is missing in Content Sync settings.', 'ux-studio' ),
+				__( 'The site is not paired with UX1 Network app and sending without pairing is off.', 'ux-studio' ),
 				array( 'status' => 424 )
 			);
 		}
+		$central_url = self::central_url();
+		$secret      = 'paired' === $mode ? self::credentials()[1] : '';
 
 		$method = strtoupper( $method );
 		$query  = array_merge(
@@ -93,18 +146,12 @@ final class CentralClient {
 
 		$timestamp = time();
 		$nonce     = bin2hex( random_bytes( 8 ) );
-		$signature = HmacAuth::sign( $method, $url, $raw, $timestamp, $nonce, $secret );
-
 		$args = array(
 			'method'  => $method,
 			'timeout' => self::TIMEOUT,
 			'headers' => array_merge(
-				array(
-					'Content-Type'             => 'application/json',
-					HmacAuth::HEADER_SIGNATURE => $signature,
-					HmacAuth::HEADER_TIMESTAMP => (string) $timestamp,
-					HmacAuth::HEADER_NONCE     => $nonce,
-				),
+				array( 'Content-Type' => 'application/json' ),
+				self::auth_headers( $mode, $secret, $method, $url, $raw, $timestamp, $nonce ),
 				Gateway::headers()
 			),
 		);
@@ -162,10 +209,12 @@ final class CentralClient {
 		if ( null !== $blocked ) {
 			return $blocked;
 		}
-		list( $central_url, $secret ) = self::credentials();
-		if ( '' === $central_url || '' === $secret ) {
+		$mode = self::mode();
+		if ( 'none' === $mode ) {
 			return new WP_Error( 'uxstudio_tickets_not_configured', __( 'Ticket sync is not configured.', 'ux-studio' ), array( 'status' => 424 ) );
 		}
+		$central_url = self::central_url();
+		$secret      = 'paired' === $mode ? self::credentials()[1] : '';
 		if ( ! is_readable( $path ) ) {
 			return new WP_Error( 'uxstudio_tickets_file', __( 'Attachment is not readable.', 'ux-studio' ), array( 'status' => 400 ) );
 		}
@@ -180,7 +229,6 @@ final class CentralClient {
 		$bytes     = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		$timestamp = time();
 		$nonce     = bin2hex( random_bytes( 8 ) );
-		$signature = HmacAuth::sign( 'POST', $url, $bytes, $timestamp, $nonce, $secret );
 
 		$boundary = wp_generate_password( 24, false );
 		$payload  = '';
@@ -197,12 +245,8 @@ final class CentralClient {
 			array(
 				'timeout' => 45,
 				'headers' => array_merge(
-					array(
-						'Content-Type'             => 'multipart/form-data; boundary=' . $boundary,
-						HmacAuth::HEADER_SIGNATURE => $signature,
-						HmacAuth::HEADER_TIMESTAMP => (string) $timestamp,
-						HmacAuth::HEADER_NONCE     => $nonce,
-					),
+					array( 'Content-Type' => 'multipart/form-data; boundary=' . $boundary ),
+					self::auth_headers( $mode, $secret, 'POST', $url, $bytes, $timestamp, $nonce ),
 					Gateway::headers()
 				),
 				'body'    => $payload,

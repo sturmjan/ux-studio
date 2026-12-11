@@ -243,6 +243,7 @@ final class RestController extends Controller {
 			)
 		);
 		$result['sync_enabled'] = $this->module->sync_enabled();
+		$result['sync_mode']    = CentralClient::mode();
 		return $this->ok( $result );
 	}
 
@@ -296,11 +297,24 @@ final class RestController extends Controller {
 	 * @param WP_REST_Request $request Request.
 	 */
 	public function get_item( WP_REST_Request $request ) {
-		$item = $this->module->get_item( absint( $request->get_param( 'id' ) ) );
+		$id   = absint( $request->get_param( 'id' ) );
+		$item = $this->module->get_item( $id );
 		if ( null === $item ) {
 			return new WP_Error( 'uxstudio_not_found', __( 'Service request not found.', 'ux-studio' ), array( 'status' => 404 ) );
 		}
+
+		// Opening a request fetches the newest answer from UX1 Network app (at most every 30 s per request), so a
+		// reply written there shows up at once instead of at the next 5-minute pass.
+		if ( $this->module->sync_enabled() && (int) $item['central_ticket_id'] > 0 ) {
+			$synced = (string) ( $item['synced_at'] ?? '' );
+			if ( '' === $synced || strtotime( $synced ) < current_time( 'timestamp' ) - 30 ) { // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested
+				Sync::pull_one( $id );
+				$item = (array) $this->module->get_item( $id );
+			}
+		}
+
 		$item['sync_enabled'] = $this->module->sync_enabled();
+		$item['sync_mode']    = CentralClient::mode();
 		return $this->ok( $item );
 	}
 

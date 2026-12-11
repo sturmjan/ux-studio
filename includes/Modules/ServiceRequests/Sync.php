@@ -582,6 +582,20 @@ final class Sync {
 
 		$permanent = (bool) ( $error->get_error_data()['permanent'] ?? false );
 
+		// An unpaired site that UX1 Network app does not know (404) is simply not a client: nothing is wrong with
+		// the request. It stays local and the sending pauses for a day (CentralClient::mode()).
+		if ( 404 === (int) ( $error->get_error_data()['status'] ?? 0 ) && 'identity' === CentralClient::mode() ) {
+			set_transient( CentralClient::UNREGISTERED_FLAG, 1, DAY_IN_SECONDS );
+			$wpdb->query(
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					'UPDATE ' . self::table() . " SET sync_state = 'local', sync_error = '', sync_attempts = 0 WHERE id = %d",
+					$request_id
+				)
+			);
+			return;
+		}
+
 		$wpdb->query(
 			$wpdb->prepare(
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

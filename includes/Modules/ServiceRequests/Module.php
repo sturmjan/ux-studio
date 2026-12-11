@@ -9,6 +9,7 @@
 namespace UxStudio\Modules\ServiceRequests;
 
 use UxStudio\Core\ActivityLog;
+use UxStudio\Core\CentralApp\SiteKey;
 use UxStudio\Modules\BaseModule;
 use WP_Error;
 
@@ -153,6 +154,31 @@ final class Module extends BaseModule {
 	 */
 	public function register_rest_routes(): void {
 		( new RestController( $this ) )->register_routes();
+
+		// Public on purpose: UX1 Network app reads the public key of this site here to check that a key that
+		// signs requests of an unpaired site really belongs to it. Only the PUBLIC key and the address are shown.
+		register_rest_route(
+			'uxstudio/v1',
+			'/identity',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => static function () {
+					$key = SiteKey::public_key();
+					if ( '' === $key ) {
+						return new WP_Error( 'uxstudio_no_signing', __( 'This server cannot sign requests.', 'ux-studio' ), array( 'status' => 501 ) );
+					}
+					$response = rest_ensure_response(
+						array(
+							'public_key' => $key,
+							'site_url'   => home_url( '/' ),
+						)
+					);
+					$response->header( 'Cache-Control', 'no-store' );
+					return $response;
+				},
+			)
+		);
 	}
 
 	/**
@@ -173,6 +199,13 @@ final class Module extends BaseModule {
 				'label'   => __( 'Notification e-mail', 'ux-studio' ),
 				'help'    => __( 'Where notifications about new service requests are sent. Defaults to the site admin e-mail if left blank.', 'ux-studio' ),
 				'default' => '',
+			),
+			array(
+				'key'     => 'send_unpaired',
+				'type'    => 'toggle',
+				'label'   => __( 'Send requests to UX1 Network app even without pairing', 'ux-studio' ),
+				'help'    => __( 'A site that is not paired signs every request with its own key and UX1 Network app checks the key on the address of this site. Replies and the status come back the same way. Turn off to keep the requests of an unpaired site only here.', 'ux-studio' ),
+				'default' => true,
 			),
 		);
 	}
@@ -686,6 +719,8 @@ final class Module extends BaseModule {
 		if ( null === $item ) {
 			return new WP_Error( 'uxstudio_not_found', __( 'Service request not found.', 'ux-studio' ), array( 'status' => 404 ) );
 		}
+		// A human pressing the button asks for another try, also of a site UX1 Network app did not know before.
+		delete_transient( CentralClient::UNREGISTERED_FLAG );
 		if ( ! $this->sync_enabled() ) {
 			return $item;
 		}

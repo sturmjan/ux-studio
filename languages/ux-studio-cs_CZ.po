@@ -41741,3 +41741,15 @@ msgstr "E-mail vašeho účtu"
 
 msgid "Choose a date"
 msgstr "Vyberte datum"
+
+msgid "This server cannot sign requests."
+msgstr "Tento server neumí podepisovat požadavky."
+
+msgid "Send requests to UX1 Network app even without pairing"
+msgstr "Odesílat požadavky do UX1 Network app i bez spárování"
+
+msgid "A site that is not paired signs every request with its own key and UX1 Network app checks the key on the address of this site. Replies and the status come back the same way. Turn off to keep the requests of an unpaired site only here."
+msgstr "Nespárovaný web podepíše každý požadavek vlastním klíčem a UX1 Network app ověří klíč na adrese tohoto webu. Odpovědi a stav se vrací stejnou cestou. Vypněte, pokud mají požadavky nespárovaného webu zůstat jen tady."
+
+msgid "The site is not paired with UX1 Network app and sending without pairing is off."
+msgstr "Web není spárovaný s UX1 Network app a odesílání bez spárování je vypnuté."

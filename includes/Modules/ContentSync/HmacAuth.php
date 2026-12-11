@@ -59,13 +59,25 @@ final class HmacAuth {
 	 * @param string $secret    Shared secret.
 	 */
 	public static function sign( string $method, string $url, string $body, int $timestamp, string $nonce, string $secret ): string {
-		$payload = strtoupper( $method ) . "\n"
+		return hash_hmac( 'sha256', self::canonical( $method, $url, $body, $timestamp, $nonce ), $secret );
+	}
+
+	/**
+	 * The text that is signed: METHOD \n URL \n TIMESTAMP \n NONCE \n sha256(body). The same text is signed with the
+	 * shared key (HMAC) and with the key of an unpaired site (Ed25519, CentralApp\SiteKey).
+	 *
+	 * @param string $method    HTTP method.
+	 * @param string $url       Full request URL.
+	 * @param string $body      Raw request body (the file bytes for an upload).
+	 * @param int    $timestamp Unix timestamp.
+	 * @param string $nonce     Unique per-request nonce.
+	 */
+	public static function canonical( string $method, string $url, string $body, int $timestamp, string $nonce ): string {
+		return strtoupper( $method ) . "\n"
 			. $url . "\n"
 			. $timestamp . "\n"
 			. $nonce . "\n"
 			. hash( 'sha256', $body );
-
-		return hash_hmac( 'sha256', $payload, $secret );
 	}
 
 	/**
