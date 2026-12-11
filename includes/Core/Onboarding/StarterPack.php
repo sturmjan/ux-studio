@@ -109,6 +109,7 @@ final class StarterPack {
 			'quick-search',
 			'wp-menu',
 			'admin-notices',
+			'service-requests',
 			'classic',
 			'clean-profiles',
 			'dashboard-widgets',
@@ -217,6 +218,12 @@ final class StarterPack {
 						'hide_notices_relocate' => true,
 					),
 				)
+			),
+			self::simple(
+				'service-requests',
+				__( 'Service requests', 'ux-studio' ),
+				__( 'A simple list of requests for changes and work on the site, with attachments from the media library. Whoever manages the site can send a request from the admin, and you see it with its status in one place.', 'ux-studio' ),
+				array( 'service-requests' )
 			),
 			self::simple(
 				'classic',
