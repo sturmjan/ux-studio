@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.35.0 - 2026-12-11
 
 - Added: Service Requests - requests reach UX1 Network app even when the site is NOT paired. The site signs every call with its own Ed25519 key (CentralApp\SiteKey, secret key stays in the database, encrypted) and shows the public key on the public route `GET /wp-json/uxstudio/v1/identity`; UX1 Network app reads it from there to check the key belongs to the site, then trusts the signature. Same calls as when paired (create, reply, status, thread, attachments). Setting "Send requests to UX1 Network app even without pairing" (on by default); a site UX1 Network app does not know (404) pauses sending for a day and keeps requests local. UX1 Network app side: CA PLAN 46.
 - Changed: Service Requests - a request opened in the admin fetches the newest reply and status from UX1 Network app first (at most every 30 s per request), so an answer written in UX1 Network app shows up at once; the 5-minute pass stays.
