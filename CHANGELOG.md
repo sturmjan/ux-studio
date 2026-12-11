@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: Dashboard - the "Recent media" widget: one image without a small thumbnail (or a broken one) stretched its grid column and blew up the whole row. The grid uses `minmax(0,1fr)` columns and the thumbnails are cropped to equal squares.
+
 ## 0.34.2 - 2026-12-10
 
 - Fixed: AI Assistant - a post that has ended (UPLYNULO, e.g. "Víkendový provoz skiareálu" with "(5.-6.12.)") was passed over for ANY current post, even an unrelated or half-year-old one, and in `newest` mode it was put behind every other post. On benecko.info the questions about the Husky rental and the lift got "I do not have the information" with posts from June or last season. Now a current post of the last 60 days still comes first, but an ended recent post beats an old current one, and when the ended post is newer than the pick it goes along as a second row (marked UPLYNULO), so the model can say "this applied on the weekend of 5.-6.12., it is over". In `newest` mode the posts are strictly newest first, an ended one stays in the results with its mark.
