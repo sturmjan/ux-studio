@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.35.2 - 2026-12-14
+
+- Changed: a fresh install of UX1 Studio now also switches on Admin Customiser with the login screen customisation ("Turn on login screen customization") in the current default layout (`login_style` = split is stored, so the upgrade step that pins the old classic layout leaves it alone). Same rule as for Service Requests: only a site that has never saved a choice; an update, a reactivation and a site that switched everything off keep what they have. The settings can be changed with the filter `uxstudio_default_module_settings`.
+- Changed: tests/default-modules.php covers the default settings.
+
 ## 0.35.1 - 2026-12-14
 
 - Changed: Service Requests is switched on right after a fresh install of UX1 Studio (CoreModules::seed_defaults(), run by the activation hook). Only a site that has never saved a choice gets it; an update, a reactivation and a site that switched everything off keep exactly what they have. The list can be changed with the filter `uxstudio_default_modules`.

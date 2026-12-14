@@ -23,20 +23,44 @@ final class Modules {
 	 * Modules that are on right after a fresh install (the filter uxstudio_default_modules changes the list).
 	 * Service Requests: every site can report a problem to its administrator from the start.
 	 */
-	public const DEFAULT_ACTIVE = array( 'service-requests' );
+	public const DEFAULT_ACTIVE = array( 'service-requests', 'admin-customiser' );
+
+	/**
+	 * Settings that come with the default modules on a fresh install (module id => settings; the filter
+	 * uxstudio_default_module_settings changes them).
+	 *
+	 * Admin Customiser: the login screen customisation is on, in the current default layout. `login_style` is
+	 * stored on purpose: Upgrade::pin_login_style() pins the OLD classic layout on a site that has the
+	 * customisation on but no stored layout, which a new site must not get.
+	 */
+	public const DEFAULT_SETTINGS = array(
+		'admin-customiser' => array(
+			'login_customization_enabled' => true,
+			'login_style'                 => 'split',
+		),
+	);
 
 	/**
 	 * Switch the default modules on, ONCE, on a site where UX1 Studio has never saved a choice.
 	 *
 	 * Runs from the activation hook. A site that already has the option (an update, a reactivation, a site that
 	 * turned everything off on purpose - an empty list is still a saved choice) is left exactly as it is.
+	 * The settings of a default module are written only when that module has none saved yet.
 	 */
 	public static function seed_defaults(): void {
 		if ( false !== get_option( self::OPTION, false ) ) {
 			return;
 		}
-		$defaults = apply_filters( 'uxstudio_default_modules', self::DEFAULT_ACTIVE );
-		add_option( self::OPTION, array_values( array_filter( array_map( 'strval', (array) $defaults ) ) ) );
+		$defaults = array_values( array_filter( array_map( 'strval', (array) apply_filters( 'uxstudio_default_modules', self::DEFAULT_ACTIVE ) ) ) );
+		add_option( self::OPTION, $defaults );
+
+		$settings = (array) apply_filters( 'uxstudio_default_module_settings', self::DEFAULT_SETTINGS );
+		foreach ( $defaults as $id ) {
+			if ( ! empty( $settings[ $id ] ) && is_array( $settings[ $id ] ) ) {
+				// add_option() never overwrites a value that is already there.
+				add_option( 'uxstudio_' . str_replace( '-', '_', $id ), $settings[ $id ] );
+			}
+		}
 	}
 
 	/** Cached discovery result (see discover()). */
