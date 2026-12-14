@@ -32,7 +32,9 @@ namespace {
 
 	// Fresh site: nothing saved yet.
 	Modules::seed_defaults();
-	$t( 'fresh install: Service Requests is switched on', array( 'service-requests' ) === get_option( 'uxstudio_active_modules' ), get_option( 'uxstudio_active_modules' ) );
+	$t( 'fresh install: Service Requests and Admin Customiser are switched on', array( 'service-requests', 'admin-customiser' ) === get_option( 'uxstudio_active_modules' ), get_option( 'uxstudio_active_modules' ) );
+	$t( 'fresh install: the login screen customisation is on, in the current default layout', array( 'login_customization_enabled' => true, 'login_style' => 'split' ) === get_option( 'uxstudio_admin_customiser' ), get_option( 'uxstudio_admin_customiser' ) );
+	$t( 'fresh install: a module without default settings gets no option row', false === get_option( 'uxstudio_service_requests', false ) );
 
 	// A second activation must not touch what the user did meanwhile.
 	$GLOBALS['opts']['uxstudio_active_modules'] = array( 'forms', 'redirects' );
@@ -49,11 +51,23 @@ namespace {
 	Modules::seed_defaults();
 	$t( 'existing site: Service Requests is NOT added behind its back', array( 'security-optimization' ) === get_option( 'uxstudio_active_modules' ) );
 
+	// Saved settings of a default module are not overwritten (an option row can exist without the module list).
+	$GLOBALS['opts'] = array( 'uxstudio_admin_customiser' => array( 'login_customization_enabled' => false ) );
+	Modules::seed_defaults();
+	$t( 'settings that already exist are kept as they are', array( 'login_customization_enabled' => false ) === get_option( 'uxstudio_admin_customiser' ) );
+
+	// Default settings are written only for modules that are on by default.
+	$GLOBALS['opts']    = array();
+	$GLOBALS['filters'] = array( 'uxstudio_default_modules' => static fn( $d ) => array( 'service-requests' ) );
+	Modules::seed_defaults();
+	$t( 'a module that is not on by default gets no default settings', false === get_option( 'uxstudio_admin_customiser', false ) );
+	$GLOBALS['filters'] = array();
+
 	// The filter changes the default list; garbage is dropped.
 	$GLOBALS['opts'] = array();
 	$GLOBALS['filters']['uxstudio_default_modules'] = static fn( $d ) => array_merge( $d, array( 'forms', '', 123 ) );
 	Modules::seed_defaults();
-	$t( 'filter extends the defaults, empty values are dropped, ids are strings', array( 'service-requests', 'forms', '123' ) === get_option( 'uxstudio_active_modules' ), get_option( 'uxstudio_active_modules' ) );
+	$t( 'filter extends the defaults, empty values are dropped, ids are strings', array( 'service-requests', 'admin-customiser', 'forms', '123' ) === get_option( 'uxstudio_active_modules' ), get_option( 'uxstudio_active_modules' ) );
 	$GLOBALS['filters'] = array();
 	$GLOBALS['opts']    = array();
 	$GLOBALS['filters']['uxstudio_default_modules'] = static fn( $d ) => array();
