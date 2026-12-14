@@ -52,6 +52,9 @@ final class Handoff {
 			// Offer to delete the now-orphaned ux1 files (only shown if present).
 			update_option( self::OFFER_OPTION, '1', false );
 		}
+
+		// 3) A fresh site gets the default modules (a saved choice, even an empty one, is never touched).
+		Modules::seed_defaults();
 	}
 
 	/**

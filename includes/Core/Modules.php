@@ -19,6 +19,26 @@ final class Modules {
 
 	private const OPTION = 'uxstudio_active_modules';
 
+	/**
+	 * Modules that are on right after a fresh install (the filter uxstudio_default_modules changes the list).
+	 * Service Requests: every site can report a problem to its administrator from the start.
+	 */
+	public const DEFAULT_ACTIVE = array( 'service-requests' );
+
+	/**
+	 * Switch the default modules on, ONCE, on a site where UX1 Studio has never saved a choice.
+	 *
+	 * Runs from the activation hook. A site that already has the option (an update, a reactivation, a site that
+	 * turned everything off on purpose - an empty list is still a saved choice) is left exactly as it is.
+	 */
+	public static function seed_defaults(): void {
+		if ( false !== get_option( self::OPTION, false ) ) {
+			return;
+		}
+		$defaults = apply_filters( 'uxstudio_default_modules', self::DEFAULT_ACTIVE );
+		add_option( self::OPTION, array_values( array_filter( array_map( 'strval', (array) $defaults ) ) ) );
+	}
+
 	/** Cached discovery result (see discover()). */
 	private const META_CACHE_OPTION = 'uxstudio_modules_meta_cache';
 
