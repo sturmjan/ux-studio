@@ -49,11 +49,16 @@ foreach ( $schema as $f ) {
 check( 'the schema has the known keys', isset( $by_key['login_split_media_type'], $by_key['admin_bar_enabled'], $by_key['server_clock_position'] ) );
 check( 'keys are unique', count( $by_key ) === count( $schema ) );
 
+// A show_if is one condition, a list of conditions (AND) or { any: [...] } (see src/app/showIf.ts); the checks walk lists.
+$as_list = static function ( $show_if ): array {
+	return isset( $show_if['key'] ) ? array( $show_if ) : (array) $show_if;
+};
+
 // 1. Every condition is valid.
 $bad   = array();
 $count = 0;
 foreach ( $schema as $f ) {
-	foreach ( (array) ( $f['show_if'] ?? array() ) as $c ) {
+	foreach ( $as_list( $f['show_if'] ?? array() ) as $c ) {
 		++$count;
 		$where = $f['key'] . ' -> ' . ( $c['key'] ?? '?' );
 		if ( ! is_array( $c ) || ! isset( $c['key'] ) || ! isset( $by_key[ $c['key'] ] ) ) {
@@ -93,8 +98,8 @@ check( 'every show_if is valid and points at a real field of the schema', array(
 $types = array_keys( $by_key['login_split_media_type']['options'] );
 sort( $types );
 check( 'media types are image / video / youtube', array( 'image', 'video', 'youtube' ) === $types, implode( ',', $types ) );
-$cond = static function ( string $key ) use ( $by_key ): array {
-	return (array) ( $by_key[ $key ]['show_if'] ?? array() );
+$cond = static function ( string $key ) use ( $by_key, $as_list ): array {
+	return $as_list( $by_key[ $key ]['show_if'] ?? array() );
 };
 $has  = static function ( string $key, string $ctl, string $op, $val ) use ( $cond ): bool {
 	foreach ( $cond( $key ) as $c ) {

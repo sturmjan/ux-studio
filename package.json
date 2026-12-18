@@ -6,6 +6,8 @@
   "scripts": {
     "start": "wp-scripts start",
     "build": "wp-scripts build",
+    "test:fast": "node bin/test-all.mjs --level=fast",
+    "test:release": "node bin/test-all.mjs --level=release",
     "build:widget": "node bin/build-widget.mjs",
     "lint:js": "wp-scripts lint-js",
     "format": "wp-scripts format",
