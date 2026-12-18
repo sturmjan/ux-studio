@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.36.0 - 2026-12-18
+
+- Changed: when a site is connected to UX1 Network app (URL and node key both set for the first time) and its CAPTCHA is on, Security -> CAPTCHA switches to "Automatic" (Turnstile with the keys of UX1 Network app, the Shield when there are none) - but only when the choice was not deliberate: the Shield, or Turnstile without any keys. reCAPTCHA, the admin's own keys and "Automatic" are left alone. Action `uxstudio_central_app_connected`.
+- Added: safety net against a login nobody can pass. When the CAPTCHA provider rejects the site's secret (`invalid-input-secret`, `missing-input-secret`; a visitor cannot cause it), every keyed CAPTCHA is replaced by the Shield for an hour, the visitor is let through once, and the event is written to the activity log (`captcha_fallback_to_shield`). Saving the Security settings clears it and tries the keys again.
+- Added: `define( 'UXSTUDIO_CAPTCHA_SHIELD_ONLY', true );` in wp-config.php forces the Shield whatever the settings say - the way back in when the administrator is already locked out.
+- Added: tests/captcha-fallback.php.
+
 ## 0.35.3 - 2026-12-17
 
 - Fixed: the CAPTCHA Shield challenge (`GET /wp-json/uxstudio/v1/shield/challenge`) was served from the cache of LiteSpeed Cache (option "cache-rest") for days, always expired or already used, so nobody could log in ("CAPTCHA verification failed"). LiteSpeed ignores a plain `Cache-Control: no-store`; the response now also sends `X-LiteSpeed-Cache-Control: no-cache`, calls the `litespeed_control_set_nocache` action and defines `DONOTCACHEPAGE` (WP Rocket and others). The plugin no longer depends on the cache settings of the site.
