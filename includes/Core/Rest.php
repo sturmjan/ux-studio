@@ -38,6 +38,8 @@ final class Rest extends Controller {
 	 */
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+		// No page/REST cache (LiteSpeed, WP Rocket, ...) may keep a uxstudio/ response.
+		add_filter( 'rest_post_dispatch', array( NoCache::class, 'filter_rest' ), 10, 3 );
 	}
 
 	/**

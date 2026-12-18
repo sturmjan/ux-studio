@@ -8,6 +8,7 @@
 namespace UxStudio\Modules\SecurityOptimization;
 
 use UxStudio\Core\ClientIp;
+use UxStudio\Core\NoCache;
 use UxStudio\Core\Settings;
 use UxStudio\Modules\BotThrottle\Guard;
 use WP_Error;
@@ -182,9 +183,8 @@ final class ShieldRuntime {
 		}
 		$challenge = CaptchaShield::issue( self::secret(), CaptchaShield::number_max( self::effective_level() ), (int) floor( microtime( true ) * 1000 ) );
 		$response  = new WP_REST_Response( $challenge );
-		$response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
-		$response->header( 'Pragma', 'no-cache' );
-		return $response;
+		// LiteSpeed Cache (cache-rest) ignores a plain Cache-Control, it needs its own header and hook.
+		return NoCache::response( $response );
 	}
 
 	/* ── Check ── */

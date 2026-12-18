@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.35.3 - 2026-12-17
+
+- Fixed: the CAPTCHA Shield challenge (`GET /wp-json/uxstudio/v1/shield/challenge`) was served from the cache of LiteSpeed Cache (option "cache-rest") for days, always expired or already used, so nobody could log in ("CAPTCHA verification failed"). LiteSpeed ignores a plain `Cache-Control: no-store`; the response now also sends `X-LiteSpeed-Cache-Control: no-cache`, calls the `litespeed_control_set_nocache` action and defines `DONOTCACHEPAGE` (WP Rocket and others). The plugin no longer depends on the cache settings of the site.
+- Added: `Core\NoCache` (`send()` for own output, `response()` for REST) and a `rest_post_dispatch` filter that applies it to every `uxstudio/` REST response, except GET routes that deliberately send a public `Cache-Control` (Notice Board open data, Consent catalogue).
+- Added: tests/no-cache.php.
+
 ## 0.35.2 - 2026-12-14
 
 - Changed: a fresh install of UX1 Studio now also switches on Admin Customiser with the login screen customisation ("Turn on login screen customization") in the current default layout (`login_style` = split is stored, so the upgrade step that pins the old classic layout leaves it alone). Same rule as for Service Requests: only a site that has never saved a choice; an update, a reactivation and a site that switched everything off keep what they have. The settings can be changed with the filter `uxstudio_default_module_settings`.
