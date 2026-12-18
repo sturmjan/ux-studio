@@ -5010,3 +5010,32 @@ Otázka není technická drobnost: určuje, jak rychle se úprava dostane do obo
 - [x] ověřeno lokálně proti CA z pracovní kopie (ticket z nespárovaného webu, odpověď z WP, odpověď z CA, vyřešení)
 - [ ] nasadit CA (migrace 146), pak vydat plugin; ověřit na reálném nespárovaném webu
 - [ ] ověřit v prohlížeči přepínač "bez spárování" a stavové popisky v seznamu
+
+
+## 47. Automatické testy před vydáním (2026-12-18, F1 HOTOVO LOKÁLNĚ, větev `chore/test-runner`, nepushnuto)
+
+Vzor: plán testování Destimy (`obce/_scratch/destima-obec-c3/plan-testovani.md`). Cíl: jedním příkazem ověřit, že nová verze nic nerozbila, dřív než tag vydá zip, který si klientské weby stáhnou samy. Dnes: 109 souborů v `tests/`, ale nic je nespouštělo pohromadě a `release.yml` nespouštěl žádný test.
+
+| # | Vrstva | Příkaz | Stav |
+|---|--------|--------|------|
+| 1 | Statické kontroly (php -l, zakázané řetězce, ux1-ai-core, tsc, build) | `npm run test:fast` | hotovo |
+| 2 | Testy bez WordPressu (standalone PHP + Node) | `npm run test:fast` | hotovo |
+| 3 | Testy přes `wp eval-file` a prohlížečové `tests/e2e` | `npm run test:release` | spouštěč hotový, nespuštěno (potřebuje lokální web, zátěž) |
+| 4 | Průchod pluginem: REST trasy, admin SPA, veřejné stránky, debug.log, konzole | `test:smoke` | neexistuje |
+| 5 | Zapnutí/vypnutí každého modulu zvlášť (fatal, debug.log) | `test:modules` | neexistuje |
+| 6 | Test aktualizace: stará verze DB/options, migrace, idempotence | `test:upgrade` | neexistuje |
+| 7 | Kontrakt Studio <-> Network app (HMAC, widget API, ux1-ai-core): stejné vektory na obou stranách | `test:contract` | neexistuje |
+| 8 | Kontrola po nasazení (jen čtení) nad klientskými weby | `test:prod` | neexistuje |
+
+- [x] F1 Spouštěč `bin/test-all.mjs` (`--level=fast|release`, `--only=`, `--list`), JSON report v `tests/.reports/`, manifest `bin/test-manifest.json` (skip / known), `npm run test:fast|test:release`
+- [x] F1 CI `.github/workflows/ci.yml` (fast); `release.yml`: job `build` má `needs: ci`, tag s červenými testy nevydá zip
+- [ ] F1 Ověřit CI na Linuxu v GitHub Actions (lokálně jen Windows: cesty, velikost písmen, řádkování)
+- [ ] F2 Průchod pluginem (vrstva 4) a zapínání modulů po jednom (vrstva 5): hlavní riziko je kolize modulů a jiných pluginů (Elementor, WooCommerce, LiteSpeed)
+- [ ] F3 Kontrakt Studio <-> Network app (vrstva 7): `sync-core.php --check` hlídá jen kopii kódu, ne chování (viz CA PLAN §48)
+- [ ] F4 Test aktualizace (vrstva 6) a kontrola po nasazení (vrstva 8)
+- [ ] F5 Spustit `test:release` (první běh bude červený: třídit na chybu pluginu / zastaralý test / nestabilní), staré `wp eval-file` skripty převést pod PHPUnit
+- [ ] Doplnit pole `content_hub_enabled`, `module_links_enabled`, `module_links_badges` do karty v `SettingsLayout::plan()` a odstranit `tests/admin-customiser-layout.php` z `known`
+
+Pravidla: nová funkce přidá test, opravená chyba dostane regresní test. Testy si data zakládají a uklízí samy, jen na lokále, nikdy na produkci.
+
+**První běh `fast` na `main` v0.36.0 (18.12.):** 90 OK, 0 FAIL, 1 známý nález, 1 přeskočený, 100 s. Třídění červených: `consent-js.mjs` (logo UX1 je od 0.18.3 inline SVG blesk, test čekal prázdný odkaz) a `admin-customiser-layout.php` (`show_if` smí být i jedna podmínka, ne jen seznam) byly zastaralé testy; `ai-limits-prompt-characterization.php` má v řetězci doslovný zalomený řádek, který na Windows po checkoutu (autocrlf) dostane CRLF, opraveno na `"\n"`. Ruční nástroj `consent-legal-similarity.php` (chce argument) je ve `skip`. Po opravě `show_if` se ukázal skutečný nález výše (pole mimo karty), proto `known`.
