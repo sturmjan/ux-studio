@@ -354,7 +354,14 @@ final class Module extends BaseModule {
 		}
 		unset( $input['node_api_key'] );
 
-		return parent::save_settings( $input );
+		$was_connected = '' !== (string) $this->settings->get( 'central_app_url', '' ) && '' !== Security::get_secret( self::SECRET_NODE_KEY );
+		$saved         = parent::save_settings( $input );
+		$is_connected  = '' !== (string) $this->settings->get( 'central_app_url', '' ) && '' !== Security::get_secret( self::SECRET_NODE_KEY );
+		if ( $is_connected && ! $was_connected ) {
+			/** The site has just been connected to UX1 Network app (URL and node key are both set now). */
+			do_action( 'uxstudio_central_app_connected' );
+		}
+		return $saved;
 	}
 
 	/**

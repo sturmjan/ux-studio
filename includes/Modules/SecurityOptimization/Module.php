@@ -61,6 +61,7 @@ final class Module extends BaseModule {
 		\UxStudio\Core\DB::ensure_module_tables( 'security-optimization', 1, array( self::class, 'create_tables' ) );
 
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
+		add_action( 'uxstudio_central_app_connected', array( $this, 'adopt_automatic_captcha' ) );
 
 		DashboardWidget::register();
 
@@ -438,6 +439,32 @@ final class Module extends BaseModule {
 		}
 		update_option( 'uxstudio_security_optimization_cf_registered_domain', home_url( '/' ) );
 		$this->flush_captcha_cache();
+	}
+
+	/**
+	 * The site has just been connected to UX1 Network app: switch the CAPTCHA to Automatic, so it uses Turnstile with
+	 * the keys of the Network app and the Shield when it has none (or the Network app does not answer).
+	 *
+	 * Only touches a site where the CAPTCHA is on and the choice is not deliberate: the Shield, or Turnstile without
+	 * any keys. reCAPTCHA, keys the admin brought and "Automatic" itself stay as they are.
+	 */
+	public function adopt_automatic_captcha(): void {
+		if ( ! (bool) $this->setting( 'captcha_enabled', false ) ) {
+			return;
+		}
+		$state = $this->captcha_state();
+		$fits  = 'shield' === $state['setting'] || ( 'turnstile' === $state['setting'] && ! $state['has_keys'] );
+		if ( ! $fits ) {
+			return;
+		}
+		$this->save_settings(
+			array(
+				'captcha_provider'   => 'auto',
+				'captcha_key_source' => 'ca',
+			)
+		);
+		$this->flush_captcha_cache();
+		ActivityLog::log( 'security-optimization', 'captcha_auto_after_connect', 'setting', 0, array( 'from' => $state['setting'] ) );
 	}
 
 	/** Forget what was worked out about the CAPTCHA in this request (keys or settings changed). */
@@ -1423,6 +1450,8 @@ final class Module extends BaseModule {
 		}
 		unset( $input['captcha_cf_api_token'] );
 
+		// A saved setting is a new attempt with the keyed CAPTCHA (see CaptchaVerifier::FALLBACK_TRANSIENT).
+		delete_transient( CaptchaVerifier::FALLBACK_TRANSIENT );
 		$input = $this->maybe_provision_captcha_keys( $input );
 		if ( array_key_exists( 'captcha_shield_min_time', $input ) ) {
 			$input['captcha_shield_min_time'] = round( max( 0.0, min( 10.0, (float) $input['captcha_shield_min_time'] ) ), 1 );

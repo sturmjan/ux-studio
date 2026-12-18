@@ -7,6 +7,7 @@
 
 namespace UxStudio\Modules\SecurityOptimization;
 
+use UxStudio\Core\ActivityLog;
 use UxStudio\Core\ClientIp;
 
 defined( 'ABSPATH' ) || exit;
@@ -29,6 +30,33 @@ final class CaptchaVerifier {
 	/** @var array<string, string> Verdicts of this request: an answer or token is single use, so a second look gets the first verdict. */
 	private static array $verdicts = array();
 
+	/** Transient: the keyed CAPTCHA does not work on this site (the provider rejected our secret), the Shield stands in. */
+	public const FALLBACK_TRANSIENT = 'uxstudio_captcha_shield_fallback';
+
+	/** Provider answers that mean "the keys are wrong", not "this visitor is a bot". A visitor cannot cause them. */
+	private const CONFIG_ERRORS = array( 'invalid-input-secret', 'missing-input-secret' );
+
+	/**
+	 * Safety net against a login nobody can pass: while the fallback is on (or the constant UXSTUDIO_CAPTCHA_SHIELD_ONLY
+	 * is true in wp-config.php, the way out when the admin is already locked out), every keyed provider becomes the Shield.
+	 *
+	 * @param array{provider:string,source:string} $resolved Provider and source.
+	 * @return array{provider:string,source:string}
+	 */
+	private static function with_fallback( array $resolved ): array {
+		if ( 'shield' === $resolved['provider'] ) {
+			return $resolved;
+		}
+		$forced = defined( 'UXSTUDIO_CAPTCHA_SHIELD_ONLY' ) && UXSTUDIO_CAPTCHA_SHIELD_ONLY;
+		if ( $forced || get_transient( self::FALLBACK_TRANSIENT ) ) {
+			return array(
+				'provider' => 'shield',
+				'source'   => CaptchaResolver::SOURCE_SHIELD,
+			);
+		}
+		return $resolved;
+	}
+
 	/** Forget what was remembered in this request (settings or keys changed, or a test starts a new "request"). */
 	public static function flush(): void {
 		self::$configs  = array();
@@ -44,7 +72,7 @@ final class CaptchaVerifier {
 		$id = spl_object_id( $module );
 		if ( ! isset( self::$configs[ $id ] ) ) {
 			$state              = $module->captcha_state();
-			$resolved           = CaptchaResolver::provider( $state['setting'], $state['own_provider'], $state['connected'], $state['ca_keys'], $state['own_keys'] );
+			$resolved           = self::with_fallback( CaptchaResolver::provider( $state['setting'], $state['own_provider'], $state['connected'], $state['ca_keys'], $state['own_keys'] ) );
 			self::$configs[ $id ] = self::build( $module, $resolved );
 		}
 		return self::$configs[ $id ];
@@ -58,7 +86,7 @@ final class CaptchaVerifier {
 	 */
 	public static function forms_config( Module $module ): array {
 		$state    = $module->captcha_state();
-		$resolved = CaptchaResolver::for_forms( $state['own_provider'], $state['setting'], $state['connected'], $state['ca_keys'], $state['own_keys'] );
+		$resolved = self::with_fallback( CaptchaResolver::for_forms( $state['own_provider'], $state['setting'], $state['connected'], $state['ca_keys'], $state['own_keys'] ) );
 		return self::build( $module, $resolved );
 	}
 
@@ -356,6 +384,21 @@ final class CaptchaVerifier {
 
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( ! is_array( $data ) || empty( $data['success'] ) ) {
+			$codes = is_array( $data ) && isset( $data['error-codes'] ) && is_array( $data['error-codes'] ) ? $data['error-codes'] : array();
+			if ( array() !== array_intersect( self::CONFIG_ERRORS, $codes ) ) {
+				// The provider does not accept OUR secret: nobody can pass this CAPTCHA. Stand in with the Shield (an
+				// hour at a time, saving the settings clears it) and let this one visitor through, as for an outage.
+				set_transient( self::FALLBACK_TRANSIENT, time(), HOUR_IN_SECONDS );
+				self::flush();
+				ActivityLog::log(
+					'security-optimization',
+					'captcha_fallback_to_shield',
+					(string) $config['provider'],
+					0,
+					array( 'error' => implode( ',', array_map( 'sanitize_key', $codes ) ) )
+				);
+				return true;
+			}
 			return false;
 		}
 
