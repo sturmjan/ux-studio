@@ -163,6 +163,15 @@ final class SettingsLayout {
 				),
 			),
 			array(
+				'title'  => __( 'Menu links', 'ux-studio' ),
+				'help'   => __( 'Adds shortcuts to the admin menu: one merged Content item and links to the UX1 Studio modules.', 'ux-studio' ),
+				'fields' => array(
+					'content_hub_enabled',
+					'module_links_enabled',
+					'module_links_badges',
+				),
+			),
+			array(
 				'title'  => __( 'Sidebar colors', 'ux-studio' ),
 				'help'   => __( 'Colors of the menu in its normal, active and hover state.', 'ux-studio' ),
 				'fields' => array( 'sidebar_bg_color', 'sidebar_text_color', 'selected_menu_bg_color', 'selected_menu_text_color', 'hover_menu_bg_color', 'hover_menu_text_color' ),

@@ -5034,7 +5034,7 @@ Vzor: plán testování Destimy (`obce/_scratch/destima-obec-c3/plan-testovani.m
 - [ ] F3 Kontrakt Studio <-> Network app (vrstva 7): `sync-core.php --check` hlídá jen kopii kódu, ne chování (viz CA PLAN §48)
 - [ ] F4 Test aktualizace (vrstva 6) a kontrola po nasazení (vrstva 8)
 - [ ] F5 Spustit `test:release` (první běh bude červený: třídit na chybu pluginu / zastaralý test / nestabilní), staré `wp eval-file` skripty převést pod PHPUnit
-- [ ] Doplnit pole `content_hub_enabled`, `module_links_enabled`, `module_links_badges` do karty v `SettingsLayout::plan()` a odstranit `tests/admin-customiser-layout.php` z `known`
+- [x] Pole `content_hub_enabled`, `module_links_enabled`, `module_links_badges` jsou v nové kartě "Menu links" v `SettingsLayout::plan()` (cs: Odkazy v menu, přeložené v .po/.mo), `known` v manifestu je prázdné; `test:fast` 91 OK, 0 známých
 
 Pravidla: nová funkce přidá test, opravená chyba dostane regresní test. Testy si data zakládají a uklízí samy, jen na lokále, nikdy na produkci.
 
