@@ -29881,6 +29881,14 @@ msgid "Sorts the admin menu into your own categories. The categories themselves 
 msgstr "Roztřídí menu administrace do vlastních kategorií. Samotné kategorie se nastavují na záložce Organizátor menu."
 
 #: includes/Modules/AdminCustomiser/SettingsLayout.php:167
+msgid "Menu links"
+msgstr "Odkazy v menu"
+
+#: includes/Modules/AdminCustomiser/SettingsLayout.php:168
+msgid "Adds shortcuts to the admin menu: one merged Content item and links to the UX1 Studio modules."
+msgstr "Přidá do menu administrace zkratky: jednu společnou položku Obsah a odkazy na moduly UX1 Studia."
+
+#: includes/Modules/AdminCustomiser/SettingsLayout.php:167
 msgid "Sidebar colors"
 msgstr "Barvy bočního menu"
 

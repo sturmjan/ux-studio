@@ -7846,6 +7846,14 @@ msgid "Sorts the admin menu into your own categories. The categories themselves 
 msgstr ""
 
 #: includes/Modules/AdminCustomiser/SettingsLayout.php:167
+msgid "Menu links"
+msgstr ""
+
+#: includes/Modules/AdminCustomiser/SettingsLayout.php:168
+msgid "Adds shortcuts to the admin menu: one merged Content item and links to the UX1 Studio modules."
+msgstr ""
+
+#: includes/Modules/AdminCustomiser/SettingsLayout.php:167
 msgid "Sidebar colors"
 msgstr ""
 
