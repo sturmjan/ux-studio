@@ -318,7 +318,7 @@ for ( const tpl of [ 'classic', 'cookiebot', 'cookie', 'slim', 'accordion', 'non
 		const a = links[ 0 ];
 		check( `by ${ tpl }: one link to https://ux1.cz/ in a new window with noopener`, links.length === 1 && a.href === 'https://ux1.cz/' && a.target === '_blank' && a.rel === 'noopener', JSON.stringify( links.length ) );
 		check( `by ${ tpl }: aria-label and title are the translated text`, a.attrs[ 'aria-label' ] === byBase.t.by && a.title === byBase.t.by );
-		check( `by ${ tpl }: no markup or text inside, the word comes from CSS (no svg, no external request)`, ! a.innerHTML && ! ( a.children && a.children.length ) );
+		check( `by ${ tpl }: only the inline lightning-bolt svg inside, the word comes from CSS (no text, no external request)`, /^<svg class="uxc-bolt"[^>]*><path [^>]*><\/svg>$/.test( a.innerHTML ) && ! /https?:|<image|<script|<use/i.test( a.innerHTML ) );
 		r = await runUi( '', { ...byBase, tpl } );
 		check( `by ${ tpl }: no link when the server sends no "by" (filter off)`, r.body.querySelectorAll( '.uxc-by' ).length === 0 );
 		r = await runUi( '', { ...byBase, tpl, by: 'javascript:alert(1)' } );

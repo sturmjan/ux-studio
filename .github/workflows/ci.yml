@@ -1,0 +1,41 @@
+name: CI
+
+# Testy před vydáním: statické kontroly + všechny testy bez WordPressu (bin/test-all.mjs --level=fast).
+# Spouští se při push do main, u pull requestů, ručně a jako první krok release.yml (workflow_call),
+# takže tag s červeným CI žádný zip nevydá.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, openssl, sodium, dom, curl, json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Testy (fast)
+        run: node bin/test-all.mjs --level=fast
+
+      - name: Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: tests/.reports/
+          if-no-files-found: ignore

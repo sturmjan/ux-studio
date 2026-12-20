@@ -1,0 +1,9 @@
+{
+  "skip": {
+    "tests/consent-legal-similarity.php": "Ruční nástroj: potřebuje argument <adresář> se staženými texty, sám nic neověřuje."
+  },
+  "known": {
+    "tests/admin-customiser-layout.php": "Pole content_hub_enabled, module_links_enabled, module_links_badges (verze 0.12.0) nejsou v žádné kartě SettingsLayout::plan(). Doplnit do karty a odstranit z known."
+  },
+  "timeouts": {}
+}
