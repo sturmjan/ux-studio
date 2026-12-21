@@ -64,6 +64,7 @@ final class Module extends BaseModule {
 		add_action( 'uxstudio_central_app_connected', array( $this, 'adopt_automatic_captcha' ) );
 
 		DashboardWidget::register();
+		( new CaptchaKeysAutoProvision( $this ) )->boot();
 
 		/* ── IP firewall - as early as possible (after pluggable functions load) ── */
 		add_action( 'init', array( $this, 'enforce_ip_firewall' ), 1 );
@@ -421,6 +422,20 @@ final class Module extends BaseModule {
 			'own_keys'     => $flags['own_keys'],
 		);
 		return $this->captcha_state_cache;
+	}
+
+	/**
+	 * What CaptchaKeysAutoProvision needs beyond captcha_state(): the switch and what was typed in by hand.
+	 *
+	 * @return array{enabled:bool,source:string,site_key:string,has_secret:bool}
+	 */
+	public function captcha_auto_context(): array {
+		return array(
+			'enabled'    => (bool) $this->setting( 'captcha_enabled', false ),
+			'source'     => (string) $this->settings->get( 'captcha_key_source', 'manual' ),
+			'site_key'   => (string) $this->settings->get( 'captcha_site_key', '' ),
+			'has_secret' => '' !== trim( $this->captcha_secret_key() ),
+		);
 	}
 
 	/**
@@ -1452,6 +1467,7 @@ final class Module extends BaseModule {
 
 		// A saved setting is a new attempt with the keyed CAPTCHA (see CaptchaVerifier::FALLBACK_TRANSIENT).
 		delete_transient( CaptchaVerifier::FALLBACK_TRANSIENT );
+		CaptchaKeysAutoProvision::forget_failure();
 		$input = $this->maybe_provision_captcha_keys( $input );
 		if ( array_key_exists( 'captcha_shield_min_time', $input ) ) {
 			$input['captcha_shield_min_time'] = round( max( 0.0, min( 10.0, (float) $input['captcha_shield_min_time'] ) ), 1 );

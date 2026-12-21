@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.36.1 - 2026-12-21
+
+- Fixed: a site connected to UX1 Network app quietly stayed on the Shield when its CAPTCHA was "Automatic" with the key source "manual" and no keys (seen on ski-smejdir.cz). The keys of the Network app were fetched only when the settings were saved with the source "ca", and that was set only by the wizard step or by the very first connection (0.36.0), so a site connected earlier was never switched. Now, on an admin page load of an administrator, a connected site with the CAPTCHA on, "Automatic" (or Turnstile with the Network app as source) and no key pair fetches the keys once and stores them with the source "ca". The administrator's own keys, even half a pair, the Shield and reCAPTCHA chosen on purpose are never touched. The wizard switch stays opt-in; this only closes the gap after connecting.
+- Added: when the keys cannot be fetched (Network app down, domain not allowed) the reason is shown in an admin notice with a "Try again" button and written to the activity log (`captcha_auto_keys_failed`, success `captcha_auto_keys_fetched`). The attempt repeats at most once an hour, saving the Security settings clears the wait, and the login stays on the Shield, so nobody is locked out.
+- Added: tests/captcha-keys-auto.php.
+
 ## 0.36.0 - 2026-12-18
 
 - Changed: when a site is connected to UX1 Network app (URL and node key both set for the first time) and its CAPTCHA is on, Security -> CAPTCHA switches to "Automatic" (Turnstile with the keys of UX1 Network app, the Shield when there are none) - but only when the choice was not deliberate: the Shield, or Turnstile without any keys. reCAPTCHA, the admin's own keys and "Automatic" are left alone. Action `uxstudio_central_app_connected`.
