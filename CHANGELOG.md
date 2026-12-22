@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.2 - 2026-12-22
+
+- Added: Czech translation of the CAPTCHA keys notice (0.36.1).
+
 ## 0.36.1 - 2026-12-21
 
 - Fixed: a site connected to UX1 Network app quietly stayed on the Shield when its CAPTCHA was "Automatic" with the key source "manual" and no keys (seen on ski-smejdir.cz). The keys of the Network app were fetched only when the settings were saved with the source "ca", and that was set only by the wizard step or by the very first connection (0.36.0), so a site connected earlier was never switched. Now, on an admin page load of an administrator, a connected site with the CAPTCHA on, "Automatic" (or Turnstile with the Network app as source) and no key pair fetches the keys once and stores them with the source "ca". The administrator's own keys, even half a pair, the Shield and reCAPTCHA chosen on purpose are never touched. The wizard switch stays opt-in; this only closes the gap after connecting.
