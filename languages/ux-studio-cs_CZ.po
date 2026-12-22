@@ -41761,3 +41761,15 @@ msgstr "Nespárovaný web podepíše každý požadavek vlastním klíčem a UX1
 
 msgid "The site is not paired with UX1 Network app and sending without pairing is off."
 msgstr "Web není spárovaný s UX1 Network app a odesílání bez spárování je vypnuté."
+
+msgid "UX1 Studio CAPTCHA:"
+msgstr "CAPTCHA v UX1 Studio:"
+
+msgid "The site is connected to UX1 Network app, but the CAPTCHA keys could not be fetched, so the login runs on the Shield (nobody is locked out)."
+msgstr "Web je propojený s UX1 Network app, ale klíče CAPTCHA se nepodařilo stáhnout, takže přihlášení běží na Shieldu (nikdo není zamčený)."
+
+msgid "Open Security settings"
+msgstr "Otevřít nastavení zabezpečení"
+
+msgid "It did not work again."
+msgstr "Znovu se to nepodařilo."
