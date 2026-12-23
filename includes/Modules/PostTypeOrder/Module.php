@@ -219,7 +219,8 @@ final class Module extends BaseModule {
 			if ( ! $this->is_enabled_post_type( (string) $post_type ) ) {
 				continue;
 			}
-			add_filter( "manage_{$post_type}_posts_columns", array( $this, 'add_order_column' ), 100 );
+			// Screen filter: themes replace the whole column set there (WoodMart slides).
+			add_filter( "manage_edit-{$post_type}_columns", array( $this, 'add_order_column' ), 100 );
 			add_action( "manage_{$post_type}_posts_custom_column", array( $this, 'render_order_column' ), 10, 2 );
 			add_filter( "manage_edit-{$post_type}_sortable_columns", array( $this, 'sortable_order_column' ) );
 		}

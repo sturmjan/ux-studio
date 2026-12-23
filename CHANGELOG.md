@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.1 - 2026-12-23
+
+- Fixed: Post Type Order - the "Order" column was missing on lists whose columns a theme replaces (WoodMart slides).
+
 ## 0.37.0 - 2026-12-23
 
 - Added: Post Type Order - optional sortable "Order" column (setting "Show the Order column").
