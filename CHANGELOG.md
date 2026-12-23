@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.2 - 2026-12-23
+
+- Fixed: CAPTCHA - after a failed attempt to fetch the keys (for example a connection that did not finish), connecting the site to UX1 Network app again now fetches them on the next admin page instead of up to an hour later.
+
 ## 0.37.1 - 2026-12-23
 
 - Fixed: Post Type Order - the "Order" column was missing on lists whose columns a theme replaces (WoodMart slides).
