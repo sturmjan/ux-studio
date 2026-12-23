@@ -8,7 +8,6 @@
 namespace UxStudio\Core\Bundle;
 
 use UxStudio\Core\Migration\SourceRegistry;
-use UxStudio\Modules\Redirects\Repository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -173,7 +172,7 @@ final class Readiness {
 			$add( 'post-type:' . $type, self::WARNING, "Custom post type {$type} becomes a collection without a URL pattern or templates: its addresses stop working until you build them.", (int) $count );
 		}
 		foreach ( $facts['pending_redirects'] ?? array() as $plugin => $count ) {
-			$add( 'redirects:' . $plugin, self::WARNING, "Redirect rules of {$plugin} are not in the bundle: run the UX1 Studio migration of that plugin first, then export again.", (int) $count );
+			$add( 'redirects:' . $plugin, self::WARNING, "Redirect rules found in {$plugin}: check that they were migrated into the UX1 Studio Redirects module (only its rules are in the bundle). If not, run the migration of that plugin, then export again.", (int) $count );
 		}
 
 		if ( 'Divi' === $facts['theme'] || (int) ( $facts['shortcodes']['et_pb_section'] ?? 0 ) || self::has_namespace( $facts['blocks'], 'divi' ) ) {
@@ -335,26 +334,20 @@ final class Readiness {
 	}
 
 	/**
-	 * Redirect rules still only in another plugin, while the UX1 Studio table (the one the bundle reads) is empty.
+	 * Redirect rules found in other plugins. Reported even when UX1 Studio has rules of its own: those say nothing
+	 * about whether the rules of a particular plugin were migrated.
 	 *
 	 * @return array<string, int>
 	 */
 	private static function pending_redirects(): array {
-		global $wpdb;
-		$table = Repository::table();
-		if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) && (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ) > 0 ) { // phpcs:ignore WordPress.DB
-			return array();
-		}
 		$out = array();
 		foreach ( array( 'redirection', 'safe-redirect-manager', 'simple-301-redirects', '301-redirects', 'seo-by-rank-math' ) as $slug ) {
 			$source = SourceRegistry::get( $slug );
 			if ( ! $source || 'absent' === $source->detect()['status'] ) {
 				continue;
 			}
-			$count = 0;
-			foreach ( (array) ( $source->plan()['data'] ?? array() ) as $entry ) {
-				$count += (int) ( $entry['count'] ?? 0 );
-			}
+			// Only the total: the other rows of the plan are subsets of it (turned off, regular expressions, 410).
+			$count = (int) ( array_column( (array) ( $source->plan()['data'] ?? array() ), 'count', 'key' )['redirect'] ?? 0 );
 			if ( $count > 0 ) {
 				$out[ $slug ] = $count;
 			}
