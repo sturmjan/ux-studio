@@ -121,6 +121,22 @@ $assert( 'a rating of another scale is none', 0 === Reviews::record( $row, array
 $assert( 'a damaged sub-rating value is ignored', array() === Reviews::record( $row, array( 'ivole_c_questions' => 'a:1:{broken' ) )['criteria'] );
 $assert( 'sub-ratings serialized twice', 1 === count( Reviews::record( $row, array( 'ivole_c_questions' => serialize( serialize( array( $question( 'Food', 4 ) ) ) ) ) )['criteria'] ) );
 
+$undated = Reviews::record( array_merge( $row, array( 'date' => '-0001-11-30T00:00:00Z' ) ), array(), array( array( 'author' => 'Office', 'content' => 'Thank you', 'date' => '0000-00-00T00:00:00Z' ) ) );
+$assert( 'a zero comment date is empty, not year -0001', '' === $undated['date'] && '' === $undated['replies'][0]['date'] );
+$assert( 'a valid time is kept', '2026-01-02T03:04:05Z' === Reviews::time( '2026-01-02T03:04:05Z' ) );
+$assert( 'an impossible date is empty', '' === Reviews::time( '2026-02-30T00:00:00Z' ) && '' === Reviews::time( '2026-01-02 03:04:05' ) );
+
+$list = array();
+for ( $i = 0; $i < 200; $i++ ) {
+	$list[] = array( 'key' => (string) $i, 'text' => bin2hex( random_bytes( 500 ) ) );
+}
+$size = strlen( \UxStudio\Core\Bundle\Writer::line( $list[0] ) );
+$assert( 'all reviews that fit are kept', 200 === Reviews::fit( $list ) );
+$assert( 'the unpacked size limits the reviews', 10 === Reviews::fit( $list, 10 * $size + 100 ) );
+$fit    = Reviews::fit( $list, Reviews::MAX_BYTES, 20000 );
+$packed = strlen( (string) gzdeflate( implode( '', array_map( array( \UxStudio\Core\Bundle\Writer::class, 'line' ), array_slice( $list, 0, $fit ) ) ) ) );
+$assert( 'the compressed size limits the reviews', $fit > 0 && $fit < 200 && $packed <= 20000 );
+
 $reasons = ( new ReflectionClassConstant( Exporter::class, 'REASONS' ) )->getValue();
 $assert( 'forms note does not deny the EmDash forms module', false === strpos( $reasons['forms'], 'has no forms' ) && false !== strpos( $reasons['forms'], 'not transferred' ) );
 

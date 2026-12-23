@@ -88,7 +88,9 @@ switched off. One line per review:
 | `replies` | approved replies: `author`, `text`, `date` (at most 10) |
 
 E-mail, IP address, browser and user id are not read. Left out and counted in `report.json`: reviews with
-no rating, text and reply; spam and trash; reviews of anything but an existing product. At most 20 000.
+no rating, text and reply; spam and trash; reviews of anything but an existing product. At most 20 000 and at most 15 MiB unpacked or 6 MiB
+compressed (the importer takes files to 16 MiB and bundles to 8 MiB); the oldest are left out and counted.
+A review without a usable date has `date` "".
 
 The WordPress importer of EmDash does not move reviews. It does move replies to them, as plain comments of
 the product. The connector's importer skips this module; the `ux1-marketing` plugin imports it.

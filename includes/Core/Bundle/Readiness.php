@@ -170,7 +170,8 @@ final class Readiness {
 				$add( 'comments:review', self::WARNING, 'The WordPress importer of EmDash does not move product reviews. They are in the ux1-bundle: import them into the ux1-marketing plugin after the products.', (int) $count );
 				continue;
 			}
-			$add( 'comments:' . $type, self::BLOCKER, "Comments of type {$type} are not transferred: the WordPress importer exports ordinary comments only.", (int) $count );
+			$name = 'review-other' === $type ? 'review (not of an existing product)' : $type;
+			$add( 'comments:' . $type, self::BLOCKER, "Comments of type {$name} are not transferred: the WordPress importer exports ordinary comments only.", (int) $count );
 		}
 		foreach ( $facts['post_types'] ?? array() as $type => $count ) {
 			$add( 'post-type:' . $type, self::WARNING, "Custom post type {$type} becomes a collection without a URL pattern or templates: its addresses stop working until you build them.", (int) $count );
@@ -329,7 +330,8 @@ final class Readiness {
 	 */
 	private static function other_comments(): array {
 		global $wpdb;
-		$rows = (array) $wpdb->get_results( "SELECT c.comment_type AS t, COUNT(*) AS n FROM {$wpdb->comments} c INNER JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID WHERE c.comment_approved IN ('0','1') AND c.comment_type NOT IN ('','comment','order_note','pingback','trackback','action_log','webhook_delivery') GROUP BY c.comment_type" ); // phpcs:ignore WordPress.DB
+		// Only reviews of existing products travel in the bundle; the others are named apart.
+		$rows = (array) $wpdb->get_results( "SELECT CASE WHEN c.comment_type = 'review' AND (p.post_type <> 'product' OR p.post_status IN ('trash','auto-draft')) THEN 'review-other' ELSE c.comment_type END AS t, COUNT(*) AS n FROM {$wpdb->comments} c INNER JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID WHERE c.comment_approved IN ('0','1') AND c.comment_type NOT IN ('','comment','order_note','pingback','trackback','action_log','webhook_delivery') GROUP BY t" ); // phpcs:ignore WordPress.DB
 		$out  = array();
 		foreach ( $rows as $row ) {
 			$out[ (string) $row->t ] = (int) $row->n;

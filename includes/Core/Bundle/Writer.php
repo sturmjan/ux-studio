@@ -41,7 +41,7 @@ final class Writer {
 			$records  = "modules/{$id}/data.ndjson";
 			$lines    = '';
 			foreach ( $data['records'] as $record ) {
-				$lines .= self::json( $record ) . "\n";
+				$lines .= self::line( $record );
 			}
 			$files[ $settings ] = array( self::json( (object) $data['settings'] ), null );
 			$files[ $records ]  = array( $lines, count( $data['records'] ) );
@@ -92,6 +92,15 @@ final class Writer {
 		}
 		@chmod( $path, 0600 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- not supported on every file system.
 		return $manifest;
+	}
+
+	/**
+	 * One record as it is written to data.ndjson.
+	 *
+	 * @param array<string, mixed> $record Record.
+	 */
+	public static function line( array $record ): string {
+		return self::json( $record ) . "\n";
 	}
 
 	/**

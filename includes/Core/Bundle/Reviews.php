@@ -18,6 +18,10 @@ final class Reviews {
 	/** The importer refuses more records in one file. */
 	public const MAX = 20000;
 
+	/** The importer refuses a file over 16 MiB unpacked and a bundle over 8 MiB; other modules need room too. */
+	public const MAX_BYTES  = 15 * 1048576;
+	public const MAX_PACKED = 6 * 1048576;
+
 	private const MAX_TEXT     = 8000;
 	private const MAX_REPLIES  = 10;
 	private const MAX_REPLY    = 2000;
@@ -42,7 +46,7 @@ final class Reviews {
 				$answers[] = array(
 					'author' => self::author( (string) $reply['author'] ),
 					'text'   => $body,
-					'date'   => (string) $reply['date'],
+					'date'   => self::time( (string) $reply['date'] ),
 				);
 			}
 		}
@@ -60,11 +64,46 @@ final class Reviews {
 			'rating'   => $rating,
 			'criteria' => $criteria,
 			'text'     => $text,
-			'date'     => (string) $row['date'],
+			'date'     => self::time( (string) $row['date'] ),
 			'status'   => '1' === (string) $row['approved'] ? 'approved' : 'pending',
 			'verified' => '1' === (string) ( $meta['verified'] ?? '' ),
 			'replies'  => $answers,
 		);
+	}
+
+	/** An ISO 8601 UTC time as the importer accepts it, or "" for a source row without a usable date. */
+	public static function time( string $value ): string {
+		if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\dZ$/D', $value, $part ) ) {
+			return '';
+		}
+		return (int) $part[1] >= 1970 && checkdate( (int) $part[2], (int) $part[3], (int) $part[1] ) ? $value : '';
+	}
+
+	/**
+	 * How many records from the start of the list one bundle can hold, by the size of their file.
+	 *
+	 * @param array<int, array<string, mixed>> $records Records, the ones to keep first.
+	 */
+	public static function fit( array $records, int $max_bytes = self::MAX_BYTES, int $max_packed = self::MAX_PACKED ): int {
+		$data  = '';
+		$sizes = array();
+		foreach ( $records as $record ) {
+			$line = Writer::line( $record );
+			if ( strlen( $data ) + strlen( $line ) > $max_bytes ) {
+				break;
+			}
+			$data   .= $line;
+			$sizes[] = strlen( $data );
+		}
+		$count = count( $sizes );
+		while ( $count > 0 ) {
+			$packed = strlen( (string) gzdeflate( substr( $data, 0, $sizes[ $count - 1 ] ) ) );
+			if ( $packed <= $max_packed ) {
+				break;
+			}
+			$count = min( $count - 1, (int) ( $count * $max_packed / $packed * 0.95 ) );
+		}
+		return $count;
 	}
 
 	/** A name as the site shows it. An e-mail address typed as a name is left out. */

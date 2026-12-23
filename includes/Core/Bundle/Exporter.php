@@ -383,16 +383,16 @@ final class Exporter {
 		);
 		$empty = 0;
 		$over  = 0;
-		$after = 0;
-		$where = "c.comment_type = 'review' AND p.post_type = 'product' AND p.post_status NOT IN ('trash','auto-draft')";
+		$before = PHP_INT_MAX;
+		$where  = "c.comment_type = 'review' AND p.post_type = 'product' AND p.post_status NOT IN ('trash','auto-draft')";
 		$from  = "{$wpdb->comments} c INNER JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID";
 		do {
-			$rows = $this->rows( $wpdb->prepare( "SELECT c.comment_ID, c.comment_post_ID, c.comment_author, c.comment_content, c.comment_date, c.comment_date_gmt, c.comment_approved, p.post_name, p.post_title FROM {$from} WHERE {$where} AND c.comment_approved IN ('0','1') AND c.comment_ID > %d ORDER BY c.comment_ID ASC LIMIT %d", $after, self::REVIEW_BATCH ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$rows = $this->rows( $wpdb->prepare( "SELECT c.comment_ID, c.comment_post_ID, c.comment_author, c.comment_content, c.comment_date, c.comment_date_gmt, c.comment_approved, p.post_name, p.post_title FROM {$from} WHERE {$where} AND c.comment_approved IN ('0','1') AND c.comment_ID < %d ORDER BY c.comment_ID DESC LIMIT %d", $before, self::REVIEW_BATCH ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			if ( ! $rows ) {
 				break;
 			}
 			$ids     = array_map( static fn( array $row ): int => (int) $row['comment_ID'], $rows );
-			$after   = (int) end( $ids );
+			$before  = (int) end( $ids );
 			$list    = implode( ',', $ids ); // Integers only.
 			$meta    = array();
 			$replies = array();
@@ -433,11 +433,18 @@ final class Exporter {
 			}
 		} while ( count( $rows ) === self::REVIEW_BATCH );
 
+		// Newest first up to here, so that the limits drop the oldest; the file is written oldest first.
+		$fit            = Reviews::fit( $out['records'] );
+		$heavy          = count( $out['records'] ) - $fit;
+		$out['records'] = array_reverse( array_slice( $out['records'], 0, $fit ) );
+		if ( $heavy > 0 ) {
+			$this->not_transferred( 'reviews', 'size', 'The oldest reviews did not fit the size limit of one bundle.', $heavy );
+		}
 		if ( $empty > 0 ) {
 			$this->not_transferred( 'reviews', 'empty', 'Reviews without rating, text and reply have nothing to show and were left out.', $empty );
 		}
 		if ( $over > 0 ) {
-			$this->not_transferred( 'reviews', 'entries', 'Over the limit of one bundle.', $over );
+			$this->not_transferred( 'reviews', 'entries', 'The oldest reviews are over the limit of one bundle.', $over );
 		}
 		$rest = array(
 			array( 'reviews', 'spam', 'Reviews marked as spam or in the trash were left out.', "SELECT COUNT(*) AS n FROM {$from} WHERE {$where} AND c.comment_approved NOT IN ('0','1')" ),
@@ -457,7 +464,8 @@ final class Exporter {
 	private function comment_time( array $row ): string {
 		$gmt = (string) $row['comment_date_gmt'];
 		if ( '' === $gmt || 0 === strpos( $gmt, '0000' ) ) {
-			return $this->utc( (string) $row['comment_date'] );
+			$local = (string) $row['comment_date'];
+			return '' === $local || 0 === strpos( $local, '0000' ) ? '' : $this->utc( $local );
 		}
 		return str_replace( ' ', 'T', $gmt ) . 'Z';
 	}
