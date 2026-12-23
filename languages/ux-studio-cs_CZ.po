@@ -41773,3 +41773,24 @@ msgstr "Otevřít nastavení zabezpečení"
 
 msgid "It did not work again."
 msgstr "Znovu se to nepodařilo."
+
+#: includes/Modules/PostTypeOrder/Module.php
+msgid "Order saved."
+msgstr "Pořadí uloženo."
+
+#: includes/Modules/PostTypeOrder/Module.php
+msgid "The list has changed. Reload the page and try again."
+msgstr "Seznam se mezitím změnil. Obnovte stránku a zkuste to znovu."
+
+#: includes/Modules/PostTypeOrder/Module.php
+msgctxt "list table column"
+msgid "Order"
+msgstr "Řazení"
+
+#: includes/Modules/PostTypeOrder/Module.php
+msgid "Show the Order column"
+msgstr "Zobrazit sloupec Řazení"
+
+#: includes/Modules/PostTypeOrder/Module.php
+msgid "Adds a column with the order number to the enabled post types. Click its header to sort the list by it and drag the rows. WooCommerce products keep their own sorting."
+msgstr "Přidá zapnutým typům obsahu sloupec s pořadovým číslem. Kliknutím na jeho záhlaví seznam podle něj seřadíte a řádky můžete přetahovat. Produkty WooCommerce mají vlastní řazení."

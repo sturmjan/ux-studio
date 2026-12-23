@@ -39220,3 +39220,24 @@ msgstr ""
 #: includes/Modules/PostGallery/assets/js/post-gallery-admin.js:27
 msgid "Add to gallery"
 msgstr ""
+
+#: includes/Modules/PostTypeOrder/Module.php
+msgid "Order saved."
+msgstr ""
+
+#: includes/Modules/PostTypeOrder/Module.php
+msgid "The list has changed. Reload the page and try again."
+msgstr ""
+
+#: includes/Modules/PostTypeOrder/Module.php
+msgctxt "list table column"
+msgid "Order"
+msgstr ""
+
+#: includes/Modules/PostTypeOrder/Module.php
+msgid "Show the Order column"
+msgstr ""
+
+#: includes/Modules/PostTypeOrder/Module.php
+msgid "Adds a column with the order number to the enabled post types. Click its header to sort the list by it and drag the rows. WooCommerce products keep their own sorting."
+msgstr ""

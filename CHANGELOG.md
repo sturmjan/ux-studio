@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.37.0 - 2026-12-23
+
+- Added: Post Type Order - optional sortable "Order" column (setting "Show the Order column").
+- Fixed: Post Type Order - dragging a row made it and the pointer jump around. SortableJS is replaced with jQuery UI sortable from WordPress core.
+- Fixed: Post Type Order - dragging in a filtered list or on the second page numbered the rows from 1 and moved them to the top of the whole list. Only the places the visible rows already hold are swapped now.
+- Fixed: Post Type Order - every visit of an ordered list could rewrite all posts of the type (and their modification dates).
+- Changed: Post Type Order no longer touches WooCommerce products; WooCommerce sorts them itself and a second drag and drop on that list clashed with it.
+- Changed: dragging is offered only where the list is sorted by order, and the page cache (LiteSpeed, WP Rocket) is purged after a new order is saved.
+
 ## 0.36.2 - 2026-12-22
 
 - Added: Czech translation of the CAPTCHA keys notice (0.36.1).
