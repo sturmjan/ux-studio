@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: product reviews of WooCommerce are part of the EmDash bundle (module `reviews`): rating, sub-ratings, author name as shown, text, date, status and replies, without e-mail or IP address. The readiness report no longer calls them lost, and the bundle report counts comments that belong to no existing content.
 - Fixed: EmDash readiness report now names what the WordPress importer of EmDash silently drops or leaves unfinished: product reviews and other comment types, product prices, SKU, stock and galleries, custom post types without addresses, redirect rules still only in another plugin. Modules that ux1-marketing offers are no longer reported as having no counterpart.
 - Added: signed node routes `migration/scan` and `migration/export`, so UX1 Network app can run the move to EmDash. Both only read the site.
 - Added: migration wizard - Contact Form 7 (with the Flamingo submissions), WPForms and Fluent Forms move into the UX1 Studio forms module as drafts; stored submissions only when ticked. The old plugin is only read and is never deactivated, its shortcodes stay in the pages.

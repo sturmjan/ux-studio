@@ -25,6 +25,7 @@ final class Exporter {
 	public const MAX_EMAILS    = 5000;
 	public const MAX_ACTIVITY  = 1000;
 	public const ACTIVITY_DAYS = 30;
+	private const REVIEW_BATCH = 1000;
 
 	/** Settings of each module that the importer understands. */
 	private const SETTINGS = array(
@@ -41,6 +42,7 @@ final class Exporter {
 		'bot-throttle'          => 'Only the request limit, blocked user agents and allowed addresses. Category rules, the request log, counters and existing bans are not transferred.',
 		'content-sync'          => 'Only the address of UX1 Network app and, with secrets, the node key. Sites, SSO settings and the synchronization log are not transferred.',
 		'redirects'             => 'Hit counters are not transferred.',
+		'reviews'               => 'Product reviews with rating, sub-ratings, author name, text, date, status and replies. E-mail, IP address, photos, videos, votes and review forms are not transferred. Import them with the ux1-marketing plugin after the products.',
 	);
 
 	private const REASONS = array(
@@ -85,6 +87,7 @@ final class Exporter {
 		$this->add( $modules, 'redirects', $this->redirects( in_array( 'redirects', $enabled, true ) ) );
 		$this->add( $modules, 'email-log', $this->email_log() );
 		$this->add( $modules, 'activity-log', $this->activity_log() );
+		$this->add( $modules, 'reviews', $this->reviews() );
 		foreach ( array( 'security-optimization', 'bot-throttle', 'content-sync' ) as $id ) {
 			if ( in_array( $id, $enabled, true ) ) {
 				$this->add( $modules, $id, array( 'settings' => $this->settings( $id ), 'records' => array() ) );
@@ -368,6 +371,98 @@ final class Exporter {
 	}
 
 	/**
+	 * Product reviews of WooCommerce, whether or not the shop is still active. Reads the comment tables only.
+	 *
+	 * @return array{settings:array<string,mixed>,records:array<int,array<string,mixed>>}
+	 */
+	private function reviews(): array {
+		global $wpdb;
+		$out   = array(
+			'settings' => array(),
+			'records'  => array(),
+		);
+		$empty = 0;
+		$over  = 0;
+		$after = 0;
+		$where = "c.comment_type = 'review' AND p.post_type = 'product' AND p.post_status NOT IN ('trash','auto-draft')";
+		$from  = "{$wpdb->comments} c INNER JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID";
+		do {
+			$rows = $this->rows( $wpdb->prepare( "SELECT c.comment_ID, c.comment_post_ID, c.comment_author, c.comment_content, c.comment_date, c.comment_date_gmt, c.comment_approved, p.post_name, p.post_title FROM {$from} WHERE {$where} AND c.comment_approved IN ('0','1') AND c.comment_ID > %d ORDER BY c.comment_ID ASC LIMIT %d", $after, self::REVIEW_BATCH ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( ! $rows ) {
+				break;
+			}
+			$ids     = array_map( static fn( array $row ): int => (int) $row['comment_ID'], $rows );
+			$after   = (int) end( $ids );
+			$list    = implode( ',', $ids ); // Integers only.
+			$meta    = array();
+			$replies = array();
+			foreach ( $this->rows( "SELECT comment_id, meta_key, meta_value FROM {$wpdb->commentmeta} WHERE comment_id IN ({$list}) AND meta_key IN ('rating','verified','ivole_c_questions') ORDER BY meta_id ASC" ) as $entry ) {
+				// The first value, like get_comment_meta() with a single result.
+				$meta[ (int) $entry['comment_id'] ][ $entry['meta_key'] ] ??= (string) $entry['meta_value'];
+			}
+			foreach ( $this->rows( "SELECT comment_parent, comment_author, comment_content, comment_date, comment_date_gmt FROM {$wpdb->comments} WHERE comment_parent IN ({$list}) AND comment_approved = '1' AND comment_type IN ('','comment') ORDER BY comment_ID ASC" ) as $reply ) {
+				$replies[ (int) $reply['comment_parent'] ][] = array(
+					'author'  => (string) $reply['comment_author'],
+					'content' => (string) $reply['comment_content'],
+					'date'    => $this->comment_time( $reply ),
+				);
+			}
+			foreach ( $rows as $row ) {
+				$id     = (int) $row['comment_ID'];
+				$record = Reviews::record(
+					array(
+						'id'         => $id,
+						'product_id' => $row['comment_post_ID'],
+						'slug'       => $row['post_name'],
+						'title'      => $row['post_title'],
+						'author'     => $row['comment_author'],
+						'content'    => $row['comment_content'],
+						'date'       => $this->comment_time( $row ),
+						'approved'   => $row['comment_approved'],
+					),
+					$meta[ $id ] ?? array(),
+					$replies[ $id ] ?? array()
+				);
+				if ( null === $record ) {
+					++$empty;
+				} elseif ( count( $out['records'] ) >= Reviews::MAX ) {
+					++$over;
+				} else {
+					$out['records'][] = $record;
+				}
+			}
+		} while ( count( $rows ) === self::REVIEW_BATCH );
+
+		if ( $empty > 0 ) {
+			$this->not_transferred( 'reviews', 'empty', 'Reviews without rating, text and reply have nothing to show and were left out.', $empty );
+		}
+		if ( $over > 0 ) {
+			$this->not_transferred( 'reviews', 'entries', 'Over the limit of one bundle.', $over );
+		}
+		$rest = array(
+			array( 'reviews', 'spam', 'Reviews marked as spam or in the trash were left out.', "SELECT COUNT(*) AS n FROM {$from} WHERE {$where} AND c.comment_approved NOT IN ('0','1')" ),
+			array( 'reviews', 'no-product', 'Reviews of content that is not an existing product were left out.', "SELECT COUNT(*) AS n FROM {$wpdb->comments} c LEFT JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID WHERE c.comment_type = 'review' AND c.comment_approved IN ('0','1') AND (p.ID IS NULL OR p.post_type <> 'product' OR p.post_status IN ('trash','auto-draft'))" ),
+			array( 'content', 'orphan-comments', 'Comments that belong to no existing post or page (leftovers in the database) cannot be transferred by any importer.', "SELECT COUNT(*) AS n FROM {$wpdb->comments} c LEFT JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID WHERE p.ID IS NULL AND c.comment_type IN ('','comment') AND c.comment_approved IN ('0','1')" ),
+		);
+		foreach ( $rest as list( $module, $item, $reason, $sql ) ) {
+			$count = (int) ( $this->rows( $sql )[0]['n'] ?? 0 );
+			if ( $count > 0 ) {
+				$this->not_transferred( $module, $item, $reason, $count );
+			}
+		}
+		return $out;
+	}
+
+	/** @param array<string, mixed> $row Comment with comment_date and comment_date_gmt. */
+	private function comment_time( array $row ): string {
+		$gmt = (string) $row['comment_date_gmt'];
+		if ( '' === $gmt || 0 === strpos( $gmt, '0000' ) ) {
+			return $this->utc( (string) $row['comment_date'] );
+		}
+		return str_replace( ' ', 'T', $gmt ) . 'Z';
+	}
+
+	/**
 	 * Name every other module that is switched on or has stored settings.
 	 *
 	 * @param string[] $exported Module ids in the bundle.
@@ -382,13 +477,13 @@ final class Exporter {
 			if ( ! $on && ! $this->stored( $id ) ) {
 				continue;
 			}
-			if ( array_key_exists( $id, self::SETTINGS ) || in_array( $id, array( 'redirects', 'activity-log' ), true ) ) {
+			if ( array_key_exists( $id, self::SETTINGS ) || in_array( $id, array( 'redirects', 'activity-log', 'reviews' ), true ) ) {
 				$reason = $on ? 'Nothing to transfer.' : 'The module is switched off: its settings are not in effect and were not transferred.';
 			} else {
 				$reason = self::REASONS[ $id ] ?? 'The EmDash plugin has no module that can receive this.';
 			}
 			$this->not_transferred( $id, $on ? 'module' : 'stored-settings', $reason );
 		}
-		$this->not_transferred( 'content', 'content', 'Posts, pages, media, comments, menus and users are not part of the bundle: use the WordPress importer of EmDash.' );
+		$this->not_transferred( 'content', 'content', 'Posts, pages, media, ordinary comments, menus and users are not part of the bundle: use the WordPress importer of EmDash.' );
 	}
 }

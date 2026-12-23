@@ -22,6 +22,7 @@ require_once dirname( __DIR__ ) . '/includes/Autoloader.php';
 use UxStudio\Core\Bundle\Cipher;
 use UxStudio\Core\Bundle\Exporter;
 use UxStudio\Core\Bundle\PublicRoots;
+use UxStudio\Core\Bundle\Reviews;
 use UxStudio\Core\Bundle\Writer;
 
 $failures = 0;
@@ -100,6 +101,25 @@ unlink( "$base/public/index.php" );
 foreach ( array( 'public/wp/wp-content', 'public/wp', 'public/exports', 'public', 'private', 'html/sub/wp', 'html/sub', 'html/files', 'html', 'plain/wp-content', 'plain', '' ) as $dir ) {
 	rmdir( "$base/$dir" );
 }
+
+// Product reviews (made-up data).
+$row      = array( 'id' => 7, 'product_id' => '3', 'slug' => 'stay-one', 'title' => 'Stay one', 'author' => 'Jana T.', 'content' => "<p>Fine &amp; quiet</p><script>x()</script>", 'date' => '2026-01-02T03:04:05Z', 'approved' => '1' );
+$question = static function ( string $label, $value, string $type = 'rating' ): object {
+	return (object) array( 'type' => $type, 'title' => $label, 'label' => $label, 'value' => $value, 'values' => null );
+};
+$meta   = array( 'rating' => '4.5', 'verified' => '1', 'ivole_c_questions' => serialize( array( $question( 'Food', '3.5' ), $question( 'Staff', 5 ), $question( 'Skipped', 0 ), $question( 'Note', 'yes', 'text' ) ) ) );
+$record = Reviews::record( $row, $meta, array( array( 'author' => 'Office', 'content' => 'Thank you', 'date' => '2026-01-03T00:00:00Z' ) ) );
+$assert( 'review rating keeps halves', 4.5 === $record['rating'] );
+$assert( 'review sub-ratings without unanswered and text questions', array( array( 'name' => 'Food', 'rating' => 3.5 ), array( 'name' => 'Staff', 'rating' => 5 ) ) === $record['criteria'] );
+$assert( 'review text is plain', 'Fine & quiet' === $record['text'] );
+$assert( 'review carries status, product and reply', 'approved' === $record['status'] && 'stay-one' === $record['product']['slug'] && 'Office' === $record['replies'][0]['author'] && true === $record['verified'] );
+$assert( 'review record has only the listed fields', array( 'key', 'product', 'author', 'rating', 'criteria', 'text', 'date', 'status', 'verified', 'replies' ) === array_keys( $record ) );
+$assert( 'an e-mail typed as a name is left out', '' === Reviews::record( array_merge( $row, array( 'author' => 'somebody@example.test' ) ), $meta )['author'] );
+$assert( 'a review with nothing to show is left out', null === Reviews::record( array_merge( $row, array( 'content' => ' ', 'approved' => '0' ) ), array( 'verified' => '1' ) ) );
+$assert( 'a pending review with text stays pending', 'pending' === Reviews::record( array_merge( $row, array( 'approved' => '0' ) ), array() )['status'] );
+$assert( 'a rating of another scale is none', 0 === Reviews::record( $row, array( 'rating' => '80' ) )['rating'] );
+$assert( 'a damaged sub-rating value is ignored', array() === Reviews::record( $row, array( 'ivole_c_questions' => 'a:1:{broken' ) )['criteria'] );
+$assert( 'sub-ratings serialized twice', 1 === count( Reviews::record( $row, array( 'ivole_c_questions' => serialize( serialize( array( $question( 'Food', 4 ) ) ) ) ) )['criteria'] ) );
 
 $reasons = ( new ReflectionClassConstant( Exporter::class, 'REASONS' ) )->getValue();
 $assert( 'forms note does not deny the EmDash forms module', false === strpos( $reasons['forms'], 'has no forms' ) && false !== strpos( $reasons['forms'], 'not transferred' ) );

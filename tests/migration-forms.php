@@ -265,7 +265,7 @@ check( '10 free and paid are one plugin', array_column( $one, 'id' ), array( 'po
 check( '10 paid counts as active', (bool) strpos( $one[1]['reason'], '(active' ), true );
 
 $lost = Readiness::evaluate( array( 'plugins' => array( 'woocommerce' ), 'theme' => '', 'shortcodes' => array(), 'blocks' => array(), 'builders' => array(), 'unread' => 0, 'products' => 5, 'comment_types' => array( 'review' => 7 ), 'post_types' => array( 'reference' => 2 ), 'pending_redirects' => array( 'redirection' => 3 ) ) );
-check( '11 things the importer drops', array_column( $lost, 'severity', 'id' ), array( 'comments:review' => 'blocker', 'shop-products' => 'blocker', 'woocommerce' => 'blocker', 'post-type:reference' => 'warning', 'redirects:redirection' => 'warning' ) );
+check( '11 things the importer drops', array_column( $lost, 'severity', 'id' ), array( 'shop-products' => 'blocker', 'woocommerce' => 'blocker', 'comments:review' => 'warning', 'post-type:reference' => 'warning', 'redirects:redirection' => 'warning' ) );
 
 echo $failed ? "{$failed} FAILED\n" : "ALL PASSED\n";
 exit( $failed ? 1 : 0 );

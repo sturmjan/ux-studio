@@ -65,8 +65,33 @@ characters), associated data `ux1-bundle:1:secrets:<source.id>`. The plain text 
 | `security-optimization` | `security_headers`, `enable_hsts`, `csp_mode`, `csp_custom_allowlist`, `ip_firewall_allowlist` | none |
 | `bot-throttle` | `enabled`, `requests_per_minute`, `blacklist_ua`, `whitelist_ip` | none |
 | `content-sync` | `central_app_url` | none |
+| `reviews` | none | product reviews, see below |
 
 Secrets: `content-sync.node_api_key`, `bot-throttle.central_report_secret`.
+
+## Module `reviews`
+
+Product reviews of WooCommerce (comment type `review` on existing products), also when the shop plugin is
+switched off. One line per review:
+
+| Field | Content |
+|---|---|
+| `key` | comment id |
+| `product` | `id`, `slug` (`post_name`), `title` of the source product |
+| `author` | name as the site shows it; empty when it contains an e-mail address |
+| `rating` | 0.5 to 5 in halves, 0 for none |
+| `criteria` | sub-ratings of Customer Reviews for WooCommerce: `name`, `rating` |
+| `text` | plain text, at most 8000 characters |
+| `date` | UTC time |
+| `status` | `approved` or `pending` |
+| `verified` | verified buyer |
+| `replies` | approved replies: `author`, `text`, `date` (at most 10) |
+
+E-mail, IP address, browser and user id are not read. Left out and counted in `report.json`: reviews with
+no rating, text and reply; spam and trash; reviews of anything but an existing product. At most 20 000.
+
+The WordPress importer of EmDash does not move reviews. It does move replies to them, as plain comments of
+the product. The connector's importer skips this module; the `ux1-marketing` plugin imports it.
 
 ## Compatibility
 

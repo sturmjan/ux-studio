@@ -166,7 +166,11 @@ final class Readiness {
 			$add( 'shop-products', self::BLOCKER, 'Products arrive only as plain content: the WordPress importer leaves out hidden meta, so prices, SKU, stock and product galleries are lost.', $products );
 		}
 		foreach ( $facts['comment_types'] ?? array() as $type => $count ) {
-			$add( 'comments:' . $type, self::BLOCKER, "Comments of type {$type} (for example product reviews) are not transferred: the WordPress importer exports ordinary comments only.", (int) $count );
+			if ( 'review' === $type ) {
+				$add( 'comments:review', self::WARNING, 'The WordPress importer of EmDash does not move product reviews. They are in the ux1-bundle: import them into the ux1-marketing plugin after the products.', (int) $count );
+				continue;
+			}
+			$add( 'comments:' . $type, self::BLOCKER, "Comments of type {$type} are not transferred: the WordPress importer exports ordinary comments only.", (int) $count );
 		}
 		foreach ( $facts['post_types'] ?? array() as $type => $count ) {
 			$add( 'post-type:' . $type, self::WARNING, "Custom post type {$type} becomes a collection without a URL pattern or templates: its addresses stop working until you build them.", (int) $count );
