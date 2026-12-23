@@ -15,7 +15,10 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Drag-and-drop ordering for the configured post types in the admin list tables.
  * New posts get the next menu_order; the list is sorted by menu_order and the
- * new order is persisted through a REST endpoint (parameterised $wpdb updates).
+ * new order is persisted through a REST endpoint. Dragging only rearranges the
+ * rows that are on screen: they are written back into the places they already
+ * hold in the whole list, so a filtered or paginated view cannot push its rows
+ * to the top. WooCommerce products are left to the native WooCommerce sorting.
  */
 final class Module extends BaseModule {
 
@@ -44,6 +47,8 @@ final class Module extends BaseModule {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		add_action( 'current_screen', array( $this, 'handle_post_list_redirect' ) );
+		add_action( 'admin_init', array( $this, 'register_order_column' ) );
+		add_filter( 'posts_orderby', array( $this, 'stable_list_order' ), 20, 2 );
 	}
 
 	/**
@@ -76,7 +81,7 @@ final class Module extends BaseModule {
 	 */
 	public function enqueue_assets(): void {
 		$screen = get_current_screen();
-		if ( ! $screen || 'edit' !== $screen->base || ! $this->is_enabled_post_type( $screen->post_type ) ) {
+		if ( ! $screen || 'edit' !== $screen->base || ! $this->is_enabled_post_type( $screen->post_type ) || ! $this->is_sortable_view( $screen->post_type ) ) {
 			return;
 		}
 
@@ -84,8 +89,7 @@ final class Module extends BaseModule {
 		$ver  = defined( 'UXSTUDIO_VERSION' ) ? UXSTUDIO_VERSION : false;
 
 		wp_enqueue_style( 'uxstudio-post-order', $base . 'post-type-order.css', array(), $ver );
-		wp_enqueue_script( 'uxstudio-sortable', $base . 'sortable.min.js', array(), $ver, true );
-		wp_enqueue_script( 'uxstudio-post-order', $base . 'post-type-order.js', array( 'jquery', 'uxstudio-sortable' ), $ver, true );
+		wp_enqueue_script( 'uxstudio-post-order', $base . 'post-type-order.js', array( 'jquery-ui-sortable' ), $ver, true );
 
 		wp_localize_script(
 			'uxstudio-post-order',
@@ -94,13 +98,10 @@ final class Module extends BaseModule {
 				'restUrl'   => rest_url( 'uxstudio/v1' ),
 				'restNonce' => wp_create_nonce( 'wp_rest' ),
 				'i18n'      => array(
-					'order_updated'  => __( '%s order updated', 'ux-studio' ),
-					'error_item'     => __( 'Error updating post %s: %s', 'ux-studio' ),
-					'no_items_found' => __( 'Failed to prepare items for reordering. No valid items found.', 'ux-studio' ),
-					'update_failed'  => __( 'Failed to update post order. Please try again.', 'ux-studio' ),
-					'items_fallback' => __( 'Items', 'ux-studio' ),
-					'updating'       => __( 'Updating order...', 'ux-studio' ),
-					'error'          => __( 'An error occurred.', 'ux-studio' ),
+					'updating' => __( 'Updating order...', 'ux-studio' ),
+					'saved'    => __( 'Order saved.', 'ux-studio' ),
+					'failed'   => __( 'Failed to update post order. Please try again.', 'ux-studio' ),
+					'move'     => __( 'Drag to reorder', 'ux-studio' ),
 				),
 			)
 		);
@@ -127,11 +128,6 @@ final class Module extends BaseModule {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		if ( ! isset( $_REQUEST['orderby'] ) ) {
 			$this->redirect_to_ordered_view();
-			return;
-		}
-
-		if ( 'menu_order' === $_REQUEST['orderby'] ) {
-			$this->normalize_menu_order( $screen->post_type );
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	}
@@ -158,64 +154,107 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Normalise menu_order values when many posts share the default (1).
+	 * Whether the current list shows rows in menu_order, so dragging is meaningful.
 	 *
 	 * @param string $post_type Post type.
 	 */
-	private function normalize_menu_order( string $post_type ): void {
-		if ( ! $this->is_enabled_post_type( $post_type ) ) {
+	private function is_sortable_view( string $post_type ): bool {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$orderby = isset( $_REQUEST['orderby'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['orderby'] ) ) : '';
+		$order   = isset( $_REQUEST['order'] ) ? strtolower( sanitize_key( wp_unslash( $_REQUEST['order'] ) ) ) : 'asc';
+		$status  = isset( $_REQUEST['post_status'] ) ? sanitize_key( wp_unslash( $_REQUEST['post_status'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		// Trashed posts have no place in the order.
+		if ( 'trash' === $status ) {
+			return false;
+		}
+
+		if ( '' === $orderby ) {
+			// Hierarchical lists are sorted by "menu_order title" by WordPress itself.
+			return is_post_type_hierarchical( $post_type );
+		}
+
+		return in_array( $orderby, array( 'menu_order', 'menu_order title' ), true ) && 'desc' !== $order;
+	}
+
+	/**
+	 * Give rows with the same menu_order a fixed order, the same one reorder_items() uses.
+	 *
+	 * @param string    $orderby SQL ORDER BY clause.
+	 * @param \WP_Query $query   Query.
+	 */
+	public function stable_list_order( $orderby, $query ) {
+		global $wpdb;
+
+		if ( ! is_admin() || ! $query->is_main_query() || 'menu_order' !== $query->get( 'orderby' ) ) {
+			return $orderby;
+		}
+		$post_type = (string) ( is_array( $query->get( 'post_type' ) ) ? '' : $query->get( 'post_type' ) );
+		if ( '' === $post_type || ! $this->is_enabled_post_type( $post_type ) ) {
+			return $orderby;
+		}
+
+		$direction = 'DESC' === strtoupper( (string) $query->get( 'order' ) ) ? 'DESC' : 'ASC';
+		$ties      = is_post_type_hierarchical( $post_type )
+			? "{$wpdb->posts}.post_title ASC, {$wpdb->posts}.ID ASC"
+			: "{$wpdb->posts}.post_date DESC, {$wpdb->posts}.ID DESC";
+
+		return "{$wpdb->posts}.menu_order {$direction}, {$ties}";
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Optional "Order" column
+	 * ------------------------------------------------------------------- */
+
+	/**
+	 * Add the sortable "Order" column to the enabled list tables.
+	 */
+	public function register_order_column(): void {
+		if ( ! $this->settings->get( 'show_order_column', false ) ) {
 			return;
 		}
 
-		global $wpdb;
-
-		$duplicates = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(1) FROM {$wpdb->posts} WHERE post_type = %s AND post_status IN ('publish','pending','draft','future','private') AND menu_order = 1",
-				$post_type
-			)
-		);
-
-		if ( $duplicates ) {
-			$this->renumber_post_order( $post_type );
+		foreach ( (array) $this->settings->get( 'post_types', array() ) as $post_type ) {
+			if ( ! $this->is_enabled_post_type( (string) $post_type ) ) {
+				continue;
+			}
+			add_filter( "manage_{$post_type}_posts_columns", array( $this, 'add_order_column' ), 100 );
+			add_action( "manage_{$post_type}_posts_custom_column", array( $this, 'render_order_column' ), 10, 2 );
+			add_filter( "manage_edit-{$post_type}_sortable_columns", array( $this, 'sortable_order_column' ) );
 		}
 	}
 
 	/**
-	 * Renumber posts with sequential menu_order values.
+	 * Column header.
 	 *
-	 * @param string $post_type Post type.
+	 * @param array $columns List table columns.
 	 */
-	private function renumber_post_order( string $post_type ): void {
-		$page    = 1;
-		$counter = 1;
+	public function add_order_column( $columns ) {
+		$columns['uxstudio_order'] = _x( 'Order', 'list table column', 'ux-studio' );
+		return $columns;
+	}
 
-		while ( true ) {
-			$posts = get_posts(
-				array(
-					'post_type'   => $post_type,
-					'post_status' => array( 'publish', 'pending', 'draft', 'future', 'private' ),
-					'fields'      => 'ids',
-					'orderby'     => 'menu_order',
-					'order'       => 'ASC',
-					'numberposts' => 100,
-					'paged'       => $page,
-				)
-			);
-			if ( empty( $posts ) ) {
-				break;
-			}
-			foreach ( $posts as $post_id ) {
-				wp_update_post(
-					array(
-						'ID'         => $post_id,
-						'menu_order' => $counter,
-					)
-				);
-				++$counter;
-			}
-			++$page;
+	/**
+	 * Column cell.
+	 *
+	 * @param string $column  Column name.
+	 * @param int    $post_id Post ID.
+	 */
+	public function render_order_column( $column, $post_id ): void {
+		if ( 'uxstudio_order' === $column ) {
+			echo (int) get_post_field( 'menu_order', $post_id );
 		}
+	}
+
+	/**
+	 * Make the column sortable (WordPress handles orderby=menu_order itself).
+	 *
+	 * @param array $columns Sortable columns.
+	 */
+	public function sortable_order_column( $columns ) {
+		$columns['uxstudio_order'] = array( 'menu_order', false );
+		return $columns;
 	}
 
 	/**
@@ -282,6 +321,7 @@ final class Module extends BaseModule {
 
 		$results = array(
 			'updated'         => array(),
+			'order'           => array(),
 			'errors'          => array(),
 			'post_type'       => null,
 			'post_type_label' => null,
@@ -289,6 +329,13 @@ final class Module extends BaseModule {
 
 		$post_type = null;
 		$posts     = array();
+
+		usort(
+			$items,
+			static function ( $a, $b ) {
+				return (int) $a['order'] <=> (int) $b['order'];
+			}
+		);
 
 		foreach ( $items as $item ) {
 			$id    = (int) $item['id'];
@@ -328,36 +375,85 @@ final class Module extends BaseModule {
 			}
 		}
 
+		$visible = array();
 		foreach ( $posts as $entry ) {
-			$post  = $entry['post'];
-			$order = $entry['order'];
+			$visible[] = (int) $entry['post']->ID;
+		}
 
-			if ( (int) $post->menu_order === $order ) {
-				continue;
+		$ties = is_post_type_hierarchical( $post_type ) ? 'post_title ASC, ID ASC' : 'post_date DESC, ID DESC';
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $ties is one of two literals.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT ID, menu_order FROM {$wpdb->posts} WHERE post_type = %s AND post_status NOT IN ('trash','auto-draft') ORDER BY menu_order ASC, {$ties}", $post_type ) );
+
+		$current = array();
+		foreach ( (array) $rows as $row ) {
+			$current[ (int) $row->ID ] = (int) $row->menu_order;
+		}
+
+		$merged = self::merge_order( array_keys( $current ), $visible );
+		if ( null === $merged ) {
+			return new WP_Error( 'uxstudio_stale_list', __( 'The list has changed. Reload the page and try again.', 'ux-studio' ), array( 'status' => 409 ) );
+		}
+
+		$changed = 0;
+		foreach ( $merged as $index => $id ) {
+			$order = $index + 1;
+			if ( $current[ $id ] !== $order ) {
+				// Parameterised update of menu_order only (post dates stay as they were).
+				if ( false === $wpdb->update( $wpdb->posts, array( 'menu_order' => $order ), array( 'ID' => $id ), array( '%d' ), array( '%d' ) ) ) {
+					$results['errors'][] = array(
+						'id'      => $id,
+						'message' => __( 'Database update failed.', 'ux-studio' ),
+					);
+					continue;
+				}
+				clean_post_cache( $id );
+				++$changed;
+				$results['updated'][] = $id;
 			}
-
-			// Parameterised update of menu_order only.
-			$updated = $wpdb->update(
-				$wpdb->posts,
-				array( 'menu_order' => $order ),
-				array( 'ID' => (int) $post->ID ),
-				array( '%d' ),
-				array( '%d' )
-			);
-
-			if ( false === $updated ) {
-				$results['errors'][] = array(
-					'id'      => (int) $post->ID,
-					'message' => __( 'Database update failed.', 'ux-studio' ),
-				);
-				continue;
+			if ( in_array( $id, $visible, true ) ) {
+				$results['order'][ $id ] = $order;
 			}
+		}
 
-			clean_post_cache( (int) $post->ID );
-			$results['updated'][] = (int) $post->ID;
+		if ( $changed ) {
+			$this->purge_page_cache( $post_type );
 		}
 
 		return $results;
+	}
+
+	/**
+	 * Put the visible rows, in their new order, into the places they hold in the whole list.
+	 *
+	 * @param int[] $all     Every ID of the post type in current order.
+	 * @param int[] $visible IDs from the screen in the new order.
+	 * @return int[]|null New full order, or null when the screen does not match the list.
+	 */
+	public static function merge_order( array $all, array $visible ): ?array {
+		$all   = array_values( $all );
+		$slots = array_keys( array_intersect( $all, $visible ) );
+		if ( count( $slots ) !== count( $visible ) || count( array_unique( $visible ) ) !== count( $visible ) ) {
+			return null;
+		}
+
+		$visible = array_values( $visible );
+		foreach ( $slots as $i => $slot ) {
+			$all[ $slot ] = $visible[ $i ];
+		}
+		return $all;
+	}
+
+	/**
+	 * Cached pages would keep showing the old order.
+	 *
+	 * @param string $post_type Post type.
+	 */
+	private function purge_page_cache( string $post_type ): void {
+		do_action( 'litespeed_purge_all' );
+		if ( function_exists( 'rocket_clean_domain' ) ) {
+			rocket_clean_domain();
+		}
+		do_action( 'ux_studio/post_order/reordered', $post_type );
 	}
 
 	/**
@@ -399,11 +495,20 @@ final class Module extends BaseModule {
 	 * @param string $post_type Post type.
 	 */
 	private function is_enabled_post_type( string $post_type ): bool {
-		if ( in_array( $post_type, $this->excluded_post_types, true ) ) {
+		if ( in_array( $post_type, $this->excluded_post_types, true ) || self::is_woocommerce_product( $post_type ) ) {
 			return false;
 		}
 		$types = (array) $this->settings->get( 'post_types', array() );
 		return in_array( $post_type, $types, true );
+	}
+
+	/**
+	 * WooCommerce sorts its products itself; a second drag and drop on that list would clash.
+	 *
+	 * @param string $post_type Post type.
+	 */
+	private static function is_woocommerce_product( string $post_type ): bool {
+		return 'product' === $post_type && class_exists( 'WooCommerce', false );
 	}
 
 	/**
@@ -418,6 +523,13 @@ final class Module extends BaseModule {
 				'help'    => __( 'Enable drag-and-drop ordering for these post types.', 'ux-studio' ),
 				'options' => $this->get_post_type_options(),
 				'default' => array( 'post', 'page' ),
+			),
+			array(
+				'key'     => 'show_order_column',
+				'type'    => 'toggle',
+				'label'   => __( 'Show the Order column', 'ux-studio' ),
+				'help'    => __( 'Adds a column with the order number to the enabled post types. Click its header to sort the list by it and drag the rows. WooCommerce products keep their own sorting.', 'ux-studio' ),
+				'default' => false,
 			),
 		);
 	}
@@ -441,7 +553,7 @@ final class Module extends BaseModule {
 		$excluded = $excluded ?? (array) apply_filters( 'ux_studio/post_order/excluded_post_types', self::DEFAULT_EXCLUDED );
 		$options  = array();
 		foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $post_type ) {
-			if ( in_array( $post_type->name, $excluded, true ) ) {
+			if ( in_array( $post_type->name, $excluded, true ) || self::is_woocommerce_product( $post_type->name ) ) {
 				continue;
 			}
 			$options[ $post_type->name ] = $post_type->label;

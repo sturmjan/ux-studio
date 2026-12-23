@@ -1,1 +1,194 @@
-!function($){"use strict";class e{constructor(){this.initializeConfig(),this.cacheElements(),this.init()}initializeConfig(){this.classes={loading:"uxstudio-loading",sortable:"uxstudio-sortable-enabled",dragging:"uxstudio-dragging",list:"uxstudio-sortable-list",hierarchyGroup:"uxstudio-hierarchy-group",hiddenDuringDrag:"uxstudio-hidden-during-drag",primaryDrag:"uxstudio-primary-drag",childDrag:"uxstudio-child-drag",enhancedPlaceholder:"uxstudio-enhanced-placeholder"},this.dragState={startIndex:null,stopIndex:null,order:[],draggedItems:[],draggedElement:null,draggedLevel:0,draggedParent:0},this.isHierarchical=!1,this.sortable=null,this.snapConfig={lastSnapTime:0,throttle:150,lastPlaceholderPosition:null,sensitivity:50}}cacheElements(){this.elements={body:$("body"),container:$("#the-list"),screenPerPage:$(".screen-per-page"),currentPage:$(".current-page"),listTable:$("table.wp-list-table tbody")}}init(){this.validateEnvironment()&&(this.detectHierarchy(),this.setupSortable(),this.bindEvents(),this.bindFolderDragEvents())}validateEnvironment(){return!("undefined"==typeof uxStudioPostOrder||!uxStudioPostOrder.restUrl||!this.elements.container.length)}detectHierarchy(){const e=this.elements.container.find('tr[class*="level-"]').length>0;let t=!1;this.elements.container.find('tr[id^="post-"]').each(((e,r)=>{if(this.getItemParent($(r))>0)return t=!0,!1})),this.isHierarchical=e||t}bindFolderDragEvents(){const e=this;$(document).on("uxstudio:folder-drag-start",(function(e,t){t&&t.element&&t.element.data("uxstudio-folder-drag",!0)})),$(document).on("uxstudio:folder-drag-complete",(function(t,r){if(r&&r.element&&(r.element.data("uxstudio-dropped-on-folder",!0),e.sortable&&e.dragState.draggedElement)){const t=e.dragState.draggedElement;(t.is(r.element)||t.find(r.element).length)&&e.resetDragState()}}))}bindEvents(){this.elements.listTable.addClass(this.classes.list)}setupSortable(){this.sortable=new Sortable(this.elements.container[0],{handle:"tr",filter:".no-items",preventOnFilter:!1,ghostClass:"uxstudio-ghost",chosenClass:"uxstudio-chosen",dragClass:"uxstudio-drag",draggable:'tr[id^="post-"]',onStart:e=>this.handleSortStart(e),onMove:e=>this.handleMove(e),onEnd:e=>this.handleSortEnd(e)}),this.elements.container.addClass(this.classes.sortable)}handleSortStart(e){this.dragState.startIndex=e.oldIndex,this.dragState.draggedElement=$(e.item),this.dragState.order=this.calculateOrder(),this.isHierarchical?this.setupHierarchicalDrag():this.dragState.draggedItems=[this.dragState.draggedElement],this.applyDragStyling()}setupHierarchicalDrag(){this.dragState.draggedLevel=this.getItemLevel(this.dragState.draggedElement),this.dragState.draggedParent=this.getItemParent(this.dragState.draggedElement),this.dragState.draggedItems=this.getHierarchyGroup(this.dragState.draggedElement),this.markHierarchyGroup(),this.hideChildrenDuringDrag()}applyDragStyling(){this.dragState.draggedItems.forEach(((e,t)=>{e.addClass(this.classes.dragging),e.addClass(0===t?this.classes.primaryDrag:this.classes.childDrag)}))}handleMove(e){return!this.isHierarchical||this.validateHierarchicalMove(e)}validateHierarchicalMove(e){const t=$(e.related),r=$(e.item);if(!t.length)return!0;const a=this.extractPostId(r),s=this.extractPostId(t);if(!a||!s)return!0;const i=this.getItemLevel(r),n=this.getItemParent(r),d=this.getItemLevel(t),o=this.getItemParent(t);return n===o&&i===d||0===i&&0===d||i===d&&!(n>0&&(!o||o!==n))&&(0!==n||0>=o)}handleSortEnd(e){this.dragState.stopIndex=e.newIndex;const t=$(e.item),r=t.data("uxstudio-dropped-on-folder");let a=!1;if(e.originalEvent&&e.originalEvent.dataTransfer)try{a="true"===e.originalEvent.dataTransfer.getData("application/x-uxstudio-folder-drag")}catch(e){}if(r)return this.showChildrenAfterDrag(),this.cleanupDragState(),this.resetDragState(),void t.removeData("uxstudio-dropped-on-folder");a&&!r&&t.removeData("uxstudio-folder-drag"),this.isHierarchical&&this.dragState.draggedItems.length>1&&this.moveHierarchyGroupAfterDrop(),this.showChildrenAfterDrag(),this.cleanupDragState(),this.dragState.startIndex!==this.dragState.stopIndex&&this.processReorder(),this.resetDragState()}moveHierarchyGroupAfterDrop(){if(1>=this.dragState.draggedItems.length)return;let e=this.dragState.draggedElement;this.dragState.draggedItems.slice(1).forEach(((t,r)=>{if(this.isValidElement(t)&&t.prev()[0]!==e[0])try{t.detach().insertAfter(e)}catch(e){}e=t}))}isValidElement(e){return e&&e.length&&document.contains(e[0])}cleanupDragState(){[this.classes.dragging,this.classes.primaryDrag,this.classes.childDrag,this.classes.hiddenDuringDrag,this.classes.enhancedPlaceholder].forEach((e=>{this.elements.container.find("."+e).removeClass(e)})),this.clearHierarchyGroup()}resetDragState(){this.dragState={startIndex:null,stopIndex:null,order:[],draggedItems:[],draggedElement:null,draggedLevel:0,draggedParent:0},this.snapConfig.lastSnapTime=0,this.snapConfig.lastPlaceholderPosition=null}getHierarchyGroup(e){const t=[e],r=this.getItemLevel(e);let a=e.next("tr");for(;a.length;)if(this.extractPostId(a)){if(r>=this.getItemLevel(a))break;this.isValidElement(a)&&t.push(a),a=a.next("tr")}else a=a.next("tr");return t}getItemLevel(e){const t=e.attr("class")||"",r=[/level-(\d+)/,/post-level-(\d+)/,/hierarchy-level-(\d+)/];for(const e of r){const r=t.match(e);if(r)return parseInt(r[1],10)}return this.calculateLevelFromParents(e)}calculateLevelFromParents(e,t=new Set){const r=this.extractPostId(e);if(t.has(r))return 0;t.add(r);const a=this.getItemParent(e);if(0===a)return 0;const s=this.elements.container.find("#post-"+a);return s.length?this.calculateLevelFromParents(s,t)+1:1}getItemParent(e){const t=this.extractPostId(e);if(!t)return 0;const r=e.find(`#inline_${t} .post_parent`).text().trim();return r?parseInt(r,10):0}hasChildren(e){const t=parseInt(this.extractPostId(e),10);return!!t&&this.elements.container.find("tr").filter(((e,r)=>this.getItemParent($(r))===t)).length>0}markHierarchyGroup(){this.dragState.draggedItems.slice(1).forEach((e=>{this.isValidElement(e)&&e.addClass(this.classes.hierarchyGroup)}))}clearHierarchyGroup(){this.elements.container.find("."+this.classes.hierarchyGroup).removeClass(this.classes.hierarchyGroup)}hideChildrenDuringDrag(){this.dragState.draggedItems.slice(1).forEach((e=>{this.isValidElement(e)&&e.addClass(this.classes.hiddenDuringDrag)}))}showChildrenAfterDrag(){this.dragState.draggedItems.slice(1).forEach((e=>{e&&e.hasClass(this.classes.hiddenDuringDrag)&&e.removeClass(this.classes.hiddenDuringDrag)}))}calculateOrder(){const e=parseInt(this.elements.screenPerPage.val(),10)||20,t=parseInt(this.elements.currentPage.val(),10)||1,r=[];return this.elements.container.children().not(".ui-sortable-placeholder").each((function(a){const s=(t-1)*e;r.push(t>1?a+1+s:a+1)})),r}processReorder(){const e=[];if(this.elements.container.children("tr").not(".ui-sortable-placeholder").each(((t,r)=>{const a=$(r),s=this.extractPostId(a);if(s){const r=this.dragState.order[t]||t+1;e.push({id:parseInt(s,10),order:r})}})),0===e.length)throw this.showErrorNotification("Failed to prepare items for reordering. No valid items found."),Error("No items found to reorder");this.updatePostOrder(e)}extractPostId(e){const t=e.attr("id");return t?t.replace(/^\D+/g,""):null}updatePostOrder(e){const t=uxStudioPostOrder.restUrl+"/post-order/reorder";this.showLoadingIndicator(),fetch(t,{method:"POST",headers:{"Content-Type":"application/json","X-WP-Nonce":uxStudioPostOrder.restNonce},body:JSON.stringify({items:e})}).then((e=>{if(!e.ok){if(400===e.status)return e.json().then((e=>{throw Error("Validation error: "+(e.message||"Invalid request"))})).catch((()=>{throw Error("HTTP error! status: "+e.status)}));throw Error("HTTP error! status: "+e.status)}return e.json()})).then((e=>this.handleUpdateResponse(e))).catch((e=>this.handleUpdateError(e))).finally((()=>this.hideLoadingIndicator()))}handleUpdateResponse(e){if(!e||!e.data)return void this.showErrorNotification(this.i18n("error"));const{updated:t,errors:r,post_type_label:a}=e.data;if(!t||0===t.length)return this.revertOrderChanges(),void this.showErrorNotification("Invalid move detected.");if(t.length>0){const e=a||"Items",t=this.i18n("order_updated",e);this.showSuccessNotification(t)}r&&r.length>0&&r.forEach((e=>{this.showErrorNotification(this.i18n("error_item",e.id,e.message))}))}handleUpdateError(e){this.revertOrderChanges();let t="Failed to update post order. ";e.message?.startsWith("Validation error:")?t=e.message.replace("Validation error: ",""):e.message?.includes("HTTP error")?t+="Server responded with an error. Please check your permissions and try again.":e.message?.includes("Failed to fetch")?t+="Network connection failed. Please check your internet connection and try again.":e.message?.includes("timeout")?t+="Request timed out. Please try again.":t+="Please try again or contact support if the problem persists.",this.showErrorNotification(t)}revertOrderChanges(){if(this.dragState.draggedElement&&null!==this.dragState.startIndex)try{if(this.revertToOriginalPosition(this.dragState.draggedElement),this.dragState.draggedItems.length>1){const e=this.dragState.draggedItems[0];this.dragState.draggedItems.slice(1).forEach((t=>{this.isValidElement(t)&&this.isValidElement(e)&&e.after(t)}))}}catch(e){}finally{this.cleanupDragState()}}revertToOriginalPosition(e){const t=this.elements.container.children("tr").not(".ui-sortable-placeholder").eq(this.dragState.startIndex);t.length&&null!==this.dragState.startIndex&&(0===this.dragState.startIndex?this.elements.container.prepend(e):t.after(e))}showLoadingIndicator(){$("#"+this.classes.loading).length||this.elements.body.append(`<div id="${this.classes.loading}" class="${this.classes.loading}">${this.i18n("updating")}</div>`)}hideLoadingIndicator(){$("#"+this.classes.loading).remove()}showSuccessNotification(e){window.notify?.success&&window.notify.success(e)}showErrorNotification(e){window.notify?.error?window.notify.error(e):alert("Error: "+e)}i18n(e,...t){if(!uxStudioPostOrder?.i18n?.[e])return e;let r=uxStudioPostOrder.i18n[e];return t.length>0&&t.forEach((e=>{r=r.replace("%s",e)})),r}}$(document).ready((()=>{new e}))}(jQuery);
+/**
+ * Drag and drop ordering of a wp-admin list table (jQuery UI sortable from WordPress core).
+ *
+ * SortableJS was dropped: on table rows its drag made the dragged row and the
+ * pointer jump around.
+ */
+( function ( $ ) {
+	'use strict';
+
+	$( function () {
+		var cfg = window.uxStudioPostOrder;
+		var list = document.getElementById( 'the-list' );
+		var ROW = 'tr[id^="post-"]';
+
+		if ( ! cfg || ! list || ! $( list ).children( ROW ).length ) {
+			return;
+		}
+
+		var $list = $( list );
+		var children = [];
+
+		function rowId( row ) {
+			return parseInt( row.id.replace( 'post-', '' ), 10 );
+		}
+
+		function level( row ) {
+			var match = /(?:^|\s)level-(\d+)/.exec( row.className );
+			return match ? parseInt( match[ 1 ], 10 ) : 0;
+		}
+
+		function parentId( row ) {
+			return parseInt( $( row ).find( '.post_parent' ).text(), 10 ) || 0;
+		}
+
+		// A child row must still sit under its own parent (rows whose parent is not on screen are free).
+		function treeIsValid() {
+			var stack = [];
+			return $list.children( ROW ).toArray().every( function ( row ) {
+				var depth = level( row );
+				var ok = 0 === depth || ! stack[ depth - 1 ] || stack[ depth - 1 ] === parentId( row );
+				stack.length = depth;
+				stack[ depth ] = rowId( row );
+				return ok;
+			} );
+		}
+
+		function toast( message, isError, keep ) {
+			$( '.uxstudio-order-toast' ).remove();
+			var $toast = $( '<div class="uxstudio-order-toast" role="status"></div>' ).text( message ).toggleClass( 'is-error', !! isError ).appendTo( document.body );
+			if ( ! keep ) {
+				window.setTimeout( function () {
+					$toast.remove();
+				}, isError ? 8000 : 2000 );
+			}
+		}
+
+		function save() {
+			var items = $list.children( ROW ).toArray().map( function ( row, index ) {
+				return { id: rowId( row ), order: index + 1 };
+			} );
+
+			toast( cfg.i18n.updating, false, true );
+			$list.sortable( 'disable' );
+
+			window.fetch( cfg.restUrl + '/post-order/reorder', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.restNonce },
+				body: JSON.stringify( { items: items } ),
+			} )
+				.then( function ( response ) {
+					return response.json().then( function ( body ) {
+						if ( ! response.ok ) {
+							throw new Error( body && body.message ? body.message : cfg.i18n.failed );
+						}
+						return body;
+					} );
+				} )
+				.then( function ( body ) {
+					var data = body.data || {};
+					if ( data.errors && data.errors.length ) {
+						throw new Error( data.errors[ 0 ].message );
+					}
+					// Keep the "Order" column and the Quick Edit values in step.
+					$.each( data.order || {}, function ( id, order ) {
+						$( '#post-' + id ).find( 'td.column-uxstudio_order' ).text( order );
+						$( '#inline_' + id ).find( '.menu_order' ).text( order );
+					} );
+					$list.sortable( 'enable' );
+					toast( cfg.i18n.saved );
+				} )
+				.catch( function ( error ) {
+					// The screen no longer shows what is stored: say why and reload.
+					toast( error.message || cfg.i18n.failed, true );
+					window.setTimeout( function () {
+						window.location.reload();
+					}, 3000 );
+				} );
+		}
+
+		function addGrips() {
+			$list.children( ROW ).each( function () {
+				if ( this.cells[ 0 ] && ! this.querySelector( '.uxstudio-grip' ) ) {
+					$( '<span class="uxstudio-grip" aria-hidden="true">⋮⋮</span>' ).attr( 'title', cfg.i18n.move ).appendTo( this.cells[ 0 ] );
+				}
+			} );
+		}
+
+		addGrips();
+		// Quick Edit swaps a row for fresh server HTML, which has no grip.
+		new window.MutationObserver( addGrips ).observe( list, { childList: true } );
+		$list.addClass( 'uxstudio-sortable-enabled' );
+
+		// The folder manager makes rows natively draggable (drop onto a folder). On such
+		// rows ordering starts from the grip only, everywhere else from the whole row.
+		list.addEventListener(
+			'mousedown',
+			function ( event ) {
+				var row = event.target.closest( ROW );
+				if ( ! row || ! row.hasAttribute( 'draggable' ) ) {
+					return;
+				}
+				if ( ! event.target.closest( '.uxstudio-grip' ) ) {
+					event.stopPropagation();
+					return;
+				}
+				row.removeAttribute( 'draggable' );
+				document.addEventListener(
+					'mouseup',
+					function () {
+						row.setAttribute( 'draggable', 'true' );
+					},
+					{ once: true }
+				);
+			},
+			true
+		);
+
+		$list.sortable( {
+			items: '> ' + ROW,
+			axis: 'y',
+			cursor: 'move',
+			distance: 4,
+			tolerance: 'pointer',
+			containment: 'parent',
+			cancel: 'input, textarea, button, select, option, a, .inline-edit-row',
+			helper: function ( event, row ) {
+				// A row taken out of the table would lose its column widths.
+				row.children().each( function () {
+					$( this ).width( $( this ).width() );
+				} );
+				return row;
+			},
+			start: function ( event, ui ) {
+				var row = ui.item[ 0 ];
+				var depth = level( row );
+				var next = ui.item.next();
+
+				// Child pages travel with their parent.
+				children = [];
+				while ( next.length ) {
+					if ( next.is( ROW ) ) {
+						if ( level( next[ 0 ] ) <= depth ) {
+							break;
+						}
+						children.push( next[ 0 ] );
+					}
+					next = next.next();
+				}
+				$( children ).hide();
+				ui.placeholder.height( ui.item.outerHeight() ).html( '<td colspan="' + row.cells.length + '"></td>' );
+				// Positions were cached before the children were hidden.
+				$list.sortable( 'refreshPositions' );
+			},
+			stop: function ( event, ui ) {
+				ui.item.children().css( 'width', '' );
+				ui.item.after( $( children ).show() );
+				if ( ! treeIsValid() ) {
+					$list.sortable( 'cancel' );
+					ui.item.after( $( children ) );
+				}
+				children = [];
+			},
+			update: function () {
+				// Runs before stop(): wait until children are back under their parent.
+				window.setTimeout( function () {
+					if ( treeIsValid() ) {
+						save();
+					}
+				}, 0 );
+			},
+		} );
+	} );
+} )( window.jQuery );
