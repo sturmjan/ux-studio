@@ -66,7 +66,7 @@ final class Exporter {
 	 *
 	 * @param string      $path ZIP to create.
 	 * @param string|null $key  One-time key: secrets go in, encrypted. Null: they are left out and reported.
-	 * @return array{manifest:array<string,mixed>,report:array<int,array<string,mixed>>}
+	 * @return array{manifest:array<string,mixed>,report:array<int,array<string,mixed>>,readiness:array<int,array<string,mixed>>}
 	 * @throws \RuntimeException When the file cannot be written or the key is unusable.
 	 */
 	public function export( string $path, ?string $key = null ): array {
@@ -91,6 +91,11 @@ final class Exporter {
 		}
 
 		$this->report_others( array_keys( $modules ), $enabled );
+		// The importer on EmDash shows `not_transferred`, so the findings are listed there too.
+		$readiness = Readiness::scan();
+		foreach ( array_slice( $readiness, 0, 500 ) as $finding ) {
+			$this->not_transferred( 'site', $finding['id'], ucfirst( $finding['severity'] ) . ': ' . mb_substr( $finding['reason'], 0, 980 ), $finding['count'] ?? null );
+		}
 
 		$home      = strtolower( untrailingslashit( home_url() ) );
 		$source_id = substr( hash( 'sha256', $home ), 0, 32 );
@@ -117,11 +122,13 @@ final class Exporter {
 			$modules,
 			$this->report,
 			$block,
-			gmdate( 'Y-m-d\TH:i:s\Z' )
+			gmdate( 'Y-m-d\TH:i:s\Z' ),
+			$readiness
 		);
 		return array(
-			'manifest' => $manifest,
-			'report'   => $this->report,
+			'manifest'  => $manifest,
+			'report'    => $this->report,
+			'readiness' => $readiness,
 		);
 	}
 

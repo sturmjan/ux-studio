@@ -11,6 +11,18 @@ UXSTUDIO_BUNDLE_KEY="$(openssl rand -hex 24)" \
 The export only reads the site. The file holds personal data (recipients, e-mail subjects, user
 e-mails, addresses): delete it after the import.
 
+## EmDash readiness
+
+`wp uxstudio bundle readiness [--format=json]` reads the site and lists what would not survive the move:
+shop, page builders, sliders, membership, booking, events, courses, multilingual and community plugins,
+forms plugins, and shortcodes and plugin blocks in content. `blocker` means decide before moving,
+`warning` means manual work or a check. The same list is in `report.json` (`readiness`, and as
+`not_transferred` entries of the module `site`). Features that live only in the theme are not detected.
+
+Forms and their submissions are not part of the bundle: the EmDash importer cannot receive them. Redirects
+of other plugins (Redirection, Rank Math and others) are part of it only after the migration wizard moved
+them into the Redirects module.
+
 ## Files
 
 | File | Content |
@@ -18,7 +30,7 @@ e-mails, addresses): delete it after the import.
 | `manifest.json` | `format`, `schema_version`, `created_at`, `source` (`id`, `cms`, `cms_version`, `url`, `plugin_version`), `modules` (`id`, `records`), `files` (name to `sha256`, `bytes`, `records`) |
 | `modules/<id>/settings.json` | Source settings under their source keys |
 | `modules/<id>/data.ndjson` | One record per line, each with a `key` unique in its module |
-| `report.json` | `not_transferred`: `module`, `item`, `reason`, optional `count` |
+| `report.json` | `not_transferred`: `module`, `item`, `reason`, optional `count`. `readiness`: `id`, `severity` (`blocker` or `warning`), `reason`, optional `count` |
 | `secrets.enc.json` | Optional: `cipher`, `kdf`, `iterations`, `salt`, `iv`, `data` (ciphertext and GCM tag) |
 
 Every file except the manifest is listed in `files`. `source.id` is the first 32 hex characters of

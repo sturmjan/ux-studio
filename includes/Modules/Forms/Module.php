@@ -63,6 +63,11 @@ final class Module extends BaseModule {
 		Retention::ensure_cron_scheduled();
 	}
 
+	/** Create or upgrade the tables also while the module is off (the migration wizard writes into them). */
+	public static function ensure_tables(): void {
+		DB::ensure_module_tables( 'forms', self::DB_VERSION, array( new self( 'forms', array() ), 'migrate' ) );
+	}
+
 	/**
 	 * @param int $from Previously installed schema version (0 = fresh install).
 	 */
@@ -744,9 +749,9 @@ final class Module extends BaseModule {
 	public function sanitize_settings( $settings ): array {
 		$settings = is_array( $settings ) ? $settings : array();
 
-		$label_display = in_array( $settings['label_display'] ?? 'visible', array( 'visible', 'placeholder_only' ), true ) ? $settings['label_display'] : 'visible';
-		$progress      = in_array( $settings['progress_style'] ?? 'steps', self::PROGRESS_STYLES, true ) ? $settings['progress_style'] : 'steps';
-		$layout        = in_array( $settings['layout'] ?? 'plain', self::LAYOUTS, true ) ? $settings['layout'] : 'plain';
+		$label_display = in_array( $settings['label_display'] ?? 'visible', array( 'visible', 'placeholder_only' ), true ) ? ( $settings['label_display'] ?? 'visible' ) : 'visible';
+		$progress      = in_array( $settings['progress_style'] ?? 'steps', self::PROGRESS_STYLES, true ) ? ( $settings['progress_style'] ?? 'steps' ) : 'steps';
+		$layout        = in_array( $settings['layout'] ?? 'plain', self::LAYOUTS, true ) ? ( $settings['layout'] ?? 'plain' ) : 'plain';
 		$columns       = 2 === (int) ( $settings['columns'] ?? 1 ) ? 2 : 1;
 
 		// A redirect action of a form saved before 0.7.3 is folded into the "After submit" redirect mode (see

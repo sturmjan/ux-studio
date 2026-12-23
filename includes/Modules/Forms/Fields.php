@@ -143,9 +143,9 @@ final class Fields {
 			'width'         => $is_layout ? 100 : self::sanitize_width( $field['width'] ?? 100 ),
 			'width_tablet'  => $is_layout ? 100 : self::sanitize_width( $field['width_tablet'] ?? ( $field['width'] ?? 100 ) ),
 			'width_mobile'  => $is_layout ? 100 : self::sanitize_width( $field['width_mobile'] ?? ( $field['width_tablet'] ?? ( $field['width'] ?? 100 ) ) ),
-			'label_display' => in_array( $field['label_display'] ?? 'inherit', self::LABEL_DISPLAY, true ) ? $field['label_display'] : 'inherit',
+			'label_display' => in_array( $field['label_display'] ?? 'inherit', self::LABEL_DISPLAY, true ) ? ( $field['label_display'] ?? 'inherit' ) : 'inherit',
 			'conditions'    => $is_layout ? array() : self::sanitize_conditions( $field['conditions'] ?? array() ),
-			'logic'         => in_array( $field['logic'] ?? 'all', self::CONDITION_LOGIC, true ) ? $field['logic'] : 'all',
+			'logic'         => in_array( $field['logic'] ?? 'all', self::CONDITION_LOGIC, true ) ? ( $field['logic'] ?? 'all' ) : 'all',
 		);
 
 		if ( 'step' === $type ) {
@@ -163,7 +163,7 @@ final class Fields {
 		}
 
 		if ( in_array( $type, array( 'radio', 'checkbox_group' ), true ) ) {
-			$clean['choice_style'] = in_array( $field['choice_style'] ?? 'list', self::CHOICE_STYLES, true ) ? $field['choice_style'] : 'list';
+			$clean['choice_style'] = in_array( $field['choice_style'] ?? 'list', self::CHOICE_STYLES, true ) ? ( $field['choice_style'] ?? 'list' ) : 'list';
 		}
 
 		if ( 'acceptance' === $type ) {

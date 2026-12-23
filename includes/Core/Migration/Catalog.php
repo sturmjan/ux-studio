@@ -144,6 +144,16 @@ final class Catalog {
 					'301-redirects'          => '301 Redirects',
 				)
 			),
+			// Rank Math redirects only when its Redirections module is on. Partial: the plugin does much more.
+			$part(
+				'redirects',
+				array( 'seo-by-rank-math' => 'Rank Math SEO', 'seo-by-rank-math-pro' => 'Rank Math SEO Pro' ),
+				array(
+					'foreign_when' => array( array( 'option' => 'rank_math_modules', 'contains' => array( 'redirections' ) ) ),
+					'foreign_else' => 'none',
+					'feature'      => __( 'Redirections', 'ux-studio' ),
+				)
+			),
 			$full(
 				'redirect-404-to-homepage',
 				array(

@@ -9,6 +9,7 @@ namespace UxStudio\Core\Migration\Sources;
 
 use UxStudio\Core\Migration\AbstractSource;
 use UxStudio\Core\Migration\Activatable;
+use UxStudio\Core\Migration\Catalog;
 use UxStudio\Core\Migration\Mapping;
 use UxStudio\Core\Migration\Staging;
 use UxStudio\Modules\Redirects\Conditions;
@@ -35,6 +36,9 @@ defined( 'ABSPATH' ) || exit;
  *  - Simple 301 Redirects: option `301_redirects` (from => to), wildcard `*` only when option
  *    `301_redirects_wildcard` is `true`.
  *  - 301 Redirects: table `ts_redirects` (old_link, new_link).
+ *  - Rank Math (Redirections module): table `rank_math_redirections`, `sources` is a serialized list of
+ *    { pattern, comparison: exact|contains|start|end|regex, ignore: case }. The plugin itself is never
+ *    deactivated by the switch, only its redirects move.
  */
 final class RedirectsSource extends AbstractSource implements Activatable {
 
@@ -42,6 +46,31 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 
 	/** @var array{items:array<int, array<string, mixed>>,skipped:array<string, int>,flags:array<string, int>}|null */
 	private ?array $collected = null;
+
+	private const RANK_MATH = 'seo-by-rank-math';
+
+	public function target_module(): string {
+		// The catalog lists Rank Math under its other overlaps too, the first one would win.
+		return self::MODULE;
+	}
+
+	public function match_type(): string {
+		return self::RANK_MATH === $this->slug ? Catalog::TYPE_PARTIAL : parent::match_type();
+	}
+
+	public function plugin_slugs(): array {
+		return self::RANK_MATH === $this->slug ? array() : parent::plugin_slugs();
+	}
+
+	public function detect(): array {
+		$out = parent::detect();
+		// Most Rank Math sites have no redirects: do not offer an empty source.
+		if ( self::RANK_MATH === $this->slug && ! $this->has_foreign_rows() ) {
+			$out['status']   = 'absent';
+			$out['has_data'] = false;
+		}
+		return $out;
+	}
 
 	protected function option_names(): array {
 		switch ( $this->slug ) {
@@ -64,6 +93,8 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 				return Importer::redirection_available() && null !== $wpdb->get_var( "SELECT 1 FROM {$wpdb->prefix}redirection_items LIMIT 1" ); // phpcs:ignore WordPress.DB
 			case '301-redirects':
 				return $this->table_exists( $wpdb->prefix . 'ts_redirects' ) && null !== $wpdb->get_var( "SELECT 1 FROM {$wpdb->prefix}ts_redirects LIMIT 1" ); // phpcs:ignore WordPress.DB
+			case self::RANK_MATH:
+				return $this->table_exists( $wpdb->prefix . 'rank_math_redirections' ) && null !== $wpdb->get_var( "SELECT 1 FROM {$wpdb->prefix}rank_math_redirections WHERE status <> 'trashed' LIMIT 1" ); // phpcs:ignore WordPress.DB
 			default:
 				return $this->collect_count() > 0;
 		}
@@ -148,6 +179,9 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 				break;
 			case '301-redirects':
 				$this->collect_ts( $out );
+				break;
+			case self::RANK_MATH:
+				$this->collect_rank_math( $out );
 				break;
 		}
 		$out['items'] = $this->first_wins( $out['items'], $out['skipped'] );
@@ -360,7 +394,112 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 		}
 	}
 
+	/**
+	 * Rank Math compares the path without its leading slash and without the query string, and appends the query
+	 * string to the target. Exact rules keep that; the other comparisons become regular expressions.
+	 *
+	 * @param array<string, mixed> $out Collector.
+	 */
+	private function collect_rank_math( array &$out ): void {
+		global $wpdb;
+		$table = $wpdb->prefix . 'rank_math_redirections';
+		if ( ! $this->table_exists( $table ) ) {
+			return;
+		}
+		$skip = static function ( string $reason ) use ( &$out ): void {
+			$out['skipped'][ $reason ] = ( $out['skipped'][ $reason ] ?? 0 ) + 1;
+		};
+		// The newest rule wins in the plugin.
+		$rows     = (array) $wpdb->get_results( "SELECT id, sources, url_to, header_code, hits, status, last_accessed FROM {$table} WHERE status <> 'trashed' ORDER BY updated DESC, id DESC", ARRAY_A ); // phpcs:ignore WordPress.DB
+		$position = 0;
+		foreach ( $rows as $row ) {
+			$code    = (int) $row['header_code'];
+			$sources = @unserialize( (string) $row['sources'], array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- the plugin's own storage format, no objects allowed.
+			if ( 451 === $code ) {
+				$skip( 'status:451' );
+				continue;
+			}
+			foreach ( is_array( $sources ) ? array_values( $sources ) : array() as $n => $source ) {
+				$pattern    = (string) ( $source['pattern'] ?? '' );
+				$comparison = (string) ( $source['comparison'] ?? 'exact' );
+				$type       = 'regex';
+				$sensitive  = true;
+				if ( '' === $pattern ) {
+					$skip( 'empty' );
+					continue;
+				}
+				if ( 'exact' === $comparison ) {
+					if ( false !== strpos( $pattern, '?' ) ) {
+						$skip( 'query_pattern' );
+						continue;
+					}
+					$type      = 'exact';
+					$sensitive = 'case' !== ( $source['ignore'] ?? '' );
+					$from      = '/' . trim( $pattern, '/' );
+				} elseif ( 'start' === $comparison ) {
+					$from = '^/' . preg_quote( rtrim( $pattern, '/' ), '@' );
+				} elseif ( 'end' === $comparison ) {
+					$from = preg_quote( rtrim( $pattern, '/' ), '@' ) . '(?=\?|$)';
+				} elseif ( 'contains' === $comparison ) {
+					$from = '^/[^?]*' . preg_quote( rtrim( $pattern, '/' ), '@' );
+				} elseif ( 'regex' === $comparison ) {
+					$from = self::rank_math_regex( stripslashes( $pattern ) );
+					if ( '' === $from ) {
+						$skip( 'regex_anchor' );
+						continue;
+					}
+					if ( '^' !== substr( $pattern, 0, 1 ) || '$' !== substr( $pattern, -1 ) ) {
+						$out['flags']['partial_regex'] = ( $out['flags']['partial_regex'] ?? 0 ) + 1;
+					}
+				} else {
+					$skip( 'comparison' );
+					continue;
+				}
+				$out['items'][] = array(
+					'key'            => 'rm:' . (int) $row['id'] . ':' . $n,
+					'label'          => $pattern,
+					'source'         => $from,
+					'match_type'     => $type,
+					'target'         => 410 === $code ? '' : (string) $row['url_to'],
+					'code'           => in_array( $code, Repository::CODES, true ) ? $code : 301,
+					'enabled'        => 'active' === $row['status'],
+					'note'           => '',
+					'position'       => $position++,
+					'case_sensitive' => $sensitive,
+					'query_mode'     => 'exact' === $type ? 'pass' : 'default',
+					'hits'           => (int) $row['hits'],
+					'last_hit'       => 0 === strpos( (string) $row['last_accessed'], '0000' ) ? '' : (string) $row['last_accessed'],
+				);
+			}
+		}
+	}
+
+	/**
+	 * A Rank Math expression (path without the leading slash, without the query) for the module (path with the
+	 * slash, query included). Empty when the anchors cannot be translated safely.
+	 *
+	 * @param string $pattern Expression.
+	 */
+	public static function rank_math_regex( string $pattern ): string {
+		$start = '^' === substr( $pattern, 0, 1 );
+		$end   = '$' === substr( $pattern, -1 ) && '\\' !== substr( $pattern, -2, 1 );
+		$body  = substr( $pattern, $start ? 1 : 0, $end ? -1 : null );
+		// Further anchors, or an alternative outside brackets, would change meaning.
+		$flat  = (string) preg_replace( array( '/\\\\./', '/\[[^\]]*\]/' ), '', $body );
+		$outer = $flat;
+		do {
+			$outer = (string) preg_replace( '/\([^()]*\)/', '', $outer, -1, $count );
+		} while ( $count );
+		if ( preg_match( '/[\^$]/', $flat ) || ( ( $start || $end ) && false !== strpos( $outer, '|' ) ) ) {
+			return '';
+		}
+		return ( $start ? '^/' : '' ) . $body . ( $end ? '(?=\?|$)' : '' );
+	}
+
 	public function smoke_checks(): array {
+		if ( self::RANK_MATH === $this->slug ) {
+			return array();
+		}
 		$paths = array();
 		foreach ( $this->collect()['items'] as $item ) {
 			// Rules with conditions depend on the visitor, the loopback check is anonymous.
@@ -411,6 +550,10 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 			'status:404'       => __( 'rules answering 404 Not Found', 'ux-studio' ),
 			'wildcard_off'     => __( 'rules with * that never matched, because wildcards were turned off in the plugin', 'ux-studio' ),
 			'empty'            => __( 'rules with an empty source or target', 'ux-studio' ),
+			'status:451'       => __( 'rules answering 451 Unavailable For Legal Reasons', 'ux-studio' ),
+			'query_pattern'    => __( 'rules with a query string in the old address, which never matched in Rank Math', 'ux-studio' ),
+			'regex_anchor'     => __( 'regular expressions with anchors that cannot be translated safely', 'ux-studio' ),
+			'comparison'       => __( 'rules with an unknown kind of comparison', 'ux-studio' ),
 			'duplicate'        => __( 'rules with the same address and the same conditions as an earlier rule (only the first one could ever match)', 'ux-studio' ),
 		);
 		foreach ( $c['skipped'] as $reason => $n ) {
@@ -499,6 +642,18 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 		}
 		if ( 'safe-redirect-manager' === $this->slug ) {
 			$m->note( __( 'Rules ending with * become regular-expression rules (the part after the prefix is passed to the target as $1).', 'ux-studio' ) );
+		}
+		if ( self::RANK_MATH === $this->slug ) {
+			$m->note( __( 'Rank Math stays active, only its redirects are copied. Turn off its Redirections module yourself after the switch.', 'ux-studio' ) );
+			if ( ! empty( $c['flags']['partial_regex'] ) ) {
+				$m->lossy(
+					sprintf(
+						/* translators: %d: number of rules. */
+						__( '%d regular expressions match only a part of the address. Rank Math kept the rest of the address in the target, the module uses the target as written: check them.', 'ux-studio' ),
+						$c['flags']['partial_regex']
+					)
+				);
+			}
 		}
 		if ( $this->module_enabled( self::MODULE ) ) {
 			$m->warn( __( 'The module "Redirects" is already on, so the rules are created turned off. They are turned on at the switch, after the safe preview, so two plugins never redirect the same address.', 'ux-studio' ) );

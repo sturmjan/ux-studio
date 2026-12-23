@@ -18,6 +18,9 @@ use UxStudio\Core\Migration\Sources\CaptchaSource;
 use UxStudio\Core\Migration\Sources\ClassicEditorSource;
 use UxStudio\Core\Migration\Sources\CodeSnippetsSource;
 use UxStudio\Core\Migration\Sources\ComplianzSource;
+use UxStudio\Core\Migration\Sources\ContactForm7Source;
+use UxStudio\Core\Migration\Sources\FluentFormsSource;
+use UxStudio\Core\Migration\Sources\WpFormsSource;
 use UxStudio\Core\Migration\Sources\CronSource;
 use UxStudio\Core\Migration\Sources\DisableCommentsSource;
 use UxStudio\Core\Migration\Sources\DuplicatePostSource;
@@ -86,7 +89,10 @@ final class SourceRegistry {
 			ExternalLinksSource::class    => array( 'wp-external-links' ),
 			WpExtendedSource::class       => array( 'wpextended' ),
 			// F3: sources with data.
-			RedirectsSource::class        => array( 'redirection', 'safe-redirect-manager', 'simple-301-redirects', '301-redirects' ),
+			RedirectsSource::class        => array( 'redirection', 'safe-redirect-manager', 'simple-301-redirects', '301-redirects', 'seo-by-rank-math' ),
+			ContactForm7Source::class     => array( 'contact-form-7' ),
+			WpFormsSource::class          => array( 'wpforms-lite' ),
+			FluentFormsSource::class      => array( 'fluentform' ),
 			CodeSnippetsSource::class     => array( 'code-snippets', 'insert-headers-and-footers', 'header-footer-code-manager' ),
 			FolderSource::class           => array( 'filebird', 'folders', 'real-media-library-lite', 'wicked-folders' ),
 			ExternalPermalinksSource::class => array( 'page-links-to' ),

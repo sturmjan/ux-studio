@@ -26,10 +26,11 @@ final class Writer {
 	 * @param array<int, array<string, mixed>>                                              $report     Not transferred items.
 	 * @param array<string, mixed>|null                                                     $secrets    Encrypted block or null.
 	 * @param string                                                                        $created_at ISO 8601 time.
+	 * @param array<int, array<string, mixed>>                                              $readiness  EmDash readiness findings (Readiness).
 	 * @return array<string, mixed> The manifest.
 	 * @throws \RuntimeException When the file cannot be written.
 	 */
-	public static function write( string $path, array $source, array $modules, array $report, ?array $secrets, string $created_at ): array {
+	public static function write( string $path, array $source, array $modules, array $report, ?array $secrets, string $created_at, array $readiness = array() ): array {
 		if ( file_exists( $path ) ) {
 			throw new \RuntimeException( 'The output file already exists.' );
 		}
@@ -49,7 +50,12 @@ final class Writer {
 				'records' => count( $data['records'] ),
 			);
 		}
-		$files['report.json'] = array( self::json( array( 'not_transferred' => array_values( $report ) ) ), null );
+		$files['report.json'] = array( self::json(
+			array(
+				'not_transferred' => array_values( $report ),
+				'readiness'       => array_values( $readiness ),
+			)
+		), null );
 		if ( null !== $secrets ) {
 			$files['secrets.enc.json'] = array( self::json( $secrets ), null );
 		}
