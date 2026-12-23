@@ -44,6 +44,8 @@ final class NodeController {
 	public function register_routes(): void {
 		$verify = array( $this, 'verify' );
 
+		( new MigrationController() )->register_routes( $verify );
+
 		register_rest_route( self::NS, self::BASE . '/ping', array(
 			'methods'             => 'GET',
 			'callback'            => array( $this, 'ping' ),

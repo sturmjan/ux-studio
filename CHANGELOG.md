@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: signed node routes `migration/scan` and `migration/export`, so UX1 Network app can run the move to EmDash. Both only read the site.
 - Added: migration wizard - Contact Form 7 (with the Flamingo submissions), WPForms and Fluent Forms move into the UX1 Studio forms module as drafts; stored submissions only when ticked. The old plugin is only read and is never deactivated, its shortcodes stay in the pages.
 - Added: migration wizard - redirects of Rank Math (only read, Rank Math stays active).
 - Added: EmDash readiness report: `wp uxstudio bundle readiness`, and `readiness` in report.json of the bundle. Forms are not part of the bundle, they are listed there.

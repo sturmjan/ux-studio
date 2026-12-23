@@ -11,6 +11,20 @@ UXSTUDIO_BUNDLE_KEY="$(openssl rand -hex 24)" \
 The export only reads the site. The file holds personal data (recipients, e-mail subjects, user
 e-mails, addresses): delete it after the import.
 
+## Over HTTP, from UX1 Network app
+
+With content-sync in node mode, two routes signed like the other node routes (HMAC with nonce) under
+`uxstudio/v1/content-sync/node`:
+
+| Route | Answer |
+|---|---|
+| `GET migration/scan` | `schema_version`, `plugin_version`, `readiness` |
+| `POST migration/export` | `bundle` (the ZIP, base64), `bytes`, `sha256` |
+
+Secrets are included only with the header `X-Ux1-Bundle-Key` (HTTPS only, at least 24 characters);
+the key is not stored or logged. The export writes one temporary file outside the web root and removes
+it before answering. A bundle over 8 MiB is refused (413).
+
 ## EmDash readiness
 
 `wp uxstudio bundle readiness [--format=json]` reads the site and lists what would not survive the move:
