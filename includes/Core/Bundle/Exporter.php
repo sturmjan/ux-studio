@@ -44,7 +44,7 @@ final class Exporter {
 	);
 
 	private const REASONS = array(
-		'forms'                    => 'The EmDash plugin has no forms module: forms and their submissions stay on the source.',
+		'forms'                    => 'Forms and their submissions are not transferred and stay on the source: recreate the forms in the EmDash forms module (ux1-marketing).',
 		'smtp-email'               => 'The EmDash plugin sends no mail itself: configure an email provider plugin in EmDash.',
 		'performance-optimization' => 'The EmDash plugin only audits performance; optimization settings have no counterpart.',
 	);

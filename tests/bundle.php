@@ -20,6 +20,8 @@ require_once dirname( __DIR__ ) . '/includes/Autoloader.php';
 \UxStudio\Autoloader::register();
 
 use UxStudio\Core\Bundle\Cipher;
+use UxStudio\Core\Bundle\Exporter;
+use UxStudio\Core\Bundle\PublicRoots;
 use UxStudio\Core\Bundle\Writer;
 
 $failures = 0;
@@ -78,5 +80,28 @@ try {
 	$assert( 'existing file is not overwritten', true );
 }
 unlink( $path );
+
+// The output must stay outside everything the web server publishes.
+$base = str_replace( '\\', '/', (string) realpath( sys_get_temp_dir() ) ) . '/uxstudio-roots-' . bin2hex( random_bytes( 6 ) );
+foreach ( array( 'public/wp/wp-content', 'public/exports', 'private', 'html/sub/wp', 'html/files', 'plain/wp-content' ) as $dir ) {
+	mkdir( "$base/$dir", 0700, true );
+}
+file_put_contents( "$base/public/index.php", "<?php require __DIR__ . '/wp/wp-blog-header.php';" );
+$public = static function ( string $dir, string $abspath, string $url, string $document_root = '' ) use ( $base ): bool {
+	return PublicRoots::contains( "$base/$dir", "$base/$abspath/", "$base/$abspath/wp-content", $url, $document_root );
+};
+$assert( 'WordPress directory refused', $public( 'public/wp', 'public/wp', 'https://a.test/wp' ) );
+$assert( 'web root above a subdirectory install refused (index.php)', $public( 'public/exports', 'public/wp', 'https://a.test' ) );
+$assert( 'web root above a subdirectory install refused (site address)', $public( 'html/files', 'html/sub/wp', 'https://a.test/sub/wp' ) );
+$assert( 'web root from the server refused', $public( 'private', 'plain', 'https://a.test', $base ) );
+$assert( 'directory outside the web root allowed', ! $public( 'private', 'public/wp', 'https://a.test/wp' ) );
+$assert( 'sibling of an ordinary install allowed', ! $public( 'private', 'plain', 'https://a.test' ) );
+unlink( "$base/public/index.php" );
+foreach ( array( 'public/wp/wp-content', 'public/wp', 'public/exports', 'public', 'private', 'html/sub/wp', 'html/sub', 'html/files', 'html', 'plain/wp-content', 'plain', '' ) as $dir ) {
+	rmdir( "$base/$dir" );
+}
+
+$reasons = ( new ReflectionClassConstant( Exporter::class, 'REASONS' ) )->getValue();
+$assert( 'forms note does not deny the EmDash forms module', false === strpos( $reasons['forms'], 'has no forms' ) && false !== strpos( $reasons['forms'], 'not transferred' ) );
 
 exit( $failures > 0 ? 1 : 0 );

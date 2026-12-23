@@ -43,11 +43,9 @@ final class Command {
 		if ( false === $dir ) {
 			\WP_CLI::error( 'The directory of --output does not exist.' );
 		}
-		$target = wp_normalize_path( $dir ) . '/';
-		foreach ( array( ABSPATH, WP_CONTENT_DIR ) as $public ) {
-			if ( 0 === stripos( $target, trailingslashit( wp_normalize_path( (string) realpath( $public ) ) ) ) ) {
-				\WP_CLI::error( 'Write the bundle outside the web root: it contains personal data.' );
-			}
+		$document_root = isset( $_SERVER['DOCUMENT_ROOT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['DOCUMENT_ROOT'] ) ) : '';
+		if ( PublicRoots::contains( $dir, ABSPATH, WP_CONTENT_DIR, (string) get_option( 'siteurl' ), $document_root ) ) {
+			\WP_CLI::error( 'Write the bundle outside the web root: it contains personal data.' );
 		}
 		$key = null;
 		if ( ! empty( $assoc['include-secrets'] ) ) {
