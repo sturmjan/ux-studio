@@ -44,6 +44,13 @@ final class Exporter {
 	);
 
 	private const REASONS = array(
+		'pixel-tag-manager' => 'Settings and data are not transferred. The ux1-marketing plugin of EmDash has this feature: set it up there by hand.',
+		'consent' => 'Settings and data are not transferred. The ux1-marketing plugin of EmDash has this feature: set it up there by hand.',
+		'ai-markdown' => 'Settings and data are not transferred. The ux1-marketing plugin of EmDash has this feature: set it up there by hand.',
+		'opening-hours' => 'Settings and data are not transferred. The ux1-marketing plugin of EmDash has this feature: set it up there by hand.',
+		'review-aggregator' => 'Settings and data are not transferred. The ux1-marketing plugin of EmDash has this feature: set it up there by hand.',
+		'google-review-request' => 'Settings and data are not transferred. The ux1-marketing plugin of EmDash has this feature: set it up there by hand.',
+		'redirect-404-to-homepage' => 'Settings and data are not transferred. The ux1-marketing plugin of EmDash has this feature: set it up there by hand.',
 		'forms'                    => 'Forms and their submissions are not transferred and stay on the source: recreate the forms in the EmDash forms module (ux1-marketing).',
 		'smtp-email'               => 'The EmDash plugin sends no mail itself: configure an email provider plugin in EmDash.',
 		'performance-optimization' => 'The EmDash plugin only audits performance; optimization settings have no counterpart.',

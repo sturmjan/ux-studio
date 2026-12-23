@@ -31,7 +31,8 @@ it before answering. A bundle over 8 MiB is refused (413).
 shop, page builders, sliders, membership, booking, events, courses, multilingual and community plugins,
 forms plugins, and shortcodes and plugin blocks in content. `blocker` means decide before moving,
 `warning` means manual work or a check. The same list is in `report.json` (`readiness`, and as
-`not_transferred` entries of the module `site`). Features that live only in the theme are not detected.
+`not_transferred` entries of the module `site`). It also names what the WordPress importer of EmDash drops: comment types other than plain comments, hidden product meta,
+custom post types without addresses, and redirect rules not yet migrated into UX1 Studio. Features that live only in the theme are not detected.
 
 Forms and their submissions are not part of the bundle: the EmDash importer cannot receive them. Redirects
 of other plugins (Redirection, Rank Math and others) are part of it only after the migration wizard moved

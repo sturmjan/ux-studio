@@ -7,6 +7,9 @@
 
 namespace UxStudio\Core\Bundle;
 
+use UxStudio\Core\Migration\SourceRegistry;
+use UxStudio\Modules\Redirects\Repository;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -20,6 +23,9 @@ final class Readiness {
 	public const WARNING = 'warning';
 
 	private const BATCH = 200;
+
+	/** Post types the other findings already cover, or which only hold templates. */
+	private const HANDLED_POST_TYPES = array( 'post', 'page', 'attachment', 'product', 'elementor_library' );
 
 	/** Upper bound of posts read; more is reported, never silently skipped. */
 	private const MAX_POSTS = 20000;
@@ -109,7 +115,7 @@ final class Readiness {
 	/**
 	 * The findings for a set of facts. Pure, so tests cover it.
 	 *
-	 * @param array{plugins:string[],theme:string,shortcodes:array<string,int>,blocks:array<string,int>,builders:array<string,int>,unread:int} $facts Facts.
+	 * @param array{plugins:string[],theme:string,shortcodes:array<string,int>,blocks:array<string,int>,builders:array<string,int>,unread:int,products?:int,comment_types?:array<string,int>,post_types?:array<string,int>,pending_redirects?:array<string,int>} $facts Facts.
 	 * @return array<int, array{id:string,severity:string,reason:string,count?:int}>
 	 */
 	public static function evaluate( array $facts ): array {
@@ -154,6 +160,20 @@ final class Readiness {
 			$state = $active ? 'active' : 'not active, but the content still uses it';
 			$count = max( $built, $used );
 			$add( $slug, $severity, sprintf( '%s (%s%s). %s', $slug, $state, $count ? ', used in ' . $count . ' places' : '', $why ), $count ? $count : null );
+		}
+
+		$products = (int) ( $facts['products'] ?? 0 );
+		if ( $products > 0 && in_array( 'woocommerce', $facts['plugins'], true ) ) {
+			$add( 'shop-products', self::BLOCKER, 'Products arrive only as plain content: the WordPress importer leaves out hidden meta, so prices, SKU, stock and product galleries are lost.', $products );
+		}
+		foreach ( $facts['comment_types'] ?? array() as $type => $count ) {
+			$add( 'comments:' . $type, self::BLOCKER, "Comments of type {$type} (for example product reviews) are not transferred: the WordPress importer exports ordinary comments only.", (int) $count );
+		}
+		foreach ( $facts['post_types'] ?? array() as $type => $count ) {
+			$add( 'post-type:' . $type, self::WARNING, "Custom post type {$type} becomes a collection without a URL pattern or templates: its addresses stop working until you build them.", (int) $count );
+		}
+		foreach ( $facts['pending_redirects'] ?? array() as $plugin => $count ) {
+			$add( 'redirects:' . $plugin, self::WARNING, "Redirect rules of {$plugin} are not in the bundle: run the UX1 Studio migration of that plugin first, then export again.", (int) $count );
 		}
 
 		if ( 'Divi' === $facts['theme'] || (int) ( $facts['shortcodes']['et_pb_section'] ?? 0 ) || self::has_namespace( $facts['blocks'], 'divi' ) ) {
@@ -269,7 +289,22 @@ final class Readiness {
 			$builders[ $slug ] = (int) $wpdb->get_var( null === $value ? $wpdb->prepare( $sql . " AND m.meta_value <> ''", $key ) : $wpdb->prepare( $sql . ' AND m.meta_value = %s', $key, $value ) ); // phpcs:ignore WordPress.DB
 		}
 
+		$post_types = array();
+		foreach ( get_post_types( array( 'public' => true, '_builtin' => false ) ) as $type ) {
+			if ( in_array( $type, self::HANDLED_POST_TYPES, true ) ) {
+				continue;
+			}
+			$count = self::count_posts_of( (string) $type );
+			if ( $count > 0 ) {
+				$post_types[ (string) $type ] = $count;
+			}
+		}
+
 		return array(
+			'products'          => self::count_posts_of( 'product' ),
+			'comment_types'     => self::other_comments(),
+			'post_types'        => $post_types,
+			'pending_redirects' => self::pending_redirects(),
 			'plugins'    => $plugins,
 			'theme'      => (string) get_option( 'template', '' ),
 			'shortcodes' => $shortcodes,
@@ -277,5 +312,53 @@ final class Readiness {
 			'builders'   => $builders,
 			'unread'     => $unread,
 		);
+	}
+
+	private static function count_posts_of( string $type ): int {
+		global $wpdb;
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s AND post_status IN ('publish','draft','pending','private','future')", $type ) ); // phpcs:ignore WordPress.DB
+	}
+
+	/**
+	 * Comments the WordPress importer of EmDash leaves behind: every type but plain comments and shop order notes.
+	 *
+	 * @return array<string, int>
+	 */
+	private static function other_comments(): array {
+		global $wpdb;
+		$rows = (array) $wpdb->get_results( "SELECT c.comment_type AS t, COUNT(*) AS n FROM {$wpdb->comments} c INNER JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID WHERE c.comment_approved IN ('0','1') AND c.comment_type NOT IN ('','comment','order_note','pingback','trackback','action_log','webhook_delivery') GROUP BY c.comment_type" ); // phpcs:ignore WordPress.DB
+		$out  = array();
+		foreach ( $rows as $row ) {
+			$out[ (string) $row->t ] = (int) $row->n;
+		}
+		return $out;
+	}
+
+	/**
+	 * Redirect rules still only in another plugin, while the UX1 Studio table (the one the bundle reads) is empty.
+	 *
+	 * @return array<string, int>
+	 */
+	private static function pending_redirects(): array {
+		global $wpdb;
+		$table = Repository::table();
+		if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) && (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ) > 0 ) { // phpcs:ignore WordPress.DB
+			return array();
+		}
+		$out = array();
+		foreach ( array( 'redirection', 'safe-redirect-manager', 'simple-301-redirects', '301-redirects', 'seo-by-rank-math' ) as $slug ) {
+			$source = SourceRegistry::get( $slug );
+			if ( ! $source || 'absent' === $source->detect()['status'] ) {
+				continue;
+			}
+			$count = 0;
+			foreach ( (array) ( $source->plan()['data'] ?? array() ) as $entry ) {
+				$count += (int) ( $entry['count'] ?? 0 );
+			}
+			if ( $count > 0 ) {
+				$out[ $slug ] = $count;
+			}
+		}
+		return $out;
 	}
 }
