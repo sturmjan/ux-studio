@@ -67,6 +67,10 @@ final class Plugin {
 		PhpVersionBootstrap::register();
 		CentralAppBootstrap::register();
 
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'uxstudio bundle', \UxStudio\Core\Bundle\Command::class );
+		}
+
 		if ( is_admin() ) {
 			( new Admin( $this->modules ) )->register();
 			SharingUpgrade::register();

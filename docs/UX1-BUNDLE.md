@@ -1,0 +1,47 @@
+# ux1-bundle, schema version 1
+
+Data of a WordPress site with UX1 Studio for UX1 Studio on EmDash. Content (posts, media, menus,
+users) is not part of it: EmDash has its own WordPress importer.
+
+```sh
+UXSTUDIO_BUNDLE_KEY="$(openssl rand -hex 24)" \
+  wp uxstudio bundle export --output=/outside/webroot/site.zip --include-secrets
+```
+
+The export only reads the site. The file holds personal data (recipients, e-mail subjects, user
+e-mails, addresses): delete it after the import.
+
+## Files
+
+| File | Content |
+|---|---|
+| `manifest.json` | `format`, `schema_version`, `created_at`, `source` (`id`, `cms`, `cms_version`, `url`, `plugin_version`), `modules` (`id`, `records`), `files` (name to `sha256`, `bytes`, `records`) |
+| `modules/<id>/settings.json` | Source settings under their source keys |
+| `modules/<id>/data.ndjson` | One record per line, each with a `key` unique in its module |
+| `report.json` | `not_transferred`: `module`, `item`, `reason`, optional `count` |
+| `secrets.enc.json` | Optional: `cipher`, `kdf`, `iterations`, `salt`, `iv`, `data` (ciphertext and GCM tag) |
+
+Every file except the manifest is listed in `files`. `source.id` is the first 32 hex characters of
+the SHA-256 of the lowercased home URL without a trailing slash.
+
+Secrets: AES-256-GCM, key from PBKDF2-SHA256 (100 000 rounds) of the one-time key (at least 24
+characters), associated data `ux1-bundle:1:secrets:<source.id>`. The plain text is
+`{"<module>": {"<key>": "<value>"}}`.
+
+## Modules
+
+| Module | Settings | Records |
+|---|---|---|
+| `redirects` | none | `source`, `destination`, `type`, `enabled`, `match`, `query_mode`, `case_sensitive`, `conditions` |
+| `email-log` | `retention_days` | `created_at` (UTC), `to`, `subject`, `source`, `status`, `error` |
+| `activity-log` | none | `created_at`, `actor`, `action`, `target`, `ip` |
+| `security-optimization` | `security_headers`, `enable_hsts`, `csp_mode`, `csp_custom_allowlist`, `ip_firewall_allowlist` | none |
+| `bot-throttle` | `enabled`, `requests_per_minute`, `blacklist_ua`, `whitelist_ip` | none |
+| `content-sync` | `central_app_url` | none |
+
+Secrets: `content-sync.node_api_key`, `bot-throttle.central_report_secret`.
+
+## Compatibility
+
+A reader refuses another `schema_version` and skips (and reports) modules it does not know. Adding a
+module keeps the version; changing the meaning of a field or adding a kind of file raises it.
