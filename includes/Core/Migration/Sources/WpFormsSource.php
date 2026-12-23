@@ -165,6 +165,11 @@ final class WpFormsSource extends AbstractFormsSource {
 				if ( empty( $note['email'] ) || ( isset( $note['enable'] ) && 0 === (int) $note['enable'] ) ) {
 					continue;
 				}
+				if ( ! empty( $note['conditional_logic'] ) ) {
+					// Sending it without its condition would mail people who should not get it.
+					$lost[] = __( 'an e-mail that is sent only under a condition', 'ux-studio' );
+					continue;
+				}
 				if ( ! empty( $note['carboncopy'] ) ) {
 					$lost[] = __( 'the Cc recipients of an e-mail', 'ux-studio' );
 				}
@@ -183,6 +188,8 @@ final class WpFormsSource extends AbstractFormsSource {
 			}
 		}
 
+		$actions = self::email_actions( $actions, $lost );
+
 		$confirmations = (array) ( $settings['confirmations'] ?? array() );
 		$first         = (array) ( reset( $confirmations ) ?: array() );
 		$after         = array(
@@ -190,11 +197,7 @@ final class WpFormsSource extends AbstractFormsSource {
 			'message' => (string) ( $first['message'] ?? '' ),
 		);
 		if ( 'redirect' === ( $first['type'] ?? '' ) && ! empty( $first['redirect'] ) ) {
-			$after = array(
-				'mode'          => 'redirect',
-				'redirect_type' => 'url',
-				'redirect_url'  => (string) $first['redirect'],
-			);
+			$after = self::redirect_after( (string) $first['redirect'], $lost ) ?? $after;
 		} elseif ( 'page' === ( $first['type'] ?? '' ) && ! empty( $first['page'] ) ) {
 			$after = array(
 				'mode'             => 'redirect',

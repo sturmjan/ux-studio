@@ -72,19 +72,23 @@ final class Readiness {
 		'sfwd-lms'                                 => array( 'lms', array( 'ld_course_list' ), array( 'learndash' ) ),
 		'sitepress-multilingual-cms'               => array( 'multilingual', array( 'wpml_language_switcher' ), array( 'wpml' ) ),
 		'polylang'                                 => array( 'multilingual', array(), array( 'polylang' ) ),
-		'polylang-pro'                             => array( 'multilingual', array(), array() ),
 		'translatepress-multilingual'              => array( 'multilingual', array( 'language-switcher' ), array() ),
 		'gtranslate'                               => array( 'multilingual', array( 'gtranslate' ), array() ),
 		'bbpress'                                  => array( 'community', array( 'bbp-forum-index' ), array( 'bbpress' ) ),
 		'buddypress'                               => array( 'community', array(), array( 'bp' ) ),
 		'contact-form-7'                           => array( 'forms', array( 'contact-form-7', 'contact-form' ), array( 'contact-form-7' ) ),
-		'wpforms-lite'                             => array( 'forms', array( 'wpforms' ), array( 'wpforms' ) ),
-		'wpforms'                                  => array( 'forms', array(), array() ),
+		'wpforms'                                  => array( 'forms', array( 'wpforms' ), array( 'wpforms' ) ),
 		'fluentform'                               => array( 'forms', array( 'fluentform' ), array( 'fluentfom' ) ),
 		'gravityforms'                             => array( 'forms', array( 'gravityform' ), array( 'gravityforms' ) ),
 		'ninja-forms'                              => array( 'forms', array( 'ninja_form', 'ninja_forms' ), array( 'ninja-forms' ) ),
 		'formidable'                               => array( 'forms', array( 'formidable' ), array( 'formidable' ) ),
 		'wordpress-seo-premium'                    => array( 'seo', array(), array() ),
+	);
+
+	/** Plugin folder of another edition => the id it is reported under. */
+	private const ALIASES = array(
+		'wpforms-lite' => 'wpforms',
+		'polylang-pro' => 'polylang',
 	);
 
 	/** Builder id => [post meta key, value it must have (null = any non empty), plugin folder]. */
@@ -121,7 +125,8 @@ final class Readiness {
 			}
 			$out[] = $entry;
 		};
-		$known_tags   = array();
+		$facts['plugins'] = array_map( static fn( string $folder ): string => self::ALIASES[ $folder ] ?? $folder, $facts['plugins'] );
+		$known_tags       = array();
 		$known_blocks = array();
 		foreach ( self::PLUGINS as $slug => $spec ) {
 			list( $category, $tags, $namespaces ) = $spec;

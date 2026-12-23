@@ -26,6 +26,9 @@ abstract class AbstractFormsSource extends AbstractSource {
 
 	protected const BATCH = 200;
 
+	/** The forms module keeps at most this many actions of one form. */
+	private const MAX_ACTIONS = 5;
+
 	/** @var array<string, array<string, mixed>>|null Normalized forms by key. */
 	private ?array $forms = null;
 
@@ -330,10 +333,15 @@ abstract class AbstractFormsSource extends AbstractSource {
 				} else {
 					$part = (string) $part;
 				}
+				$type = $target['type'];
+				if ( in_array( $type, array( 'file', 'signature' ), true ) ) {
+					// The old files stay where they are: a `file` value without an uploaded file is shown nowhere.
+					$type = preg_match( '#^https?://\S+$#', (string) $part ) ? 'url' : 'text';
+				}
 				$out[ $target['key'] ]      = $part;
 				$snapshot[ $target['key'] ] = array(
 					'label' => $target['label'],
-					'type'  => $target['type'],
+					'type'  => $type,
 				);
 			}
 		}
@@ -364,6 +372,91 @@ abstract class AbstractFormsSource extends AbstractSource {
 		}
 		$used[] = $key;
 		return $key;
+	}
+
+	/**
+	 * The module sends one e-mail action to one plain address: a recipient list becomes one action per address,
+	 * `Name <address>` becomes the address. An action left without a recipient is dropped (the module would send
+	 * it to the site administrator instead).
+	 *
+	 * @param array<int, array<string, mixed>> $actions E-mail actions with the old `to` and `reply_to` texts.
+	 * @param string[]                         $lost    Extended.
+	 * @return array<int, array<string, mixed>>
+	 */
+	protected static function email_actions( array $actions, array &$lost ): array {
+		$out = array();
+		foreach ( $actions as $action ) {
+			$seen     = count( $lost );
+			$to       = self::addresses( (string) $action['to'], $lost );
+			$reply_to = self::addresses( (string) $action['reply_to'], $lost );
+			if ( ! $to && count( $lost ) === $seen ) {
+				$lost[] = __( 'an e-mail without a recipient', 'ux-studio' );
+			}
+			if ( count( $reply_to ) > 1 ) {
+				$lost[] = __( 'all Reply-To addresses but the first one', 'ux-studio' );
+			}
+			foreach ( $to as $address ) {
+				$out[] = array_merge(
+					$action,
+					array(
+						'to'       => $address,
+						'reply_to' => $reply_to[0] ?? '',
+					)
+				);
+			}
+		}
+		if ( count( $out ) > self::MAX_ACTIONS ) {
+			/* translators: %s: e-mail addresses. */
+			$lost[] = sprintf( __( 'the e-mails to %s (a form keeps five actions)', 'ux-studio' ), implode( ', ', array_column( array_slice( $out, self::MAX_ACTIONS ), 'to' ) ) );
+		}
+		return array_slice( $out, 0, self::MAX_ACTIONS );
+	}
+
+	/**
+	 * @param string[] $lost Extended.
+	 * @return string[] Addresses or merge tags.
+	 */
+	private static function addresses( string $list, array &$lost ): array {
+		$out = array();
+		// A comma inside a quoted name does not split.
+		foreach ( preg_split( '/,(?=(?:[^"]*"[^"]*")*[^"]*$)/', $list ) ?: array() as $piece ) {
+			$piece = trim( $piece );
+			if ( preg_match( '/<([^<>]*)>$/', $piece, $m ) ) {
+				$piece = trim( $m[1] );
+			}
+			if ( '' === $piece ) {
+				continue;
+			}
+			if ( false === strpos( $piece, '@' ) && false === strpos( $piece, '{' ) ) {
+				/* translators: %s: text. */
+				$lost[] = sprintf( __( 'the e-mail recipient "%s" (not an address)', 'ux-studio' ), $piece );
+				continue;
+			}
+			$out[] = $piece;
+		}
+		return array_values( array_unique( $out ) );
+	}
+
+	/**
+	 * The "After submit" redirect to an address the old plugin already redirects to.
+	 *
+	 * @param string[] $lost Extended.
+	 * @return array<string, mixed>|null Null when the address cannot be used.
+	 */
+	protected static function redirect_after( string $url, array &$lost ): ?array {
+		if ( false !== strpos( $url, '{' ) ) {
+			/* translators: %s: address. */
+			$lost[] = sprintf( __( 'the redirect to %s (it contains a smart tag)', 'ux-studio' ), $url );
+			return null;
+		}
+		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+		return array(
+			'mode'              => 'redirect',
+			'redirect_type'     => 'url',
+			'redirect_url'      => $url,
+			// The module blanks an address of another site unless it is explicitly allowed.
+			'redirect_external' => '' !== $host && strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) !== $host,
+		);
 	}
 
 	/** Text (or ready HTML) of an e-mail or a confirmation as HTML. */

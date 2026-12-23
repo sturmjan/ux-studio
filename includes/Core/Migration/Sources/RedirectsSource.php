@@ -412,6 +412,8 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 		// The newest rule wins in the plugin.
 		$rows     = (array) $wpdb->get_results( "SELECT id, sources, url_to, header_code, hits, status, last_accessed FROM {$table} WHERE status <> 'trashed' ORDER BY updated DESC, id DESC", ARRAY_A ); // phpcs:ignore WordPress.DB
 		$position = 0;
+		// With the Redirections module switched off none of the rules redirects anything today.
+		$module_on = in_array( 'redirections', (array) get_option( 'rank_math_modules', array() ), true );
 		foreach ( $rows as $row ) {
 			$code    = (int) $row['header_code'];
 			$sources = @unserialize( (string) $row['sources'], array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- the plugin's own storage format, no objects allowed.
@@ -437,11 +439,11 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 					$sensitive = 'case' !== ( $source['ignore'] ?? '' );
 					$from      = '/' . trim( $pattern, '/' );
 				} elseif ( 'start' === $comparison ) {
-					$from = '^/' . preg_quote( rtrim( $pattern, '/' ), '@' );
+					$from = '^/' . preg_quote( rtrim( $pattern, '/' ) );
 				} elseif ( 'end' === $comparison ) {
-					$from = preg_quote( rtrim( $pattern, '/' ), '@' ) . '(?=\?|$)';
+					$from = preg_quote( rtrim( $pattern, '/' ) ) . '(?=\?|$)';
 				} elseif ( 'contains' === $comparison ) {
-					$from = '^/[^?]*' . preg_quote( rtrim( $pattern, '/' ), '@' );
+					$from = '^/[^?]*' . preg_quote( rtrim( $pattern, '/' ) );
 				} elseif ( 'regex' === $comparison ) {
 					$from = self::rank_math_regex( stripslashes( $pattern ) );
 					if ( '' === $from ) {
@@ -455,6 +457,12 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 					$skip( 'comparison' );
 					continue;
 				}
+				if ( ! $module_on && 'active' === $row['status'] ) {
+					$out['flags']['module_off'] = ( $out['flags']['module_off'] ?? 0 ) + 1;
+				}
+				if ( 'regex' === $type && 410 !== $code ) {
+					$out['flags']['query_dropped'] = ( $out['flags']['query_dropped'] ?? 0 ) + 1;
+				}
 				$out['items'][] = array(
 					'key'            => 'rm:' . (int) $row['id'] . ':' . $n,
 					'label'          => $pattern,
@@ -462,7 +470,7 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 					'match_type'     => $type,
 					'target'         => 410 === $code ? '' : (string) $row['url_to'],
 					'code'           => in_array( $code, Repository::CODES, true ) ? $code : 301,
-					'enabled'        => 'active' === $row['status'],
+					'enabled'        => $module_on && 'active' === $row['status'],
 					'note'           => '',
 					'position'       => $position++,
 					'case_sensitive' => $sensitive,
@@ -645,6 +653,24 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 		}
 		if ( self::RANK_MATH === $this->slug ) {
 			$m->note( __( 'Rank Math stays active, only its redirects are copied. Turn off its Redirections module yourself after the switch.', 'ux-studio' ) );
+			if ( ! empty( $c['flags']['module_off'] ) ) {
+				$m->lossy(
+					sprintf(
+						/* translators: %d: number of rules. */
+						__( 'The Redirections module of Rank Math is off, so %d rules are created turned off.', 'ux-studio' ),
+						$c['flags']['module_off']
+					)
+				);
+			}
+			if ( ! empty( $c['flags']['query_dropped'] ) ) {
+				$m->lossy(
+					sprintf(
+						/* translators: %d: number of rules. */
+						__( 'Rank Math added the query string of the visitor (?utm=...) to the target. The module does not do that for %d rules that became regular expressions.', 'ux-studio' ),
+						$c['flags']['query_dropped']
+					)
+				);
+			}
 			if ( ! empty( $c['flags']['partial_regex'] ) ) {
 				$m->lossy(
 					sprintf(

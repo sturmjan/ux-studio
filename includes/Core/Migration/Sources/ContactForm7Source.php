@@ -97,7 +97,7 @@ final class ContactForm7Source extends AbstractFormsSource {
 			$label     = self::label_before( substr( $template, 0, $offset ), $preceding );
 			$before    = $offset + strlen( $match[0][0] );
 			$atts      = (string) ( $match[3][0] ?? '' );
-			$content   = trim( wp_strip_all_tags( (string) ( $match[4][0] ?? '' ) ) );
+			$content   = trim( (string) ( $match[4][0] ?? '' ) );
 			preg_match_all( '/"([^"]*)"|\'([^\']*)\'/', $atts, $quoted, PREG_SET_ORDER );
 			$values  = array_map( static fn( array $q ): string => $q[2] ?? $q[1], $quoted );
 			$options = preg_split( '/\s+/', trim( (string) preg_replace( '/"[^"]*"|\'[^\']*\'/', ' ', $atts ) ), -1, PREG_SPLIT_NO_EMPTY ) ?: array();
@@ -224,6 +224,7 @@ final class ContactForm7Source extends AbstractFormsSource {
 			}
 			$actions[] = $this->mail_action( $mail, $map, $lost );
 		}
+		$actions = self::email_actions( $actions, $lost );
 
 		if ( '' !== trim( $props['extra'] ) ) {
 			$lost[] = __( 'the additional settings of the form', 'ux-studio' );
@@ -311,7 +312,10 @@ final class ContactForm7Source extends AbstractFormsSource {
 			'from_name'     => $from_name,
 			'from_email'    => $from_email,
 			'reply_to'      => $reply_to,
-			'message'       => self::html( $replace( (string) ( $mail['body'] ?? '' ) ), ! empty( $mail['use_html'] ) ),
+			// A plain text body is escaped, or `<address>` would be read as a tag and disappear.
+			'message'       => ! empty( $mail['use_html'] )
+				? $replace( (string) ( $mail['body'] ?? '' ) )
+				: self::html( esc_html( $replace( (string) ( $mail['body'] ?? '' ) ) ), false ),
 			'include_table' => false,
 		);
 	}

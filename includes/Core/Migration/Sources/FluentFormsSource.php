@@ -137,6 +137,8 @@ final class FluentFormsSource extends AbstractFormsSource {
 			);
 		}
 
+		$actions = self::email_actions( $actions, $lost );
+
 		$confirmation = (array) ( $settings['confirmation'] ?? array() );
 		$after        = array(
 			'mode'    => 'replace',
@@ -144,11 +146,7 @@ final class FluentFormsSource extends AbstractFormsSource {
 		);
 		$to_type      = (string) ( $confirmation['redirectTo'] ?? 'samePage' );
 		if ( 'customUrl' === $to_type && ! empty( $confirmation['customUrl'] ) ) {
-			$after = array(
-				'mode'          => 'redirect',
-				'redirect_type' => 'url',
-				'redirect_url'  => (string) $confirmation['customUrl'],
-			);
+			$after = self::redirect_after( (string) $confirmation['customUrl'], $lost ) ?? $after;
 		} elseif ( 'customPage' === $to_type && ! empty( $confirmation['customPage'] ) ) {
 			$after = array(
 				'mode'             => 'redirect',
