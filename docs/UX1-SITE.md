@@ -13,6 +13,13 @@ The export only reads the site and refuses a directory inside the web root. It h
 (authors, comments, subscribers): delete it after the import. User logins, password hashes and
 secrets of modules are never written; the names of the secrets are in `report.json`.
 
+Only public post types are exported. Form submissions, form definitions, orders, bookings and logs
+never are. Another non-public type (also one whose plugin is not loaded) is kept only when named in
+`--keep-types=a,b`; its entries are drafts without addresses. Files in protected folders
+(`woocommerce_uploads/`, `edd/`, form uploads, folders closed by `.htaccess`, downloads that need a
+sign-in) and fields, meta, options and settings that look like passwords or keys are left out. All of
+it is named in `report.json`.
+
 Load plugins and theme (no `--skip-plugins`, `--skip-themes`): without them post types and
 taxonomies are unknown, so addresses and field definitions are missing.
 

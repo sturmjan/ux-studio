@@ -31,6 +31,16 @@ final class SiteExport {
 	/** Types that hold data a CMS cannot show: counted, never exported. */
 	private const PRIVATE_TYPES = array( 'shop_order', 'shop_order_refund', 'shop_order_placehold', 'shop_coupon', 'shop_subscription', 'flamingo_contact', 'flamingo_inbound' );
 
+	/** Types that hold form submissions, form definitions, orders, bookings or logs: never exported. */
+	private const SUBMISSION_TYPES = array(
+		'feedback', 'nf_sub', 'wpcf7_contact_form', 'wpforms', 'wpforms_log', 'wpforms-log', 'flamingo_outbound', 'frm_form_actions', 'mc4wp-form',
+		'edd_log', 'edd_payment', 'edd_discount', 'edd_license', 'give_payment', 'give_log', 'mphb_booking', 'mphb_payment', 'wc_booking',
+		'tribe_rsvp_attendees', 'tribe_tpp_attendees', 'tec_tc_order', 'tec_tc_attendee', 'shop_webhook', 'email_log', 'stream',
+	);
+
+	/** Upload folders that are not public: paid downloads and files people sent through forms. */
+	private const PROTECTED_DIRS = array( 'woocommerce_uploads', 'edd', 'gravity_forms', 'wpforms', 'wpcf7_uploads', 'ninja-forms' );
+
 	private const INTERNAL_TAXONOMIES = array(
 		'nav_menu', 'link_category', 'post_format', 'product_type', 'product_visibility', 'product_shipping_class',
 		'elementor_library_type', 'elementor_library_category', 'action-group', 'wp_theme', 'wp_template_part_area', 'wp_pattern_category',
@@ -57,12 +67,21 @@ final class SiteExport {
 	/** @var array<int, true> */
 	private array $authors = array();
 
-	public static function run( string $dir ): array {
-		return ( new self( $dir ) )->export();
+	/** @var string[] Non-public post types the operator wants to keep, as drafts without addresses. */
+	private array $keep = array();
+
+	/** @var array<string, bool> Upload folder => its .htaccess denies the web. */
+	private array $denied = array();
+
+	/** @param string[] $keep Non-public post types to export nevertheless. */
+	public static function run( string $dir, array $keep = array() ): array {
+		$export       = new self( $dir );
+		$export->keep = $keep;
+		return $export->export();
 	}
 
 	/** The WP-CLI side of the export: the directory must be outside the web root. */
-	public static function cli( string $output ): void {
+	public static function cli( string $output, string $keep = '' ): void {
 		$parent = '' === $output ? false : realpath( dirname( $output ) );
 		if ( false === $parent ) {
 			\WP_CLI::error( 'The parent directory of the output does not exist.' );
@@ -72,7 +91,7 @@ final class SiteExport {
 			\WP_CLI::error( 'Write the export outside the web root: it contains personal data.' );
 		}
 		try {
-			$result = self::run( $output );
+			$result = self::run( $output, array_values( array_filter( array_map( 'trim', explode( ',', $keep ) ) ) ) );
 		} catch ( \RuntimeException $e ) {
 			\WP_CLI::error( $e->getMessage() );
 		}
@@ -95,7 +114,7 @@ final class SiteExport {
 		$taxonomies       = $this->taxonomies( array_keys( $types ) );
 		$this->terms( $taxonomies );
 		foreach ( array_keys( $types ) as $type ) {
-			$this->content( $type, array_keys( $taxonomies ) );
+			$this->content( $type, array_keys( $taxonomies ), (bool) $types[ $type ]['public'] );
 		}
 		$this->media();
 		$this->users();
@@ -133,6 +152,9 @@ final class SiteExport {
 		}
 		foreach ( $this->fields->hidden as $key => $count ) {
 			$this->out->note( 'hidden-meta:' . $key, 'Hidden meta of a plugin or theme is not transferred.', $count );
+		}
+		foreach ( $this->fields->secrets as $key => $count ) {
+			$this->out->note( 'secret-meta:' . $key, 'A field or meta value that looks like a password or key is not exported: enter it by hand.', $count );
 		}
 		if ( '' !== $wpdb->last_error ) {
 			throw new \RuntimeException( 'Database read failed: ' . $wpdb->last_error );
@@ -194,19 +216,28 @@ final class SiteExport {
 				$this->out->note( 'type:' . $name, 'Templates of a page builder are design, not content: they are not exported.', $count );
 				continue;
 			}
+			if ( in_array( $name, self::SUBMISSION_TYPES, true ) ) {
+				$this->out->note( 'type:' . $name, 'Form submissions, form definitions, bookings and logs are not content: they are not exported.', $count );
+				continue;
+			}
 			$object = get_post_type_object( $name );
-			if ( null === $object ) {
-				$this->out->note( 'type:' . $name, 'The plugin or theme that registers this type is not loaded: entries are exported without addresses and field definitions.', $count );
+			$public = in_array( $name, array( 'post', 'page' ), true ) || ( $object && ( $object->publicly_queryable || ( ! empty( $object->_builtin ) && $object->public ) ) );
+			if ( ! $public ) {
+				if ( ! in_array( $name, $this->keep, true ) ) {
+					$this->out->note( 'type:' . $name, null === $object ? 'The plugin or theme that registers this type is not loaded, so it may hold private data: it is not exported (--keep-types keeps it as drafts).' : 'This type is not public on the source: it is not exported (--keep-types keeps it as drafts).', $count );
+					continue;
+				}
+				$this->out->note( 'type:' . $name, 'A non-public type is kept on request: its entries are drafts without addresses.', $count );
 			}
 			$types[ $name ] = array(
 				'name'         => $name,
 				'label'        => $object ? (string) $object->labels->name : ucfirst( $name ),
 				'singular'     => $object ? (string) $object->labels->singular_name : ucfirst( $name ),
-				'public'       => $object ? (bool) $object->publicly_queryable || in_array( $name, array( 'post', 'page' ), true ) : false,
+				'public'       => $public,
 				'hierarchical' => $object ? (bool) $object->hierarchical : false,
 				'comments'     => $object ? post_type_supports( $name, 'comments' ) : false,
 				'count'        => $count,
-				'archive'      => $object && $object->has_archive ? $this->relative( (string) get_post_type_archive_link( $name ) ) : '',
+				'archive'      => $public && $object && $object->has_archive ? $this->relative( (string) get_post_type_archive_link( $name ) ) : '',
 			);
 		}
 		// Posts and pages first: later types may refer to them.
@@ -383,15 +414,14 @@ final class SiteExport {
 	}
 
 	/** @param string[] $taxonomies Exported taxonomies. */
-	private function content( string $type, array $taxonomies ): void {
+	private function content( string $type, array $taxonomies, bool $public ): void {
 		global $wpdb;
-		$registered = null !== get_post_type_object( $type );
 		$last       = 0;
 		do {
 			$posts = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->posts} WHERE post_type = %s AND post_status NOT IN ('trash','auto-draft','inherit') AND ID > %d ORDER BY ID ASC LIMIT 200", $type, $last ) );
 			foreach ( $posts as $post ) {
 				$last = (int) $post->ID;
-				$this->post( $post, $registered, $taxonomies );
+				$this->post( $post, $public, $taxonomies );
 			}
 			if ( function_exists( 'wp_cache_flush_runtime' ) ) {
 				wp_cache_flush_runtime();
@@ -400,7 +430,7 @@ final class SiteExport {
 	}
 
 	/** @param string[] $taxonomies Exported taxonomies. */
-	private function post( \stdClass $post, bool $registered, array $taxonomies ): void {
+	private function post( \stdClass $post, bool $public, array $taxonomies ): void {
 		global $wpdb;
 		$id     = (int) $post->ID;
 		$meta   = $this->meta( $wpdb->postmeta, 'post_id', $id );
@@ -413,6 +443,9 @@ final class SiteExport {
 			$status = 'draft';
 		} elseif ( ! in_array( $status, array( 'publish', 'draft', 'future', 'pending' ), true ) ) {
 			$this->out->note( 'status:' . $status, 'Entries with a status of a plugin are imported as drafts.', 1 );
+			$status = 'draft';
+		}
+		if ( ! $public ) {
 			$status = 'draft';
 		}
 		$terms = array();
@@ -453,7 +486,7 @@ final class SiteExport {
 			'author'      => (int) $post->post_author,
 			'parent'      => (int) $post->post_parent,
 			'order'       => (int) $post->menu_order,
-			'url'         => $registered && 'publish' === $status ? $this->relative( (string) get_permalink( $id ) ) : '',
+			'url'         => $public && 'publish' === $status ? $this->relative( (string) get_permalink( $id ) ) : '',
 			'old_slugs'   => array_values( array_map( 'urldecode', $meta['_wp_old_slug'] ?? array() ) ),
 			'template'    => (string) ( $meta['_wp_page_template'][0] ?? '' ),
 			'sticky'      => in_array( $id, (array) get_option( 'sticky_posts', array() ), false ), // phpcs:ignore WordPress.PHP.StrictInArray.FoundNonStrictFalse
@@ -677,15 +710,60 @@ final class SiteExport {
 		return array_filter( $out, static fn( $value ): bool => '' !== $value && array() !== $value );
 	}
 
+	/** Whether a path below the uploads directory is closed to the public. */
+	private function protected_file( string $file, string $basedir ): bool {
+		$file = str_replace( '\\', '/', $file );
+		// Stored outside the uploads directory.
+		if ( '/' === ( $file[0] ?? '' ) || preg_match( '#^[a-z]:/#i', $file ) || false !== strpos( "/{$file}/", '/../' ) ) {
+			return true;
+		}
+		$dirs = explode( '/', $file );
+		array_pop( $dirs );
+		if ( array_intersect( $dirs, self::PROTECTED_DIRS ) ) {
+			return true;
+		}
+		$path = rtrim( $basedir, '/\\' );
+		foreach ( $dirs as $dir ) {
+			$path .= '/' . $dir;
+			if ( ! isset( $this->denied[ $path ] ) ) {
+				$rules = is_file( $path . '/.htaccess' ) ? (string) file_get_contents( $path . '/.htaccess' ) : '';
+				// A rule for some file names only (usually PHP) does not close the folder.
+				$rules                 = (string) preg_replace( '#<(Files|FilesMatch)\b.*?</\1>#is', '', $rules );
+				$this->denied[ $path ] = (bool) preg_match( '/^\s*(deny\s+from\s+all|require\s+all\s+denied)/im', $rules );
+			}
+			if ( $this->denied[ $path ] ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private function media(): void {
 		global $wpdb;
-		$last = 0;
+		$last    = 0;
+		$basedir = (string) wp_get_upload_dir()['basedir'];
+		// Files of downloads that ask for a sign-in, also when they were never moved away.
+		$login = array();
+		$table = $wpdb->prefix . 'uxstudio_download_files';
+		if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+			$login = array_map( 'intval', (array) $wpdb->get_col( "SELECT attachment_id FROM {$table} WHERE require_login = 1" ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+		}
+		$private = array_merge( self::PRIVATE_TYPES, self::SUBMISSION_TYPES );
 		do {
-			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_excerpt, post_content, post_mime_type FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_status <> 'trash' AND ID > %d ORDER BY ID ASC LIMIT 500", $last ) );
+			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_parent, post_title, post_excerpt, post_content, post_mime_type FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_status <> 'trash' AND ID > %d ORDER BY ID ASC LIMIT 500", $last ) );
 			foreach ( $rows as $row ) {
 				$last = (int) $row->ID;
-				if ( '' !== (string) get_post_meta( $last, '_uxstudio_df_original_file', true ) ) {
+				if ( '' !== (string) get_post_meta( $last, '_uxstudio_df_original_file', true ) || in_array( $last, $login, true ) ) {
 					$this->out->note( 'protected-file', 'A file that only signed-in users may download is not exported: EmDash media are public. Move it by hand.', 1 );
+					continue;
+				}
+				if ( (int) $row->post_parent > 0 && in_array( (string) get_post_type( (int) $row->post_parent ), $private, true ) ) {
+					$this->out->note( 'private-attachment', 'A file attached to an order, a form submission or a log is not exported.', 1 );
+					continue;
+				}
+				$file = (string) get_post_meta( $last, '_wp_attached_file', true );
+				if ( $this->protected_file( $file, $basedir ) ) {
+					$this->out->note( 'protected-file:' . $last . ' ' . basename( $file ), 'A file in a protected folder is not exported: EmDash media are public. Move it by hand.' );
 					continue;
 				}
 				$url = (string) wp_get_attachment_url( $last );
@@ -694,7 +772,7 @@ final class SiteExport {
 					array(
 						'id'      => $last,
 						'url'     => $url,
-						'file'    => (string) get_post_meta( $last, '_wp_attached_file', true ),
+						'file'    => $file,
 						'mime'    => (string) $row->post_mime_type,
 						'title'   => (string) $row->post_title,
 						'alt'     => (string) get_post_meta( $last, '_wp_attachment_image_alt', true ),
@@ -891,7 +969,7 @@ final class SiteExport {
 		foreach ( (array) $wpdb->get_results( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'options\\_%' OR option_name LIKE '\\_options\\_%'", ARRAY_A ) as $row ) {
 			$name = (string) $row['option_name'];
 			$key  = '_' === $name[0] ? '_' . substr( $name, 9 ) : substr( $name, 8 );
-			if ( preg_match( '/secret|passw|token|api_?key|private|licen[sc]e/i', $key ) ) {
+			if ( SiteFields::is_secret( ltrim( $key, '_' ) ) ) {
 				$this->out->note( 'secret:options.' . ltrim( $key, '_' ), 'An option that looks like a secret is not exported.' );
 				continue;
 			}

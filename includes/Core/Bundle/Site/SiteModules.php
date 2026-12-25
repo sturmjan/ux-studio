@@ -25,10 +25,6 @@ final class SiteModules {
 		'download-files', 'instagram-feed', 'dns-manager', 'push-notifications',
 	);
 
-	/** Settings keys that hold a secret. */
-	private const SECRET = '/secret|passw|token|api_?key|apikey|private|licen[sc]e|salt|credential|(^|_)key$/i';
-	private const PUBLIC_KEYS = array( 'turnstile_site_key' );
-
 	private SiteWriter $out;
 
 	public function __construct( SiteWriter $out ) {
@@ -75,7 +71,7 @@ final class SiteModules {
 	 */
 	private function clean( string $id, array $values ): array {
 		foreach ( $values as $key => $value ) {
-			if ( is_string( $key ) && preg_match( self::SECRET, $key ) && ! in_array( $key, self::PUBLIC_KEYS, true ) ) {
+			if ( is_string( $key ) && SiteFields::is_secret( $key ) ) {
 				unset( $values[ $key ] );
 				if ( '' !== $value && false !== $value && null !== $value && array() !== $value && ! is_bool( $value ) ) {
 					$this->out->note( "secret:{$id}.{$key}", 'A secret is stored on the source. It is not exported: enter it by hand in EmDash.' );

@@ -20,6 +20,17 @@ final class SiteFields {
 	/** Hidden keys of WordPress itself or keys the export reads elsewhere. */
 	private const KNOWN_HIDDEN = '/^_(edit_|wp_|thumbnail_id$|oembed_|pingme$|encloseme$|yoast_|yst_|menu_item_|elementor|bricks_|price$|regular_price$|sale_price$|sku$|stock|manage_stock$|product_|weight$|length$|width$|height$|visibility$|virtual$|downloadable|tax_|wc_|links_to$|uxstudio_|sale_price_dates|backorders$|sold_individually$|children$|default_attributes$|variation_description$)/';
 
+	/** Names of fields, meta keys, options and settings whose values are secrets. */
+	private const SECRET = '/secret|passw|pass_?word|heslo|pwd|(^|[_\-\s])pass($|[_\-\s])|token|api[_-]?key|apikey|access[_-]?key|private|licen[sc]e|salt|credential|webhook|nonce|(^|[_-])auth($|[_-])|(^|[_-])key($|[_-])|_key$/i';
+	private const PUBLIC_NAMES = '/(^|_)(site|publishable|public)_?key$/i';
+
+	public static function is_secret( string $name ): bool {
+		return 1 === preg_match( self::SECRET, $name ) && 1 !== preg_match( self::PUBLIC_NAMES, $name );
+	}
+
+	/** @var array<string, int> Names that were left out because they look like secrets. */
+	public array $secrets = array();
+
 	/** @var array<string, array<string, mixed>>|null ACF definitions by field key. */
 	private ?array $defs = null;
 
@@ -159,10 +170,14 @@ final class SiteFields {
 			$name = (string) $name;
 			$ref  = (string) ( $meta[ '_' . $name ][0] ?? '' );
 			if ( 0 === strpos( $ref, 'field_' ) && isset( $defs[ $ref ] ) && empty( $defs[ $ref ]['sub_of'] ) && '_' !== ( $name[0] ?? '' ) ) {
-				$def                           = $defs[ $ref ];
-				$out[ $name ]                  = self::value( $def, $name, $meta );
+				$def     = $defs[ $ref ];
+				$acf[]   = $name . '_';
+				if ( 'password' === $def['type'] || self::is_secret( $name ) ) {
+					$this->skip( $name );
+					continue;
+				}
+				$out[ $name ]                  = $this->value( $def, $name, $meta );
 				$this->used[ $owner ][ $name ] = $def;
-				$acf[]                         = $name . '_';
 			}
 		}
 		foreach ( $meta as $name => $values ) {
@@ -176,18 +191,48 @@ final class SiteFields {
 				}
 				continue;
 			}
+			$def = $defs[ (string) ( $meta[ '_' . $name ][0] ?? '' ) ] ?? null;
+			if ( self::is_secret( $name ) || ( $def && 'password' === $def['type'] ) ) {
+				$this->skip( $name );
+				continue;
+			}
 			foreach ( $acf as $prefix ) {
 				if ( 0 === strpos( $name, $prefix ) && isset( $meta[ '_' . $name ] ) ) {
 					continue 2;
 				}
 			}
 			$decoded = array_map( array( self::class, 'decode' ), $values );
-			$value   = 1 === count( $decoded ) ? $decoded[0] : array_values( $decoded );
+			$value   = $this->scrub( 1 === count( $decoded ) ? $decoded[0] : array_values( $decoded ), $name );
 			if ( '' !== $value && null !== $value && array() !== $value ) {
 				$out[ $name ] = $value;
 			}
 		}
 		return $out;
+	}
+
+	private function skip( string $name ): void {
+		$this->secrets[ $name ] = ( $this->secrets[ $name ] ?? 0 ) + 1;
+	}
+
+	/**
+	 * Takes secrets out of the keys of a nested value.
+	 *
+	 * @param mixed $value Decoded value.
+	 * @return mixed
+	 */
+	private function scrub( $value, string $path ) {
+		if ( ! is_array( $value ) ) {
+			return $value;
+		}
+		foreach ( $value as $key => $item ) {
+			if ( is_string( $key ) && self::is_secret( $key ) ) {
+				unset( $value[ $key ] );
+				$this->skip( $path . '.' . $key );
+			} else {
+				$value[ $key ] = $this->scrub( $item, $path . '.' . $key );
+			}
+		}
+		return $value;
 	}
 
 	/**
@@ -212,27 +257,27 @@ final class SiteFields {
 	 * @param array<string, array<int, string>> $meta   All meta.
 	 * @return mixed
 	 */
-	private static function value( array $def, string $prefix, array $meta ) {
+	private function value( array $def, string $prefix, array $meta ) {
 		$type   = (string) $def['type'];
 		$stored = self::decode( (string) ( $meta[ $prefix ][0] ?? '' ) );
 		if ( 'repeater' === $type ) {
 			$rows = array();
 			for ( $i = 0; $i < min( 500, (int) $stored ); $i++ ) {
-				$rows[] = self::row( (array) ( $def['sub'] ?? array() ), "{$prefix}_{$i}_", $meta );
+				$rows[] = $this->row( (array) ( $def['sub'] ?? array() ), "{$prefix}_{$i}_", $meta );
 			}
 			return $rows;
 		}
 		if ( 'group' === $type ) {
-			return self::row( (array) ( $def['sub'] ?? array() ), "{$prefix}_", $meta );
+			return $this->row( (array) ( $def['sub'] ?? array() ), "{$prefix}_", $meta );
 		}
 		if ( 'flexible_content' === $type ) {
 			$rows = array();
 			foreach ( array_values( (array) $stored ) as $i => $layout ) {
-				$rows[] = array( '_layout' => (string) $layout ) + self::row( (array) ( $def['layouts'][ (string) $layout ] ?? array() ), "{$prefix}_{$i}_", $meta );
+				$rows[] = array( '_layout' => (string) $layout ) + $this->row( (array) ( $def['layouts'][ (string) $layout ] ?? array() ), "{$prefix}_{$i}_", $meta );
 			}
 			return $rows;
 		}
-		return $stored;
+		return $this->scrub( $stored, $prefix );
 	}
 
 	/**
@@ -240,11 +285,13 @@ final class SiteFields {
 	 * @param array<string, array<int, string>> $meta   All meta.
 	 * @return array<string, mixed>
 	 */
-	private static function row( array $subs, string $prefix, array $meta ): array {
+	private function row( array $subs, string $prefix, array $meta ): array {
 		$row = array();
 		foreach ( $subs as $sub ) {
-			if ( '' !== $sub['name'] ) {
-				$row[ $sub['name'] ] = self::value( $sub, $prefix . $sub['name'], $meta );
+			if ( '' !== $sub['name'] && ( 'password' === $sub['type'] || self::is_secret( $sub['name'] ) ) ) {
+				$this->skip( $prefix . $sub['name'] );
+			} elseif ( '' !== $sub['name'] ) {
+				$row[ $sub['name'] ] = $this->value( $sub, $prefix . $sub['name'], $meta );
 			}
 		}
 		return $row;

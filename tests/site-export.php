@@ -96,6 +96,28 @@ $read = $fields->read(
 );
 $assert( 'repeater is read and its rows are not repeated', array( 'rows' => array( array( 'title' => 'A' ), array( 'title' => 'B' ) ), 'color' => 'red' ) === $read );
 $assert( 'hidden meta is counted', isset( $fields->hidden['_private'] ) );
+
+$prop->setValue( $fields, array(
+	'field_p' => array( 'name' => 'gate', 'label' => 'Gate', 'type' => 'password', 'sub_of' => false ),
+	'field_g' => array( 'name' => 'mail', 'label' => 'Mail', 'type' => 'group', 'sub' => array( array( 'name' => 'smtp_pwd', 'label' => 'P', 'type' => 'text' ), array( 'name' => 'host', 'label' => 'H', 'type' => 'text' ) ), 'sub_of' => false ),
+) );
+$read = $fields->read(
+	'page',
+	array(
+		'gate'       => array( 'PLACEHOLDER_A' ),
+		'_gate'      => array( 'field_p' ),
+		'mail'       => array( '' ),
+		'_mail'      => array( 'field_g' ),
+		'mail_host'  => array( 'h' ),
+		'stripe_key' => array( 'PLACEHOLDER_B' ),
+		'auth_salt'  => array( 'PLACEHOLDER_C' ),
+		'config'     => array( serialize( array( 'api_key' => 'PLACEHOLDER_D', 'title' => 't' ) ) ),
+		'author'     => array( 'me' ),
+	)
+);
+$assert( 'secret fields and meta are left out', false === strpos( json_encode( $read ), 'PLACEHOLDER' ) && 'me' === $read['author'] && array( 'host' => 'h' ) === $read['mail'] && array( 'title' => 't' ) === $read['config'] );
+$assert( 'skipped secrets are named', isset( $fields->secrets['gate'], $fields->secrets['stripe_key'], $fields->secrets['config.api_key'] ) );
+$assert( 'a public site key is not a secret', ! SiteFields::is_secret( 'turnstile_site_key' ) && SiteFields::is_secret( 'smtp_pass' ) );
 $object = SiteFields::decode( 'O:8:"stdClass":1:{s:1:"a";i:1;}' );
 $assert( 'objects are never instantiated', ! is_object( $object ) );
 
@@ -114,5 +136,48 @@ $html = $method->invoke(
 	)
 );
 $assert( 'texts and images of a Bricks page move', false !== strpos( $html, '<h1>Title</h1>' ) && false !== strpos( $html, '<p>Body</p>' ) && false !== strpos( $html, 'a.jpg' ) );
+
+$inner = ( new ReflectionClass( \UxStudio\Core\Bundle\Site\SiteExport::class ) )->newInstanceWithoutConstructor();
+$guard = new ReflectionMethod( $inner, 'protected_file' );
+$guard->setAccessible( true );
+$base = sys_get_temp_dir() . '/uxstudio-uploads-' . bin2hex( random_bytes( 6 ) );
+mkdir( $base . '/closed/2026', 0700, true );
+file_put_contents( $base . '/closed/.htaccess', "Require all denied\n" );
+file_put_contents( $base . '/.htaccess', "<Files *.php>\ndeny from all\n</Files>\n" );
+$is = static fn( string $file ): bool => $guard->invoke( $inner, $file, $base );
+$assert( 'protected folders are recognised', $is( 'closed/2026/a.zip' ) && $is( 'woocommerce_uploads/2026/a.zip' ) && $is( 'edd/a.pdf' ) && $is( '/srv/private/a.pdf' ) );
+$assert( 'a rule for PHP files only does not close the uploads', ! $is( '2026/01/a.jpg' ) );
+unlink( $base . '/closed/.htaccess' );
+unlink( $base . '/.htaccess' );
+rmdir( $base . '/closed/2026' );
+rmdir( $base . '/closed' );
+rmdir( $base );
+
+$types = array();
+foreach ( array( 'post' => array( true, true ), 'testimonial' => array( false, false ), 'kept' => array( false, false ), 'nf_sub' => array( true, false ), 'gone' => null ) as $name => $flags ) {
+	if ( null !== $flags ) {
+		$types[ $name ] = (object) array( 'publicly_queryable' => $flags[0], 'public' => $flags[0], '_builtin' => $flags[1], 'hierarchical' => false, 'has_archive' => false, 'labels' => (object) array( 'name' => $name, 'singular_name' => $name ) );
+	}
+}
+function get_post_type_object( $name ) { global $types; return $types[ $name ] ?? null; }
+function post_type_supports() { return false; }
+$wpdb = new class() {
+	public $posts = 'wp_posts';
+	public function get_results() { return array_map( static fn( string $type ) => (object) array( 'post_type' => $type, 'n' => 1 ), array( 'post', 'testimonial', 'kept', 'nf_sub', 'feedback', 'gone' ) ); }
+};
+$dir    = sys_get_temp_dir() . '/uxstudio-site-' . bin2hex( random_bytes( 6 ) );
+$writer = new SiteWriter( $dir );
+foreach ( array( 'out' => $writer, 'keep' => array( 'kept', 'nf_sub' ) ) as $property => $value ) {
+	$set = new ReflectionProperty( $inner, $property );
+	$set->setAccessible( true );
+	$set->setValue( $inner, $value );
+}
+$method = new ReflectionMethod( $inner, 'post_types' );
+$method->setAccessible( true );
+$found = $method->invoke( $inner );
+$assert( 'only public and explicitly kept types are exported', array( 'post', 'kept' ) === array_keys( $found ) && false === $found['kept']['public'] );
+$writer->finish( array() );
+array_map( 'unlink', glob( $dir . '/*' ) );
+rmdir( $dir );
 
 exit( $failures ? 1 : 0 );

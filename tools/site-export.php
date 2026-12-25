@@ -2,7 +2,7 @@
 /**
  * Exports a WordPress site for EmDash without installing anything into it:
  *
- *   wp eval-file /path/to/ux-studio/tools/site-export.php /path/outside/webroot/export
+ *   wp eval-file /path/to/ux-studio/tools/site-export.php /path/outside/webroot/export [non-public,types,to,keep]
  *
  * With UX1 Studio installed, `wp uxstudio bundle site --output=<dir>` does the same.
  *
@@ -22,4 +22,4 @@ foreach ( array( 'PublicRoots', 'Site/SiteWriter', 'Site/SiteFields', 'Site/Site
 		require_once dirname( __DIR__ ) . "/includes/Core/Bundle/{$uxstudio_file}.php";
 	}
 }
-\UxStudio\Core\Bundle\Site\SiteExport::cli( $uxstudio_site_dir );
+\UxStudio\Core\Bundle\Site\SiteExport::cli( $uxstudio_site_dir, (string) ( $args[1] ?? '' ) );

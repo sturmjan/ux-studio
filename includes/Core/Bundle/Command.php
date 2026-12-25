@@ -116,6 +116,9 @@ final class Command {
 	 * --output=<dir>
 	 * : New or empty directory outside the web root. It holds personal data.
 	 *
+	 * [--keep-types=<list>]
+	 * : Non-public post types to export nevertheless, separated by commas. They become drafts.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp uxstudio bundle site --output=/root/site-export
@@ -124,6 +127,6 @@ final class Command {
 	 * @param array<string, mixed> $assoc Options.
 	 */
 	public function site( array $args, array $assoc ): void {
-		Site\SiteExport::cli( (string) ( $assoc['output'] ?? '' ) );
+		Site\SiteExport::cli( (string) ( $assoc['output'] ?? '' ), (string) ( $assoc['keep-types'] ?? '' ) );
 	}
 }
