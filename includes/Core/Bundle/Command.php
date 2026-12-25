@@ -107,4 +107,23 @@ final class Command {
 		}
 		\WP_CLI::success( 'Bundle written: ' . $output );
 	}
+
+	/**
+	 * Export the content, users, menus, redirects and module settings for the EmDash site importer.
+	 *
+	 * ## OPTIONS
+	 *
+	 * --output=<dir>
+	 * : New or empty directory outside the web root. It holds personal data.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp uxstudio bundle site --output=/root/site-export
+	 *
+	 * @param string[]             $args  Positional arguments.
+	 * @param array<string, mixed> $assoc Options.
+	 */
+	public function site( array $args, array $assoc ): void {
+		Site\SiteExport::cli( (string) ( $assoc['output'] ?? '' ) );
+	}
 }

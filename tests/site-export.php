@@ -1,0 +1,102 @@
+<?php
+// Test only: never runs over HTTP (the release zip also excludes tests/).
+if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { exit; }
+/**
+ * Standalone test of the ux1-site export: files and manifest, custom fields, no secrets (docs/UX1-SITE.md).
+ *
+ *   php tests/site-export.php
+ *
+ * Needs no WordPress and no database. Exits non-zero when any case fails.
+ *
+ * @package UxStudio
+ */
+
+// phpcs:disable
+
+define( 'ABSPATH', __DIR__ . '/' );
+define( 'ARRAY_A', 'ARRAY_A' );
+require_once dirname( __DIR__ ) . '/includes/Autoloader.php';
+define( 'UXSTUDIO_PATH', dirname( __DIR__ ) . '/' );
+\UxStudio\Autoloader::register();
+
+use UxStudio\Core\Bundle\Site\SiteFields;
+use UxStudio\Core\Bundle\Site\SiteModules;
+use UxStudio\Core\Bundle\Site\SiteWriter;
+
+$options = array(
+	'uxstudio_active_modules'   => array( 'top-bar', 'white-label' ),
+	'uxstudio_top_bar'          => array( 'interval' => 5, 'api_key' => 'PLACEHOLDER_KEY', 'nested' => array( 'client_secret' => 'PLACEHOLDER_NESTED' ), 'turnstile_site_key' => 'public' ),
+	'uxstudio_secret_something' => 'PLACEHOLDER_OPTION',
+);
+function get_option( $name, $default = false ) { global $options; return $options[ $name ] ?? $default; }
+
+$wpdb = new class() {
+	public $prefix = 'wp_';
+	public $posts = 'wp_posts';
+	public $options = 'wp_options';
+	public function get_results() { return array(); }
+	public function get_col() { return array( 'uxstudio_secret_something' ); }
+	public function get_var() { return null; }
+	public function prepare( $query ) { return $query; }
+	public function esc_like( $text ) { return $text; }
+};
+
+$failures = 0;
+$assert   = static function ( string $name, bool $ok ) use ( &$failures ): void {
+	echo ( $ok ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+	$failures += $ok ? 0 : 1;
+};
+
+$dir = sys_get_temp_dir() . '/uxstudio-site-' . bin2hex( random_bytes( 6 ) );
+$out = new SiteWriter( $dir );
+( new SiteModules( $out ) )->export();
+$out->record( 'content', array( 'id' => 1 ) );
+$out->note( 'thing', 'Reason.', 2 );
+$out->note( 'thing', 'Reason.', 3 );
+$result   = $out->finish( array( 'url' => 'https://example.test/' ) );
+$manifest = json_decode( (string) file_get_contents( $dir . '/manifest.json' ), true );
+$all      = '';
+foreach ( glob( $dir . '/*' ) as $file ) {
+	$all .= (string) file_get_contents( $file );
+}
+$assert( 'manifest names the format', 'ux1-site' === $manifest['format'] && 1 === $manifest['schema_version'] );
+$assert( 'checksums match', hash_file( 'sha256', $dir . '/content.ndjson' ) === $manifest['files']['content.ndjson']['sha256'] );
+$assert( 'no secret value is written', false === strpos( $all, 'PLACEHOLDER' ) );
+$assert( 'public key stays', false !== strpos( $all, '"turnstile_site_key":"public"' ) );
+$items = array_column( $result['report'], 'item' );
+$assert( 'secrets are named', ! array_diff( array( 'secret:top-bar.api_key', 'secret:top-bar.client_secret', 'secret:something' ), $items ) );
+$assert( 'module without a counterpart is reported', in_array( 'module:white-label', $items, true ) );
+$assert( 'counts add up', 5 === array_column( $result['report'], 'count', 'item' )['thing'] );
+try {
+	new SiteWriter( $dir );
+	$assert( 'a used directory is refused', false );
+} catch ( \RuntimeException $e ) {
+	$assert( 'a used directory is refused', true );
+}
+array_map( 'unlink', glob( $dir . '/*' ) );
+rmdir( $dir );
+
+$fields = new SiteFields();
+$prop   = new ReflectionProperty( SiteFields::class, 'defs' );
+$prop->setAccessible( true );
+$sub = array( 'name' => 'title', 'label' => 'Title', 'type' => 'text' );
+$prop->setValue( $fields, array( 'field_r' => array( 'name' => 'rows', 'label' => 'Rows', 'type' => 'repeater', 'sub' => array( $sub ), 'sub_of' => false ) ) );
+$read = $fields->read(
+	'page',
+	array(
+		'rows'          => array( '2' ),
+		'_rows'         => array( 'field_r' ),
+		'rows_0_title'  => array( 'A' ),
+		'_rows_0_title' => array( 'field_t' ),
+		'rows_1_title'  => array( 'B' ),
+		'_rows_1_title' => array( 'field_t' ),
+		'color'         => array( 'red' ),
+		'_private'      => array( 'x' ),
+	)
+);
+$assert( 'repeater is read and its rows are not repeated', array( 'rows' => array( array( 'title' => 'A' ), array( 'title' => 'B' ) ), 'color' => 'red' ) === $read );
+$assert( 'hidden meta is counted', isset( $fields->hidden['_private'] ) );
+$object = SiteFields::decode( 'O:8:"stdClass":1:{s:1:"a";i:1;}' );
+$assert( 'objects are never instantiated', ! is_object( $object ) );
+
+exit( $failures ? 1 : 0 );
