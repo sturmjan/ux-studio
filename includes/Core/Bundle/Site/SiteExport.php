@@ -430,6 +430,14 @@ final class SiteExport {
 			}
 			$this->out->note( 'elementor', 'Elementor layouts are reduced to their headings, texts, images and buttons: the design does not move.', 1 );
 		}
+		$bricks = (array) SiteFields::decode( (string) ( $meta['_bricks_page_content_2'][0] ?? '' ) );
+		if ( 'bricks_template' !== $post->post_type ) {
+			$text = $this->bricks( $bricks );
+			if ( '' !== trim( $text ) ) {
+				$html = $text;
+				$this->out->note( 'bricks', 'Bricks layouts are reduced to their headings, texts, images and buttons: the design does not move.', 1 );
+			}
+		}
 		$this->authors[ (int) $post->post_author ] = true;
 
 		$record = array(
@@ -577,6 +585,38 @@ final class SiteExport {
 				$html .= '<figure><img src="' . esc_url( $value['url'] ) . '" alt=""></figure>';
 			} else {
 				$html .= $this->elementor_images( $value );
+			}
+		}
+		return $html;
+	}
+
+	/**
+	 * Texts and images of a Bricks page in the order of its elements.
+	 *
+	 * @param array<int|string, mixed> $elements Stored elements.
+	 */
+	private function bricks( array $elements ): string {
+		$html = '';
+		foreach ( $elements as $element ) {
+			if ( ! is_array( $element ) ) {
+				continue;
+			}
+			$s    = (array) ( $element['settings'] ?? array() );
+			$text = static fn( string $key ): string => is_string( $s[ $key ] ?? null ) ? $s[ $key ] : '';
+			switch ( (string) ( $element['name'] ?? '' ) ) {
+				case 'heading':
+					$tag   = preg_match( '/^h[1-6]$/', $text( 'tag' ) ) ? $text( 'tag' ) : 'h3';
+					$html .= '' === $text( 'text' ) ? '' : "<{$tag}>" . $text( 'text' ) . "</{$tag}>\n";
+					break;
+				case 'button':
+					$link  = (array) ( $s['link'] ?? array() );
+					$html .= '<p><a href="' . esc_url( (string) ( $link['url'] ?? '' ) ) . '">' . esc_html( $text( 'text' ) ) . '</a></p>' . "\n";
+					break;
+				default:
+					foreach ( array( 'title', 'text', 'content', 'description' ) as $key ) {
+						$html .= '' === $text( $key ) ? '' : wpautop( $text( $key ) ) . "\n";
+					}
+					$html .= $this->elementor_images( $s );
 			}
 		}
 		return $html;

@@ -18,7 +18,7 @@ final class SiteFields {
 	private const NOISE = '/^(rank_math_|total_sales$|inline_featured_image$|product_count_|rs_page_bg_color$|slide_template$)/';
 
 	/** Hidden keys of WordPress itself or keys the export reads elsewhere. */
-	private const KNOWN_HIDDEN = '/^_(edit_|wp_|thumbnail_id$|oembed_|pingme$|encloseme$|yoast_|yst_|menu_item_|elementor|price$|regular_price$|sale_price$|sku$|stock|manage_stock$|product_|weight$|length$|width$|height$|visibility$|virtual$|downloadable|tax_|wc_|links_to$|uxstudio_|sale_price_dates|backorders$|sold_individually$|children$|default_attributes$|variation_description$)/';
+	private const KNOWN_HIDDEN = '/^_(edit_|wp_|thumbnail_id$|oembed_|pingme$|encloseme$|yoast_|yst_|menu_item_|elementor|bricks_|price$|regular_price$|sale_price$|sku$|stock|manage_stock$|product_|weight$|length$|width$|height$|visibility$|virtual$|downloadable|tax_|wc_|links_to$|uxstudio_|sale_price_dates|backorders$|sold_individually$|children$|default_attributes$|variation_description$)/';
 
 	/** @var array<string, array<string, mixed>>|null ACF definitions by field key. */
 	private ?array $defs = null;

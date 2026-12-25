@@ -99,4 +99,20 @@ $assert( 'hidden meta is counted', isset( $fields->hidden['_private'] ) );
 $object = SiteFields::decode( 'O:8:"stdClass":1:{s:1:"a";i:1;}' );
 $assert( 'objects are never instantiated', ! is_object( $object ) );
 
+function esc_url( $url ) { return $url; }
+function esc_html( $text ) { return htmlspecialchars( $text ); }
+function wpautop( $text ) { return "<p>{$text}</p>"; }
+$export = ( new ReflectionClass( \UxStudio\Core\Bundle\Site\SiteExport::class ) )->newInstanceWithoutConstructor();
+$method = new ReflectionMethod( $export, 'bricks' );
+$method->setAccessible( true );
+$html = $method->invoke(
+	$export,
+	array(
+		array( 'name' => 'heading', 'settings' => array( 'text' => 'Title', 'tag' => 'h1' ) ),
+		array( 'name' => 'text-basic', 'settings' => array( 'text' => 'Body' ) ),
+		array( 'name' => 'image', 'settings' => array( 'image' => array( 'url' => 'https://example.test/a.jpg' ) ) ),
+	)
+);
+$assert( 'texts and images of a Bricks page move', false !== strpos( $html, '<h1>Title</h1>' ) && false !== strpos( $html, '<p>Body</p>' ) && false !== strpos( $html, 'a.jpg' ) );
+
 exit( $failures ? 1 : 0 );
