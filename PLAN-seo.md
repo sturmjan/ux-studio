@@ -237,6 +237,52 @@ dnešní `IndexingNotice` to nedělá), teprve potom volat sítě. Jinak si stá
       které ho mají zapnutý, nabídnout přepnutí na vlastní klíče.
 - [ ] Upozornění v UI: staré už sdílené příspěvky si obvykle nechají původní náhled.
 
+### 5.2e Ovládání přes AI asistenta (priorita, F3)
+
+**Výchozí stav:** chat (`ChatTools`) má jen vyhledávací nástroje, nic nezapisuje. Zápisové nástroje má jen
+MCP pro externí agenty (`Core/Mcp`, `AiAssistant/Mcp/Tools`). Chat má i omezený počet kol s nástroji a
+krátké odpovědi, takže hromadnou práci v jedné odpovědi neudělá.
+
+**Řešení:** SEO operace se napíšou jednou jako schopnosti (abilities) a používá je panel v editoru,
+hromadný editor, interní chat i MCP.
+
+| Příkaz uživatele | Co asistent udělá |
+|---|---|
+| „Navrhni titulek pro tuhle stránku" | varianty se skóre a náhledem, vložení klikem |
+| „Projdi všechny stránky a zvol vhodné titulky" | úloha na pozadí, tabulka návrhů ke schválení |
+| „Přepiš titulky podle: vždy město na konci, bez vykřičníků, do 55 znaků" | totéž podle zadaných pravidel; pravidla jde uložit a znovu použít |
+| „Vygeneruj SEO popisy tam, kde chybí" | vybere stránky bez popisu, navrhne |
+| „Uprav OG image" | změní zdroj nebo ohnisko, vyrobí ze šablony, případně vygeneruje AI, obnoví cache |
+| „Co je na webu se SEO špatně?" | chybějící a duplicitní titulky a popisy, noindex, slabé OG obrázky, osamocené stránky |
+| „Oprav to" | návrh změn po skupinách ke schválení |
+
+Nástroje: `seo-audit`, `seo-list` (filtry: typ, chybí, duplicitní, krátké, skóre), `seo-get`,
+`seo-suggest`, `seo-job-create`, `seo-job-status`, `seo-apply`, `seo-revert`, `seo-og-update`,
+`seo-social-refresh`, `seo-settings` (šablony titulků).
+
+Hromadná úloha:
+
+1. Asistent upřesní rozsah a pravidla, ukáže počet stránek a odhad ceny u AI poskytovatele.
+2. Úloha běží na pozadí po dávkách (tabulka `uxstudio_seo_jobs` a návrhy), jde přerušit a navázat,
+   do vyčerpání limitu nákladů.
+3. Výsledek je tabulka **staré / nové** s náhledem a skóre; lze upravit, vyřadit řádky, nechat přepsat.
+4. Zapíše se až po kliknutí na Schválit. Historie a vrácení celé dávky nebo jednotlivé stránky.
+5. Po zápisu se spustí obnova cache (§5.2d) s omezením rychlosti.
+
+Pojistky:
+
+- [ ] SEO nástroje má **jen interní chat** přihlášeného s oprávněním; veřejný chat je nikdy nedostane.
+- [ ] Potvrzení zápisu je tlačítko v rozhraní, ne parametr, který si model může nastavit sám. Obsah
+      stránky může obsahovat text, který se snaží modelem manipulovat.
+- [ ] Ručně napsané titulky a popisy se přepisují jen na výslovné přání; výchozí je doplnit chybějící.
+- [ ] Vymyšlené údaje (ceny, termíny, hodnocení) v návrzích zakázat a zvýraznit čísla, která v obsahu
+      stránky nejsou.
+- [ ] Změna adresy stránky (slug) není součástí hromadné úlohy.
+- [ ] Přes MCP stejná pravidla jako u ostatních zápisových schopností (scope `write`, `confirm`).
+
+V Joomle zatím AI modul není, takže asistent se tam musí nejdřív přenést (J5, případně dřív). EmDash má
+`ux1-ai` a dostane stejné nástroje v E1.
+
 ### 5.3 Schema
 
 | Funkce | Fáze |
@@ -449,6 +495,7 @@ Vydat jako náhradu Rank Math/Yoast lze až po **F5**. Dřívější fáze se mo
 - [ ] OG obrázek: výběr, ořez, generátor, vodoznaky (§5.2c).
 - [ ] Automatická obnova cache po změně (§5.2d).
 - [ ] Přepsat `SeoAiClient` z CA na `ux1-ai-core` v pluginu.
+- [ ] SEO schopnosti pro interní chat a MCP, hromadné úlohy se schválením a vrácením (§5.2e).
 - [ ] Sloupce, filtry, hromadný editor, role.
 
 ### F4 - schema a bloky
