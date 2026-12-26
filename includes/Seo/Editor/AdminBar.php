@@ -45,7 +45,7 @@ final class AdminBar {
 					'parent' => 'uxstudio-seo',
 					'id'     => 'uxstudio-seo-bulk',
 					'title'  => esc_html__( 'Bulk editor', 'ux-studio' ),
-					'href'   => admin_url( 'admin.php?page=ux-studio#/module?id=ai-markdown&tab=bulk' ),
+					'href'   => admin_url( 'admin.php?page=ux-studio#/module?id=ai-markdown&tab=bulk-editor' ),
 				)
 			);
 		}

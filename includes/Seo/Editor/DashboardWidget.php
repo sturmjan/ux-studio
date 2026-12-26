@@ -61,7 +61,7 @@ final class DashboardWidget {
 			echo '</ul>';
 		}
 		if ( current_user_can( 'manage_options' ) ) {
-			echo '<p><a class="button button-small" href="' . esc_url( admin_url( 'admin.php?page=ux-studio#/module?id=ai-markdown&tab=bulk' ) ) . '">' . esc_html__( 'Bulk editor', 'ux-studio' ) . '</a></p>';
+			echo '<p><a class="button button-small" href="' . esc_url( admin_url( 'admin.php?page=ux-studio#/module?id=ai-markdown&tab=bulk-editor' ) ) . '">' . esc_html__( 'Bulk editor', 'ux-studio' ) . '</a></p>';
 		}
 	}
 }
