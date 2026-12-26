@@ -25,4 +25,5 @@ export const SEO_TABS: SeoTab[] = [
 	{ id: 'images', label: () => __( 'Images', 'ux-studio' ), component: lazy( () => import( './Images' ) ) },
 	{ id: 'tools', label: () => __( 'Tools', 'ux-studio' ), component: lazy( () => import( './Tools' ) ) },
 	{ id: 'ai', label: () => __( 'AI & markdown', 'ux-studio' ), component: lazy( () => import( './AiMarkdown' ) ) },
+	{ id: 'bulk', label: () => __( 'AI & bulk edit', 'ux-studio' ), component: lazy( () => import( './Bulk' ) ) },
 ];

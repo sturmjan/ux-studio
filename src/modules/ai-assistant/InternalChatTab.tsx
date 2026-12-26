@@ -17,6 +17,7 @@ import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { LoaderCircle, Plus, Send, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { SeoProposal } from './SeoProposal';
 
 /** An image the staff chat tool created: always an attachment the server vouches for, never a URL from the model. */
 interface ChatImage {
@@ -30,6 +31,8 @@ interface ChatMessage {
 	role: 'user' | 'assistant';
 	content: string;
 	images?: ChatImage[];
+	/** Changes waiting for approval; the server keeps their content. */
+	seo_proposals?: number[];
 }
 
 function MessageImages( { images }: { images?: ChatImage[] } ): JSX.Element | null {
@@ -328,6 +331,7 @@ export function InternalChatTab(): JSX.Element {
 
 			let assistantText = '';
 			let assistantImages: ChatImage[] = [];
+			let assistantProposals: number[] = [];
 
 			await readStream( res, ( data ) => {
 				if ( 'string' === typeof data.error ) {
@@ -336,6 +340,9 @@ export function InternalChatTab(): JSX.Element {
 				}
 				if ( Array.isArray( data.images ) ) {
 					assistantImages = data.images as ChatImage[];
+				}
+				if ( Array.isArray( data.seo_proposals ) ) {
+					assistantProposals = data.seo_proposals.map( Number );
 				}
 				if ( 'string' === typeof data.content ) {
 					assistantText += data.content;
@@ -349,13 +356,15 @@ export function InternalChatTab(): JSX.Element {
 				}
 			} );
 
-			if ( assistantText ) {
-				setMessages( ( prev ) => [
-					...prev,
-					assistantImages.length
-						? { role: 'assistant', content: assistantText, images: assistantImages }
-						: { role: 'assistant', content: assistantText },
-				] );
+			if ( assistantText || assistantProposals.length ) {
+				const reply: ChatMessage = { role: 'assistant', content: assistantText };
+				if ( assistantImages.length ) {
+					reply.images = assistantImages;
+				}
+				if ( assistantProposals.length ) {
+					reply.seo_proposals = assistantProposals;
+				}
+				setMessages( ( prev ) => [ ...prev, reply ] );
 			}
 			void queryClient.invalidateQueries( { queryKey: QK_HISTORY } );
 			void queryClient.invalidateQueries( { queryKey: QK_LIMITS } );
@@ -425,12 +434,13 @@ export function InternalChatTab(): JSX.Element {
 								color: 'user' === m.role ? '#fff' : '#1e1e1e',
 								borderRadius: 10,
 								padding: '8px 12px',
-								maxWidth: '80%',
+								maxWidth: m.seo_proposals ? '100%' : '80%',
 								whiteSpace: 'pre-wrap',
 							} }
 						>
 							{ m.content }
 							<MessageImages images={ m.images } />
+							{ m.seo_proposals?.map( ( id ) => <SeoProposal key={ id } id={ id } /> ) }
 						</div>
 					) ) }
 

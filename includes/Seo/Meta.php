@@ -63,6 +63,10 @@ final class Meta {
 		$patch = array( $field => 'keywords' === $field ? self::split_keywords( (string) $value ) : (string) $value );
 		$next  = self::sanitize( self::merge( $stored, $patch ) );
 		if ( $next !== $stored ) {
+			// A person typed it: bulk AI jobs must not take it for their own text.
+			if ( 'keywords' !== $field && isset( $next['source'] ) ) {
+				$next['source'] = 'manual';
+			}
 			self::$writing = true;
 			self::write( 'post', (int) $post_id, $next );
 			self::$writing = false;
