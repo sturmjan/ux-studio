@@ -45,6 +45,7 @@ final class Frontend {
 		add_shortcode( 'opening_hours', array( $this, 'render_card' ) );
 		add_shortcode( 'opening_hours_status', array( $this, 'render_status' ) );
 		add_action( 'wp_head', array( $this, 'json_ld' ), 20 );
+		add_filter( 'uxstudio_seo_schema_local_business', array( $this, 'graph_items' ) );
 		( new LegacyShortcodes( $this->module, $this ) )->register();
 	}
 
@@ -123,22 +124,12 @@ final class Frontend {
 	 * Emit Schema.org LocalBusiness JSON-LD for the resolved locations.
 	 */
 	public function json_ld(): void {
-		if ( ! (bool) $this->module->setting( 'schema_enabled', false ) ) {
+		// With the structured data part of the SEO module active the same items are part of its graph.
+		if ( apply_filters( 'uxstudio_seo_schema_active', false ) ) {
 			return;
 		}
 
-		$ids = $this->schema_location_ids();
-		if ( empty( $ids ) ) {
-			return;
-		}
-
-		$items = array();
-		foreach ( $ids as $id ) {
-			$item = $this->build_schema( (int) $id );
-			if ( null !== $item ) {
-				$items[] = $item;
-			}
-		}
+		$items = $this->graph_items( array() );
 		if ( empty( $items ) ) {
 			return;
 		}
@@ -147,6 +138,26 @@ final class Frontend {
 		echo "\n<script type=\"application/ld+json\">";
 		echo wp_json_encode( $payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP ); // HEX_TAG: no </script> breakout from admin-entered text.
 		echo "</script>\n";
+	}
+
+	/**
+	 * LocalBusiness items of the current view, appended to the given list.
+	 *
+	 * @param array $items Items of others.
+	 * @return array
+	 */
+	public function graph_items( $items ): array {
+		$items = (array) $items;
+		if ( ! (bool) $this->module->setting( 'schema_enabled', false ) ) {
+			return $items;
+		}
+		foreach ( $this->schema_location_ids() as $id ) {
+			$item = $this->build_schema( (int) $id );
+			if ( null !== $item ) {
+				$items[] = $item;
+			}
+		}
+		return $items;
 	}
 
 	/* ------------------------------------------------------------------ */
