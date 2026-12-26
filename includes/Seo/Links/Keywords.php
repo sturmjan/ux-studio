@@ -142,7 +142,7 @@ final class Keywords {
 				continue;
 			}
 			// Shortcodes are left alone.
-			$pieces = preg_split( '/(\[[^\]]*\])/', $token['raw'], -1, PREG_SPLIT_DELIM_CAPTURE ) ?: array( $token['raw'] );
+			$pieces = preg_split( '/(\x5B[^\x5D]*\x5D)/', $token['raw'], -1, PREG_SPLIT_DELIM_CAPTURE ) ?: array( $token['raw'] );
 			foreach ( $pieces as $p => $piece ) {
 				if ( 1 === $p % 2 ) {
 					continue;
