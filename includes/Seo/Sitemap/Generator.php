@@ -194,7 +194,7 @@ final class Generator {
 		if ( 'page' === $type && 'posts' === get_option( 'show_on_front', 'posts' ) ) {
 			$out[] = array( 'loc' => home_url( '/' ) );
 		}
-		if ( 'post' !== $type && 'page' !== $type && ! Sources::type_hidden( 'archive', $type ) ) {
+		if ( 'post' !== $type && 'page' !== $type && ! Sources::type_hidden( 'archive', $type ) && apply_filters( 'uxstudio_seo_sitemap_archive', true, $type ) ) {
 			$url = get_post_type_archive_link( $type );
 			if ( $url ) {
 				$out[] = array( 'loc' => $url );

@@ -121,7 +121,7 @@ foreach ( array( 'is_404', 'is_search', 'is_front_page', 'is_home', 'is_singular
 	eval( "function {$fn}() { return ! empty( \$GLOBALS['t']['is']['{$fn}'] ); }" );
 }
 function did_action( $h ) { return 1; }
-function doing_action( $h = null ) { return false; }
+function doing_action( $h = null ) { return ! empty( $GLOBALS['t']['doing'][ $h ] ); }
 function __return_true() { return true; }
 function get_the_post_thumbnail_url( $p, $size = 'post-thumbnail' ) { return false; }
 function wp_kses( $s, $allowed ) {

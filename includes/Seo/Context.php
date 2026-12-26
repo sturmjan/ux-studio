@@ -33,10 +33,23 @@ final class Context {
 		$this->extra   = $extra;
 	}
 
+	/** Id of the page that stands for a post type archive (0 = none). */
+	private static function archive_page( string $post_type ): int {
+		return max( 0, (int) apply_filters( 'uxstudio_seo_archive_page', 0, $post_type ) );
+	}
+
+	private static function archive( string $post_type, int $page ): self {
+		$id = self::archive_page( $post_type );
+		return new self( 'archive', $id, $post_type, $page, get_post_type_object( $post_type ), $id > 0 ? array( 'meta_post' => $id ) : array() );
+	}
+
 	/** Meta object type that holds the data of this page: post|term|user or ''. */
 	public function meta_type(): string {
 		if ( $this->id <= 0 ) {
 			return '';
+		}
+		if ( ! empty( $this->extra['meta_post'] ) ) {
+			return 'post';
 		}
 		return array(
 			'post'   => 'post',
@@ -66,6 +79,13 @@ final class Context {
 				return new self( 'home', 0, '', $paged );
 			}
 			$post = get_queried_object();
+			if ( is_post_type_archive() ) {
+				// A front page that is an archive with a page of its own (the shop).
+				$id = self::archive_page( 'product' );
+				if ( $id > 0 ) {
+					return new self( 'home', $id, 'page', $paged, get_post( $id ) );
+				}
+			}
 			return $post instanceof \WP_Post ? new self( 'home', (int) $post->ID, $post->post_type, max( $paged, (int) get_query_var( 'page' ) ), $post ) : new self( 'home' );
 		}
 		if ( is_home() ) {
@@ -89,7 +109,7 @@ final class Context {
 		if ( is_post_type_archive() ) {
 			$type = get_query_var( 'post_type' );
 			$type = (string) ( is_array( $type ) ? reset( $type ) : $type );
-			return new self( 'archive', 0, $type, $paged, get_post_type_object( $type ) );
+			return self::archive( $type, $paged );
 		}
 		if ( is_date() ) {
 			return new self(
@@ -139,6 +159,6 @@ final class Context {
 	}
 
 	public static function for_archive( string $post_type ): self {
-		return new self( 'archive', 0, $post_type, 1, get_post_type_object( $post_type ) );
+		return self::archive( $post_type, 1 );
 	}
 }

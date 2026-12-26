@@ -58,6 +58,9 @@ final class Image {
 		if ( $context->object instanceof \WP_Post ) {
 			return 'attachment' === $context->object->post_type ? (int) $context->object->ID : (int) get_post_thumbnail_id( $context->object );
 		}
+		if ( ! empty( $context->extra['meta_post'] ) ) {
+			return (int) get_post_meta( (int) $context->extra['meta_post'], '_thumbnail_id', true );
+		}
 		if ( $context->object instanceof \WP_Term ) {
 			return (int) get_term_meta( $context->id, 'thumbnail_id', true );
 		}
