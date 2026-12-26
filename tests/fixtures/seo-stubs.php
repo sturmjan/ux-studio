@@ -123,7 +123,6 @@ foreach ( array( 'is_404', 'is_search', 'is_front_page', 'is_home', 'is_singular
 function did_action( $h ) { return 1; }
 function doing_action( $h = null ) { return false; }
 function __return_true() { return true; }
-function add_shortcode( $tag, $cb ) { $GLOBALS['t']['shortcodes'][ $tag ] = $cb; }
 function get_the_post_thumbnail_url( $p, $size = 'post-thumbnail' ) { return false; }
 function wp_kses( $s, $allowed ) {
 	$s = strip_tags( (string) preg_replace( '#<(script|style)\b.*?</\1>#is', '', (string) $s ), '<' . implode( '><', array_keys( $allowed ) ) . '>' );
