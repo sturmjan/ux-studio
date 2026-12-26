@@ -231,6 +231,10 @@ final class Variables {
 				return $c->id ? (string) $c->id : '';
 			case 'pt_single':
 			case 'pt_plural':
+				// The shop: its page is what the archive is called.
+				if ( 'pt_plural' === $name && ! empty( $c->extra['meta_post'] ) ) {
+					return self::title( $c );
+				}
 				$type = $c->subtype && 'term' !== $c->kind ? get_post_type_object( $c->subtype ) : null;
 				if ( ! $type ) {
 					return '';
@@ -363,6 +367,9 @@ final class Variables {
 		if ( $c->object instanceof \WP_User ) {
 			return self::plain( $c->object->display_name );
 		}
+		if ( ! empty( $c->extra['meta_post'] ) ) {
+			return self::plain( (string) get_the_title( (int) $c->extra['meta_post'] ) );
+		}
 		if ( 'archive' === $c->kind && $c->object ) {
 			return (string) $c->object->labels->name;
 		}
@@ -474,7 +481,7 @@ final class Variables {
 			return '';
 		}
 		if ( 'wc_brand' === $name ) {
-			foreach ( array( 'product_brand', 'pa_brand', 'pa_znacka' ) as $taxonomy ) {
+			foreach ( (array) apply_filters( 'uxstudio_seo_brand_taxonomies', array( 'product_brand', 'pa_brand', 'pa_znacka' ) ) as $taxonomy ) {
 				$brand = taxonomy_exists( $taxonomy ) ? self::primary_term( $post, $taxonomy ) : '';
 				if ( '' !== $brand ) {
 					return $brand;

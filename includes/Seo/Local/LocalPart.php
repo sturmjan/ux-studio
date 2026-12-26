@@ -1,6 +1,6 @@
 <?php
 /**
- * Basic local SEO: business type and the contact shortcode.
+ * Local SEO: business type, the contact shortcode, branches.
  *
  * @package UxStudio
  */
@@ -26,6 +26,9 @@ final class LocalPart implements Part {
 		add_filter( 'uxstudio_seo_runtime', array( Entity::class, 'runtime' ), 10, 2 );
 		add_filter( 'uxstudio_seo_settings_schema', array( self::class, 'settings_schema' ), 10, 2 );
 		add_shortcode( 'uxstudio_contact', array( self::class, 'contact' ) );
+		Branches::boot();
+		BranchViews::boot();
+		Geo::boot();
 	}
 
 	/**
@@ -37,6 +40,9 @@ final class LocalPart implements Part {
 	 */
 	public static function settings_schema( $fields, $section ): array {
 		$fields = (array) $fields;
+		if ( 'local' === $section ) {
+			return self::local_schema();
+		}
 		if ( 'entity' !== $section ) {
 			return $fields;
 		}
@@ -51,6 +57,46 @@ final class LocalPart implements Part {
 			}
 		}
 		return $fields;
+	}
+
+	/** Settings of the branches. */
+	private static function local_schema(): array {
+		return array(
+			array(
+				'key'     => 'map_provider',
+				'type'    => 'select',
+				'label'   => __( 'Map service', 'ux-studio' ),
+				'default' => 'osm',
+				'options' => array(
+					'osm'    => 'OpenStreetMap',
+					'google' => 'Google Maps',
+					'mapy'   => __( 'Mapy.com (link only)', 'ux-studio' ),
+					'link'   => __( 'Link only, no embedded map', 'ux-studio' ),
+				),
+			),
+			array(
+				'key'     => 'geocoder',
+				'type'    => 'select',
+				'label'   => __( 'Search by a typed place', 'ux-studio' ),
+				'default' => 'off',
+				'options' => array(
+					'off'       => __( 'Match the text against the addresses of the branches', 'ux-studio' ),
+					'nominatim' => __( 'Look the place up in OpenStreetMap (sends the typed text there)', 'ux-studio' ),
+				),
+			),
+			array(
+				'key'     => 'schema_home',
+				'type'    => 'toggle',
+				'label'   => __( 'Describe all branches on the home page', 'ux-studio' ),
+				'default' => true,
+			),
+			array(
+				'key'     => 'kml',
+				'type'    => 'toggle',
+				'label'   => __( 'Publish locations.kml and a geo sitemap', 'ux-studio' ),
+				'default' => true,
+			),
+		);
 	}
 
 	/**

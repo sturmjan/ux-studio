@@ -19,6 +19,7 @@ module.exports = {
 		...( 'function' === typeof defaultConfig.entry ? defaultConfig.entry() : defaultConfig.entry ),
 		'seo-editor': './src/seo-editor/index.tsx',
 		'seo-blocks': './src/seo-blocks/index.tsx',
+		'seo-local-blocks': './src/seo-local-blocks/index.tsx',
 	} ),
 	output: {
 		...defaultConfig.output,
