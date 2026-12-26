@@ -116,6 +116,9 @@ final class Switcher {
 		if ( ! empty( $record['rolled_back'] ) ) {
 			return new \WP_Error( 'uxstudio_migration_rolled_back', __( 'This run was already rolled back.', 'ux-studio' ), array( 'status' => 409 ) );
 		}
+		if ( ! empty( $record['unfinished'] ) || ! empty( $record['rolling_back'] ) ) {
+			return new \WP_Error( 'uxstudio_migration_unfinished', __( 'This run did not finish or is being undone, it cannot be switched.', 'ux-studio' ), array( 'status' => 409 ) );
+		}
 		PluginInfo::flush();
 		$split   = self::split_by_verify( Preview::sources_of( $record ) );
 		$sources = $split['ok'];

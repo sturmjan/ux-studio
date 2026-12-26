@@ -86,6 +86,79 @@ final class MigrationMap {
 	}
 
 	/**
+	 * Record many mappings at once (one REPLACE per 500 rows).
+	 *
+	 * @param string                                        $source_plugin Plugin slug.
+	 * @param array<int, array{0:string,1:string,2:string}> $rows          Source key, target type, target id.
+	 * @param string                                        $run_id        Run that writes them.
+	 * @return bool False when a query failed.
+	 */
+	public static function put_many( string $source_plugin, array $rows, string $run_id ): bool {
+		global $wpdb;
+		self::ensure_table();
+		$table = self::table();
+		$now   = current_time( 'mysql' );
+		foreach ( array_chunk( $rows, 500 ) as $chunk ) {
+			$values = array();
+			foreach ( $chunk as $row ) {
+				array_push( $values, substr( $source_plugin, 0, 64 ), substr( $row[0], 0, 191 ), substr( $row[1], 0, 32 ), substr( $row[2], 0, 191 ), substr( $run_id, 0, 32 ), $now );
+			}
+			$holes = implode( ', ', array_fill( 0, count( $chunk ), '(%s, %s, %s, %s, %s, %s)' ) );
+			// phpcs:ignore WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table, one placeholder group per row.
+			if ( false === $wpdb->query( $wpdb->prepare( "REPLACE INTO {$table} (source_plugin, source_key, target_type, target_id, run_id, created_at) VALUES {$holes}", $values ) ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Number of rows of a run.
+	 *
+	 * @param string $run_id Run id.
+	 */
+	public static function count_of_run( string $run_id ): int {
+		global $wpdb;
+		self::ensure_table();
+		$table = self::table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE run_id = %s", substr( $run_id, 0, 32 ) ) );
+	}
+
+	/**
+	 * The newest rows of a run (a chunked rollback removes them one chunk after another).
+	 *
+	 * @param string $run_id Run id.
+	 * @param int    $limit  Max rows.
+	 * @return array<int, array{id:string,source_plugin:string,source_key:string,target_type:string,target_id:string}>
+	 */
+	public static function chunk_of_run( string $run_id, int $limit ): array {
+		global $wpdb;
+		self::ensure_table();
+		$table = self::table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, source_plugin, source_key, target_type, target_id FROM {$table} WHERE run_id = %s ORDER BY id DESC LIMIT %d", substr( $run_id, 0, 32 ), $limit ), ARRAY_A );
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Delete rows by id.
+	 *
+	 * @param int[] $ids Row ids.
+	 * @return bool False when the query failed.
+	 */
+	public static function delete_ids( array $ids ): bool {
+		global $wpdb;
+		$list = implode( ',', array_map( 'intval', $ids ) );
+		if ( '' === $list ) {
+			return true;
+		}
+		$table = self::table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table, integer list.
+		return false !== $wpdb->query( "DELETE FROM {$table} WHERE id IN ({$list})" );
+	}
+
+	/**
 	 * Target of an earlier mapping, or null.
 	 *
 	 * @param string $source_plugin Plugin slug.

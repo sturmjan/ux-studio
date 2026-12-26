@@ -78,6 +78,15 @@ is_same( 'term meta', 'Term title', Meta::get( 'term', 5 )['title'] );
 Meta::update( 'term', 5, array( 'title' => null ) );
 check( 'empty row is deleted', ! isset( $GLOBALS['t']['meta']['term'][5][ Meta::KEY ] ) );
 
+// REST: the object in the address is the one checked and written, whatever the body says.
+$GLOBALS['t']['caps'] = array( array( 'edit_post', 10 ) );
+$api     = new \UxStudio\Seo\Rest\CoreController();
+$foreign = new WP_REST_Request( array( 'type' => 'post', 'id' => '99' ), array( 'id' => 10, 'title' => 'hijack' ) );
+check( 'body id cannot borrow a permission', ! $api->can_edit_object( $foreign ) );
+is_same( 'checked the object of the address', array( 'edit_post', 99 ), $GLOBALS['t']['checked'] );
+check( 'own object allowed', $api->can_edit_object( new WP_REST_Request( array( 'type' => 'post', 'id' => '10' ), array( 'id' => 99 ) ) ) );
+check( 'unknown type refused', ! $api->can_edit_object( new WP_REST_Request( array(), array( 'type' => 'option', 'id' => 1 ) ) ) );
+
 // SeoManager keeps its API.
 SeoManager::save_meta( 10, array( 'seo_title' => 'By AI', 'seo_keywords' => 'x, y' ) );
 is_same( 'save_meta/get_meta', array( 'seo_title' => 'By AI', 'seo_description' => 'From the old panel', 'seo_keywords' => 'x, y' ), SeoManager::get_meta( 10 ) );

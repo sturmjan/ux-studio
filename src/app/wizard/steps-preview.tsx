@@ -8,6 +8,7 @@ import { ArrowLeftRight, ArrowRight, Check, CircleCheck, Copy, ExternalLink, Eye
 import { formatDate } from '../date';
 import { navigate } from '../route';
 import type { WizardCtx } from './context';
+import { ComparePanel } from './large';
 import { ConfirmModal, DrawnCheck, ErrorLine, StepHead, TestRows, Warnings, reducedMotion, summarize, testsSentence, useNow } from './parts';
 import type { SmokeCounts, WizardTarget } from './types';
 
@@ -492,6 +493,8 @@ export function SwitchedDone( { ctx }: { ctx: WizardCtx } ): JSX.Element {
 
 			<TestRows run={ live } labels={ labels } />
 			<ErrorLine text={ live.error } />
+
+			{ target && <ComparePanel runId={ target.id } switched /> }
 
 			{ finished && (
 				<p className={ `uxs-wiz-banner ${ bad ? 'is-bad' : 'is-ok' }` } role="status">

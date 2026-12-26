@@ -35,9 +35,13 @@ final class Module extends BaseModule {
 		self::ensure_tables();
 
 		( new Engine( $this->settings ) )->register();
+		( new Fallback( $this->settings ) )->register();
+		Offers::register();
 		Abilities::register();
+		add_action( Schedule::HOOK, array( Schedule::class, 'apply' ) );
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 
+		$this->configure_404();
 		if ( (bool) $this->settings->get( 'log_404', true ) ) {
 			add_action( 'template_redirect', array( NotFoundLog::class, 'record' ), 1 );
 		}
@@ -56,9 +60,10 @@ final class Module extends BaseModule {
 	public static function ensure_tables(): void {
 		DB::ensure_module_tables(
 			'redirects',
-			3,
+			4,
 			static function ( int $from ): void {
 				global $wpdb;
+				// v4: `group_name`, `starts_at`, `ends_at`, `live` (defaults keep every existing rule as it was) and the trash table.
 				// v3 (B2): per-rule `case_sensitive`, `query_mode` and `source_cs` (dbDelta adds the columns; existing rules get
 				// the defaults, which behave exactly as before). The hit counter columns (`hits`, `last_hit`) have existed since v1.
 				// v2 (A2): several rules per source, told apart by their conditions. The v1 table had a UNIQUE key on
@@ -77,6 +82,7 @@ final class Module extends BaseModule {
 				}
 				dbDelta( Repository::schema() );
 				dbDelta( NotFoundLog::schema() );
+				dbDelta( Trash::schema() );
 				Repository::refresh_state();
 			}
 		);
@@ -87,6 +93,7 @@ final class Module extends BaseModule {
 	 */
 	public function on_disable(): void {
 		Retention::unschedule( self::CLEANUP_HOOK );
+		Schedule::unschedule();
 		Repository::clear_state();
 	}
 
@@ -105,10 +112,28 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Daily cron: 404 log retention.
+	 * Daily cron: 404 log retention, old trash, and a safety net for scheduled rules.
 	 */
 	public function cleanup(): void {
+		$this->configure_404();
 		NotFoundLog::cleanup( (int) $this->settings->get( 'log_404_retention_days', 90 ) );
+		Retention::purge( 'uxstudio_redirects_trash', Trash::KEEP_DAYS, 'deleted_at' );
+		Schedule::apply();
+	}
+
+	/**
+	 * Hand the 404 monitor its options.
+	 */
+	private function configure_404(): void {
+		NotFoundLog::configure(
+			array(
+				'mode'         => $this->settings->get( 'log_404_mode', 'simple' ),
+				'limit'        => $this->settings->get( 'log_404_limit', NotFoundLog::DEFAULT_LIMIT ),
+				'exclude'      => $this->settings->get( 'log_404_exclude', '' ),
+				'ignore_query' => $this->settings->get( 'log_404_ignore_query', false ),
+				'per_minute'   => $this->settings->get( 'log_404_per_minute', NotFoundLog::DEFAULT_PER_MINUTE ),
+			)
+		);
 	}
 
 	/**
@@ -227,6 +252,84 @@ final class Module extends BaseModule {
 				'label'   => __( 'Keep 404 entries for (days)', 'ux-studio' ),
 				'help'    => __( 'Entries not seen for this long are removed. 0 = keep.', 'ux-studio' ),
 				'default' => 90,
+			),
+			array(
+				'key'     => 'log_404_mode',
+				'show_if' => array( 'key' => 'log_404', 'truthy' => true ),
+				'type'    => 'select',
+				'label'   => __( '404 log detail', 'ux-studio' ),
+				'help'    => __( 'Simple keeps one row per address. Advanced keeps one row per address, referrer and browser.', 'ux-studio' ),
+				'options' => array(
+					'simple'   => __( 'Simple', 'ux-studio' ),
+					'advanced' => __( 'Advanced', 'ux-studio' ),
+				),
+				'default' => 'simple',
+			),
+			array(
+				'key'     => 'log_404_limit',
+				'show_if' => array( 'key' => 'log_404', 'truthy' => true ),
+				'type'    => 'number',
+				'label'   => __( 'Maximum rows in the 404 log', 'ux-studio' ),
+				'help'    => __( 'Above this the least visited, oldest rows are removed (100 to 100000).', 'ux-studio' ),
+				'default' => NotFoundLog::DEFAULT_LIMIT,
+			),
+			array(
+				'key'     => 'log_404_per_minute',
+				'show_if' => array( 'key' => 'log_404', 'truthy' => true ),
+				'type'    => 'number',
+				'label'   => __( 'Maximum 404 records per minute', 'ux-studio' ),
+				'help'    => __( 'Protects the database from bots probing random addresses; anything above is not recorded.', 'ux-studio' ),
+				'default' => NotFoundLog::DEFAULT_PER_MINUTE,
+			),
+			array(
+				'key'     => 'log_404_ignore_query',
+				'show_if' => array( 'key' => 'log_404', 'truthy' => true ),
+				'type'    => 'toggle',
+				'label'   => __( 'Ignore query parameters in the 404 log', 'ux-studio' ),
+				'help'    => __( 'Counts /page?a=1 and /page?a=2 as the same address.', 'ux-studio' ),
+				'default' => false,
+			),
+			array(
+				'key'     => 'log_404_exclude',
+				'show_if' => array( 'key' => 'log_404', 'truthy' => true ),
+				'type'    => 'textarea',
+				'label'   => __( 'Do not log these addresses', 'ux-studio' ),
+				'help'    => __( 'One per line: "contains: /wp-content", "exact: /x", "starts: /feed", "ends: .php" or "regex: ^/tmp". A line without a prefix means "contains".', 'ux-studio' ),
+				'default' => '',
+			),
+			array(
+				'key'     => 'fallback_404',
+				'type'    => 'select',
+				'label'   => __( 'Addresses not found and not redirected', 'ux-studio' ),
+				'help'    => Fallback::other_module_active()
+					? __( 'The module "Redirect 404 to Homepage" is switched on and handles these requests, so this option does nothing. Switch that module off to use it.', 'ux-studio' )
+					: __( 'What visitors get when no redirect matches a missing address.', 'ux-studio' ),
+				'options' => array(
+					'theme'  => __( 'Show the 404 page of the theme', 'ux-studio' ),
+					'home'   => __( 'Redirect to the homepage', 'ux-studio' ),
+					'custom' => __( 'Redirect to a chosen address', 'ux-studio' ),
+				),
+				'default' => 'theme',
+			),
+			array(
+				'key'     => 'fallback_404_url',
+				'show_if' => array( 'key' => 'fallback_404', 'equals' => 'custom' ),
+				'type'    => 'text',
+				'label'   => __( 'Address for missing pages', 'ux-studio' ),
+				'help'    => __( 'A path on this site such as /not-found/ or a full http(s) address.', 'ux-studio' ),
+				'default' => '',
+			),
+			array(
+				'key'     => 'fallback_404_code',
+				'show_if' => array( 'key' => 'fallback_404', 'in' => array( 'home', 'custom' ) ),
+				'type'    => 'select',
+				'label'   => __( 'Redirect code for missing pages', 'ux-studio' ),
+				'help'    => __( 'Temporary (302) is the safe choice: search engines treat a permanent redirect of missing pages to the homepage as a soft 404.', 'ux-studio' ),
+				'options' => array(
+					'302' => __( '302 Temporary', 'ux-studio' ),
+					'301' => __( '301 Moved permanently', 'ux-studio' ),
+				),
+				'default' => '302',
 			),
 		);
 	}
