@@ -18,6 +18,9 @@ defined( 'ABSPATH' ) || exit;
  *                 dozens of inline scripts and style attributes and a report
  *                 for each would flood the server. The goal is foreign
  *                 domains (where injected code loads from or sends data to).
+ *                 A source reported in the last 24 hours is allowed by this
+ *                 policy, so it is reported about once a day instead of on
+ *                 every page view; a new one is reported straight away.
  * - `report-only` Report-Only candidate policy (presets + approved sources):
  *                 a dry run of what Enforce would block.
  * - `enforce`     The candidate policy, enforced.
@@ -34,6 +37,18 @@ final class CspPolicy {
 
 	/** Mode bookkeeping: mode, since, enforce_since, paused_until (autoloaded). */
 	public const STATE_OPTION = 'uxstudio_csp_state';
+
+	/** Sources the audit already heard about (autoloaded, read on sampled pages). */
+	public const KNOWN_OPTION = 'uxstudio_csp_known';
+
+	/** How long a reported source stays quiet in the audit policy. */
+	public const KNOWN_TTL = DAY_IN_SECONDS;
+
+	/** Stored entries at most. */
+	private const KNOWN_MAX = 100;
+
+	/** Bytes the known sources may add to the header - web servers limit header size. */
+	private const KNOWN_BYTES = 2500;
 
 	/** Kill-switch constant for wp-config.php. */
 	public const KILL_SWITCH = 'UXSTUDIO_CSP_DISABLE';
@@ -243,23 +258,27 @@ final class CspPolicy {
 	 * inline/eval allowed (see class doc).
 	 */
 	public function audit_policy(): string {
-		return self::serialize(
-			array(
-				'default-src'  => array( "'self'" ),
-				'script-src'   => array( "'self'", "'unsafe-inline'", "'unsafe-eval'", 'blob:' ),
-				'style-src'    => array( "'self'", "'unsafe-inline'" ),
-				'img-src'      => array( "'self'", 'data:', 'blob:' ),
-				'font-src'     => array( "'self'", 'data:' ),
-				'connect-src'  => array( "'self'" ),
-				'frame-src'    => array( "'self'" ),
-				'media-src'    => array( "'self'", 'data:', 'blob:' ),
-				'worker-src'   => array( "'self'", 'blob:' ),
-				'manifest-src' => array( "'self'" ),
-				'object-src'   => array( "'none'" ),
-				'base-uri'     => array( "'self'" ),
-				'form-action'  => array( "'self'" ),
-			)
+		$directives = array(
+			'default-src'  => array( "'self'" ),
+			'script-src'   => array( "'self'", "'unsafe-inline'", "'unsafe-eval'", 'blob:' ),
+			'style-src'    => array( "'self'", "'unsafe-inline'" ),
+			'img-src'      => array( "'self'", 'data:', 'blob:' ),
+			'font-src'     => array( "'self'", 'data:' ),
+			'connect-src'  => array( "'self'" ),
+			'frame-src'    => array( "'self'" ),
+			'media-src'    => array( "'self'", 'data:', 'blob:' ),
+			'worker-src'   => array( "'self'", 'blob:' ),
+			'manifest-src' => array( "'self'" ),
+			'object-src'   => array( "'none'" ),
+			'base-uri'     => array( "'self'" ),
+			'form-action'  => array( "'self'" ),
 		);
+
+		foreach ( self::known_sources() as $directive => $sources ) {
+			$directives[ $directive ] = array_merge( $directives[ $directive ] ?? array( "'self'" ), $sources );
+		}
+
+		return self::serialize( $directives );
 	}
 
 	/**
@@ -405,6 +424,77 @@ final class CspPolicy {
 	public static function base_directive( string $directive ): string {
 		$directive = strtolower( trim( $directive ) );
 		return (string) preg_replace( '/^(script-src|style-src)-(elem|attr)$/', '$1', $directive );
+	}
+
+	/* ── Sources the audit already knows ──────────────────────────── */
+
+	/**
+	 * Note a reported source so the audit policy stops asking about it for a
+	 * day. The report token is public, so a forged report can do the same -
+	 * but only after the source has been recorded and rated, and the audit
+	 * never blocks anything.
+	 */
+	public static function remember_source( string $directive, string $blocked_uri ): void {
+		$directive = self::base_directive( $directive );
+		$keyword   = strtolower( trim( $blocked_uri ) );
+		$source    = in_array( $keyword, array( 'data', 'blob' ), true ) ? $keyword . ':' : CspLogger::uri_to_source( $blocked_uri );
+		if ( '' === $source || ! in_array( $directive, self::SOURCE_DIRECTIVES, true ) ) {
+			return;
+		}
+
+		$all = self::fresh_known();
+		if ( isset( $all[ $directive . ' ' . $source ] ) ) {
+			return;
+		}
+		$all[ $directive . ' ' . $source ] = time();
+		arsort( $all );
+		update_option(
+			self::KNOWN_OPTION,
+			array(
+				'since'   => self::state()['since'],
+				'sources' => array_slice( $all, 0, self::KNOWN_MAX, true ),
+			),
+			true
+		);
+	}
+
+	/**
+	 * Known sources per directive, newest first, within the header budget.
+	 *
+	 * @return array<string,array<int,string>>
+	 */
+	public static function known_sources(): array {
+		$all = self::fresh_known();
+		arsort( $all );
+		$out   = array();
+		$bytes = 0;
+		foreach ( array_keys( $all ) as $key ) {
+			list( $directive, $source ) = explode( ' ', (string) $key, 2 );
+			$bytes += strlen( $source ) + 1;
+			if ( $bytes > self::KNOWN_BYTES ) {
+				break;
+			}
+			$out[ $directive ][] = $source;
+		}
+		return $out;
+	}
+
+	/**
+	 * "directive source" => time noted, for the current mode period and not
+	 * older than KNOWN_TTL.
+	 *
+	 * @return array<string,int>
+	 */
+	private static function fresh_known(): array {
+		$stored = (array) get_option( self::KNOWN_OPTION, array() );
+		if ( (int) ( $stored['since'] ?? -1 ) !== self::state()['since'] ) {
+			return array();
+		}
+		$oldest = time() - self::KNOWN_TTL;
+		return array_filter(
+			(array) ( $stored['sources'] ?? array() ),
+			static fn( $noted ): bool => (int) $noted > $oldest
+		);
 	}
 
 	/* ── Approved sources ─────────────────────────────────────────── */
