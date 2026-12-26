@@ -14,6 +14,11 @@ const MiniCssExtractPlugin = require( 'mini-css-extract-plugin' );
 
 module.exports = {
 	...defaultConfig,
+	// The admin app plus the SEO panel of the editor screens (a separate, small entry).
+	entry: () => ( {
+		...( 'function' === typeof defaultConfig.entry ? defaultConfig.entry() : defaultConfig.entry ),
+		'seo-editor': './src/seo-editor/index.tsx',
+	} ),
 	output: {
 		...defaultConfig.output,
 		filename: '[name].[contenthash].js',

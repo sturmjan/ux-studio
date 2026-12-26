@@ -4,13 +4,13 @@
 import { Suspense, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 import { ArrowLeft } from 'lucide-react';
-import { navigate } from '../../app/route';
+import { hashParam, navigate } from '../../app/route';
 import { TabsNav } from '../../app/SubNav';
 import { Loading } from '../seo/Common';
 import { SEO_TABS } from '../seo/tabs';
 
 export default function Page(): JSX.Element {
-	const [ tab, setTab ] = useState( 'overview' );
+	const [ tab, setTab ] = useState( () => hashParam( 'tab' ) ?? 'overview' );
 	const Active = ( SEO_TABS.find( ( t ) => t.id === tab ) ?? SEO_TABS[ 0 ] )?.component;
 
 	return (
