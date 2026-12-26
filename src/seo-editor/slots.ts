@@ -22,6 +22,6 @@ export const slots: {
 	schema: LazyExoticComponent< ComponentType< SchemaSlotProps > > | null;
 	share: LazyExoticComponent< ComponentType< ShareSlotProps > > | null;
 } = {
-	schema: null,
+	schema: lazy( () => import( '../modules/seo/SchemaEditor' ) ),
 	share: lazy( () => import( '../modules/seo/SharePanel' ) ),
 };

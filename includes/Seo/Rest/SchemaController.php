@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * GET  uxstudio/v1/seo/schema/types       edit_posts
  * POST uxstudio/v1/seo/schema/validate    edit_posts (+ edit_post when a post_id gives the variable values)
- * POST uxstudio/v1/seo/schema/preview     edit right of the object; unsaved schemas in `schema`, writes nothing
+ * POST uxstudio/v1/seo/schema/preview/<type>/<id>  edit right of the object; unsaved schemas in `schema`, writes nothing
  * GET|POST uxstudio/v1/seo/schema/templates, DELETE .../templates/<id>   manage_options
  */
 final class SchemaController extends Controller {
@@ -32,7 +32,7 @@ final class SchemaController extends Controller {
 		$this->route_readonly( '/seo/schema/validate', array( $this, 'validate' ), array(), 'edit_posts' );
 		register_rest_route(
 			self::NS,
-			'/seo/schema/preview',
+			'/seo/schema/preview/(?P<type>post|term|user|home|archive)/(?P<id>\d+)',
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( $this, 'preview' ),
@@ -113,8 +113,9 @@ final class SchemaController extends Controller {
 	}
 
 	public function preview( WP_REST_Request $request ) {
-		$type    = (string) $request->get_param( 'type' );
-		$id      = (int) $request->get_param( 'id' );
+		// The object comes from the address only: a body value would win in get_param().
+		$type    = (string) ( $request->get_url_params()['type'] ?? '' );
+		$id      = (int) ( $request->get_url_params()['id'] ?? 0 );
 		$context = match ( $type ) {
 			'post'    => Context::for_post( $id ),
 			'term'    => Context::for_term( $id ),
@@ -146,7 +147,7 @@ final class SchemaController extends Controller {
 	}
 
 	public function delete_template( WP_REST_Request $request ) {
-		if ( ! Templates::delete( sanitize_key( (string) $request['id'] ) ) ) {
+		if ( ! Templates::delete( sanitize_key( (string) ( $request->get_url_params()['id'] ?? '' ) ) ) ) {
 			return new WP_Error( 'uxstudio_seo_schema_missing', __( 'Template not found.', 'ux-studio' ), array( 'status' => 404 ) );
 		}
 		return $this->ok( true );
