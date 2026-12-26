@@ -43,7 +43,7 @@ final class Render {
 				$out .= '<li aria-current="page">' . $label . '</li>';
 				continue;
 			}
-			$out .= '<li>' . ( '' !== $item['url'] ? '<a href="' . esc_url( $item['url'] ) . '">' . $label . '</a>' : $label ) . ( $i < $last || ! $current ? $separator : '' ) . '</li>';
+			$out .= '<li>' . ( '' !== $item['url'] ? '<a href="' . esc_url( $item['url'] ) . '">' . $label . '</a>' : $label ) . ( $i < $last ? $separator : '' ) . '</li>';
 		}
 
 		$class = 'uxs-breadcrumbs' . ( ! empty( $args['class'] ) ? ' ' . preg_replace( '/[^A-Za-z0-9_\- ]/', '', (string) $args['class'] ) : '' );

@@ -122,6 +122,7 @@ final class Generator {
 		}
 		$chunks = $manifest[ $name ];
 		$chunk  = $chunks[ $number - 1 ] ?? null;
+		$before = count( $chunks );
 
 		if ( 'custom' === $source['kind'] ) {
 			// Pages of a custom source shift with every change: its files are built again when asked for.
@@ -143,11 +144,10 @@ final class Generator {
 			$chunks[ $number - 1 ]  = array( 'count' => $stats['count'], 'lastmod' => $stats['lastmod'] ) + $chunk;
 		}
 		Store::remember( $name, $chunks );
-		for ( $n = $number; $n <= count( $chunks ); $n++ ) {
-			// The asked chunk and the ones it was split into; other files stay as they are.
-			if ( $n === $number || ! is_file( Store::file( $name, $n ) ) ) {
-				self::build( $name, $n );
-			}
+		// The asked chunk and the ones it was split into; other files stay as they are.
+		$last = min( count( $chunks ), $number + max( 0, count( $chunks ) - $before ) );
+		for ( $n = $number; $n <= $last; $n++ ) {
+			self::build( $name, $n );
 		}
 		Store::delete( Store::file( $name, count( $chunks ) + 1 ) );
 		self::build_index();

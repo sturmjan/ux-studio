@@ -24,7 +24,6 @@ function wp_mkdir_p( $d ) { return is_dir( $d ) || mkdir( $d, 0777, true ); }
 function wp_generate_password( $n = 8, $s = true ) { return substr( md5( uniqid( '', true ) ), 0, $n ); }
 function get_post_types( $a = array(), $o = 'names' ) { $types = array(); foreach ( array( 'post', 'page', 'attachment' ) as $n ) { $types[ $n ] = (object) array( 'name' => $n, 'labels' => (object) array( 'name' => ucfirst( $n ) . 's' ) ); } return $types; }
 function get_taxonomies( $a = array(), $o = 'names' ) { return array(); }
-function add_shortcode( $t, $c ) {}
 function shortcode_atts( $d, $a ) { return array_intersect_key( $a, $d ) + $d; }
 function get_object_taxonomies( $t ) { return array(); }
 

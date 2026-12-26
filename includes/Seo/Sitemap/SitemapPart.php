@@ -47,7 +47,7 @@ final class SitemapPart implements Part {
 		add_action( 'update_option_home', array( self::class, 'flush' ) );
 
 		Queue::handler( self::JOB_CHUNK, array( self::class, 'job_chunk' ), 20 );
-		Queue::handler( self::JOB_REBUILD, array( self::class, 'job_rebuild' ), 1 );
+		Queue::handler( self::JOB_REBUILD, array( self::class, 'job_rebuild' ), 20 );
 
 		add_action( 'rest_api_init', array( self::class, 'rest' ) );
 		Html::boot();
