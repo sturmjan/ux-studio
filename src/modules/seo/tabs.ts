@@ -16,7 +16,6 @@ export const SEO_TABS: SeoTab[] = [
 	{ id: 'titles', label: () => __( 'Titles & meta', 'ux-studio' ), component: lazy( () => import( './Titles' ) ) },
 	{ id: 'social', label: () => __( 'Share images & networks', 'ux-studio' ), component: lazy( () => import( './ShareNetworks' ) ) },
 	{ id: 'schema', label: () => __( 'Schema', 'ux-studio' ), component: lazy( () => import( './Schema' ) ) },
-	{ id: 'social', label: () => __( 'Social', 'ux-studio' ), component: lazy( () => import( './Social' ) ) },
 	{ id: 'identity', label: () => __( 'Site identity', 'ux-studio' ), component: lazy( () => import( './Identity' ) ) },
 	{ id: 'verification', label: () => __( 'Verification', 'ux-studio' ), component: lazy( () => import( './Verification' ) ) },
 	{ id: 'sitemaps', label: () => __( 'Sitemaps', 'ux-studio' ), component: lazy( () => import( './Sitemaps' ) ) },
@@ -26,4 +25,5 @@ export const SEO_TABS: SeoTab[] = [
 	{ id: 'images', label: () => __( 'Images', 'ux-studio' ), component: lazy( () => import( './Images' ) ) },
 	{ id: 'tools', label: () => __( 'Tools', 'ux-studio' ), component: lazy( () => import( './Tools' ) ) },
 	{ id: 'ai', label: () => __( 'AI & markdown', 'ux-studio' ), component: lazy( () => import( './AiMarkdown' ) ) },
+	{ id: 'bulk', label: () => __( 'AI & bulk edit', 'ux-studio' ), component: lazy( () => import( './Bulk' ) ) },
 ];
