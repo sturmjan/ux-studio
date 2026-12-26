@@ -78,7 +78,7 @@ jobs:
           # vendor/ux1-ai-core/src (the AI core classes) and fatal the AI assistant on client sites.
           rsync -a --exclude node_modules --exclude .git --exclude .github \
                 --exclude /src --exclude dist --exclude "*.zip" \
-                --exclude /tests --exclude /bin --exclude "/PLAN*.md" \
+                --exclude /tests --exclude /bin --exclude /packages --exclude "/PLAN*.md" \
                 --exclude /DESIGN.md --exclude /AUDIT.md --exclude /PARITY.md \
                 --exclude /languages/.build --exclude /.gitignore \
                 --exclude /.editorconfig --exclude "/package*.json" \
