@@ -55,5 +55,5 @@ is_same( 'avatar off by default', '', ImagesPart::avatar( array( 'alt' => '' ), 
 is_same( 'proposal from title', 'Summer garden', Bulk::propose( 'summer-garden', 'IMG_2041.jpg', 0 ) );
 is_same( 'camera names skipped', '', Bulk::propose( 'IMG_2041', 'DSC 0001.jpg', 0 ) );
 is_same( 'parent title as last resort', 'Hello world', Bulk::propose( 'IMG_2041', 'IMG_2041.jpg', 10 ) );
-check( 'no AI class', ! Bulk::ai_available() && is_wp_error( Bulk::ai( 1 ) ) );
+check( 'AI without a provider key is an error, not a crash', Bulk::ai_available() && is_wp_error( Bulk::ai( 1 ) ) );
 done();
