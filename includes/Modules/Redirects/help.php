@@ -39,4 +39,44 @@ return array(
 		'effect' => __( 'The list stays short and shows the current problems.', 'ux-studio' ),
 		'risk'   => __( 'With 0 the list only grows.', 'ux-studio' ),
 	),
+	'log_404_mode' => array(
+		'does'   => __( 'Simple keeps one row per missing address. Advanced keeps a row for every address, referring page and browser.', 'ux-studio' ),
+		'effect' => __( 'Advanced shows where each broken link comes from and who follows it.', 'ux-studio' ),
+		'risk'   => __( 'Advanced fills the table much faster.', 'ux-studio' ),
+	),
+	'log_404_limit' => array(
+		'does'   => __( 'The largest number of rows the 404 list may hold.', 'ux-studio' ),
+		'effect' => __( 'When it is reached, the least visited and oldest rows are removed.', 'ux-studio' ),
+		'risk'   => __( 'A very large number makes the list slow and the database big.', 'ux-studio' ),
+	),
+	'log_404_per_minute' => array(
+		'does'   => __( 'How many missing addresses are written to the database in one minute.', 'ux-studio' ),
+		'effect' => __( 'A flood of bot requests cannot overload the database.', 'ux-studio' ),
+		'risk'   => __( 'A low number means some real errors are missed during a busy minute.', 'ux-studio' ),
+	),
+	'log_404_ignore_query' => array(
+		'does'   => __( 'Drops the part after the question mark before an address is recorded.', 'ux-studio' ),
+		'effect' => __( 'The same page with different campaign tags is one row.', 'ux-studio' ),
+		'risk'   => __( 'You no longer see which parameters lead to the error.', 'ux-studio' ),
+	),
+	'log_404_exclude' => array(
+		'does'   => __( 'Addresses matching one of these lines are never recorded.', 'ux-studio' ),
+		'effect' => __( 'Known noise, such as probes for files you never had, stays out of the list.', 'ux-studio' ),
+		'risk'   => __( 'A line that is too general hides real broken links.', 'ux-studio' ),
+	),
+	'fallback_404' => array(
+		'does'   => __( 'Decides what a visitor gets when an address does not exist and no redirect covers it.', 'ux-studio' ),
+		'effect' => __( 'They see your 404 page, the homepage, or an address you choose.', 'ux-studio' ),
+		'risk'   => __( 'Sending every missing page to the homepage hides broken links from you and search engines treat it as a soft 404.', 'ux-studio' ),
+	),
+	'fallback_404_url' => array(
+		'does'   => __( 'The address missing pages are sent to.', 'ux-studio' ),
+		'effect' => __( 'Visitors land on a page that helps them find what they wanted.', 'ux-studio' ),
+		'risk'   => __( 'If that address does not exist either, visitors see the error page.', 'ux-studio' ),
+	),
+	'fallback_404_code' => array(
+		'does'   => __( 'Whether the redirect of missing pages is temporary or permanent.', 'ux-studio' ),
+		'effect' => __( 'Temporary lets the address work again later without browsers remembering the redirect.', 'ux-studio' ),
+		'risk'   => __( 'Permanent is remembered by browsers and hard to take back.', 'ux-studio' ),
+	),
 );
