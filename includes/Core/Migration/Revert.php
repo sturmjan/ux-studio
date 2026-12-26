@@ -23,6 +23,8 @@ defined( 'ABSPATH' ) || exit;
  *  folder_rel   [object id|term id]  assignment of an item to an older folder
  *  postmeta     [post id|meta key]   post meta added by the migration
  *  usermeta     [user id|meta key]   user meta added by the migration
+ *  termmeta     [term id|meta key]   term meta added by the migration
+ *  tablerow     [table|row id]       row added to a UX1 Studio table (name without the WP prefix)
  *  cron_event   [timestamp|hook|post id] single cron event scheduled for a post
  *  snippet_file [file name]          code file in wp-content/uxstudio-snippets
  */
@@ -38,15 +40,33 @@ final class Revert {
 	 * @return int Number of objects removed.
 	 */
 	public static function run( string $run_id ): int {
-		$count = 0;
-		foreach ( MigrationMap::rows_of_run( $run_id ) as $row ) {
-			if ( self::one( (string) $row['target_type'], (string) $row['target_id'] ) ) {
-				++$count;
-			}
-		}
+		$count = self::rows( MigrationMap::rows_of_run( $run_id ) );
 		// WordPress keeps the folder hierarchy of a taxonomy in a cache option; it is rebuilt when needed.
 		if ( function_exists( 'delete_option' ) ) {
 			delete_option( self::FOLDER_TAXONOMY . '_children' );
+		}
+		return $count;
+	}
+
+	/**
+	 * Undo a list of mapping rows. A stream source may handle its own row types.
+	 *
+	 * @param array<int, array<string, mixed>> $rows Rows of the mapping table.
+	 * @return int Number of objects removed.
+	 */
+	public static function rows( array $rows ): int {
+		$count   = 0;
+		$sources = array();
+		foreach ( $rows as $row ) {
+			$slug = (string) ( $row['source_plugin'] ?? '' );
+			if ( ! array_key_exists( $slug, $sources ) ) {
+				$sources[ $slug ] = SourceRegistry::get( $slug );
+			}
+			$type = (string) $row['target_type'];
+			$id   = (string) $row['target_id'];
+			if ( $sources[ $slug ] instanceof AbstractStreamSource ? $sources[ $slug ]->revert_row( $type, $id ) : self::one( $type, $id ) ) {
+				++$count;
+			}
 		}
 		return $count;
 	}
@@ -80,6 +100,17 @@ final class Revert {
 			case 'usermeta':
 				if ( function_exists( 'delete_user_meta' ) && 2 === count( $parts ) && '' !== $parts[1] ) {
 					return delete_user_meta( (int) $parts[0], $parts[1] );
+				}
+				return false;
+			case 'termmeta':
+				if ( function_exists( 'delete_term_meta' ) && 2 === count( $parts ) && '' !== $parts[1] ) {
+					return delete_term_meta( (int) $parts[0], $parts[1] );
+				}
+				return false;
+			case 'tablerow':
+				global $wpdb;
+				if ( 2 === count( $parts ) && preg_match( '/^uxstudio_[a-z0-9_]+$/', $parts[0] ) && (int) $parts[1] > 0 ) {
+					return (bool) $wpdb->delete( $wpdb->prefix . $parts[0], array( 'id' => (int) $parts[1] ), array( '%d' ) );
 				}
 				return false;
 			case 'cron_event':
