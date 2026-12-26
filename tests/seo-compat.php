@@ -112,6 +112,8 @@ check( 'one FAQPage with both sources, one HowTo', array( 'FAQPage', 'HowTo' ) =
 $post    = new WP_Post( array( 'ID' => 7, 'post_content' => $content, 'post_title' => 'Seven' ) );
 $context = new Context( 'post', 7, 'post', 1, $post );
 check( 'graph gets the nodes', 3 === count( Blocks::schema_graph( array( array( '@type' => 'WebPage' ) ), $context ) ) );
+$merged = Blocks::schema_graph( array( array( '@type' => 'FAQPage', 'mainEntity' => array( array( 'name' => 'Own' ) ) ) ), $context );
+check( 'questions join an existing FAQPage', 1 === count( array_keys( array_column( $merged, '@type' ), 'FAQPage', true ) ) && 3 === count( $merged[0]['mainEntity'] ), json_encode( $merged ) );
 $post->post_password = 'secret';
 check( 'protected content stays out of the graph', 1 === count( Blocks::schema_graph( array( array( '@type' => 'WebPage' ) ), $context ) ) );
 $post->post_password = '';

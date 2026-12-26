@@ -169,7 +169,20 @@ final class Blocks {
 		if ( ! preg_match( '#<!-- wp:(rank-math/(faq|howto)-block|yoast/(faq|how-to)-block)#', $content ) ) {
 			return $graph;
 		}
-		return array_merge( (array) $graph, self::nodes( parse_blocks( $content ) ) );
+		$graph = (array) $graph;
+		foreach ( self::nodes( parse_blocks( $content ) ) as $node ) {
+			// One FAQPage per page: questions of the blocks join those the graph already has.
+			if ( 'FAQPage' === $node['@type'] ) {
+				foreach ( $graph as $i => $have ) {
+					if ( 'FAQPage' === ( $have['@type'] ?? '' ) ) {
+						$graph[ $i ]['mainEntity'] = array_merge( (array) ( $have['mainEntity'] ?? array() ), $node['mainEntity'] );
+						continue 2;
+					}
+				}
+			}
+			$graph[] = $node;
+		}
+		return $graph;
 	}
 
 	/**
