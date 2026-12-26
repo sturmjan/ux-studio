@@ -13,6 +13,10 @@ Tento plán ruší rozhodnutí z `PLAN.md` §39 („UX1 Studio nemá samostatný
    adres a bez rozbitého obsahu.
 2. Dopad na rychlost veřejného webu je měřitelně menší než u Rank Math (rozpočet v §3).
 3. Jedna sada pravidel (analýza obsahu, proměnné, schema, klíče nastavení) pro všechny tři systémy.
+4. **Všechno nativně v pluginu** (rozhodnuto 26. 12. 2026). Modul SEO nepotřebuje UX1 Network app pro
+   žádnou funkci. Web mluví přímo s Googlem, Facebookem, IndexNow a zvoleným AI poskytovatelem, klíče
+   jsou na webu (šifrovaně).
+5. Priority majitele: návrhy titulků, živé náhledy, práce s OG obrázkem a automatická obnova cache sítí.
 
 ## 2. Výchozí stav (ověřeno v kódu 26. 12. 2026, `origin/main` 0.37.2)
 
@@ -134,7 +138,7 @@ Sloupec **Fáze** odkazuje na §9. „Náhrada" = Rank Math to dělá přes svů
 | Odstranění category base | | F2 |
 | Obsah před a za položkou RSS, shortcody v popisech termů | | F2 |
 | Zámek data úpravy | | F3 |
-| Overlaye a vodoznaky na sdílených obrázcích | generuje se při uložení, ne při zobrazení | F7 |
+| Overlaye a vodoznaky na sdílených obrázcích | viz §5.2c | F3 |
 
 ### 5.2 Editor a analýza obsahu
 
@@ -155,7 +159,83 @@ Sloupec **Fáze** odkazuje na §9. „Náhrada" = Rank Math to dělá přes svů
 **Analýza běží v prohlížeči**, ne na serveru ani v cloudu: samostatný TypeScript balíček `seo-analyzer`
 (stejný vzor jako `ux1-ai-core`: vlastní repo, synchronizační skript, kontrola úprav) pro všechny tři
 systémy. Umí českou a slovenskou diakritiku a skloňování (porovnání kmenů), což Rank Math neumí dobře.
-Dnešní skóre přes CA zůstane jako volitelné AI doporučení.
+
+**Dnešní most přes CA se nahradí.** `SeoAiClient` (skóre, návrh klíčových slov, schema, návrhy odkazů)
+posílá požadavky do UX1 Network app, kde žijí i prompty. Přepíše se na `ux1-ai-core` přímo v pluginu.
+Důsledky: web potřebuje vlastní AI klíč (kdo dnes používá kredity z CA, musí klíč doplnit) a prompty
+budou ve veřejném repozitáři. Skóre a pravidlové návrhy fungují i bez klíče.
+
+### 5.2a Návrhy titulků a popisů (priorita, F3)
+
+Dvě vrstvy, obě u pole titulku, meta popisu, OG titulku a popisu:
+
+- **Bez AI, zdarma a okamžitě:** varianty z pravidel (klíčové slovo na začátek, číslo, rok, otázka,
+  místo, silná slova CS/SK/EN, zkrácení na šířku). Počítá se v prohlížeči.
+- **AI s vlastním klíčem:** 5 až 10 variant podle obsahu, klíčového slova, typu stránky, tónu a jazyka;
+  volby „kratší", „prodejní", „informační", „jiné".
+- U každé varianty šířka v pixelech, skóre a náhled po najetí; vložení jedním klikem, historie a návrat.
+- Hromadně v editoru meta: vygenerovat návrhy pro vybrané stránky, **uloží se až po schválení**.
+- Kontrola duplicitních titulků a popisů napříč webem (z `uxstudio_seo_index`).
+
+### 5.2b Živé náhledy (priorita, F3)
+
+Mění se při psaní, bez volání serveru. Sdílený TypeScript balíček `seo-preview` (stejný pro WP, Joomlu
+i EmDash).
+
+| Náhled | Co ukazuje |
+|---|---|
+| Google mobil a počítač | favicon, název webu, cesta z drobečků, titulek, popis, datum, zvýrazněné klíčové slovo |
+| Google rozšířený výsledek | hvězdičky, cena a dostupnost, FAQ, recept, akce podle zvoleného schema |
+| Seznam, Bing | titulek, popis, adresa |
+| Facebook / Messenger, LinkedIn, X (malá i velká karta) | obrázek se skutečným ořezem, titulek, popis, doména |
+| WhatsApp, Slack / Discord | čtvercový nebo malý náhled |
+
+- [ ] Ořez titulku a popisu se počítá z **šířky v pixelech** (canvas), ne z počtu znaků.
+- [ ] Proměnné v šablonách se v náhledu rozbalí na skutečné hodnoty.
+- [ ] Přepínač světlý a tmavý režim.
+- [ ] Náhledy jsou i pro homepage, termy, produkty a archivy, nejen pro příspěvky.
+- [ ] Vedle náhledu upozornění, že vyhledávač si může titulek i popis upravit sám.
+
+### 5.2c OG obrázek (priorita, F3)
+
+Pořadí zdrojů: vlastní OG obrázek stránky, featured image, obrázek termu nebo produktu, šablona,
+výchozí obrázek webu, první obrázek v obsahu.
+
+- [ ] Panel ukazuje, **který zdroj se použije a proč**, a hned ho zobrazí v náhledech.
+- [ ] Kontrola rozměru (doporučeno 1200×630, menší varuje), poměru, váhy a dostupnosti bez přihlášení.
+- [ ] Ořez s ohniskem pro 1,91:1 a 1:1, bez úpravy originálu.
+- [ ] Varianta 1200×630 v JPG/PNG se vyrobí při uložení (ne při zobrazení), cílově do 300 KB; nesmí ji
+      nahradit WebP/AVIF z `ImageOptimizer` (`HtaccessDelivery`).
+- [ ] Generátor z šablony: fotka, titulek, logo, barvy, písmo s českou diakritikou (GD nebo Imagick);
+      hromadně pro stránky bez obrázku.
+- [ ] Vodoznaky a ikony přehrávání (parita s Rank Math).
+- [ ] AI generování obrázku s vlastním klíčem přes `ux1-ai-core` (volitelné).
+- [ ] Název souboru nese otisk obsahu: změna obrázku znamená novou adresu, což pomáhá i u sítí bez API.
+
+### 5.2d Obnova cache sítí a vyhledávačů (priorita, F3)
+
+**Spouštěč:** změna otisku z og:title, og:description, adresy a obsahu OG obrázku a canonical. Tedy i po
+výměně featured image, úpravě šablony titulků nebo nahrazení souboru v knihovně médií.
+
+**Pořadí:** vyrobit obrázek, vymazat vlastní cache stránky (LiteSpeed, WP Rocket, Cloudflare a další;
+dnešní `IndexingNotice` to nedělá), teprve potom volat sítě. Jinak si stáhnou starou verzi.
+
+| Cíl | Automaticky | Jak |
+|---|---|---|
+| Facebook, Messenger | ano | Graph API `scrape=true` s vlastním App ID a secretem (`FacebookScraper` už hotový) |
+| Instagram, Threads, WhatsApp | nezaručeno | Meta to nedokumentuje; pomáhá nová adresa obrázku |
+| LinkedIn | ne | veřejné API jsem nenašel; tlačítko otevře Post Inspector |
+| X, Slack, Discord, Pinterest | ne (ověřit) | nová adresa obrázku, jinak vyprší samo; ruční nástroj, kde existuje |
+| Bing, Seznam, Yandex | ano | IndexNow (hotové) |
+| Google | jen nepřímo | `lastmod` v sitemapě; Indexing API není pro běžné stránky |
+
+- [ ] V panelu stav po sítích: odesláno, co síť vrátila (titulek a obrázek), chyba, čeká.
+- [ ] Tlačítko „Obnovit teď"; po hromadné změně fronta s omezením rychlosti (dnešní `SocialQueue`).
+- [ ] Spouštět i pro termy, homepage a archivy, nejen pro příspěvky.
+- [ ] Bez Facebook klíčů: průvodce jejich založením a tlačítko na Sharing Debugger.
+- [ ] Zkontrolovat i dnešní režim obnovy přes CA v `IndexingNotice`: pro SEO modul se nepoužívá; u webů,
+      které ho mají zapnutý, nabídnout přepnutí na vlastní klíče.
+- [ ] Upozornění v UI: staré už sdílené příspěvky si obvykle nechají původní náhled.
 
 ### 5.3 Schema
 
@@ -227,13 +307,13 @@ Dnešní skóre přes CA zůstane jako volitelné AI doporučení.
 
 | Funkce Rank Math | Naše řešení | Fáze |
 |---|---|---|
-| Připojení Google přes jejich proxy | OAuth broker v UX1 Network app; záložně servisní účet na webu (šifrovaně) | F8 |
+| Připojení Google přes jejich proxy | přímo z webu: servisní účet (nahrání JSON, šifrovaně) nebo vlastní OAuth klient; doporučen **servisní účet zvlášť pro každého klienta**, aby napadený web neotevřel data ostatních | F8 |
 | Search Console, URL Inspection, GA4, gtag | přímo Google API, denní dávka | F8 |
 | Vítězné a ztrátové stránky, pozice, sledovaná klíčová slova | z dat GSC | F8 |
 | PageSpeed na příspěvek | PageSpeed API, na vyžádání a v rotaci | F8 |
 | E-mailové reporty | vlastní šablona, grafy bez cizí služby | F8 |
-| SEO analyzér webu a konkurence | lokální testy + audit z UX1 Network app | F8 |
-| Content AI (research, generování meta, altů, 40+ nástrojů, chat) | `AiAssistant` + `ux1-ai-core`, vlastní klíč nebo kredity | F8 |
+| SEO analyzér webu a konkurence | vlastní testy v pluginu | F8 |
+| Content AI (research, generování meta, altů, 40+ nástrojů, chat) | `AiAssistant` + `ux1-ai-core`, vlastní klíč; návrhy titulků už ve F3 | F8 |
 
 **Navrhuji vynechat** (potřebuje potvrzení, viz §11): Google Trends a search intent v editoru, AdSense
 příjmy, „AI Visibility" (u Rank Math samostatná placená služba), sběr statistik o použití, upsell.
@@ -361,8 +441,14 @@ Vydat jako náhradu Rank Math/Yoast lze až po **F5**. Dřívější fáze se mo
 ### F2 - sitemapy a adresy
 - [ ] Sitemapy (i HTML), robots.txt editor, drobečky, category base, archivy, přílohy, RSS, IndexNow doplnění.
 
-### F3 - editor
-- [ ] Balíček `seo-analyzer` s testovacími vzorky, panel (blokový, klasický, Elementor, termy, uživatelé).
+### F3 - editor (priority majitele)
+- [ ] Balíčky `seo-analyzer` a `seo-preview` s testovacími vzorky, panel (blokový, klasický, Elementor,
+      termy, uživatelé).
+- [ ] Návrhy titulků a popisů: pravidlové i AI (§5.2a).
+- [ ] Živé náhledy vyhledávačů a sítí (§5.2b).
+- [ ] OG obrázek: výběr, ořez, generátor, vodoznaky (§5.2c).
+- [ ] Automatická obnova cache po změně (§5.2d).
+- [ ] Přepsat `SeoAiClient` z CA na `ux1-ai-core` v pluginu.
 - [ ] Sloupce, filtry, hromadný editor, role.
 
 ### F4 - schema a bloky
@@ -379,7 +465,7 @@ Vydat jako náhradu Rank Math/Yoast lze až po **F5**. Dřívější fáze se mo
 - [ ] §5.5, §5.6, CSV, REST, WP-CLI, MCP.
 
 ### F7 - e-shop, local, news, video
-- [ ] WooCommerce, pobočky a mapy, news a video sitemapa, vodoznaky.
+- [ ] WooCommerce, pobočky a mapy, news a video sitemapa.
 
 ### F8 - statistiky, audit, AI
 - [ ] Google napojení, reporty, rank tracking, analyzér, AI nástroje.
@@ -387,7 +473,9 @@ Vydat jako náhradu Rank Math/Yoast lze až po **F5**. Dřívější fáze se mo
 ### F9 - zbytek
 - [ ] Podcast, AMP, BuddyPress, bbPress, Web Stories, EDD, import schema, `.htaccess` editor, frontend skóre.
 
-Joomla J1-J5 začíná po F3 (ustálená pravidla a analyzér), EmDash E1-E3 také po F3.
+Joomla J1-J5 začíná po F3 (ustálená pravidla, analyzér a náhledy), EmDash E1-E3 také po F3. Návrhy
+titulků, náhledy, OG obrázek a obnova cache patří do J3 a E1; v Joomle i EmDash se dělají taky nativně
+(EmDash už má obnovu Facebooku v modulu indexing-notice).
 
 ## 10. Testy, bezpečnost, postup
 
@@ -407,5 +495,6 @@ na začátku F8), veřejný repozitář (žádný cizí kód ani klíče).
 
 - [ ] Vynechat Google Trends, AdSense, „AI Visibility"? (návrh: ano)
 - [ ] AMP, podcast, BuddyPress, bbPress: stavět, nebo až na vyžádání klienta? (návrh: na vyžádání, zůstávají v F9)
-- [ ] Google napojení přes UX1 Network app, nebo servisní účet na každém webu? (návrh: přes CA)
+- [x] Google a ostatní služby: nativně z webu, ne přes UX1 Network app (rozhodnuto 26. 12.).
+- [ ] Jedna Facebook aplikace pro všechny weby, nebo vlastní na klienta? (secret leží na webu)
 - [ ] Máme k dispozici web s Yoast Premium kvůli ověření formátu přesměrování?
