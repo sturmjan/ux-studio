@@ -22,8 +22,15 @@ const TABS: { id: NetworkId; label: LabelKey; render: ( props: PreviewProps ) =>
 	{ id: 'discord', label: 'discord', render: ( p ) => <DiscordPreview { ...p } /> },
 ];
 
-/** All previews behind tabs, with a light / dark switch and image warnings. */
-export function SeoPreviews( props: PreviewProps & { initial?: NetworkId; onThemeChange?: ( theme: Theme ) => void } ) {
+const GROUPS: { label: LabelKey; ids: NetworkId[] }[] = [
+	{ label: 'group_search', ids: [ 'google-mobile', 'google-desktop', 'seznam', 'bing' ] },
+	{ label: 'group_networks', ids: [ 'facebook', 'linkedin', 'x-large', 'x-small' ] },
+	{ label: 'group_messengers', ids: [ 'messenger', 'whatsapp', 'slack', 'discord' ] },
+];
+
+/** All previews behind tabs (or one select for narrow places), with a light / dark switch and image warnings. */
+export function SeoPreviews( props: PreviewProps & { initial?: NetworkId; picker?: 'tabs' | 'select'; onThemeChange?: ( theme: Theme ) => void } ) {
+	const select = 'select' === props.picker;
 	const { labels, theme: initialTheme } = usePreview( props );
 	const [ active, setActive ] = useState<NetworkId>( props.initial ?? 'google-mobile' );
 	const [ theme, setTheme ] = useState<Theme>( initialTheme );
@@ -45,7 +52,15 @@ export function SeoPreviews( props: PreviewProps & { initial?: NetworkId; onThem
 	return (
 		<div className={ `uxsp-root uxsp-${ theme }` }>
 			<div className="uxsp-toolbar">
-				<div className="uxsp-tabs" role="tablist" aria-label={ labels.previews } onKeyDown={ onKey }>
+				{ select ? (
+					<select className="uxsp-select" aria-label={ labels.previews } value={ tab.id } onChange={ ( e ) => setActive( e.target.value as NetworkId ) }>
+						{ GROUPS.map( ( g ) => (
+							<optgroup key={ g.label } label={ labels[ g.label ] }>
+								{ TABS.filter( ( t ) => g.ids.includes( t.id ) ).map( ( t ) => <option key={ t.id } value={ t.id }>{ labels[ t.label ] }</option> ) }
+							</optgroup>
+						) ) }
+					</select>
+				) : <div className="uxsp-tabs" role="tablist" aria-label={ labels.previews } onKeyDown={ onKey }>
 					{ TABS.map( ( t ) => (
 						<button key={ t.id } type="button" role="tab" id={ `${ base }-${ t.id }` } className="uxsp-tab"
 							aria-selected={ t.id === tab.id } aria-controls={ `${ base }-panel` } tabIndex={ t.id === tab.id ? 0 : -1 }
@@ -53,7 +68,7 @@ export function SeoPreviews( props: PreviewProps & { initial?: NetworkId; onThem
 							{ labels[ t.label ] }
 						</button>
 					) ) }
-				</div>
+				</div> }
 				<div className="uxsp-theme" role="group" aria-label={ labels.theme }>
 					{ ( [ 'light', 'dark' ] as Theme[] ).map( ( value ) => (
 						<button key={ value } type="button" className="uxsp-tab" aria-pressed={ theme === value }
@@ -63,7 +78,7 @@ export function SeoPreviews( props: PreviewProps & { initial?: NetworkId; onThem
 					) ) }
 				</div>
 			</div>
-			<div role="tabpanel" id={ `${ base }-panel` } aria-labelledby={ `${ base }-${ tab.id }` }>
+			<div role={ select ? undefined : 'tabpanel' } id={ `${ base }-panel` } aria-labelledby={ select ? undefined : `${ base }-${ tab.id }` }>
 				{ tab.render( { ...props, theme } ) }
 				<ImageWarnings image={ cardText( props.data, tab.id ).image } network={ tab.id } labels={ props.labels } />
 				<p className="uxsp-note">{ labels.rewrite_note }</p>

@@ -99,6 +99,8 @@ check( 'facebook keeps the general title', all.facebook.includes( 'Horské' ) &&
 check( 'image alt', all.facebook.includes( 'alt="Preview image"' ) );
 check( 'tabs', all.tabs.includes( 'role="tablist"' ) && all.tabs.includes( 'aria-selected="true"' ) && all.tabs.includes( 'uxsp-dark' ) );
 check( 'theme buttons', all.tabs.includes( 'aria-pressed="true"' ) );
+const picked = html( p.SeoPreviews, { picker: 'select' } );
+check( 'the narrow picker is one select with groups and no tab chips', picked.includes( '<optgroup label="Messengers"' ) && ! picked.includes( 'role="tablist"' ) );
 check( 'labels can be replaced', html( p.FacebookPreview, { labels: { facebook: 'Fejsbuk', preview_of: 'Náhled: {network}' } } ).includes( 'Náhled: Fejsbuk' ) );
 check( 'placeholder without image', renderToStaticMarkup( createElement( p.FacebookPreview, { data: { title: '', description: '', url: '' } } ) ).includes( 'No image' ) );
 const warnings = renderToStaticMarkup( createElement( p.ImageWarnings, { image: data.image, network: 'facebook' } ) );

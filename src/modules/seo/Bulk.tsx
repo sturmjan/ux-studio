@@ -1,5 +1,5 @@
 /**
- * AI & bulk edit: new jobs, the history of jobs with their review, and saved rule sets.
+ * AI suggestions in bulk: new jobs, the history of jobs with their review, and saved rule sets.
  */
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';

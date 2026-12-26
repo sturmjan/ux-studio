@@ -2,6 +2,9 @@
 
 export const defaultLabels = {
 	previews: 'Link previews',
+	group_search: 'Search engines',
+	group_networks: 'Networks',
+	group_messengers: 'Messengers',
 	google_desktop: 'Google, computer',
 	google_mobile: 'Google, mobile',
 	seznam: 'Seznam',

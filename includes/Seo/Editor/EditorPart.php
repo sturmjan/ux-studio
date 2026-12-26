@@ -35,6 +35,7 @@ final class EditorPart implements Part {
 		}
 		// The new panel replaces the old score sidebar, never both.
 		add_filter( 'uxstudio_seo_editor_active', '__return_true' );
+		add_filter( 'uxstudio_seo_social_tab_covers', array( self::class, 'covers_social' ), 10, 2 );
 		Assets::register();
 		Lists::register();
 		DashboardWidget::register();
@@ -67,5 +68,10 @@ final class EditorPart implements Part {
 			array( 'key' => 'off_post_types', 'type' => 'list', 'label' => __( 'Content types without the SEO panel', 'ux-studio' ), 'default' => array() ),
 			array( 'key' => 'off_taxonomies', 'type' => 'list', 'label' => __( 'Taxonomies without the SEO panel', 'ux-studio' ), 'default' => array() ),
 		);
+	}
+
+	/** Does the Social tab of the panel stand in for other boxes of this post for the current user? */
+	public static function covers_social( $covers, $post ): bool {
+		return $covers || ( is_object( $post ) && in_array( $post->post_type, Objects::post_types(), true ) && ! empty( Access::sections()['social'] ) );
 	}
 }

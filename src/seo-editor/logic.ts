@@ -193,3 +193,30 @@ export function csvCell( value: string | number ): string {
 	}
 	return `"${ text.replace( /"/g, '""' ) }"`;
 }
+
+/** The preview route of one saved object; null while the object has no id yet. */
+export function schemaPreviewPath( type: string, id: number ): string | null {
+	return id > 0 ? `seo/schema/preview/${ type }/${ id }` : null;
+}
+
+export type WidthState = 'empty' | 'short' | 'good' | 'long';
+
+/** Short is not a fault, only room to use; too long is cut off in the results. */
+export function widthState( width: number, max: number ): WidthState {
+	if ( width <= 0 ) {
+		return 'empty';
+	}
+	return width > max ? 'long' : width >= max * 0.7 ? 'good' : 'short';
+}
+
+const FACT_FLAGS = [ 'price', 'number', 'date', 'percent', 'rating' ];
+
+/** Values of an AI variant that the source does not contain. */
+export function unverifiedValues( flags: unknown ): string[] {
+	if ( ! Array.isArray( flags ) ) {
+		return [];
+	}
+	return flags
+		.filter( ( f ): f is { type: string; value: string } => !! f && FACT_FLAGS.includes( ( f as { type?: string } ).type ?? '' ) && !! ( f as { value?: string } ).value )
+		.map( ( f ) => f.value );
+}

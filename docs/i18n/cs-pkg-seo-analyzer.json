@@ -125,5 +125,8 @@
 	"The image does not have the ratio {ratio} and will be cropped.": "Obrázek nemá poměr stran {ratio} a ořízne se.",
 	"The image has {size} KB. Aim for less than 300 KB.": "Obrázek má {size} KB. Doporučeno je méně než 300 KB.",
 	"The image has {size} KB and the network may refuse it.": "Obrázek má {size} KB a síť ho může odmítnout.",
-	"The image size is unknown, so it could not be checked.": "Rozměr obrázku není známý, nešlo ho zkontrolovat."
+	"The image size is unknown, so it could not be checked.": "Rozměr obrázku není známý, nešlo ho zkontrolovat.",
+	"Search engines": "Vyhledávače",
+	"Networks": "Sociální sítě",
+	"Messengers": "Komunikátory"
 }

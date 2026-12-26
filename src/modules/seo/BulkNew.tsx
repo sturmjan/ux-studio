@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
 import { api, queryClient } from '../../app/api';
+import { hashParam } from '../../app/route';
 import { useSection } from './api';
 import { type Job, fieldLabel } from './ai';
 import { useRules } from './BulkRules';
@@ -66,7 +67,14 @@ function Prices(): JSX.Element | null {
 export default function BulkNew( { onCreated }: { onCreated: ( id: number ) => void } ): JSX.Element {
 	const titles = useSection( 'titles' );
 	const rules = useRules();
-	const [ scope, setScope ] = useState< Scope >( { object_type: 'post', subtype: '', problem: 'missing:description', score_below: 0 } );
+	// Rows ticked in the bulk editor arrive in the address.
+	const [ ids, setIds ] = useState< number[] >( () => ( hashParam( 'ids' ) ?? '' ).split( ',' ).map( Number ).filter( ( id ) => id > 0 ) );
+	const [ scope, setScope ] = useState< Scope >( () => ( {
+		object_type: ids.length && 'term' === hashParam( 'type' ) ? 'term' : 'post',
+		subtype: '',
+		problem: ids.length ? '' : 'missing:description',
+		score_below: 0,
+	} ) );
 	const [ fields, setFields ] = useState< string[] >( [ 'title', 'description' ] );
 	const [ rulesId, setRulesId ] = useState( '' );
 	const [ includeManual, setIncludeManual ] = useState( false );
@@ -82,6 +90,7 @@ export default function BulkNew( { onCreated }: { onCreated: ( id: number ) => v
 			subtypes: scope.subtype ? [ scope.subtype ] : [],
 			...( problem ? { [ problem ]: value } : {} ),
 			score_below: scope.score_below,
+			...( ids.length ? { ids } : {} ),
 		},
 		fields: attachment ? [ 'alt' ] : fields,
 		rules_id: rulesId,
@@ -136,11 +145,20 @@ export default function BulkNew( { onCreated }: { onCreated: ( id: number ) => v
 
 	return (
 		<div className="uxs-form">
+			{ ids.length ? (
+				<p role="status">
+					{ sprintf( /* translators: %d: pages. */ __( 'Only the pages ticked in the bulk editor: %d', 'ux-studio' ), ids.length ) }{ ' ' }
+					<button type="button" className="button button-small" onClick={ () => setIds( [] ) }>{ __( 'Use the filters instead', 'ux-studio' ) }</button>
+				</p>
+			) : null }
 			{ select(
 				__( 'Content', 'ux-studio' ),
 				scope.object_type,
 				[ [ 'post', __( 'Posts and pages', 'ux-studio' ) ], [ 'term', __( 'Categories and tags', 'ux-studio' ) ], [ 'attachment', __( 'Images', 'ux-studio' ) ] ],
-				( v ) => setScope( { ...scope, object_type: v as Scope[ 'object_type' ], subtype: '', problem: 'attachment' === v ? 'missing:alt' : 'missing:description', score_below: 0 } )
+				( v ) => {
+					setIds( [] );
+					setScope( { ...scope, object_type: v as Scope[ 'object_type' ], subtype: '', problem: 'attachment' === v ? 'missing:alt' : 'missing:description', score_below: 0 } );
+				}
 			) }
 			{ ! attachment && select(
 				__( 'Type', 'ux-studio' ),

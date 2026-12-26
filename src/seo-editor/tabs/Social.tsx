@@ -57,6 +57,24 @@ export default function SocialTab( { engine }: TabProps ): JSX.Element {
 					[ 'summary', __( 'Small image', 'ux-studio' ) ],
 				] }
 			/>
+			{ boot.refresh ? (
+				<>
+					<h3>{ __( 'Social preview and search engines', 'ux-studio' ) }</h3>
+					<p><small>{ boot.refresh.status }</small></p>
+					{ boot.refresh.url ? (
+						<>
+							<p><a className="button" href={ boot.refresh.url }>{ __( 'Refresh social preview', 'ux-studio' ) }</a></p>
+							<p><small>{ __( 'Save your changes first. Facebook and the search engines are told right away.', 'ux-studio' ) }</small></p>
+						</>
+					) : null }
+					{ boot.refresh.linkedin ? (
+						<p>
+							<a href={ boot.refresh.linkedin } target="_blank" rel="noopener noreferrer">{ __( 'Open the LinkedIn Post Inspector', 'ux-studio' ) }</a>
+							<small>{ __( 'LinkedIn has no automatic refresh. The inspector fetches the page again when you open it.', 'ux-studio' ) }</small>
+						</p>
+					) : null }
+				</>
+			) : null }
 			{ Share && boot.features.share ? <Suspense fallback={ null }><Share shareRef={ `${ boot.type }:${ boot.id }` } /></Suspense> : null }
 		</>
 	);

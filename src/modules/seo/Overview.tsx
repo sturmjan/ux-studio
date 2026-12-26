@@ -33,7 +33,7 @@ export default function Overview(): JSX.Element {
 	const labels = data.schema.find( ( f ) => 'parts' === f.key )?.fields ?? [];
 
 	return (
-		<>
+		<div className="uxs-groups">
 			{ data.other_plugin ? (
 				<div className="uxs-notice">
 					<p>
@@ -69,6 +69,6 @@ export default function Overview(): JSX.Element {
 					</div>
 				</>
 			) : null }
-		</>
+		</div>
 	);
 }

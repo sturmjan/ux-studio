@@ -1,7 +1,7 @@
 /**
  * SEO page (module id stays ai-markdown). Route: #/module?id=ai-markdown
  */
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 import { ArrowLeft } from 'lucide-react';
 import { hashParam, navigate } from '../../app/route';
@@ -11,6 +11,17 @@ import { SEO_TABS } from '../seo/tabs';
 
 export default function Page(): JSX.Element {
 	const [ tab, setTab ] = useState( () => hashParam( 'tab' ) ?? 'overview' );
+	// A link inside the page (bulk editor to AI suggestions) changes the tab through the address.
+	useEffect( () => {
+		const follow = (): void => {
+			const next = hashParam( 'tab' );
+			if ( next ) {
+				setTab( next );
+			}
+		};
+		window.addEventListener( 'hashchange', follow );
+		return () => window.removeEventListener( 'hashchange', follow );
+	}, [] );
 	const Active = ( SEO_TABS.find( ( t ) => t.id === tab ) ?? SEO_TABS[ 0 ] )?.component;
 
 	return (
