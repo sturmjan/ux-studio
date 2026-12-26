@@ -144,7 +144,7 @@ final class Tester {
 			if ( $status < 300 || $status >= 400 || '' === $location ) {
 				$hops = count( $chain ) - 1;
 				return array(
-					'ok'           => ( 200 === $status && $hops <= 1 ) || ( 410 === $status && 0 === $hops ),
+					'ok'           => ( 200 === $status && $hops <= 1 ) || ( in_array( $status, Repository::NO_TARGET, true ) && 0 === $hops ),
 					'final_status' => $status,
 					'hops'         => $hops,
 					'chain'        => $chain,
@@ -196,6 +196,13 @@ final class Tester {
 				}
 				continue;
 			}
+			if ( Patterns::is_text( (string) $row['match_type'] ) ) {
+				// A pattern has no single source address to follow; only its target can be checked.
+				if ( (int) $row['target_post_id'] > 0 && 'publish' !== get_post_status( (int) $row['target_post_id'] ) ) {
+					$add( 'error', 'target_post_gone', __( 'The target post is no longer published - pick a new target or switch to 410.', 'ux-studio' ) );
+				}
+				continue;
+			}
 
 			$post_id = (int) $row['target_post_id'];
 			if ( $post_id > 0 && 'publish' !== get_post_status( $post_id ) ) {
@@ -219,7 +226,7 @@ final class Tester {
 				$add( 'warning', 'chain', sprintf( __( 'Redirect chain with %d hops - each hop loses crawl budget; point straight at the final URL.', 'ux-studio' ), $test['hops'] ) );
 			}
 
-			if ( 410 !== $code && '/' === Url::target_key( (string) $row['target'] ) && 0 === $post_id ) {
+			if ( ! in_array( $code, Repository::NO_TARGET, true ) && '/' === Url::target_key( (string) $row['target'] ) && 0 === $post_id ) {
 				++$to_home;
 			}
 			if ( in_array( $code, array( 302, 307 ), true ) && (string) $row['created_at'] < $month ) {
@@ -230,7 +237,7 @@ final class Tester {
 				$add( 'warning', 'source_has_content', __( 'The source URL has live content again - the redirect hides it. Delete the rule if the page should be reachable.', 'ux-studio' ) );
 			}
 
-			if ( $live && 410 !== $code && $checked < $live_limit ) {
+			if ( $live && ! in_array( $code, Repository::NO_TARGET, true ) && $checked < $live_limit ) {
 				++$checked;
 				$target = Repository::resolve_target( $row );
 				$check  = self::follow( $target );
