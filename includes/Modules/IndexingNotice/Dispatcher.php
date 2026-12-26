@@ -91,7 +91,13 @@ final class Dispatcher {
 	 * @param WP_Post $post Saved post.
 	 */
 	public function enqueue( WP_Post $post ): void {
-		$steps = $this->steps();
+		/**
+		 * Steps of the automatic refresh after a save; the SEO module takes over the ones it does itself.
+		 *
+		 * @param string[] $steps social, indexnow.
+		 * @param WP_Post  $post  Saved post.
+		 */
+		$steps = (array) apply_filters( 'uxstudio_indexing_auto_steps', $this->steps(), $post );
 		if ( ! $steps ) {
 			return;
 		}

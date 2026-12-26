@@ -10,6 +10,7 @@ const FIELD_TYPES: Record< string, Field[ 'type' ] > = {
 	toggle: 'toggle',
 	select: 'select',
 	media: 'media',
+	color: 'color',
 	number: 'number',
 	textarea: 'textarea',
 	meta_tags: 'textarea',
@@ -51,7 +52,14 @@ function write( tree: Tree, path: string[], value: unknown ): void {
 	node[ path[ path.length - 1 ] as string ] = value;
 }
 
-export default function SectionForm( { section, intro }: { section: string; intro?: ReactNode } ): JSX.Element {
+interface Props {
+	section: string;
+	intro?: ReactNode;
+	/** Called with the unsaved values as a tree (live previews). */
+	onDraft?: ( values: Tree ) => void;
+}
+
+export default function SectionForm( { section, intro, onDraft }: Props ): JSX.Element {
 	const { data, isLoading, error, save, saved } = useSection( section );
 	const [ draft, setDraft ] = useState< Record< string, Value > >( {} );
 
@@ -67,6 +75,16 @@ export default function SectionForm( { section, intro }: { section: string; intr
 			);
 		}
 	}, [ data ] );
+
+	useEffect( () => {
+		if ( data && onDraft && Object.keys( draft ).length ) {
+			const tree: Tree = {};
+			flatten( data.schema ).forEach( ( { field, path } ) => write( tree, path, draft[ field.key ] ) );
+			onDraft( tree );
+		}
+		// The callback is new on every render of the parent; only the values matter.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ data, draft ] );
 
 	if ( isLoading ) {
 		return <Loading />;
