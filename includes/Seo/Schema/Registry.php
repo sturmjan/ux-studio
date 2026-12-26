@@ -60,8 +60,6 @@ final class Registry {
 		'Winery',
 	);
 
-	/** Page variants: they rename the WebPage node instead of adding one. */
-	public const PAGE_TYPES = array( 'AboutPage', 'ContactPage', 'CollectionPage', 'ProfilePage', 'FAQPageOnly' );
 
 	/** @var array<string, array>|null */
 	private static ?array $cache = null;

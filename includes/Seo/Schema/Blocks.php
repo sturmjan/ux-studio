@@ -87,6 +87,11 @@ final class Blocks {
 						'type'    => 'object',
 						'default' => array(),
 					),
+					// The visible copy saved by the editor; the site renders from `data`.
+					'preview'    => array(
+						'type'    => 'object',
+						'default' => array(),
+					),
 				),
 				'render'     => 'render_schema',
 			),
@@ -118,6 +123,14 @@ final class Blocks {
 		);
 		wp_register_script( self::SCRIPT, UXSTUDIO_URL . 'build/' . $file, $asset['dependencies'], $asset['version'], true );
 		wp_set_script_translations( self::SCRIPT, 'ux-studio', UXSTUDIO_PATH . 'languages' );
+		// The Schema block reuses the form of the SEO page, which talks to REST through this object.
+		if ( is_admin() && current_user_can( 'edit_posts' ) ) {
+			$boot = array(
+				'restUrl' => untrailingslashit( rest_url( 'uxstudio/v1' ) ),
+				'nonce'   => wp_create_nonce( 'wp_rest' ),
+			);
+			wp_add_inline_script( self::SCRIPT, 'window.uxStudioBoot = window.uxStudioBoot || ' . wp_json_encode( $boot, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
+		}
 	}
 
 	private static function style(): void {
