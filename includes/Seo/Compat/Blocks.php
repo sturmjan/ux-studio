@@ -7,6 +7,7 @@
 
 namespace UxStudio\Seo\Compat;
 
+use UxStudio\Seo\Breadcrumbs\Render;
 use UxStudio\Seo\Context;
 
 defined( 'ABSPATH' ) || exit;
@@ -124,7 +125,7 @@ final class Blocks {
 	}
 
 	public static function breadcrumbs( $attributes ): string {
-		$html = Trail::html();
+		$html = Render::html( Context::current() );
 		return '' === $html ? '' : '<div class="yoast-breadcrumbs ' . esc_attr( (string) ( $attributes['className'] ?? '' ) ) . '">' . $html . '</div>';
 	}
 

@@ -7,7 +7,9 @@
 
 namespace UxStudio\Seo\Compat;
 
+use UxStudio\Seo\Breadcrumbs\Render;
 use UxStudio\Seo\Config;
+use UxStudio\Seo\Context;
 use UxStudio\Seo\Meta;
 
 defined( 'ABSPATH' ) || exit;
@@ -48,7 +50,7 @@ final class Shortcodes {
 	}
 
 	public static function breadcrumb(): string {
-		return Trail::html();
+		return Render::html( Context::current() );
 	}
 
 	public static function none(): string {

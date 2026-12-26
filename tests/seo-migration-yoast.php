@@ -131,7 +131,7 @@ check( 'verification incl. custom tag', 'g-1' === ( $o['verification']['google']
 check( 'entity and social', 'Acme' === ( $o['entity']['name'] ?? '' ) && array( 'https://ig.example/acme' ) === ( $o['entity']['profiles'] ?? array() ) && 'acme' === ( $o['social']['twitter_site'] ?? '' ) );
 check( 'IndexNow key', '0123456789abcdef' === get_option( 'uxstudio_indexnow_key' ) );
 $d = (array) get_option( 'uxstudio_seo_deferred', array() );
-check( 'sections of missing parts wait', '>' === ( $d['breadcrumbs']['separator'] ?? '' ) && 'Archiv %s' === ( $d['breadcrumbs']['archive_format'] ?? '' ) && true === ( $d['urls']['cleanup']['remove_feed_global'] ?? null ) && str_contains( $d['rss']['after'] ?? '', '%sitename%' ), json_encode( $d ) );
+check( 'sections of missing parts wait', '>' === ( $d['breadcrumbs']['separator'] ?? '' ) && 'Archiv %s' === ( $d['breadcrumbs']['prefix_archive'] ?? '' ) && str_contains( $d['urls']['rss_after'] ?? '', '%sitename%' ), json_encode( $d ) );
 
 $m = $seo( 'post', 1 );
 check( 'post data', '%title%' === $m['title'] && 'Desc 50 % %sitename%' === $m['description'] && array( 'main', 'second' ) === $m['keywords'] && false === $m['robots']['index'] && false === $m['robots']['follow'] && true === $m['robots']['noarchive'] && true === $m['robots']['nosnippet'] && 2 === $m['primary']['category'] && true === $m['pillar'] && 'AboutPage' === $m['schema'][0]['type'], json_encode( $m ) );
@@ -157,6 +157,7 @@ check( 'rollback', array() === $seo( 'post', 1 ) && array() === $seo( 'term', 4 
 
 $report = array_column( SourceRegistry::get( SLUG )->readiness(), null, 'id' );
 check( 'readiness: premium redirects flagged as unverified', isset( $report['premium-redirects'] ) && str_contains( $report['premium-redirects']['detail'], 'not verified' ) );
+check( 'readiness: settings without a counterpart', array( 'remove_feed_global' ) === ( $report['unmapped']['examples'] ?? null ) );
 check( 'readiness: deleted terms', 1 === ( $report['stale-terms']['count'] ?? 0 ), json_encode( $report['stale-terms'] ?? null ) );
 
 /* ── 20 000 objects with an interruption ── */

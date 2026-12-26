@@ -22,7 +22,7 @@ use UxStudio\Seo\Compat\Filters;
 use UxStudio\Seo\Compat\Shortcodes;
 use UxStudio\Seo\Compat\SitemapRedirects;
 use UxStudio\Seo\Compat\SwitchState;
-use UxStudio\Seo\Compat\Trail;
+use UxStudio\Seo\Breadcrumbs\Trail;
 use UxStudio\Seo\Compat\Usage;
 use UxStudio\Seo\Config;
 use UxStudio\Seo\Context;
@@ -134,7 +134,7 @@ check( 'contact data is escaped', str_contains( Shortcodes::contact(), 'A &lt;b&
 Site::$terms[1] = new WP_Term( array( 'term_id' => 1, 'name' => 'Main' ) );
 Site::$terms[2] = new WP_Term( array( 'term_id' => 2, 'name' => 'Other' ) );
 Site::$meta['post'][7]['_uxstudio_seo'] = array( 'primary' => array( 'category' => 2 ) );
-$labels = array_column( Trail::items( $context ), 'label' );
+$labels = array_column( Trail::for( $context ), 'label' );
 check( 'trail uses the primary category', array( 'Home', 'Other', 'Seven' ) === $labels, json_encode( $labels ) );
 
 /* ── Filter bridge ── */

@@ -156,7 +156,7 @@ check( 'literal percent in a template survives', str_starts_with( (string) ( $t[
 check( 'verification, social, entity', 'abc123' === ( $o['verification']['google'] ?? '' ) && 'Acme s.r.o.' === ( $o['entity']['name'] ?? '' ) && array( 'https://x.example/acme' ) === ( $o['entity']['profiles'] ?? array() ), json_encode( $o ) );
 check( 'IndexNow key stored', 'abcdef0123456789abcdef0123456789' === get_option( 'uxstudio_indexnow_key' ) );
 $d = (array) get_option( 'uxstudio_seo_deferred', array() );
-check( 'sections of missing parts wait', '/' === ( $d['breadcrumbs']['separator'] ?? '' ) && false === ( $d['sitemap']['pt']['page'] ?? null ) && str_contains( $d['robots']['content'] ?? '', 'Disallow: /x' ) && true === ( $d['links']['nofollow_external'] ?? null ), json_encode( $d ) );
+check( 'sections of missing parts wait', '/' === ( $d['breadcrumbs']['separator'] ?? '' ) && array( 'page' ) === ( $d['sitemap']['excluded_types'] ?? null ) && 'Source' === ( $d['urls']['rss_after'] ?? '' ) && str_contains( $d['robots']['content'] ?? '', 'Disallow: /x' ) && true === ( $d['links']['nofollow_external'] ?? null ), json_encode( $d ) );
 
 $m = $seo( 'post', 1 );
 check( 'post: title, description, robots, limits, canonical', '%title% %sep% %sitename%' === $m['title'] && 'Desc with %name% and 50 %' === $m['description'] && false === $m['robots']['index'] && false === $m['robots']['follow'] && 120 === $m['robots']['max_snippet'] && 'https://example.test/canonical/' === $m['canonical'], json_encode( $m ) );
@@ -174,10 +174,25 @@ check( 'redirects: both sources of one row, anchored regex, 410, trash left out'
 check( 'redirects are imported switched off', array( 0, 0, 0 ) === array_column( $red, 'enabled' ) );
 check( '404 log not moved without the option', empty( Site::$tables['uxstudio_redirects_404'] ) );
 $tpl = (array) get_option( 'uxstudio_seo_schema_templates', array() );
-check( 'schema template stored', 1 === count( $tpl ) && 'Product' === array_values( $tpl )[0]['schemas'][0]['type'], json_encode( $tpl ) );
+check( 'schema template stored', 1 === count( $tpl ) && 'Product' === $tpl[0]['type'] && false === $tpl[0]['enabled'] && '%title%' === $tpl[0]['data']['name'], json_encode( $tpl ) );
 
 $act = Staging::entry( $run )['activations'] ?? array();
 check( 'switch entries for the output and the redirects', array( 'redirect', 'seo' ) === array_values( array_unique( array_merge( array_values( array_intersect( array( 'redirect' ), array_column( $act, 'kind' ) ) ), array( 'seo' ) ) ) ) && in_array( 'seo', array_column( $act, 'kind' ), true ) && in_array( 'redirect', array_column( $act, 'kind' ), true ), json_encode( $act ) );
+
+/* ── Waiting sections fit the schemas of the parts ── */
+$waiting = get_option( 'uxstudio_seo_deferred' );
+$stored  = get_option( 'uxstudio_seo' );
+foreach ( array( '\UxStudio\Seo\Sitemap\SitemapPart', '\UxStudio\Seo\Urls\UrlsPart', '\UxStudio\Seo\Urls\Robots', '\UxStudio\Seo\Breadcrumbs\BreadcrumbsPart' ) as $part ) {
+	add_filter( 'uxstudio_seo_settings_schema', array( $part, 'schema' ), 10, 2 );
+}
+$left = \UxStudio\Seo\Compat\SwitchState::apply_deferred();
+$o    = (array) get_option( 'uxstudio_seo', array() );
+sort( $left );
+check( 'deferred sections are accepted by the parts', array( 'indexing', 'links' ) === $left, json_encode( $left ) );
+check( 'values arrive', 200 === (int) ( $o['sitemap']['per_page'] ?? 0 ) && array( 'page' ) === ( $o['sitemap']['excluded_types'] ?? null ) && true === ( $o['urls']['disable_author'] ?? null ) && 'Source' === ( $o['urls']['rss_after'] ?? '' ) && str_contains( $o['robots']['content'] ?? '', 'Disallow: /x' ) && ! isset( $o['breadcrumbs']['separator'] ), json_encode( $o ) );
+Site::$hooks = array();
+update_option( 'uxstudio_seo_deferred', $waiting );
+update_option( 'uxstudio_seo', $stored );
 
 /* ── Switch and back ── */
 $src = SourceRegistry::get( SLUG );

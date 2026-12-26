@@ -10,7 +10,7 @@ namespace UxStudio\Core\Migration\Sources;
 use UxStudio\Core\Migration\MigrationMap;
 use UxStudio\Modules\Redirects\Module as RedirectsModule;
 use UxStudio\Modules\Redirects\NotFoundLog;
-use UxStudio\Modules\Redirects\Url;
+use UxStudio\Seo\Clean;
 use UxStudio\Seo\Compat\VariableConverter;
 
 defined( 'ABSPATH' ) || exit;
@@ -313,60 +313,56 @@ final class RankMathSource extends AbstractSeoSource {
 		$breadcrumbs = $pick(
 			$general,
 			array(
-				'breadcrumbs'                     => 'enabled',
 				'breadcrumbs_separator'           => 'separator',
 				'breadcrumbs_home'                => 'show_home',
 				'breadcrumbs_home_label'          => 'home_label',
-				'breadcrumbs_home_link'           => 'home_url',
-				'breadcrumbs_prefix'              => 'prefix',
-				'breadcrumbs_archive_format'      => 'archive_format',
-				'breadcrumbs_search_format'       => 'search_format',
+				'breadcrumbs_archive_format'      => 'prefix_archive',
+				'breadcrumbs_search_format'       => 'prefix_search',
 				'breadcrumbs_404_label'           => 'label_404',
-				'breadcrumbs_ancestor_categories' => 'ancestor_categories',
-				'breadcrumbs_blog_page'           => 'show_blog_page',
+				'breadcrumbs_ancestor_categories' => 'ancestors',
+				'breadcrumbs_blog_page'           => 'blog_page',
 			)
 		);
 
 		$map = $pick(
 			$sitemap,
 			array(
-				'items_per_page'         => 'items_per_page',
-				'include_images'         => 'include_images',
-				'include_featured_image' => 'include_featured_image',
-				'authors_sitemap'        => 'authors',
-				'exclude_posts'          => 'exclude_posts',
-				'exclude_terms'          => 'exclude_terms',
-				'html_sitemap'           => 'html_sitemap',
+				'items_per_page'  => 'per_page',
+				'include_images'  => 'images',
+				'authors_sitemap' => 'authors',
+				'exclude_posts'   => 'exclude_posts',
+				'exclude_terms'   => 'exclude_terms',
 			)
 		);
 		foreach ( $sitemap as $key => $value ) {
-			if ( preg_match( '/^(pt|tax)_(.+)_sitemap$/', (string) $key, $m ) ) {
-				$map[ $m[1] ][ $m[2] ] = self::on( $value );
+			if ( preg_match( '/^(pt|tax)_(.+)_sitemap$/', (string) $key, $m ) && ! self::on( $value ) ) {
+				$map[ 'pt' === $m[1] ? 'excluded_types' : 'excluded_taxonomies' ][] = $m[2];
 			}
 		}
 
 		$urls = $pick(
 			$general,
 			array(
-				'strip_category_base'             => 'strip_category_base',
-				'attachment_redirect_urls'        => 'redirect_attachments',
-				'attachment_redirect_default'     => 'attachment_fallback',
-				'wc_remove_product_base'          => 'remove_product_base',
-				'wc_remove_category_base'         => 'remove_product_category_base',
-				'wc_remove_category_parent_slugs' => 'remove_parent_slugs',
+				'strip_category_base'         => 'strip_category_base',
+				'attachment_redirect_default' => 'attachment_url',
+				'rss_before_content'          => 'rss_before',
+				'rss_after_content'           => 'rss_after',
 			)
 		) + $pick(
 			$titles,
 			array(
-				'disable_author_archives' => 'disable_author_archives',
-				'disable_date_archives'   => 'disable_date_archives',
+				'disable_author_archives' => 'disable_author',
+				'disable_date_archives'   => 'disable_date',
 				'url_author_base'         => 'author_base',
 			)
 		);
+		if ( self::on( $general['attachment_redirect_urls'] ?? '' ) ) {
+			$urls['attachment_redirect'] = 'parent';
+		}
 
 		return array(
 			'breadcrumbs' => $breadcrumbs,
-			'sitemap'     => $this->has_module( 'sitemap' ) || $sitemap ? $map : array(),
+			'sitemap'     => $map,
 			'urls'        => $urls,
 			'links'       => $pick(
 				$general,
@@ -383,7 +379,6 @@ final class RankMathSource extends AbstractSeoSource {
 				$pick( $general, array( 'add_img_alt' => 'add_alt', 'img_alt_format' => 'alt_format', 'add_img_title' => 'add_title', 'img_title_format' => 'title_format' ) )
 			),
 			'robots'      => $pick( $general, array( 'robots_txt_content' => 'content' ) ),
-			'rss'         => $pick( $general, array( 'rss_before_content' => 'before', 'rss_after_content' => 'after' ) ),
 			'indexing'    => $pick( $this->rm( 'rank-math-options-instant-indexing' ), array( 'bing_post_types' => 'post_types' ) ),
 		);
 	}
@@ -669,8 +664,8 @@ final class RankMathSource extends AbstractSeoSource {
 		global $wpdb;
 		switch ( $stream ) {
 			case 'schema_templates':
-				$all = (array) get_option( 'uxstudio_seo_schema_templates', array() );
-				if ( isset( $all[ 'rank-math-' . $item['id'] ] ) || ! $this->post_data( $item['id'] ) ) {
+				$ids = array_column( (array) get_option( 'uxstudio_seo_schema_templates', array() ), 'id' );
+				if ( in_array( 'rank-math-' . $item['id'], $ids, true ) || ! $this->post_data( $item['id'] ) ) {
 					return array( 'status' => 'same' );
 				}
 				return array( 'status' => 'create', 'maps' => array() );
@@ -692,8 +687,21 @@ final class RankMathSource extends AbstractSeoSource {
 		global $wpdb;
 		switch ( $stream ) {
 			case 'schema_templates':
-				$all                              = (array) get_option( 'uxstudio_seo_schema_templates', array() );
-				$all[ 'rank-math-' . $item['id'] ] = $this->post_data( $item['id'] );
+				$all  = array_values( (array) get_option( 'uxstudio_seo_schema_templates', array() ) );
+				$data = (array) $this->post_data( $item['id'] );
+				foreach ( $data['schemas'] as $n => $schema ) {
+					unset( $schema['data']['@type'] );
+					// Switched off and without conditions: those of Rank Math are not translated, the user chooses.
+					$all[] = array(
+						'id'      => 'rank-math-' . $item['id'] . ( $n > 0 ? '-' . $n : '' ),
+						'name'    => mb_substr( sanitize_text_field( $data['title'] ), 0, 100 ),
+						'type'    => $schema['type'],
+						'data'    => Clean::deep( $schema['data'] ),
+						'enabled' => false,
+						'include' => array(),
+						'exclude' => array(),
+					);
+				}
 				update_option( 'uxstudio_seo_schema_templates', $all, false );
 				return;
 			case 'locations':
@@ -730,7 +738,22 @@ final class RankMathSource extends AbstractSeoSource {
 	/* ── Readiness ── */
 
 	protected function plugin_findings(): array {
-		$rows = array();
+		$rows    = array();
+		$general = $this->rm( 'rank-math-options-general' );
+		$dropped = array_values(
+			array_filter(
+				array( 'breadcrumbs_prefix', 'breadcrumbs_home_link', 'wc_remove_product_base', 'wc_remove_category_base', 'wc_remove_category_parent_slugs' ),
+				static fn ( string $key ): bool => ! empty( $general[ $key ] ) && 'off' !== $general[ $key ]
+			)
+		);
+		foreach ( array( 'include_featured_image', 'html_sitemap' ) as $key ) {
+			if ( self::on( $this->rm( 'rank-math-options-sitemap' )[ $key ] ?? '' ) ) {
+				$dropped[] = $key;
+			}
+		}
+		if ( $dropped ) {
+			$rows[] = self::finding( 'unmapped', 'cannot', __( 'Settings without a counterpart', 'ux-studio' ), '', count( $dropped ), $dropped );
+		}
 		if ( $this->count_rows( 'rank_math_analytics_gsc' ) > 0 ) {
 			$rows[] = self::finding( 'analytics', 'cannot', __( 'Search Console and Analytics history', 'ux-studio' ), __( 'It stays in the database of Rank Math.', 'ux-studio' ), $this->count_rows( 'rank_math_analytics_gsc' ) );
 		}
@@ -747,7 +770,7 @@ final class RankMathSource extends AbstractSeoSource {
 			$rows[] = self::finding( 'redirect-schedule', 'differs', __( 'Planned activation of redirects (Pro)', 'ux-studio' ), __( 'The planned dates are not moved, the current state of each redirect is.', 'ux-studio' ) );
 		}
 		if ( $this->count_stream( 'schema_templates', array() ) > 0 ) {
-			$rows[] = self::finding( 'schema-templates', 'differs', __( 'Structured data templates', 'ux-studio' ), __( 'They are stored and used once UX1 Studio has templates with conditions.', 'ux-studio' ), $this->count_stream( 'schema_templates', array() ) );
+			$rows[] = self::finding( 'schema-templates', 'differs', __( 'Structured data templates', 'ux-studio' ), __( 'They arrive switched off and without display conditions, set the conditions and switch them on.', 'ux-studio' ), $this->count_stream( 'schema_templates', array() ) );
 		}
 		return $rows;
 	}

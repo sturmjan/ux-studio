@@ -203,26 +203,24 @@ final class YoastSource extends AbstractSeoSource {
 			'social'       => $s,
 			'verification' => $verification,
 			'entity'       => $entity,
-		) + $this->deferred_sections( $wpseo, $titles );
+		) + $this->deferred_sections( $titles );
 	}
 
-	private function deferred_sections( array $wpseo, array $titles ): array {
+	private function deferred_sections( array $titles ): array {
 		$breadcrumbs = array();
 		foreach (
 			array(
-				'breadcrumbs-enable'            => 'enabled',
 				'breadcrumbs-sep'               => 'separator',
 				'breadcrumbs-home'              => 'home_label',
-				'breadcrumbs-prefix'            => 'prefix',
-				'breadcrumbs-archiveprefix'     => 'archive_format',
-				'breadcrumbs-searchprefix'      => 'search_format',
+				'breadcrumbs-archiveprefix'     => 'prefix_archive',
+				'breadcrumbs-searchprefix'      => 'prefix_search',
 				'breadcrumbs-404crumb'          => 'label_404',
-				'breadcrumbs-display-blog-page' => 'show_blog_page',
+				'breadcrumbs-display-blog-page' => 'blog_page',
 			) as $from => $to
 		) {
 			if ( isset( $titles[ $from ] ) && '' !== $titles[ $from ] ) {
 				$value = $titles[ $from ];
-				if ( 'archive_format' === $to || 'search_format' === $to ) {
+				if ( 'prefix_archive' === $to || 'prefix_search' === $to ) {
 					$value = trim( (string) $value ) . ' %s';
 				}
 				$breadcrumbs[ $to ] = $value;
@@ -230,29 +228,23 @@ final class YoastSource extends AbstractSeoSource {
 		}
 
 		$urls = array();
-		foreach ( array( 'stripcategorybase' => 'strip_category_base', 'disable-author' => 'disable_author_archives', 'disable-date' => 'disable_date_archives', 'disable-attachment' => 'redirect_attachments' ) as $from => $to ) {
+		foreach ( array( 'stripcategorybase' => 'strip_category_base', 'disable-author' => 'disable_author', 'disable-date' => 'disable_date' ) as $from => $to ) {
 			if ( isset( $titles[ $from ] ) ) {
 				$urls[ $to ] = self::on( $titles[ $from ] );
 			}
 		}
-		foreach ( $wpseo as $key => $value ) {
-			if ( ( str_starts_with( (string) $key, 'remove_' ) || str_starts_with( (string) $key, 'deny_' ) ) && self::on( $value ) ) {
-				$urls['cleanup'][ $key ] = true;
-			}
+		if ( self::on( $titles['disable-attachment'] ?? false ) ) {
+			$urls['attachment_redirect'] = 'parent';
 		}
-
-		$rss = array();
-		foreach ( array( 'rssbefore' => 'before', 'rssafter' => 'after' ) as $from => $to ) {
+		foreach ( array( 'rssbefore' => 'rss_before', 'rssafter' => 'rss_after' ) as $from => $to ) {
 			if ( ! empty( $titles[ $from ] ) ) {
-				$rss[ $to ] = $this->convert( (string) $titles[ $from ] );
+				$urls[ $to ] = $this->convert( (string) $titles[ $from ] );
 			}
 		}
 
 		return array(
 			'breadcrumbs' => $breadcrumbs,
 			'urls'        => $urls,
-			'sitemap'     => isset( $wpseo['enable_xml_sitemap'] ) ? array( 'enabled' => self::on( $wpseo['enable_xml_sitemap'] ) ) : array(),
-			'rss'         => $rss,
 		);
 	}
 
@@ -584,6 +576,15 @@ final class YoastSource extends AbstractSeoSource {
 		$rows = array();
 		if ( $this->premium_redirects() ) {
 			$rows[] = self::finding( 'premium-redirects', 'differs', __( 'Redirects of Yoast Premium', 'ux-studio' ), __( 'Their storage format was not verified against a real installation, check a few of them. Rules written into .htaccess or an nginx include stay on the server and have to be removed by hand.', 'ux-studio' ), count( $this->premium_redirects() ) );
+		}
+		$cleanup = array();
+		foreach ( $this->y( 'wpseo' ) as $key => $value ) {
+			if ( ( str_starts_with( (string) $key, 'remove_' ) || str_starts_with( (string) $key, 'deny_' ) ) && self::on( $value ) ) {
+				$cleanup[] = (string) $key;
+			}
+		}
+		if ( $cleanup ) {
+			$rows[] = self::finding( 'unmapped', 'cannot', __( 'Cleanup of the page head and feeds', 'ux-studio' ), '', count( $cleanup ), $cleanup );
 		}
 		$stale = 0;
 		foreach ( $this->terms() as $id => $entries ) {

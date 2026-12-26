@@ -7,10 +7,13 @@
 
 namespace UxStudio\Seo\Compat;
 
+use UxStudio\Seo\Parts;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Only for an address that would otherwise be a 404, so anything our sitemap serves is never touched.
+ * Only for an address that would otherwise be a 404, so anything our sitemap part serves (it uses the same names
+ * as Rank Math and Yoast) is never touched.
  */
 final class SitemapRedirects {
 
@@ -36,7 +39,7 @@ final class SitemapRedirects {
 		if ( ! self::is_old( $path ) ) {
 			return;
 		}
-		$target = (string) apply_filters( 'uxstudio_seo_sitemap_path', '/wp-sitemap.xml' );
+		$target = (string) apply_filters( 'uxstudio_seo_sitemap_path', Parts::enabled( 'sitemap' ) ? '/sitemap_index.xml' : '/wp-sitemap.xml' );
 		if ( '' !== $target && $target !== $path ) {
 			wp_safe_redirect( home_url( $target ), 301 );
 			exit;
