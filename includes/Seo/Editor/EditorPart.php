@@ -28,12 +28,13 @@ final class EditorPart implements Part {
 			return;
 		}
 		AdminBar::register();
+		// Hooks of saving fire on writes only. A REST save boots the part before REST_REQUEST is defined.
+		Saving::register();
 		if ( ! is_admin() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) && ! wp_doing_cron() && ! ( defined( 'WP_CLI' ) && WP_CLI ) ) {
 			return;
 		}
 		// The new panel replaces the old score sidebar, never both.
 		add_filter( 'uxstudio_seo_editor_active', '__return_true' );
-		Saving::register();
 		Assets::register();
 		Lists::register();
 		DashboardWidget::register();

@@ -20,7 +20,7 @@ final class Access {
 
 	public const SECTIONS = array( 'general', 'social', 'schema', 'advanced', 'links' );
 
-	/** Meta key => section. Keys not listed here cannot be written through the panel. */
+	/** Meta key => section. Keys not listed here belong to `advanced`. */
 	public const FIELDS = array(
 		'title'         => 'general',
 		'description'   => 'general',
@@ -100,8 +100,12 @@ final class Access {
 		$sections = self::sections();
 		$out      = array();
 		foreach ( $patch as $key => $value ) {
-			$section = self::FIELDS[ $key ] ?? '';
-			if ( '' !== $section && ! empty( $sections[ $section ] ) ) {
+			if ( 'source' === $key || '_source' === $key ) {
+				continue;
+			}
+			// Keys of other parts (news, video, product) count as advanced.
+			$section = self::FIELDS[ $key ] ?? 'advanced';
+			if ( ! empty( $sections[ $section ] ) ) {
 				$out[ $key ] = $value;
 			}
 		}

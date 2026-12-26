@@ -56,7 +56,8 @@ interface Scored {
 
 type Draft = { title?: string; description?: string };
 
-const BATCH = 20;
+// The content route takes 50; each batch spends one write of the per-user rate limit.
+const BATCH = 50;
 
 function Width( { text, size, max }: { text: string; size: number; max: number } ): JSX.Element {
 	const width = textWidth( text, size );

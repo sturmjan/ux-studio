@@ -41,10 +41,11 @@ $post = static function ( array $patch, int $object = 10, string $nonce = 'good'
 
 // Permissions.
 is_same( 'administrator may everything', array_fill_keys( Access::SECTIONS, true ), Access::sections() );
+is_same( 'administrator keeps keys of other parts, not the source', array( 'video' => array( 'x' ) ), Access::filter_patch( array( 'video' => array( 'x' ), 'source' => 'import' ) ) );
 $user( 'editor' );
 is_same( 'editor: object fields only', array( 'general' => true, 'social' => true, 'schema' => false, 'advanced' => false, 'links' => false ), Access::sections() );
 is_same(
-	'patch narrowed to the sections, unknown keys dropped',
+	'patch narrowed to the sections',
 	array( 'title' => 'A', 'og' => array( 'title' => 'B' ) ),
 	Access::filter_patch( array( 'title' => 'A', 'robots' => array( 'index' => false ), 'canonical' => 'https://evil.test/', 'og' => array( 'title' => 'B' ), 'schema' => array(), 'source' => 'import', 'video' => array( 'x' ) ) )
 );
