@@ -22,6 +22,21 @@ final class SwitchState {
 	public const STATE    = 'uxstudio_seo_switch_state';
 	public const DEFERRED = 'uxstudio_seo_deferred';
 
+	/** Section => class of the part that defines it. */
+	private const SECTIONS = array(
+		'sitemap'     => 'UxStudio\Seo\Sitemap\SitemapPart',
+		'urls'        => 'UxStudio\Seo\Urls\UrlsPart',
+		'robots'      => 'UxStudio\Seo\Urls\Robots',
+		'breadcrumbs' => 'UxStudio\Seo\Breadcrumbs\BreadcrumbsPart',
+		'links'       => 'UxStudio\Seo\Links\LinksPart',
+		'images'      => 'UxStudio\Seo\Images\ImagesPart',
+	);
+
+	/** Can a waiting section be saved at the switch? */
+	public static function knows( string $section ): bool {
+		return isset( self::SECTIONS[ $section ] ) && class_exists( self::SECTIONS[ $section ] );
+	}
+
 	/**
 	 * @param array<string, bool> $parts Parts the old plugin had in use.
 	 */
@@ -70,6 +85,14 @@ final class SwitchState {
 	public static function apply_deferred(): array {
 		$waiting = (array) get_option( self::DEFERRED, array() );
 		foreach ( $waiting as $section => $values ) {
+			if ( ! Config::schema( (string) $section ) && self::knows( (string) $section ) ) {
+				// The part is not booted (it is off, or the output has just been switched on): take its definition.
+				$class = self::SECTIONS[ $section ];
+				add_filter( 'uxstudio_seo_settings_schema', array( $class, 'schema' ), 10, 2 );
+				if ( method_exists( $class, 'runtime' ) ) {
+					add_filter( 'uxstudio_seo_runtime', array( $class, 'runtime' ), 10, 2 );
+				}
+			}
 			if ( ! Config::schema( (string) $section ) ) {
 				continue;
 			}

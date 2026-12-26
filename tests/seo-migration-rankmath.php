@@ -262,13 +262,30 @@ function get_stylesheet_directory() { return $GLOBALS['theme_dir']; }
 function get_template_directory() { return $GLOBALS['theme_dir']; }
 $GLOBALS['theme_dir'] = $theme;
 Site::$options['rank-math-options-titles']['pt_post_title'] = '%title% %nonsense%';
+// As on a site where the output is still off: no part has announced its section.
+Site::$hooks = array();
 $report = array_column( SourceRegistry::get( SLUG )->readiness(), null, 'id' );
 check( 'readiness: counts', 7 === ( $report['stream-posts']['count'] ?? 0 ) || 6 === ( $report['stream-posts']['count'] ?? 0 ), json_encode( $report['stream-posts'] ?? null ) );
 check( 'readiness: unknown variable with example', 'cannot' === ( $report['variables']['status'] ?? '' ) && in_array( '%nonsense%', $report['variables']['examples'], true ) );
 check( 'readiness: theme code split into translated and not', str_contains( json_encode( $report['code']['examples'] ?? array() ), 'rank_math\/sitemap\/entry' ) && array( 'rank_math/frontend/title' ) === ( $report['code-hooks']['examples'] ?? array() ), json_encode( $report['code'] ?? null ) );
-check( 'readiness: waiting sections', 'differs' === ( $report['deferred']['status'] ?? '' ) );
+check( 'readiness: sections are applied at the switch', 'moved' === ( $report['deferred']['status'] ?? '' ) && ! isset( $report['unavailable'] ), json_encode( $report['deferred'] ?? null ) );
 unlink( $theme . '/functions.php' );
 rmdir( $theme );
+
+/* Objects that keep their UX1 Studio value, also under the old keys. */
+fixtures( 3, 0, 0 );
+Site::$meta['post'][1]['_uxstudio_ai_seo_title'] = 'Old title of UX1';
+Site::$meta['post'][2]['_uxstudio_seo'] = array( 'title' => 'Own title' );
+$kept = array_column( SourceRegistry::get( SLUG )->readiness(), null, 'id' )['kept'] ?? array();
+// Post 3 comes with its own title from the fixtures.
+check( 'readiness: how many keep the UX1 Studio value', 3 === ( $kept['count'] ?? 0 ), json_encode( $kept ) );
+
+/* Robots are compared by meaning. */
+$robots = new ReflectionMethod( RankMathSource::class, 'robots_text' );
+$robots->setAccessible( true );
+$text = static fn( string $c ) => $robots->invoke( null, $c );
+check( 'robots: order, index/follow and default limits do not differ', $text( 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large' ) === $text( '' ) && $text( 'noindex, follow' ) === $text( 'follow,noindex' ) );
+check( 'robots: real differences stay', $text( 'index, max-snippet:120' ) !== $text( 'index' ) && $text( 'noindex' ) !== $text( 'index' ) );
 
 $head = RankMathSource::read_head( '<title>A &amp; B</title><meta name="description" content="D"><meta name="robots" content="follow, index, max-snippet:-1"><link rel="canonical" href="https://example.test/a/"><meta property="og:type" content="article"><script type="application/ld+json">{"@graph":[{"@type":"WebPage"},{"@type":"Organization"}]}</script>' );
 check( 'page head is read', 'A & B' === $head['title'] && 'index, follow' === $head['robots'] && 'article' === $head['og']['og:type'] && array( 'WebPage', 'Organization' ) === $head['schema'], json_encode( $head ) );

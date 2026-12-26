@@ -40,7 +40,7 @@ final class BlockConverter {
 							$schema[] = array(
 								'id'     => 'converted-' . strtolower( $type ) . '-' . $count,
 								'type'   => $type,
-								'data'   => $node,
+								'data'   => SchemaData::fields( $type, $node ),
 								'source' => 'custom',
 							);
 						}

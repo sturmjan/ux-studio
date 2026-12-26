@@ -11,6 +11,7 @@ use UxStudio\Core\Migration\MigrationMap;
 use UxStudio\Modules\Redirects\Module as RedirectsModule;
 use UxStudio\Modules\Redirects\NotFoundLog;
 use UxStudio\Seo\Clean;
+use UxStudio\Seo\Compat\SchemaData;
 use UxStudio\Seo\Compat\VariableConverter;
 
 defined( 'ABSPATH' ) || exit;
@@ -258,6 +259,8 @@ final class RankMathSource extends AbstractSeoSource {
 		}
 		$text( $titles, 'knowledgegraph_name', $entity, 'name' );
 		$text( $titles, 'website_alternate_name', $entity, 'alternate_name' );
+		$text( $titles, 'website_name', $entity, 'site_name' );
+		$text( $titles, 'website_alternate_name', $entity, 'site_alternate_name' );
 		if ( ! empty( $titles['knowledgegraph_logo_id'] ) ) {
 			$entity['logo_id'] = (int) $titles['knowledgegraph_logo_id'];
 		}
@@ -486,7 +489,7 @@ final class RankMathSource extends AbstractSeoSource {
 			$out[] = array(
 				'id'      => (string) ( $info['shortcode'] ?? strtolower( (string) $key ) ),
 				'type'    => is_array( $type ) ? (string) reset( $type ) : (string) $type,
-				'data'    => $this->convert_deep( $value ),
+				'data'    => SchemaData::fields( (string) preg_replace( '/[^A-Za-z0-9]/', '', is_array( $type ) ? (string) reset( $type ) : (string) $type ), $this->convert_deep( $value ) ),
 				'primary' => ! empty( $info['isPrimary'] ),
 				'source'  => 'template' === ( $info['type'] ?? '' ) ? 'template' : 'custom',
 			);
@@ -689,7 +692,6 @@ final class RankMathSource extends AbstractSeoSource {
 				$all  = array_values( (array) get_option( 'uxstudio_seo_schema_templates', array() ) );
 				$data = (array) $this->post_data( $item['id'] );
 				foreach ( $data['schemas'] as $n => $schema ) {
-					unset( $schema['data']['@type'] );
 					// Switched off and without conditions: those of Rank Math are not translated, the user chooses.
 					$all[] = array(
 						'id'      => 'rank-math-' . $item['id'] . ( $n > 0 ? '-' . $n : '' ),

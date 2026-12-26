@@ -48,5 +48,13 @@
 	"They are calculated copies and are built again.": "Jsou to dopočítané kopie a vytvoří se znovu.",
 	"The content does not exist.": "Obsah neexistuje.",
 	"Revisions are switched off for this content, it is not converted.": "U tohoto obsahu jsou vypnuté revize, nepřevede se.",
-	"Total time:": "Celkový čas:"
+	"Total time:": "Celkový čas:",
+	"Name of the website (empty: the site title)": "Název webu (prázdné: název z nastavení WordPressu)",
+	"Alternative name of the website": "Alternativní název webu",
+	"The plugin %1$s could not be reactivated, nothing was undone: %2$s": "Plugin %1$s se nepodařilo znovu aktivovat, nic se nevrátilo zpět: %2$s",
+	"Settings applied at the switch": "Nastavení, která se použijí při přepnutí",
+	"They are kept now and saved when the SEO output is switched on.": "Teď se uschovají a uloží se při zapnutí SEO výstupu.",
+	"Content that keeps its UX1 Studio value": "Obsah, u kterého zůstane hodnota z UX1 Studia",
+	"Their titles or other data differ; choose to replace them to take over the old ones.": "Jejich titulky nebo jiné údaje se liší. Pokud chcete převzít ty původní, zvolte jejich nahrazení.",
+	"Only the first objects were checked, there may be more. Their titles or other data differ; choose to replace them to take over the old ones.": "Zkontrolovaly se jen první položky, může jich být víc. Jejich titulky nebo jiné údaje se liší. Pokud chcete převzít ty původní, zvolte jejich nahrazení."
 }
