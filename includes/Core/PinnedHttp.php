@@ -143,7 +143,10 @@ final class PinnedHttp {
 	 */
 	public static function request( string $method, string $url, array $args, callable $ip_ok ) {
 		$args['method'] = strtoupper( $method );
-		for ( $hop = 0; $hop <= self::MAX_HOPS; $hop++ ) {
+		// `uxs_max_hops` => 0 hands a redirect back to the caller, which then follows (and checks) each hop itself.
+		$max = (int) ( $args['uxs_max_hops'] ?? self::MAX_HOPS );
+		unset( $args['uxs_max_hops'] );
+		for ( $hop = 0; $hop <= $max; $hop++ ) {
 			$parts  = wp_parse_url( $url );
 			$scheme = strtolower( (string) ( $parts['scheme'] ?? '' ) );
 			$host   = strtolower( trim( (string) ( $parts['host'] ?? '' ), '[]' ) );
@@ -191,7 +194,7 @@ final class PinnedHttp {
 			$code     = (int) wp_remote_retrieve_response_code( $response );
 			$location = wp_remote_retrieve_header( $response, 'location' );
 			$location = is_array( $location ) ? (string) reset( $location ) : (string) $location;
-			if ( $code >= 300 && $code < 400 && '' !== $location && 304 !== $code ) {
+			if ( $max > 0 && $code >= 300 && $code < 400 && '' !== $location && 304 !== $code ) {
 				$url = self::absolute( $location, $url );
 				if ( in_array( $code, array( 301, 302, 303 ), true ) && 'GET' !== $args['method'] && 'HEAD' !== $args['method'] ) {
 					$args['method'] = 'GET';
