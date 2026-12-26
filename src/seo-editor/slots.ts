@@ -5,7 +5,7 @@
  *   schema: lazy( () => import( '../modules/seo/SchemaEditor' ) )   props { value, onChange, context }
  *   share:  lazy( () => import( '../modules/seo/SharePanel' ) )     props { shareRef }  e.g. "post:12"
  */
-import type { ComponentType, LazyExoticComponent } from 'react';
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import type { SchemaItem } from './types';
 
 export interface SchemaSlotProps {
@@ -23,5 +23,5 @@ export const slots: {
 	share: LazyExoticComponent< ComponentType< ShareSlotProps > > | null;
 } = {
 	schema: null,
-	share: null,
+	share: lazy( () => import( '../modules/seo/SharePanel' ) ),
 };

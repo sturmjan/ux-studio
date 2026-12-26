@@ -21,7 +21,7 @@ $GLOBALS['t'] = array(
 class WP_Post { public $ID = 0, $post_type = 'post', $post_title = '', $post_content = '', $post_excerpt = '', $post_password = '', $post_status = 'publish', $post_parent = 0, $post_author = 0, $post_date = '2026-03-05 10:00:00', $post_modified_gmt = '2026-04-01 08:00:00'; public function __construct( array $a = array() ) { foreach ( $a as $k => $v ) { $this->$k = $v; } } }
 class WP_Term { public $term_id = 0, $taxonomy = 'category', $name = '', $slug = '', $description = '', $count = 1, $parent = 0; public function __construct( array $a = array() ) { foreach ( $a as $k => $v ) { $this->$k = $v; } } }
 class WP_User { public $ID = 0, $display_name = '', $description = ''; public function __construct( array $a = array() ) { foreach ( $a as $k => $v ) { $this->$k = $v; } } }
-class WP_Error { public function __construct( public $code = '', public $message = '', public $data = null ) {} public function get_error_code() { return $this->code; } }
+class WP_Error { public function __construct( public $code = '', public $message = '', public $data = null ) {} public function get_error_code() { return $this->code; } public function get_error_message() { return $this->message; } }
 /** Like core: get_param() prefers the body over the address. */
 class WP_REST_Request { public function __construct( private array $url = array(), private array $body = array() ) {} public function get_url_params() { return $this->url; } public function get_json_params() { return $this->body; } public function get_param( $k ) { return $this->body[ $k ] ?? $this->url[ $k ] ?? null; } }
 class WP_REST_Response { public function __construct( public $data = null ) {} }
@@ -32,6 +32,7 @@ function __( $t, $d = '' ) { return $t; }
 function _n( $a, $b, $n, $d = '' ) { return 1 === $n ? $a : $b; }
 function add_filter( $h, $cb, $p = 10, $n = 1 ) { $GLOBALS['t']['hooks'][ $h ][ $p ][] = array( $cb, $n ); return true; }
 function add_action( $h, $cb, $p = 10, $n = 1 ) { return add_filter( $h, $cb, $p, $n ); }
+function add_shortcode( $tag, $cb ) { $GLOBALS['t']['shortcodes'][ $tag ] = $cb; }
 function has_filter( $h, $cb = false ) { return ! empty( $GLOBALS['t']['hooks'][ $h ] ); }
 function remove_action( $h, $cb, $p = 10 ) { return true; }
 function apply_filters( $h, $v, ...$args ) {
