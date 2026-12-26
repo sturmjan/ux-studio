@@ -190,7 +190,7 @@ export default function TitlesTab(): JSX.Element {
 	};
 
 	return (
-		<div className="uxs-topic-settings">
+		<div className="uxs-topic-settings uxs-groups">
 			<div className="uxs-form">
 				<div className="uxs-form__row">
 					<label htmlFor="uxs-seo-type">{ __( 'Kind of page', 'ux-studio' ) }</label>
@@ -222,7 +222,9 @@ export default function TitlesTab(): JSX.Element {
 					</>
 				) }
 			</div>
-			<SaveButton pending={ save.isPending } saved={ saved } error={ save.error } onClick={ submit } />
+			<div>
+				<SaveButton pending={ save.isPending } saved={ saved } error={ save.error } onClick={ submit } />
+			</div>
 		</div>
 	);
 }

@@ -100,6 +100,9 @@ const messages = (): Record< string, string > => ( {
 
 export const previewLabels = (): Labels => ( {
 	previews: __( 'Link previews', 'ux-studio' ),
+	group_search: __( 'Search engines', 'ux-studio' ),
+	group_networks: __( 'Networks', 'ux-studio' ),
+	group_messengers: __( 'Messengers', 'ux-studio' ),
 	google_desktop: __( 'Google, computer', 'ux-studio' ),
 	google_mobile: __( 'Google, mobile', 'ux-studio' ),
 	seznam: __( 'Seznam', 'ux-studio' ),

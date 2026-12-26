@@ -48,7 +48,7 @@ function mountBlock(): void {
 	};
 	const Plugin = (): JSX.Element => {
 		const [ engine ] = useState( () => ( shared ??= new Engine( boot(), blockHost( boot() ) ) ) );
-		const icon = <SearchCheck size={ 20 } />;
+		const icon = <SearchCheck size={ 20 } className="uxs-seo-logo" />;
 		return (
 			<>
 				{ PluginSidebarMoreMenuItem ? <PluginSidebarMoreMenuItem target="uxstudio-seo-sidebar" icon={ icon }>{ __( 'SEO', 'ux-studio' ) }</PluginSidebarMoreMenuItem> : null }
@@ -84,7 +84,7 @@ function Drawer(): JSX.Element {
 	};
 	return (
 		<>
-			<button type="button" className="uxs-seo__launch" aria-expanded={ open } onClick={ toggle }><SearchCheck size={ 16 } /> { __( 'SEO', 'ux-studio' ) }</button>
+			<button type="button" className="uxs-seo__launch" aria-expanded={ open } onClick={ toggle }><SearchCheck size={ 16 } className="uxs-seo-logo" /> { __( 'SEO', 'ux-studio' ) }</button>
 			{ session ? (
 				<div className="uxs-seo__drawer" hidden={ ! open }>
 					<div className="uxs-seo__row">

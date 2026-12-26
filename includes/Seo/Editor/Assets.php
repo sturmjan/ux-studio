@@ -197,6 +197,7 @@ final class Assets {
 			),
 			'twitterCard' => (string) Config::get( 'social.twitter_card', 'summary_large_image' ),
 			'features'  => self::features( $type, $sections ),
+			'refresh'   => 'post' === $type && ! empty( $sections['social'] ) ? apply_filters( 'uxstudio_seo_social_refresh', null, get_post( $id ) ) : null,
 		);
 		return $data;
 	}

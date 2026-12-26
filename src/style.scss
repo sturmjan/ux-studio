@@ -1071,6 +1071,8 @@ $uxs-text-fields: 'input[type="text"], input[type="url"], input[type="email"], i
 }
 
 /* Section heading above a settings form, underlined like in UX1. */
+/* A section heading after buttons or a note of the previous section. */
+:is(.uxs-actions, .uxs-form__help, [role="status"]) + .uxs-form__section.uxs-form__section { margin-top: var(--uxs-sp-6); }
 .uxs-form__section {
 	font-size: var(--uxs-fs-l);
 	font-weight: 600;

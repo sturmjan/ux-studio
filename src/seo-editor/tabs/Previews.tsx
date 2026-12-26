@@ -9,7 +9,7 @@ import '../../../packages/seo-preview/src/styles.css';
 import type { PreviewData } from '../../../packages/seo-preview/src/types';
 import { api } from '../api';
 import { previewLabels } from '../i18n';
-import { plainText, primaryTermName, richFromGraph, type Rich } from '../logic';
+import { plainText, primaryTermName, richFromGraph, schemaPreviewPath, type Rich } from '../logic';
 import { theme, type TabProps } from '../Panel';
 import { useEngine } from '../useEngine';
 
@@ -22,11 +22,12 @@ export default function Previews( { engine }: TabProps ): JSX.Element {
 	const schema = JSON.stringify( values.schema );
 
 	useEffect( () => {
-		if ( ! boot.features.schema ) {
+		const path = schemaPreviewPath( boot.type, boot.id );
+		if ( ! boot.features.schema || ! path ) {
 			return;
 		}
 		const timer = window.setTimeout( () => {
-			api< { graph: unknown } >( 'seo/schema/preview', { type: boot.type, id: boot.id, schema: JSON.parse( schema ) as unknown } )
+			api< { graph: unknown } >( path, { schema: JSON.parse( schema ) as unknown } )
 				.then( ( r ) => setRich( richFromGraph( r.graph ) ) )
 				.catch( () => setRich( {} ) );
 		}, 500 );
@@ -49,17 +50,17 @@ export default function Previews( { engine }: TabProps ): JSX.Element {
 		social: { title: state.ogTitle, description: state.ogDescription, image: picture },
 		x: { title: state.xTitle, description: state.xDescription, image: own ?? picture, card: values.x.card || boot.twitterCard },
 	};
-	const previews = <SeoPreviews data={ data } labels={ previewLabels() } theme={ 'dark' === theme() ? 'dark' : 'light' } />;
+	const previews = ( picker: 'tabs' | 'select' ): JSX.Element => <SeoPreviews data={ data } labels={ previewLabels() } theme={ 'dark' === theme() ? 'dark' : 'light' } picker={ picker } />;
 
 	return (
 		<>
 			<button type="button" className="button button-small" onClick={ () => setLarge( true ) }><Maximize2 size={ 14 } /> { __( 'Large view', 'ux-studio' ) }</button>
-			<div className="uxs-seo__previews">{ previews }</div>
+			<div className="uxs-seo__previews">{ previews( 'select' ) }</div>
 			{ large ? (
 				<div className="uxs-seo__modal" role="dialog" aria-modal="true" aria-label={ __( 'Previews', 'ux-studio' ) } onKeyDown={ ( e ) => 'Escape' === e.key && setLarge( false ) }>
 					<div>
 						<button type="button" className="button" autoFocus onClick={ () => setLarge( false ) }><X size={ 14 } /> { __( 'Close', 'ux-studio' ) }</button>
-						{ previews }
+						{ previews( 'tabs' ) }
 					</div>
 				</div>
 			) : null }

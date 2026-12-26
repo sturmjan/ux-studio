@@ -134,6 +134,15 @@ is_same( 'foreign bulk action', null, Lists::bulk_patch( 'trash' ) );
 is_same( 'filter condition', 'uxsi.has_title = 0', Lists::condition( 'missing_title' ) );
 is_same( 'unknown filter', '', Lists::condition( '1=1' ) );
 
+if ( ! function_exists( 'get_post_types' ) ) {
+	function get_post_types() { return array( 'post' => (object) array( 'name' => 'post', 'labels' => (object) array( 'name' => 'Posts' ) ) ); }
+}
+
+// The Social tab stands in for the old sharing box only where the panel really shows it.
+$user( 'administrator' );
+check( 'box covered for a post with the panel', \UxStudio\Seo\Editor\EditorPart::covers_social( false, $GLOBALS['t']['posts'][10] ) );
+check( 'box kept for other content', ! \UxStudio\Seo\Editor\EditorPart::covers_social( false, (object) array( 'post_type' => 'nav_menu_item' ) ) );
+
 // ACF text joins the content.
 $acf = Content::acf( 10 );
 check( 'acf text escaped', str_contains( $acf, 'Short &lt;b&gt;text' ) );

@@ -6,18 +6,27 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Image as ImageIcon, Undo2, Variable, X } from 'lucide-react';
 import { textWidth, DESCRIPTION_FONT_SIZE, DESCRIPTION_MAX_WIDTH, TITLE_FONT_SIZE, TITLE_MAX_WIDTH } from '../../packages/seo-analyzer/src/measure';
 import { boot } from './boot';
+import { widthState, type WidthState } from './logic';
 import type { ImageData } from './types';
+
+/** The state in words, so the colour of the bar is never the only signal. */
+export const widthNotes = (): Record< WidthState, string > => ( {
+	empty: __( 'Empty', 'ux-studio' ),
+	short: __( 'Short, there is room for more', 'ux-studio' ),
+	good: __( 'Good length', 'ux-studio' ),
+	long: __( 'Too long, it will be cut off', 'ux-studio' ),
+} );
 
 export function WidthBar( { text, kind }: { text: string; kind: 'title' | 'description' } ): JSX.Element {
 	const max = 'title' === kind ? TITLE_MAX_WIDTH : DESCRIPTION_MAX_WIDTH;
 	const width = textWidth( text, 'title' === kind ? TITLE_FONT_SIZE : DESCRIPTION_FONT_SIZE );
-	const state = width > max ? 'bad' : width >= max * 0.7 ? 'good' : 'ok';
+	const state = widthState( width, max );
 	return (
 		<div className="uxs-seo__width">
 			<div className="uxs-seo__bar" role="meter" aria-valuemin={ 0 } aria-valuemax={ max } aria-valuenow={ Math.min( width, max ) } aria-label={ __( 'Width in search results', 'ux-studio' ) }>
 				<span className={ `is-${ state }` } style={ { width: `${ Math.min( 100, ( width / max ) * 100 ) }%` } } />
 			</div>
-			<small>{ sprintf( /* translators: 1: width in pixels, 2: limit in pixels, 3: number of characters. */ __( '%1$d of %2$d px, %3$d characters', 'ux-studio' ), width, max, text.length ) }</small>
+			<small>{ sprintf( /* translators: 1: width in pixels, 2: limit in pixels, 3: number of characters. */ __( '%1$d of %2$d px, %3$d characters', 'ux-studio' ), width, max, text.length ) } · { widthNotes()[ state ] }</small>
 		</div>
 	);
 }

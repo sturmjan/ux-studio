@@ -4,15 +4,17 @@
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
-import { Download, Eye, RefreshCw } from 'lucide-react';
+import { Download, Eye, RefreshCw, Sparkles } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { navigate } from '../../app/route';
 import { analyze } from '../../../packages/seo-analyzer/src/analyze';
 import { textWidth, DESCRIPTION_FONT_SIZE, DESCRIPTION_MAX_WIDTH, TITLE_FONT_SIZE, TITLE_MAX_WIDTH } from '../../../packages/seo-analyzer/src/measure';
 import type { ObjectType } from '../../../packages/seo-analyzer/src/types';
 import { GooglePreview } from '../../../packages/seo-preview/src/search';
 import '../../../packages/seo-preview/src/styles.css';
 import { previewLabels } from '../../seo-editor/i18n';
-import { csvCell } from '../../seo-editor/logic';
+import { csvCell, widthState } from '../../seo-editor/logic';
+import { widthNotes } from '../../seo-editor/ui';
 import { Loading } from './Common';
 
 interface Row {
@@ -61,9 +63,10 @@ const BATCH = 50;
 
 function Width( { text, size, max }: { text: string; size: number; max: number } ): JSX.Element {
 	const width = textWidth( text, size );
+	const state = widthState( width, max );
 	return (
-		<span className="uxs-form__help" style={ { color: width > max ? 'var(--uxs-danger-text)' : undefined } }>
-			{ sprintf( '%1$d / %2$d px', width, max ) }
+		<span className="uxs-form__help" style={ { display: 'block', color: 'long' === state ? 'var(--uxs-danger-text)' : 'good' === state ? 'var(--uxs-success-text)' : undefined } }>
+			{ sprintf( '%1$d / %2$d px', width, max ) } · { widthNotes()[ state ] }
 		</span>
 	);
 }
@@ -80,6 +83,7 @@ export default function BulkEditor(): JSX.Element {
 	const [ error, setError ] = useState( '' );
 	const [ busy, setBusy ] = useState( false );
 	const stop = useRef( false );
+	const [ ticked, setTicked ] = useState< number[] >( [] );
 
 	const [ kind = 'post', subtype = 'post' ] = object.split( ':' );
 	const after = cursors[ cursors.length - 1 ] ?? 0;
@@ -92,6 +96,7 @@ export default function BulkEditor(): JSX.Element {
 		setCursors( [ 0 ] );
 		setDrafts( {} );
 		setPreview( 0 );
+		setTicked( [] );
 	};
 	const run = async ( work: () => Promise< void > ): Promise< void > => {
 		setBusy( true );
@@ -170,40 +175,47 @@ export default function BulkEditor(): JSX.Element {
 
 	return (
 		<>
-			<div className="uxs-form__line">
-				<select className="uxs-input" aria-label={ __( 'Content type', 'ux-studio' ) } value={ object } onChange={ ( e ) => {
-					setObject( e.target.value );
-					reset();
-				} }>
-					{ types.map( ( t ) => <option key={ t.value } value={ t.value }>{ t.label }</option> ) }
-				</select>
-				<select className="uxs-input" aria-label={ __( 'Filter', 'ux-studio' ) } value={ filter } onChange={ ( e ) => {
-					setFilter( e.target.value );
-					reset();
-				} }>
-					<option value="">{ __( 'Everything', 'ux-studio' ) }</option>
-					<option value="missing_title">{ __( 'Title from the template', 'ux-studio' ) }</option>
-					<option value="missing_description">{ __( 'Description from the template', 'ux-studio' ) }</option>
-					<option value="duplicate_title">{ __( 'Duplicate title', 'ux-studio' ) }</option>
-					<option value="duplicate_description">{ __( 'Duplicate description', 'ux-studio' ) }</option>
-					<option value="too_long">{ __( 'Too long', 'ux-studio' ) }</option>
-					<option value="noindex">{ __( 'Hidden from search engines', 'ux-studio' ) }</option>
-				</select>
-				<input className="uxs-input" type="search" aria-label={ __( 'Search', 'ux-studio' ) } placeholder={ __( 'Search', 'ux-studio' ) } value={ search } onChange={ ( e ) => {
-					setSearch( e.target.value );
-					reset();
-				} } />
-			</div>
-			<div className="uxs-actions">
-				<button type="button" className="button button-primary" disabled={ busy || ! changes } onClick={ () => void save() }>
-					{ sprintf( /* translators: %d: changed rows. */ __( 'Save changes (%d)', 'ux-studio' ), changes ) }
-				</button>
-				<button type="button" className="button" disabled={ busy } onClick={ () => void exportCsv() }><Download size={ 14 } /> { __( 'Export CSV', 'ux-studio' ) }</button>
-				<button type="button" className="button" disabled={ busy } onClick={ () => void recalculate() }><RefreshCw size={ 14 } /> { __( 'Recalculate scores', 'ux-studio' ) }</button>
-				{ busy ? <button type="button" className="button" onClick={ () => {
-					stop.current = true;
-				} }>{ __( 'Stop', 'ux-studio' ) }</button> : null }
-				<span role="status">{ progress }</span>
+			<div className="uxs-groups">
+				<div className="uxs-actions">
+					<select className="uxs-input" aria-label={ __( 'Content type', 'ux-studio' ) } value={ object } onChange={ ( e ) => {
+						setObject( e.target.value );
+						reset();
+					} }>
+						{ types.map( ( t ) => <option key={ t.value } value={ t.value }>{ t.label }</option> ) }
+					</select>
+					<select className="uxs-input" aria-label={ __( 'Filter', 'ux-studio' ) } value={ filter } onChange={ ( e ) => {
+						setFilter( e.target.value );
+						reset();
+					} }>
+						<option value="">{ __( 'Everything', 'ux-studio' ) }</option>
+						<option value="missing_title">{ __( 'Title from the template', 'ux-studio' ) }</option>
+						<option value="missing_description">{ __( 'Description from the template', 'ux-studio' ) }</option>
+						<option value="duplicate_title">{ __( 'Duplicate title', 'ux-studio' ) }</option>
+						<option value="duplicate_description">{ __( 'Duplicate description', 'ux-studio' ) }</option>
+						<option value="too_long">{ __( 'Too long', 'ux-studio' ) }</option>
+						<option value="noindex">{ __( 'Hidden from search engines', 'ux-studio' ) }</option>
+					</select>
+					<input className="uxs-input" type="search" aria-label={ __( 'Search', 'ux-studio' ) } placeholder={ __( 'Search', 'ux-studio' ) } value={ search } onChange={ ( e ) => {
+						setSearch( e.target.value );
+						reset();
+					} } />
+				</div>
+				<div className="uxs-actions">
+					<button type="button" className="button button-primary" disabled={ busy || ! changes } onClick={ () => void save() }>
+						{ sprintf( /* translators: %d: changed rows. */ __( 'Save changes (%d)', 'ux-studio' ), changes ) }
+					</button>
+					<button type="button" className="button" disabled={ busy } onClick={ () => void exportCsv() }><Download size={ 14 } /> { __( 'Export CSV', 'ux-studio' ) }</button>
+					<button type="button" className="button" disabled={ busy } onClick={ () => void recalculate() }><RefreshCw size={ 14 } /> { __( 'Recalculate scores', 'ux-studio' ) }</button>
+					{ busy ? <button type="button" className="button" onClick={ () => {
+						stop.current = true;
+					} }>{ __( 'Stop', 'ux-studio' ) }</button> : null }
+					{ ticked.length ? (
+						<button type="button" className="button" disabled={ busy || changes > 0 } onClick={ () => navigate( 'module', { id: 'ai-markdown', tab: 'bulk', type: kind, ids: ticked.join( ',' ), n: Date.now() } ) }>
+							<Sparkles size={ 14 } /> { sprintf( /* translators: %d: ticked rows. */ __( 'AI suggestions for ticked rows (%d)', 'ux-studio' ), ticked.length ) }
+						</button>
+					) : null }
+					<span role="status">{ progress }</span>
+				</div>
 			</div>
 			{ failure ? <p className="uxs-notice__error" role="alert">{ failure }</p> : null }
 			<p className="uxs-form__help">{ __( 'Filters and scores work from the index of published content. An empty field uses the template.', 'ux-studio' ) }</p>
@@ -229,6 +241,7 @@ export default function BulkEditor(): JSX.Element {
 								return (
 									<tr key={ row.id }>
 										<td>
+											<input type="checkbox" aria-label={ sprintf( /* translators: %s: page. */ __( 'Tick %s', 'ux-studio' ), row.name ) } checked={ ticked.includes( row.id ) } onChange={ ( e ) => setTicked( e.target.checked ? [ ...ticked, row.id ] : ticked.filter( ( id ) => id !== row.id ) ) } />{ ' ' }
 											<a href={ row.editUrl }>{ row.name || `#${ row.id }` }</a>
 											{ row.noindex ? <span className="uxs-form__help"> noindex</span> : null }
 											<br />
@@ -255,8 +268,16 @@ export default function BulkEditor(): JSX.Element {
 				</div>
 			) }
 			<div className="uxs-actions">
-				<button type="button" className="button" disabled={ cursors.length < 2 } onClick={ () => setCursors( cursors.slice( 0, -1 ) ) }>{ __( 'Previous', 'ux-studio' ) }</button>
-				<button type="button" className="button" disabled={ ! listing.data?.next } onClick={ () => listing.data?.next && setCursors( [ ...cursors, listing.data.next ] ) }>{ __( 'Next', 'ux-studio' ) }</button>
+				<button type="button" className="button" disabled={ cursors.length < 2 } onClick={ () => {
+					setTicked( [] );
+					setCursors( cursors.slice( 0, -1 ) );
+				} }>{ __( 'Previous', 'ux-studio' ) }</button>
+				<button type="button" className="button" disabled={ ! listing.data?.next } onClick={ () => {
+					if ( listing.data?.next ) {
+						setTicked( [] );
+						setCursors( [ ...cursors, listing.data.next ] );
+					}
+				} }>{ __( 'Next', 'ux-studio' ) }</button>
 			</div>
 		</>
 	);

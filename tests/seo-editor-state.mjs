@@ -16,6 +16,15 @@ const test = ( name, fn ) => {
 	}
 };
 
+test( 'preview route, width states and unverified values', () => {
+	assert.equal( logic.schemaPreviewPath( 'post', 12 ), 'seo/schema/preview/post/12' );
+	assert.equal( logic.schemaPreviewPath( 'term', 0 ), null );
+	assert.deepEqual( [ 0, 298, 500, 581 ].map( ( w ) => logic.widthState( w, 580 ) ), [ 'empty', 'short', 'good', 'long' ] );
+	assert.deepEqual( logic.unverifiedValues( [ { type: 'price', value: '990 Kč' }, { type: 'too_long', value: '70/60' } ] ), [ '990 Kč' ] );
+	assert.deepEqual( logic.unverifiedValues( [] ), [] );
+	assert.deepEqual( logic.unverifiedValues( undefined ), [] );
+} );
+
 test( 'only changes are sent', () => {
 	const store = createStore( { title: 'Old', robots: { index: false } } );
 	assert.deepEqual( store.patch(), {} );

@@ -11,7 +11,7 @@ import '../../../packages/seo-preview/src/styles.css';
 import { api } from '../api';
 import type { Engine } from '../engine';
 import { message, previewLabels } from '../i18n';
-import { plainText } from '../logic';
+import { plainText, unverifiedValues } from '../logic';
 
 interface Variant {
 	text: string;
@@ -19,6 +19,8 @@ interface Variant {
 	score?: number;
 	width: number;
 	source: 'rule' | 'ai';
+	/** Figures of an AI text that the page does not contain. */
+	missing?: string[];
 }
 
 export default function Suggest( { engine, field }: { engine: Engine; field: 'title' | 'description' } ): JSX.Element {
@@ -55,7 +57,8 @@ export default function Suggest( { engine, field }: { engine: Engine; field: 'ti
 			} );
 			setItems( result.items.map( ( item ) => ( {
 				text: item.text,
-				note: item.flags?.length ? __( 'AI, check the facts in this text', 'ux-studio' ) : __( 'AI', 'ux-studio' ),
+				note: __( 'AI', 'ux-studio' ),
+				missing: unverifiedValues( item.flags ),
 				width: textWidth( item.text, size ),
 				source: 'ai' as const,
 			} ) ) );
@@ -91,6 +94,7 @@ export default function Suggest( { engine, field }: { engine: Engine; field: 'ti
 							} }>
 								<span>{ item.text }</span>
 								<small>{ item.note } · { sprintf( /* translators: %d: width in pixels. */ __( '%d px', 'ux-studio' ), item.width ) }{ undefined !== item.score ? ` · ${ item.score }/100` : '' }</small>
+								{ item.missing?.length ? <small className="uxs-seo__warn">{ sprintf( /* translators: %s: list of values, e.g. prices. */ __( 'Not in the text: %s', 'ux-studio' ), item.missing.join( ', ' ) ) }</small> : null }
 							</button>
 						</li>
 					) ) }

@@ -17,6 +17,17 @@ export default function Page(): JSX.Element {
 		window.addEventListener( 'uxs-seo-tab', go );
 		return () => window.removeEventListener( 'uxs-seo-tab', go );
 	}, [] );
+	// A link inside the page (bulk editor to AI suggestions) changes the tab through the address.
+	useEffect( () => {
+		const follow = (): void => {
+			const next = hashParam( 'tab' );
+			if ( next ) {
+				setTab( next );
+			}
+		};
+		window.addEventListener( 'hashchange', follow );
+		return () => window.removeEventListener( 'hashchange', follow );
+	}, [] );
 	const Active = ( SEO_TABS.find( ( t ) => t.id === tab ) ?? SEO_TABS[ 0 ] )?.component;
 
 	return (

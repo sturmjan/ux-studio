@@ -47,23 +47,44 @@
 		border-radius: var(--uxs-radius-s);
 	}
 }
-.uxs-seo__sidebar { padding: var(--uxs-sp-3); }
+/* The variables are declared further in, so the spacing of the wrappers is written out. */
+.uxs-seo__sidebar { padding: 8px 0 16px; }
+.uxs-seo__sidebar .uxs-seo > [role="tabpanel"],
+.uxs-seo__drawer .uxs-seo > [role="tabpanel"],
+.uxs-seo__sidebar .uxs-seo > .uxs-seo__error,
+.uxs-seo__drawer .uxs-seo > .uxs-seo__error { padding: 0 16px; }
+/* The editor fills every svg of its buttons, which turns a line icon into a blot. */
+svg.uxs-seo-logo, button svg.uxs-seo-logo { fill: none !important; }
+.uxs-seo__warn { color: var(--uxs-warning-text) !important; }
 .uxs-seo__tabs {
 	display: flex;
-	flex-wrap: wrap;
-	gap: var(--uxs-sp-1);
+	overflow-x: auto;
+	container-type: inline-size;
 	border-bottom: 1px solid var(--uxs-border);
 	margin-bottom: var(--uxs-sp-3);
 
 	button {
+		display: inline-flex;
+		flex: 1 0 auto;
+		align-items: center;
+		justify-content: center;
+		gap: var(--uxs-sp-1);
+		white-space: nowrap;
 		background: none;
 		border: 0;
 		border-bottom: 2px solid transparent;
-		padding: var(--uxs-sp-2);
+		padding: var(--uxs-sp-2) 6px;
 		color: var(--uxs-text-soft);
 		cursor: pointer;
 	}
 	button[aria-selected="true"] { color: var(--uxs-text); border-bottom-color: var(--uxs-brand-text); font-weight: 600; }
+	button:focus-visible { outline: 2px solid var(--uxs-brand-text); outline-offset: -2px; }
+	/* Narrow panel: only the open tab shows its name; the others keep it for screen readers and the tooltip. */
+	button[aria-selected="false"] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@container (min-width: 520px) {
+	.uxs-seo__tabs button[aria-selected="false"] span { position: static; width: auto; height: auto; clip-path: none; }
+	.uxs-seo__tabs button { flex-grow: 0; }
 }
 .uxs-seo__field { margin-bottom: var(--uxs-sp-3); display: flex; flex-direction: column; gap: var(--uxs-sp-1); align-items: stretch; }
 .uxs-seo__label { display: flex; justify-content: space-between; gap: var(--uxs-sp-2); font-weight: 600; }
@@ -88,8 +109,8 @@
 
 	span { display: block; height: 100%; }
 	span.is-good { background: var(--uxs-success-text); }
-	span.is-ok { background: var(--uxs-warning-text); }
-	span.is-bad { background: var(--uxs-danger-text); }
+	span.is-short, span.is-empty { background: var(--uxs-text-soft); }
+	span.is-long { background: var(--uxs-danger-text); }
 }
 .uxs-seo__resolved { overflow-wrap: anywhere; }
 .uxs-seo__score.is-good { color: var(--uxs-success-text); }
@@ -150,6 +171,7 @@
 }
 .uxs-seo__code { max-height: 320px; overflow: auto; background: var(--uxs-surface-2); padding: var(--uxs-sp-2); font-size: 11px; white-space: pre-wrap; }
 .uxs-seo__previews { overflow-x: auto; margin-top: var(--uxs-sp-2); }
+.uxs-seo__previews select { width: auto; }
 .uxs-seo__modal {
 	position: fixed;
 	inset: 0;
@@ -185,3 +207,5 @@
 	padding: var(--uxs-sp-3);
 	box-shadow: 0 0 24px rgb(0 0 0 / 30%);
 }
+.uxs-seo__drawer { padding-inline: 0; }
+.uxs-seo__drawer > .uxs-seo__row { padding-inline: 16px; }
