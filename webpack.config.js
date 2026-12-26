@@ -14,6 +14,11 @@ const MiniCssExtractPlugin = require( 'mini-css-extract-plugin' );
 
 module.exports = {
 	...defaultConfig,
+	// The admin SPA plus the editor script of the SEO blocks.
+	entry: () => ( {
+		...( 'function' === typeof defaultConfig.entry ? defaultConfig.entry() : defaultConfig.entry ),
+		'seo-blocks': './src/seo-blocks/index.tsx',
+	} ),
 	output: {
 		...defaultConfig.output,
 		filename: '[name].[contenthash].js',
