@@ -21,7 +21,7 @@ $GLOBALS['t'] = array(
 class WP_Post { public $ID = 0, $post_type = 'post', $post_title = '', $post_content = '', $post_excerpt = '', $post_password = '', $post_status = 'publish', $post_parent = 0, $post_author = 0, $post_date = '2026-03-05 10:00:00', $post_modified_gmt = '2026-04-01 08:00:00'; public function __construct( array $a = array() ) { foreach ( $a as $k => $v ) { $this->$k = $v; } } }
 class WP_Term { public $term_id = 0, $taxonomy = 'category', $name = '', $slug = '', $description = '', $count = 1, $parent = 0; public function __construct( array $a = array() ) { foreach ( $a as $k => $v ) { $this->$k = $v; } } }
 class WP_User { public $ID = 0, $display_name = '', $description = ''; public function __construct( array $a = array() ) { foreach ( $a as $k => $v ) { $this->$k = $v; } } }
-class WP_Error { public function __construct( public $code = '', public $message = '', public $data = null ) {} public function get_error_code() { return $this->code; } }
+class WP_Error { public function __construct( public $code = '', public $message = '', public $data = null ) {} public function get_error_code() { return $this->code; } public function get_error_message() { return $this->message; } }
 /** Like core: get_param() prefers the body over the address. */
 class WP_REST_Request { public function __construct( private array $url = array(), private array $body = array() ) {} public function get_url_params() { return $this->url; } public function get_json_params() { return $this->body; } public function get_param( $k ) { return $this->body[ $k ] ?? $this->url[ $k ] ?? null; } }
 class WP_REST_Response { public function __construct( public $data = null ) {} }
