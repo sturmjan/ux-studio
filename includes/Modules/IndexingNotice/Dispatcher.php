@@ -12,6 +12,10 @@ use UxStudio\Core\CentralApp\Gateway;
 use UxStudio\Core\CentralApp\SiteIdentity;
 use UxStudio\Modules\MaintenanceMode\Module as MaintenanceMode;
 use UxStudio\Plugin;
+use UxStudio\Seo\Coexist;
+use UxStudio\Seo\Config;
+use UxStudio\Seo\Context;
+use UxStudio\Seo\Resolver;
 use WP_Error;
 use WP_Post;
 
@@ -112,6 +116,30 @@ final class Dispatcher {
 	}
 
 	/**
+	 * A published address disappeared (trashed, deleted, unpublished): only IndexNow is told, so that search engines
+	 * look at it again. The address is the one the post had while it was public.
+	 *
+	 * @param WP_Post $post Post as it is now (or as it was before the deletion).
+	 * @param string  $url  Its public address.
+	 */
+	public function enqueue_gone( WP_Post $post, string $url ): void {
+		if ( '' === $url || ! $this->module->setting( 'indexnow_enabled', true ) ) {
+			return;
+		}
+		$facts           = self::facts_for( $post, false );
+		$facts['status'] = 'publish';
+		if ( '' !== Eligibility::reason( $facts ) ) {
+			return;
+		}
+		$queue = self::load();
+		if ( ! isset( $queue['items'][ $url ] ) && count( $queue['items'] ) >= self::QUEUE_LIMIT ) {
+			return;
+		}
+		self::save( SocialQueue::add( $queue, $url, (int) $post->ID, time(), array( SocialQueue::STEP_INDEXNOW ), true ) );
+		$this->schedule();
+	}
+
+	/**
 	 * Make sure one event is waiting for the earliest due address.
 	 */
 	public function schedule(): void {
@@ -150,10 +178,13 @@ final class Dispatcher {
 	public static function facts_for( WP_Post $post, bool $with_meta ): array {
 		$noindex = false;
 		if ( $with_meta ) {
-			$noindex = Eligibility::meta_says_noindex(
-				get_post_meta( $post->ID, 'rank_math_robots', true ),
-				get_post_meta( $post->ID, '_yoast_wpseo_meta-robots-noindex', true )
-			);
+			// With the own SEO output on, its resolver decides; otherwise the data of the other SEO plugin.
+			$noindex = Config::enabled() && Coexist::output_allowed()
+				? ! ( new Resolver( Context::for_post( (int) $post->ID ) ) )->robots()['index']
+				: Eligibility::meta_says_noindex(
+					get_post_meta( $post->ID, 'rank_math_robots', true ),
+					get_post_meta( $post->ID, '_yoast_wpseo_meta-robots-noindex', true )
+				);
 			/**
 			 * Say that a post must not be sent because it is noindex by a rule this plugin cannot see
 			 * (an SEO setting per post type, a custom field).
@@ -199,6 +230,22 @@ final class Dispatcher {
 		$skipped = array();
 		foreach ( $due as $url => $item ) {
 			$post = $item['post_id'] > 0 ? get_post( $item['post_id'] ) : null;
+			if ( ! empty( $item['gone'] ) ) {
+				// The post may be deleted already; only the state of the site still matters.
+				$facts  = array( 'blog_public' => (int) get_option( 'blog_public', 1 ), 'viewable' => true, 'status' => 'publish', 'maintenance' => self::maintenance_on(), 'paused' => SiteIdentity::is_paused() );
+				$reason = Eligibility::reason( $facts );
+				if ( '' !== $reason ) {
+					$skipped[ $url ] = $reason;
+				} else {
+					$targets[ $url ] = array(
+						'post'  => null,
+						'id'    => $item['post_id'],
+						'steps' => array( SocialQueue::STEP_INDEXNOW ),
+						'url'   => $url,
+					);
+				}
+				continue;
+			}
 			if ( ! $post instanceof WP_Post ) {
 				$skipped[ $url ] = 'gone';
 				continue;
@@ -268,7 +315,7 @@ final class Dispatcher {
 	/**
 	 * Do the steps for a set of addresses.
 	 *
-	 * @param array<string, array{post:WP_Post,steps:string[],url:string}> $targets Queue key => target.
+	 * @param array<string, array{post:?WP_Post,id?:int,steps:string[],url:string}> $targets Queue key => target.
 	 * @return array<string, array{outcomes:array<string,string|int>,report:array<string,mixed>}>
 	 */
 	private function execute( array $targets ): array {
@@ -314,7 +361,9 @@ final class Dispatcher {
 				'outcomes' => $outcomes,
 				'report'   => $report,
 			);
-			update_post_meta( $target['post']->ID, self::META_KEY, $report );
+			if ( $target['post'] ) {
+				update_post_meta( $target['post']->ID, self::META_KEY, $report );
+			}
 		}
 		$this->log( $targets, $out );
 		return $out;
@@ -509,7 +558,7 @@ final class Dispatcher {
 	/**
 	 * Activity Log: one row per address for a small run, a summary for a big one.
 	 *
-	 * @param array<string, array{post:WP_Post,steps:string[],url:string}>                         $targets Targets.
+	 * @param array<string, array{post:?WP_Post,id?:int,steps:string[],url:string}>              $targets Targets.
 	 * @param array<string, array{outcomes:array<string,string|int>,report:array<string,mixed>}> $done    Results.
 	 */
 	private function log( array $targets, array $done ): void {
@@ -528,7 +577,7 @@ final class Dispatcher {
 				'indexing-notice',
 				'sharing_refresh',
 				'post',
-				(int) $targets[ $key ]['post']->ID,
+				(int) ( $targets[ $key ]['post']->ID ?? $targets[ $key ]['id'] ?? 0 ),
 				array(
 					'url'      => $targets[ $key ]['url'],
 					'source'   => $source,
