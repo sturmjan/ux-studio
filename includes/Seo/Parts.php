@@ -37,7 +37,7 @@ final class Parts {
 			'news'        => array( 'class' => $ns . 'News\\NewsPart', 'default' => false, 'front' => true ),
 			'video'       => array( 'class' => $ns . 'Video\\VideoPart', 'default' => false, 'front' => true ),
 			'stats'       => array( 'class' => $ns . 'Stats\\StatsPart', 'default' => false, 'front' => false ),
-			'ai'          => array( 'class' => $ns . 'Ai\\AiPart', 'default' => false, 'front' => false ),
+			'ai'          => array( 'class' => $ns . 'Ai\\AiPart', 'default' => true, 'front' => false ),
 			'compat'      => array( 'class' => $ns . 'Compat\\CompatPart', 'default' => true, 'front' => true ),
 			'editor'      => array( 'class' => $ns . 'Editor\\EditorPart', 'default' => true, 'front' => true ),
 			'tools'       => array( 'class' => $ns . 'Tools\\ToolsPart', 'default' => true, 'front' => false ),

@@ -150,6 +150,14 @@ final class InternalChatRestController extends Controller {
 						ob_flush();
 					}
 					flush();
+				},
+				function ( array $proposals ) {
+					// Numbers of the SEO changes that wait for the user's approval.
+					echo 'data: ' . wp_json_encode( array( 'seo_proposals' => $proposals ) ) . "\n\n";
+					if ( ob_get_level() ) {
+						ob_flush();
+					}
+					flush();
 				}
 			);
 
