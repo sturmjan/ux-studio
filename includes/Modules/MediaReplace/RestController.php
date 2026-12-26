@@ -201,6 +201,9 @@ final class RestController extends Controller {
 		// Remove the temporary replacement attachment.
 		wp_delete_attachment( $target_id, true );
 
+		/** The file behind an attachment was replaced. */
+		do_action( 'uxstudio_media_replaced', $source_id );
+
 		return array(
 			'success' => true,
 			'message' => __( 'Media content has been successfully replaced.', 'ux-studio' ),

@@ -198,6 +198,8 @@ final class HtaccessDelivery {
 
 		if ( $avif ) {
 			$lines[] = '  # Serve AVIF when the browser supports it and a sibling exists';
+			// Sharing images are fetched by networks as the JPEG or PNG the page names.
+			$lines[] = '  RewriteCond %{REQUEST_URI} !/uxstudio-seo/og/';
 			$lines[] = '  RewriteCond %{HTTP_ACCEPT} image/avif';
 			$lines[] = '  RewriteCond %{REQUEST_FILENAME} (.+)\.(jpe?g|png|gif)$ [NC]';
 			$lines[] = '  RewriteCond %1.avif -f';
@@ -206,6 +208,8 @@ final class HtaccessDelivery {
 
 		if ( $webp ) {
 			$lines[] = '  # Serve WebP when the browser supports it and a sibling exists';
+			// Sharing images are fetched by networks as the JPEG or PNG the page names.
+			$lines[] = '  RewriteCond %{REQUEST_URI} !/uxstudio-seo/og/';
 			$lines[] = '  RewriteCond %{HTTP_ACCEPT} image/webp';
 			$lines[] = '  RewriteCond %{REQUEST_FILENAME} (.+)\.(jpe?g|png|gif)$ [NC]';
 			$lines[] = '  RewriteCond %1.webp -f';

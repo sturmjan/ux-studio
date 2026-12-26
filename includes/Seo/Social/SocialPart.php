@@ -7,9 +7,11 @@
 
 namespace UxStudio\Seo\Social;
 
+use UxStudio\Modules\IndexingNotice\IndexNow;
 use UxStudio\Seo\Config;
 use UxStudio\Seo\Head\MetaPart;
 use UxStudio\Seo\Part;
+use UxStudio\Seo\Rest\SocialController;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,6 +23,24 @@ final class SocialPart implements Part {
 	public static function boot(): void {
 		add_action( 'wp_head', array( self::class, 'head' ), 2 );
 		add_filter( 'jetpack_enable_open_graph', '__return_false' );
+
+		add_filter( 'uxstudio_seo_og_image', array( OgImages::class, 'filter' ), 10, 2 );
+		add_filter( 'uxstudio_seo_x', array( OgImages::class, 'filter_x' ), 10, 2 );
+		add_filter( 'uxstudio_seo_runtime', array( Store::class, 'runtime' ) );
+		add_filter( 'uxstudio_seo_settings_schema', array( SharingSettings::class, 'schema' ), 10, 2 );
+		add_action( 'template_redirect', array( self::class, 'indexnow_key' ), 1 );
+		add_action( 'rest_api_init', array( self::class, 'rest' ) );
+		Fonts::register_uploads();
+		Refresh::init();
+	}
+
+	public static function rest(): void {
+		( new SocialController() )->register_routes();
+	}
+
+	/** `/<key>.txt` for IndexNow, also when Indexing & Sharing is off. */
+	public static function indexnow_key(): void {
+		IndexNow::serve( (bool) Config::runtime( 'social.refresh_indexnow', true ) );
 	}
 
 	public static function head(): void {
