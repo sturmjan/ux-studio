@@ -21,8 +21,10 @@ defined( 'ABSPATH' ) || exit;
  *   POST migration/plan      plan of the selected sources (nothing written)
  *   POST migration/run       start (sources[], dry_run) or continue (continue=true) a run
  *   GET  migration/status    state of the current / last run (a reload resumes from it) + what is staged for it
- *   POST migration/verify    compare source and UX1 Studio
- *   POST migration/rollback  restore the snapshot of a run (run_id)
+ *   POST migration/verify    compare source and UX1 Studio (large sources: repeat with continue=true until done)
+ *   POST migration/rollback  restore the snapshot of a run (run_id; large runs: repeat until result.done)
+ *   GET  migration/compare   before / after table of a run (run_id)
+ *   POST migration/compare   record one phase (run_id, phase, restart; repeat until done)
  *   GET  migration/runs      history
  */
 final class MigrationRestController extends Controller {
@@ -60,7 +62,18 @@ final class MigrationRestController extends Controller {
 			)
 		);
 		$this->route( '/migration/status', 'GET', array( $this, 'status' ) );
-		$this->route_readonly( '/migration/verify', array( $this, 'verify' ), $sources );
+		$this->route_readonly(
+			'/migration/verify',
+			array( $this, 'verify' ),
+			$sources + array(
+				'continue' => array(
+					'required'          => false,
+					'type'              => 'boolean',
+					'default'           => false,
+					'sanitize_callback' => 'rest_sanitize_boolean',
+				),
+			)
+		);
 		$this->route(
 			'/migration/rollback',
 			'POST',
@@ -124,6 +137,21 @@ final class MigrationRestController extends Controller {
 		);
 		$this->route( '/migration/revert-switch', 'POST', array( $this, 'revert_switch' ), $run_arg );
 		$this->route( '/migration/probe', 'GET', array( $this, 'probe' ) );
+
+		$this->route( '/migration/compare', 'GET', array( $this, 'compare' ), $run_arg );
+		$this->route(
+			'/migration/compare',
+			'POST',
+			array( $this, 'compare_capture' ),
+			$run_arg + array(
+				'phase'   => array(
+					'required' => true,
+					'type'     => 'string',
+					'enum'     => Compare::PHASES,
+				),
+				'restart' => $flag(),
+			)
+		);
 
 		// F7: the hint on the Modules screen ("we found N plugins UX1 Studio can take over").
 		$this->route( '/migration/hint', 'GET', array( $this, 'hint' ) );
@@ -311,7 +339,11 @@ final class MigrationRestController extends Controller {
 			if ( ! $source ) {
 				return new \WP_Error( 'uxstudio_migration_unknown', __( 'Unknown migration source.', 'ux-studio' ), array( 'status' => 400 ) );
 			}
-			$plans[] = $source->plan() + array( 'status' => $source->detect()['status'] );
+			$plans[] = $source->plan() + array(
+				'status'    => $source->detect()['status'],
+				'readiness' => Readiness::of( $source ),
+				'compare'   => $source instanceof ComparesPages,
+			);
 		}
 		return $this->ok( array( 'plans' => $plans ) );
 	}
@@ -371,8 +403,33 @@ final class MigrationRestController extends Controller {
 	 * POST verify.
 	 */
 	public function verify( WP_REST_Request $request ) {
-		$result = Runner::verify( (array) $request['sources'] );
-		return is_wp_error( $result ) ? $result : $this->ok( array( 'verify' => $result ) );
+		$result = Runner::verify( (array) $request['sources'], (bool) $request['continue'] );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		$progress = Runner::verify_progress();
+		return $this->ok(
+			array(
+				'verify'   => $result,
+				'done'     => ! in_array( false, array_column( $progress, 'done' ), true ),
+				'progress' => $progress,
+			)
+		);
+	}
+
+	/**
+	 * GET compare.
+	 */
+	public function compare( WP_REST_Request $request ): WP_REST_Response {
+		return $this->ok( Compare::view( (string) $request['run_id'] ) );
+	}
+
+	/**
+	 * POST compare.
+	 */
+	public function compare_capture( WP_REST_Request $request ) {
+		$result = Compare::capture( (string) $request['run_id'], (string) $request['phase'], (bool) $request['restart'] );
+		return is_wp_error( $result ) ? $result : $this->ok( $result );
 	}
 
 	/**

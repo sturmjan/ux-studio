@@ -108,10 +108,13 @@ final class Abilities {
 			'properties' => array(
 				'id'             => array( 'type' => 'integer', 'description' => 'Existing rule id to update (partial update: omitted fields keep their value).' ),
 				'source'         => array( 'type' => 'string', 'description' => 'Old URL. Full URL of the old domain, of this site, or a path relative to this site\'s home URL ("/old-page.html?id=3"). Case (unless case_sensitive), trailing slash and query parameter order are ignored; a source without query matches any query (see query_mode).' ),
-				'match_type'     => array( 'type' => 'string', 'enum' => Repository::MATCH_TYPES, 'description' => 'exact (default) or regex. Regex is matched case-insensitively against "/path?sorted=query", without delimiters, e.g. "^/blog/(\\d+)-(.*)$".' ),
+				'match_type'     => array( 'type' => 'string', 'enum' => Repository::MATCH_TYPES, 'description' => 'exact (default), contains, starts, ends or regex. contains/starts/ends compare the text with the path (with the query only when the text has ? = or &). Exact rules win; the others are tried by position, then age. Regex is matched case-insensitively against "/path?sorted=query", without delimiters, e.g. "^/blog/(\\d+)-(.*)$".' ),
 				'target'         => array( 'type' => 'string', 'description' => 'New URL: path on this site ("/new-page/") or absolute http(s) URL. Regex targets may use $1..$9.' ),
 				'target_post_id' => array( 'type' => 'integer', 'description' => 'Preferred over target: the rule then follows the post\'s permalink forever.' ),
-				'code'           => array( 'type' => 'integer', 'enum' => Repository::CODES, 'description' => '301 permanent (default), 308 permanent keeping method, 302/307 temporary, 410 gone (no target; content removed with no equivalent).' ),
+				'code'           => array( 'type' => 'integer', 'enum' => Repository::CODES, 'description' => '301 permanent (default), 308 permanent keeping method, 302/307 temporary, 410 gone (no target; content removed with no equivalent), 451 unavailable for legal reasons (no target).' ),
+				'group'          => array( 'type' => 'string', 'description' => 'Free-text group (category) of the rule; empty removes it.' ),
+				'starts_at'      => array( 'type' => 'string', 'description' => 'Site time "YYYY-MM-DD HH:MM" from which the rule works; empty = immediately. Applied by cron.' ),
+				'ends_at'        => array( 'type' => 'string', 'description' => 'Site time when the rule stops working; empty = never.' ),
 				'enabled'        => array( 'type' => 'boolean' ),
 				'note'           => array( 'type' => 'string', 'description' => 'Why the redirect exists (shown in admin).' ),
 				'conditions'     => self::conditions_schema(),
@@ -130,8 +133,10 @@ final class Abilities {
 				'code'       => array( 'type' => 'integer', 'enum' => Repository::CODES ),
 				'origin'     => array( 'type' => 'string', 'enum' => Repository::ORIGINS ),
 				'match_type' => array( 'type' => 'string', 'enum' => Repository::MATCH_TYPES ),
+				'group'      => array( 'type' => 'string' ),
+				'schedule'   => array( 'type' => 'string', 'enum' => array( 'scheduled', 'expired' ), 'description' => 'scheduled = not started yet, expired = window over.' ),
 				'conditional' => array( 'type' => 'boolean', 'description' => 'true = only rules with conditions, false = only rules without.' ),
-				'orderby'    => array( 'type' => 'string', 'enum' => array( 'id', 'source', 'hits', 'last_hit', 'created_at', 'updated_at', 'code' ) ),
+				'orderby'    => array( 'type' => 'string', 'enum' => array( 'id', 'source', 'hits', 'last_hit', 'created_at', 'updated_at', 'code', 'group_name' ) ),
 				'order'      => array( 'type' => 'string', 'enum' => array( 'asc', 'desc' ) ),
 				'limit'      => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => Repository::BULK_MAX, 'default' => 50 ),
 				'offset'     => array( 'type' => 'integer', 'minimum' => 0, 'default' => 0 ),
@@ -187,17 +192,81 @@ final class Abilities {
 		self::ability(
 			'delete-rules',
 			__( 'Delete redirects', 'ux-studio' ),
-			'Delete rules by id. Prefer code 410 over deleting when an old URL should tell search engines the content is gone.',
+			'Delete rules by id. They go to the trash (restore-rules brings them back) unless permanent=true. Prefer code 410 over deleting when an old URL should tell search engines the content is gone.',
+			array(
+				'ids'       => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'minItems' => 1, 'maxItems' => Repository::BULK_MAX ),
+				'permanent' => array( 'type' => 'boolean', 'default' => false, 'description' => 'true = skip the trash.' ),
+			),
+			array( 'ids' ),
+			static function ( array $in ): array {
+				$deleted = ! empty( $in['permanent'] ) ? Repository::delete( (array) $in['ids'] ) : Trash::move( (array) $in['ids'] );
+				ActivityLog::log( 'redirects', 'ai_delete', '', 0, array( 'deleted' => $deleted ) );
+				return array( 'deleted' => $deleted );
+			},
+			array( 'readonly' => false, 'destructive' => true, 'idempotent' => true )
+		);
+
+		self::ability(
+			'bulk-rules',
+			__( 'Bulk redirect actions', 'ux-studio' ),
+			'Switch rules on or off, or put them into a group (set_group with group; empty group removes it).',
+			array(
+				'action' => array( 'type' => 'string', 'enum' => array( 'enable', 'disable', 'set_group' ) ),
+				'ids'    => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'minItems' => 1, 'maxItems' => Repository::BULK_MAX ),
+				'group'  => array( 'type' => 'string' ),
+			),
+			array( 'action', 'ids' ),
+			static function ( array $in ): array {
+				$action = (string) $in['action'];
+				if ( ! in_array( $action, array( 'enable', 'disable', 'set_group' ), true ) ) {
+					return array( 'done' => 0, 'error' => 'Unknown action.' );
+				}
+				$result = Actions::run( $action, (array) $in['ids'], array( 'group' => (string) ( $in['group'] ?? '' ) ) );
+				ActivityLog::log( 'redirects', 'ai_bulk_' . $action, '', 0, array( 'done' => $result['done'] ) );
+				return $result;
+			},
+			array( 'readonly' => false, 'destructive' => false, 'idempotent' => true )
+		);
+
+		self::ability(
+			'list-trash',
+			__( 'List trashed redirects', 'ux-studio' ),
+			'Redirects in the trash (kept ' . Trash::KEEP_DAYS . ' days), newest first.',
+			array(
+				'limit'  => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 500, 'default' => 50 ),
+				'offset' => array( 'type' => 'integer', 'minimum' => 0, 'default' => 0 ),
+			),
+			array(),
+			static fn ( array $in ): array => Trash::list( (int) ( $in['limit'] ?? 50 ), (int) ( $in['offset'] ?? 0 ) ),
+			array( 'readonly' => true )
+		);
+
+		self::ability(
+			'restore-rules',
+			__( 'Restore redirects from the trash', 'ux-studio' ),
+			'Restore trashed rules by id. A rule that was on is switched on again only if it still passes the loop checks.',
 			array(
 				'ids' => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ), 'minItems' => 1, 'maxItems' => Repository::BULK_MAX ),
 			),
 			array( 'ids' ),
 			static function ( array $in ): array {
-				$deleted = Repository::delete( (array) $in['ids'] );
-				ActivityLog::log( 'redirects', 'ai_delete', '', 0, array( 'deleted' => $deleted ) );
-				return array( 'deleted' => $deleted );
+				$result = Trash::restore( (array) $in['ids'] );
+				ActivityLog::log( 'redirects', 'ai_restore', '', 0, array( 'restored' => $result['restored'] ) );
+				return $result;
 			},
-			array( 'readonly' => false, 'destructive' => true, 'idempotent' => true )
+			array( 'readonly' => false, 'destructive' => false, 'idempotent' => true )
+		);
+
+		self::ability(
+			'export-config',
+			__( 'Export redirects as server configuration', 'ux-studio' ),
+			'Text of the active unconditional rules as an Apache .htaccess block or an nginx snippet. Nothing is written to the server.',
+			array(
+				'format' => array( 'type' => 'string', 'enum' => array( 'htaccess', 'nginx' ) ),
+			),
+			array( 'format' ),
+			static fn ( array $in ): array => array( 'text' => 'nginx' === ( $in['format'] ?? '' ) ? Exporter::nginx() : Exporter::htaccess() ),
+			array( 'readonly' => true )
 		);
 
 		self::ability(

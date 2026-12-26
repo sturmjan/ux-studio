@@ -52,6 +52,18 @@ defined( 'ABSPATH' ) || exit;
  */
 final class SourceRegistry {
 
+	/** @var array<string, class-string<Source>> Test seam. */
+	private static array $extra = array();
+
+	/**
+	 * Register further sources (tests only).
+	 *
+	 * @param array<string, class-string<Source>> $classes Slug => class.
+	 */
+	public static function set_extra( array $classes ): void {
+		self::$extra = $classes;
+	}
+
 	/**
 	 * Slug => source class.
 	 *
@@ -114,7 +126,7 @@ final class SourceRegistry {
 				$map[ $slug ] = $class;
 			}
 		}
-		return $map;
+		return array_merge( $map, self::$extra );
 	}
 
 	/**

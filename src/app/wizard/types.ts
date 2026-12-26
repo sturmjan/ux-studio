@@ -93,6 +93,10 @@ export interface SourcePlan {
 	warnings: string[];
 	notes: string[];
 	counts: { transfer: number; changed: number; lossy: number; data: number };
+	/** What the source found out about the site (sources that report it). */
+	readiness?: Finding[];
+	/** The source can compare pages before and after. */
+	compare?: boolean;
 	/** Only the sources that move an admin menu: what each role sees before and after. */
 	menu_table?: MenuRoleRow[];
 }
@@ -127,11 +131,52 @@ export interface Check {
 	rows?: DetailRow[];
 }
 
+export interface Finding {
+	id: string;
+	status: 'moved' | 'differs' | 'cannot';
+	label: string;
+	detail: string;
+	count: number;
+	examples: string[];
+}
+
+/** Progress of work the server does in slices (verification, undo, page comparison). */
+export interface WorkState {
+	done: boolean;
+	progress: number;
+	processed: number;
+	total: number;
+}
+
+export type CompareField = 'title' | 'description' | 'canonical' | 'robots' | 'og' | 'schema';
+
+export interface ComparePage {
+	title?: string;
+	description?: string;
+	canonical?: string;
+	robots?: string;
+	og?: Record< string, string >;
+	schema?: string[];
+}
+
+/** GET migration/compare. */
+export interface CompareView {
+	supported: boolean;
+	rows: { url: string; label: string; before: ComparePage | null; after: ComparePage | null; diff: CompareField[]; error: string }[];
+}
+
+/** POST migration/compare. */
+export interface CompareCapture extends CompareView {
+	done: boolean;
+	processed: number;
+	total: number;
+}
+
 /** State of the resumable runner (`uxstudio_migration_run`). */
 export interface RunState {
 	id: string;
 	dry_run: boolean;
-	status: 'running' | 'done' | 'rolled_back';
+	status: 'running' | 'done' | 'rolling_back' | 'rolled_back';
 	started: number;
 	started_at: string;
 	finished: number;
@@ -156,6 +201,10 @@ export interface HistoryRun {
 	/** Values and data prepared for the switch (not yet applied). */
 	staging?: { settings: number; secrets: number; activations: number; modules: string[] };
 	applied?: number;
+	/** Large sources: sources still to be checked, an undo in progress, a run that never finished. */
+	needs_verify?: string[];
+	rolling_back?: number;
+	unfinished?: boolean;
 	/** The switch (F4): when it happened, when it was undone, and whether it can be undone now. */
 	switched?: number;
 	switch_reverted?: number;

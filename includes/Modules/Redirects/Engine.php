@@ -30,6 +30,9 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Engine {
 
+	/** Status of a rule without a target (410 or 451). */
+	private int $status = 410;
+
 	/** Whether this request was answered by a rule (read by other modules). */
 	private static bool $handled = false;
 
@@ -43,10 +46,17 @@ final class Engine {
 	}
 
 	/**
-	 * Whether a rule handled the current request (redirect or 410).
+	 * Whether a rule handled the current request (redirect, 410 or 451).
 	 */
 	public static function handled(): bool {
 		return self::$handled;
+	}
+
+	/**
+	 * Mark the request as answered (the 404 fallback), so no other module redirects it again.
+	 */
+	public static function mark_handled(): void {
+		self::$handled = true;
 	}
 
 	/**
@@ -78,8 +88,9 @@ final class Engine {
 			Repository::queue_hit( (int) $rule['id'] );
 		}
 
-		if ( 410 === $code ) {
+		if ( in_array( $code, Repository::NO_TARGET, true ) ) {
 			self::$handled = true;
+			$this->status  = $code;
 			add_action( 'wp', array( $this, 'send_gone' ), 0 );
 			return;
 		}
@@ -95,9 +106,18 @@ final class Engine {
 		$raw_query      = (string) wp_parse_url( (string) wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_QUERY ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- passed through wp_redirect's sanitiser.
 		// The rule's own query mode wins over the module setting: "pass" always carries the query, "ignore" and "exact"
 		// never do, "default" follows the setting.
-		$pass = self::passes_query( (string) ( $rule['query_mode'] ?? '' ), (bool) $this->settings->get( 'pass_query', true ) );
+		$pass  = self::passes_query( (string) ( $rule['query_mode'] ?? '' ), (bool) $this->settings->get( 'pass_query', true ) );
+		$plain = $target;
 		if ( '' !== $raw_query && ! $rule_has_query && 'regex' !== $rule['match_type'] && $pass ) {
 			$target .= ( str_contains( $target, '?' ) ? '&' : '?' ) . $raw_query;
+		}
+
+		// A pattern or regex rule may catch its own target (captures, or the carried query): that would never end.
+		if ( 'exact' !== $rule['match_type'] && self::loops_back( $rule, $target ) ) {
+			if ( $plain === $target || self::loops_back( $rule, $plain ) ) {
+				return;
+			}
+			$target = $plain;
 		}
 
 		// Last-line loop guard: never redirect a URL to itself.
@@ -127,6 +147,22 @@ final class Engine {
 	}
 
 	/**
+	 * Whether the request for an internal target would be answered by the same rule again.
+	 *
+	 * @param array<string, mixed> $rule   Matched rule.
+	 * @param string               $target Where it sends the visitor.
+	 */
+	public static function loops_back( array $rule, string $target ): bool {
+		if ( ! Url::is_internal( $target ) ) {
+			return false;
+		}
+		$parts    = explode( '?', Url::target_key( $target ), 2 );
+		$parts_cs = explode( '?', Url::target_key( $target, true ), 2 );
+		$next     = Repository::match( $parts[0], $parts[1] ?? '', null, $parts_cs[0] );
+		return $next && (int) $next['rule']['id'] === (int) $rule['id'];
+	}
+
+	/**
 	 * Whether the visitor's query string is appended to the target: the rule's own query mode wins over the module
 	 * setting ("pass" always, "ignore" and "exact" never, default / empty follows the setting).
 	 *
@@ -138,12 +174,12 @@ final class Engine {
 	}
 
 	/**
-	 * 410 Gone through the theme's 404 template.
+	 * 410 Gone / 451 Unavailable For Legal Reasons through the theme's 404 template.
 	 */
 	public function send_gone(): void {
 		global $wp_query;
 		$wp_query->set_404();
-		status_header( 410 );
+		status_header( $this->status );
 		nocache_headers();
 		header( 'X-Robots-Tag: noindex' );
 	}

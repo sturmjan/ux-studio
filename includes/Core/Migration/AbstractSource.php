@@ -51,13 +51,25 @@ abstract class AbstractSource implements Source {
 		return array( $this->slug );
 	}
 
+	/**
+	 * Module of this source when it is not the one of the first catalog entry of its plugin.
+	 */
+	protected function declared_module(): string {
+		return '';
+	}
+
 	public function target_module(): string {
+		$declared = $this->declared_module();
+		if ( '' !== $declared ) {
+			return $declared;
+		}
 		$entry = Catalog::entry_for_slug( $this->slug );
 		return (string) ( $entry['module'] ?? '' );
 	}
 
 	public function match_type(): string {
-		$entry = Catalog::entry_for_slug( $this->slug );
+		$declared = $this->declared_module();
+		$entry    = '' !== $declared ? Catalog::entry_for( $this->slug, $declared ) : Catalog::entry_for_slug( $this->slug );
 		return (string) ( $entry['type'] ?? Catalog::TYPE_FULL );
 	}
 
