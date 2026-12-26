@@ -64,7 +64,7 @@ function fixtures( int $posts, int $terms, int $users ): void {
 		'disable_author_archives' => 'on',
 	);
 	$o['rank-math-options-general'] = array(
-		'google_verify' => 'abc123', 'breadcrumbs' => 'on', 'breadcrumbs_separator' => '/', 'nofollow_external_links' => 'on',
+		'google_verify' => 'abc123', 'breadcrumbs' => 'on', 'breadcrumbs_separator' => '/', 'nofollow_external_links' => 'on', 'new_window_external_links' => 'off', 'nofollow_exclude_domains' => "a.example\nb.example", 'add_img_alt' => 'on', 'img_alt_format' => '%title% %filename%', 'add_img_title' => 'on', 'img_title_format' => '%filename%',
 		'robots_txt_content' => "User-agent: *\nDisallow: /x", 'rss_after_content' => 'Source',
 	);
 	$o['rank-math-options-sitemap'] = array( 'items_per_page' => 200, 'pt_post_sitemap' => 'on', 'pt_page_sitemap' => 'off' );
@@ -182,14 +182,14 @@ check( 'switch entries for the output and the redirects', array( 'redirect', 'se
 /* ── Waiting sections fit the schemas of the parts ── */
 $waiting = get_option( 'uxstudio_seo_deferred' );
 $stored  = get_option( 'uxstudio_seo' );
-foreach ( array( '\UxStudio\Seo\Sitemap\SitemapPart', '\UxStudio\Seo\Urls\UrlsPart', '\UxStudio\Seo\Urls\Robots', '\UxStudio\Seo\Breadcrumbs\BreadcrumbsPart' ) as $part ) {
+foreach ( array( '\UxStudio\Seo\Sitemap\SitemapPart', '\UxStudio\Seo\Urls\UrlsPart', '\UxStudio\Seo\Urls\Robots', '\UxStudio\Seo\Breadcrumbs\BreadcrumbsPart', '\UxStudio\Seo\Links\LinksPart', '\UxStudio\Seo\Images\ImagesPart' ) as $part ) {
 	add_filter( 'uxstudio_seo_settings_schema', array( $part, 'schema' ), 10, 2 );
 }
 $left = \UxStudio\Seo\Compat\SwitchState::apply_deferred();
 $o    = (array) get_option( 'uxstudio_seo', array() );
 sort( $left );
-check( 'deferred sections are accepted by the parts', array( 'indexing', 'links' ) === $left, json_encode( $left ) );
-check( 'values arrive', 200 === (int) ( $o['sitemap']['per_page'] ?? 0 ) && array( 'page' ) === ( $o['sitemap']['excluded_types'] ?? null ) && true === ( $o['urls']['disable_author'] ?? null ) && 'Source' === ( $o['urls']['rss_after'] ?? '' ) && str_contains( $o['robots']['content'] ?? '', 'Disallow: /x' ) && ! isset( $o['breadcrumbs']['separator'] ), json_encode( $o ) );
+check( 'deferred sections are accepted by the parts', array() === $left, json_encode( $left ) );
+check( 'values arrive', 200 === (int) ( $o['sitemap']['per_page'] ?? 0 ) && array( 'page' ) === ( $o['sitemap']['excluded_types'] ?? null ) && true === ( $o['urls']['disable_author'] ?? null ) && 'Source' === ( $o['urls']['rss_after'] ?? '' ) && str_contains( $o['robots']['content'] ?? '', 'Disallow: /x' ) && ! isset( $o['breadcrumbs']['separator'] ) && true === ( $o['links']['nofollow_external'] ?? null ) && array( 'a.example', 'b.example' ) === ( $o['links']['exclude_domains'] ?? null ) && '%title% %filename%' === ( $o['images']['alt_format'] ?? '' ) && true === ( $o['images']['title'] ?? null ), json_encode( $o ) );
 Site::$hooks = array();
 update_option( 'uxstudio_seo_deferred', $waiting );
 update_option( 'uxstudio_seo', $stored );

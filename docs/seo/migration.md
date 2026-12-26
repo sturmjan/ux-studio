@@ -31,7 +31,8 @@ by the same source.
 | Items per file, images, authors, excluded ids, content types and taxonomies left out (Rank Math) | `sitemap` |
 | Category base, date and author archives, author base, attachment redirect, texts before / after feed items | `urls` |
 | Content of robots.txt (Rank Math) | `robots` |
-| Link and image options, IndexNow post types (Rank Math) | `links`, `images`, `indexing`: waiting, no part yet |
+| nofollow and new window of external and image links, domain lists (Rank Math) | `links` |
+| Automatic alt and title of images and their formats (Rank Math) | `images` |
 | IndexNow key | `uxstudio_indexnow_key` |
 | Post, term and user meta incl. focus keywords, primary terms, schema rows | `_uxstudio_seo` |
 | Term data of Yoast (`wpseo_taxonomy_meta`) | `_uxstudio_seo` of the term; entries of deleted terms are left out |
@@ -47,7 +48,7 @@ the address wins; the robots of a type count only when its own robots are switch
 ## What is not moved
 
 Search Console / Analytics history, Content AI, role permissions, indexables and link counts (calculated again),
-planned dates of redirects, breadcrumb prefix and home link, product and category base removal of WooCommerce,
+planned dates of redirects, post types submitted by instant indexing, breadcrumb prefix and home link, product and category base removal of WooCommerce,
 featured image and HTML sitemap switches, the head and feed cleanup switches of Yoast, custom display conditions of
 schema templates. The readiness report lists those that are in use.
 

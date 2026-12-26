@@ -369,17 +369,16 @@ final class RankMathSource extends AbstractSeoSource {
 				array(
 					'nofollow_external_links'   => 'nofollow_external',
 					'nofollow_image_links'      => 'nofollow_images',
-					'new_window_external_links' => 'new_window',
-					'nofollow_domains'          => 'nofollow_domains',
+					'new_window_external_links' => 'new_tab_external',
+					'nofollow_domains'          => 'only_domains',
 					'nofollow_exclude_domains'  => 'exclude_domains',
 				)
 			),
 			'images'      => array_map(
 				fn ( $v ) => is_string( $v ) ? $this->convert( $v ) : $v,
-				$pick( $general, array( 'add_img_alt' => 'add_alt', 'img_alt_format' => 'alt_format', 'add_img_title' => 'add_title', 'img_title_format' => 'title_format' ) )
+				$pick( $general, array( 'add_img_alt' => 'alt', 'img_alt_format' => 'alt_format', 'add_img_title' => 'title', 'img_title_format' => 'title_format' ) )
 			),
 			'robots'      => $pick( $general, array( 'robots_txt_content' => 'content' ) ),
-			'indexing'    => $pick( $this->rm( 'rank-math-options-instant-indexing' ), array( 'bing_post_types' => 'post_types' ) ),
 		);
 	}
 
