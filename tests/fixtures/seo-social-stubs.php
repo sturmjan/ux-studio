@@ -26,7 +26,6 @@ function wp_upload_dir() { return array( 'basedir' => $GLOBALS['t']['tmp'], 'bas
 function get_attached_file( $id ) { return $GLOBALS['t']['files'][ (int) $id ] ?? ''; }
 function wp_mkdir_p( $d ) { return is_dir( $d ) || mkdir( $d, 0777, true ); }
 function sanitize_file_name( $f ) { return preg_replace( '/[^A-Za-z0-9._\-]/', '-', $f ); }
-function current_user_can( ...$a ) { return true; }
 function has_action( $h, $cb = false ) { return has_filter( $h ); }
 function get_post_types( $args = array(), $output = 'names' ) { return array( 'post' => 'post', 'page' => 'page' ); }
 function get_site_transient( $k ) { return false; }
@@ -74,10 +73,11 @@ function current_time( $f ) { return gmdate( 'Y-m-d H:i:s' ); }
 $GLOBALS['wpdb'] = new class() {
 	public $prefix = 'wp_', $options = 'wp_options', $posts = 'wp_posts', $users = 'wp_users', $term_taxonomy = 'wp_term_taxonomy', $last_error = '';
 	public $log = array();
+	public $index_fp = '';
 	public function prepare( $sql, ...$args ) { $args = 1 === count( $args ) && is_array( $args[0] ) ? $args[0] : $args; return $sql . ' -- ' . json_encode( $args ); }
 	public function query( $sql ) { $this->log[] = $sql; return 1; }
 	public function insert( $table, $row, $f = null ) { $this->log[] = 'INSERT ' . $table; return 1; }
 	public function delete( $table, $where, $f = null ) { $this->log[] = 'DELETE ' . $table . ' ' . json_encode( $where ); return 1; }
 	public function get_col( $sql ) { return array(); }
-	public function get_var( $sql ) { return ''; }
+	public function get_var( $sql ) { return str_contains( $sql, 'og_fingerprint' ) ? $this->index_fp : ''; }
 };

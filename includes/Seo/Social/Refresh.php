@@ -50,8 +50,8 @@ final class Refresh {
 		add_action( 'uxstudio_seo_meta_updated', array( self::class, 'on_meta' ), 10, 2 );
 		add_action( 'created_term', array( self::class, 'on_term' ), 30 );
 		add_action( 'edited_term', array( self::class, 'on_term' ), 30 );
-		add_action( 'deleted_post', array( self::class, 'on_deleted_post' ) );
-		add_action( 'delete_term', array( self::class, 'on_deleted_term' ) );
+		add_action( 'before_delete_post', array( self::class, 'on_deleted_post' ) );
+		add_action( 'pre_delete_term', array( self::class, 'on_deleted_term' ) );
 		foreach ( array( 'blogname', 'blogdescription', 'show_on_front', 'page_on_front' ) as $option ) {
 			add_action( 'update_option_' . $option, array( self::class, 'on_home' ) );
 		}
@@ -286,8 +286,10 @@ final class Refresh {
 			return $result( 'skipped', $why );
 		}
 
-		// What the index knew before this run; a walk compares against it.
-		$before = 'sweep' === $reason ? self::indexed_fingerprint( $ref ) : '';
+		// Has the preview changed since the index last saw the page? Asked before the image is made, so that the
+		// first copy of an unchanged picture does not count as a change.
+		$before  = 'sweep' === $reason ? self::indexed_fingerprint( $ref ) : '';
+		$differs = '' !== $before && self::index_format( $context ) !== $before;
 
 		$built = OgImages::build( $ref );
 		if ( is_wp_error( $built ) ) {
@@ -322,8 +324,7 @@ final class Refresh {
 			)
 		);
 		// A walk over a site that was never tracked only takes note, it does not announce thousands of pages.
-		if ( ! $force && 'sweep' === $reason && ! isset( $status['fp'] )
-			&& ( '' === $before || self::index_format( $context ) === $before ) ) {
+		if ( ! $force && 'sweep' === $reason && ! isset( $status['fp'] ) && ! $differs ) {
 			Store::set( $ref, Store::STATUS, array_merge( $record, array( 'state' => 'baseline' ) ) );
 			return $result( 'baseline' );
 		}

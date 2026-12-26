@@ -91,6 +91,15 @@ is_same( 'baseline', 'baseline', Refresh::process( 'post:12', false, 'sweep' )['
 is_same( 'nothing sent', array(), $log() );
 is_same( 'then unchanged', 'unchanged', Refresh::process( 'post:12', false, 'sweep' )['state'] );
 
+// A walk after a title template change: the index knows the old values, so the page is announced.
+$GLOBALS['t']['posts'][13] = new WP_Post( array( 'ID' => 13, 'post_title' => 'Indexed page', 'post_author' => 3 ) );
+$GLOBALS['wpdb']->index_fp = str_repeat( '0', 40 );
+is_same( 'differs from the index: sent', 'queued', Refresh::process( 'post:13', false, 'sweep' )['state'] );
+$GLOBALS['wpdb']->index_fp = '';
+$due();
+Refresh::drain();
+$log();
+
 // Password, noindex, discouraged site.
 $GLOBALS['t']['posts'][12]->post_password = 'x';
 is_same( 'password', 'password', Refresh::process( 'post:12', true )['reason'] );
