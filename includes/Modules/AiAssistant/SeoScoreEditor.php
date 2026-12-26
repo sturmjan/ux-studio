@@ -109,6 +109,10 @@ final class SeoScoreEditor {
 	}
 
 	public function enqueue_assets(): void {
+		// The SEO module's panel (part `editor`) replaces this one.
+		if ( apply_filters( 'uxstudio_seo_editor_active', false ) ) {
+			return;
+		}
 		$current_post_type = get_post_type();
 		if ( ! in_array( (string) $current_post_type, $this->get_post_types(), true ) ) {
 			return;

@@ -112,7 +112,7 @@ function is_taxonomy_viewable( $t ) { return true; }
 function taxonomy_exists( $t ) { return false; }
 function wp_get_attachment_image_src( $id, $size ) { ++$GLOBALS['t']['queries']; return 100 <= $id ? array( "https://example.test/img/{$id}.jpg", 1200, 630 ) : false; }
 function get_post_mime_type( $id ) { return 'image/jpeg'; }
-function wp_is_post_revision( $id ) { return false; }
+function wp_is_post_revision( $id ) { return ! empty( $GLOBALS['t']['revisions'][ (int) $id ] ); }
 function wp_is_post_autosave( $id ) { return false; }
 function get_transient( $k ) { return false; }
 function set_transient( $k, $v, $t = 0 ) { return true; }

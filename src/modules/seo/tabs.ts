@@ -14,8 +14,10 @@ export interface SeoTab {
 export const SEO_TABS: SeoTab[] = [
 	{ id: 'overview', label: () => __( 'Overview', 'ux-studio' ), component: lazy( () => import( './Overview' ) ) },
 	{ id: 'titles', label: () => __( 'Titles & meta', 'ux-studio' ), component: lazy( () => import( './Titles' ) ) },
-	{ id: 'social', label: () => __( 'Share images & networks', 'ux-studio' ), component: lazy( () => import( './ShareNetworks' ) ) },
 	{ id: 'schema', label: () => __( 'Schema', 'ux-studio' ), component: lazy( () => import( './Schema' ) ) },
+	{ id: 'bulk-editor', label: () => __( 'Bulk editor', 'ux-studio' ), component: lazy( () => import( './BulkEditor' ) ) },
+	{ id: 'editor', label: () => __( 'Editor panel', 'ux-studio' ), component: lazy( () => import( './EditorAccess' ) ) },
+	{ id: 'social', label: () => __( 'Share images & networks', 'ux-studio' ), component: lazy( () => import( './ShareNetworks' ) ) },
 	{ id: 'identity', label: () => __( 'Site identity', 'ux-studio' ), component: lazy( () => import( './Identity' ) ) },
 	{ id: 'verification', label: () => __( 'Verification', 'ux-studio' ), component: lazy( () => import( './Verification' ) ) },
 	{ id: 'sitemaps', label: () => __( 'Sitemaps', 'ux-studio' ), component: lazy( () => import( './Sitemaps' ) ) },

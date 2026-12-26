@@ -39,7 +39,7 @@ final class Parts {
 			'stats'       => array( 'class' => $ns . 'Stats\\StatsPart', 'default' => false, 'front' => false ),
 			'ai'          => array( 'class' => $ns . 'Ai\\AiPart', 'default' => true, 'front' => false ),
 			'compat'      => array( 'class' => $ns . 'Compat\\CompatPart', 'default' => true, 'front' => true ),
-			'editor'      => array( 'class' => $ns . 'Editor\\EditorPart', 'default' => true, 'front' => false ),
+			'editor'      => array( 'class' => $ns . 'Editor\\EditorPart', 'default' => true, 'front' => true ),
 			'tools'       => array( 'class' => $ns . 'Tools\\ToolsPart', 'default' => true, 'front' => false ),
 		);
 	}
