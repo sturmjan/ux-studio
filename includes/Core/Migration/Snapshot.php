@@ -420,6 +420,7 @@ final class Snapshot {
 			}
 		}
 		delete_option( self::option_name( $run_id ) );
+		Compare::delete( $run_id );
 	}
 
 	/**
