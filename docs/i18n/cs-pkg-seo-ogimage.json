@@ -91,6 +91,7 @@
 	"Describe the image": "Popište obrázek",
 	"Describe the image (empty: the page title)": "Popište obrázek (prázdné: titulek stránky)",
 	"Create with AI (your own key, paid)": "Vytvořit pomocí AI (vlastní klíč, placené)",
+	"The image cannot be fetched without signing in (HTTP %d).": "Obrázek nelze stáhnout bez přihlášení (HTTP %d).",
 	"Open the tool of %s": "Otevřít nástroj sítě %s",
 	"Posts that were already shared usually keep the old preview. A refresh changes what is shared from now on.": "Už sdílené příspěvky si obvykle nechají původní náhled. Obnova mění jen to, co se sdílí od teď."
 }

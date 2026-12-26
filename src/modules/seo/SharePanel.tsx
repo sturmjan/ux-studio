@@ -30,7 +30,7 @@ const statusText = ( value: string ): string => STATUS[ value ]?.() ?? value;
 function Panel( { shareRef }: { shareRef: string } ): JSX.Element {
 	const [ prompt, setPrompt ] = useState( '' );
 	const query = ( path: string ): string => `seo/social/${ path }?ref=${ encodeURIComponent( shareRef ) }`;
-	const image = useQuery( { queryKey: [ 'seo', 'share-image', shareRef ], queryFn: () => api< ShareImageInfo >( query( 'image' ) ) } );
+	const image = useQuery( { queryKey: [ 'seo', 'share-image', shareRef ], queryFn: () => api< ShareImageInfo >( `${ query( 'image' ) }&check=1` ) } );
 	const status = useQuery( { queryKey: [ 'seo', 'share-status', shareRef ], queryFn: () => api< ShareStatus >( query( 'status' ) ) } );
 	const action = useMutation( {
 		mutationFn: ( input: { path: string; body?: Record< string, string > } ) =>
@@ -63,6 +63,11 @@ function Panel( { shareRef }: { shareRef: string } ): JSX.Element {
 					{ info.checks.map( ( c ) => (
 						<p key={ c.code } className={ `uxs-share__check is-${ c.level }` }>{ c.text }</p>
 					) ) }
+					{ info.reachable && ! info.reachable.ok ? (
+						<p className="uxs-share__check is-error">
+							{ sprintf( __( 'The image cannot be fetched without signing in (HTTP %d).', 'ux-studio' ), info.reachable.http ) }
+						</p>
+					) : null }
 					<div className="uxs-share__actions">
 						<button type="button" className="button" disabled={ action.isPending } onClick={ () => action.mutate( { path: 'generate' } ) }>
 							<ImagePlus size={ 14 } /> { __( 'Make the image again', 'ux-studio' ) }

@@ -42,5 +42,4 @@ plugin are told about posts only. The calls were **not tested against the instal
 ## Known limits
 
 Instagram, Threads, WhatsApp, LinkedIn, X, Slack, Discord and Pinterest cannot be forced; existing shares usually
-keep the old preview. A page that stops being public is not announced. Changes of a term's content reach the
-derivative and the networks, but not the sitemap (another part).
+keep the old preview. A page that stops being public is not announced.
