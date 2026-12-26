@@ -7,6 +7,7 @@
 
 namespace UxStudio\Modules\DashboardWidgets;
 
+use UxStudio\Core\GoogleAuth;
 use UxStudio\Core\Security;
 use UxStudio\Core\Settings;
 
@@ -31,9 +32,8 @@ final class Analytics {
 	private const TRANSIENT_TOKEN = 'uxstudio_ga_access_token';
 	private const TRANSIENT_DATA  = 'uxstudio_ga_analytics_data';
 
-	private const SCOPE     = 'https://www.googleapis.com/auth/analytics.readonly';
-	private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
-	private const API_BASE  = 'https://analyticsdata.googleapis.com/v1beta/properties/';
+	private const SCOPE    = 'https://www.googleapis.com/auth/analytics.readonly';
+	private const API_BASE = 'https://analyticsdata.googleapis.com/v1beta/properties/';
 
 	private Settings $settings;
 
@@ -200,13 +200,7 @@ final class Analytics {
 	 * @return array<string,mixed>
 	 */
 	public function build_jwt_claims( string $client_email, int $now ): array {
-		return array(
-			'iss'   => $client_email,
-			'scope' => self::SCOPE,
-			'aud'   => self::TOKEN_URL,
-			'iat'   => $now,
-			'exp'   => $now + HOUR_IN_SECONDS,
-		);
+		return GoogleAuth::claims( $client_email, self::SCOPE, $now );
 	}
 
 	/**
@@ -310,54 +304,14 @@ final class Analytics {
 			return $cached;
 		}
 
-		$sa = json_decode( Security::get_secret( self::SECRET_GA ), true );
-		if ( ! is_array( $sa ) || empty( $sa['private_key'] ) || empty( $sa['client_email'] ) ) {
+		$account = GoogleAuth::parse( Security::get_secret( self::SECRET_GA ) );
+		$token   = $account ? GoogleAuth::token( $account, self::SCOPE ) : '';
+		if ( ! is_string( $token ) || '' === $token ) {
 			return '';
 		}
 
-		$header = self::b64url( (string) wp_json_encode( array( 'alg' => 'RS256', 'typ' => 'JWT' ) ) );
-		$claims = self::b64url( (string) wp_json_encode( $this->build_jwt_claims( (string) $sa['client_email'], time() ) ) );
-		$input  = $header . '.' . $claims;
-
-		$key = openssl_pkey_get_private( (string) $sa['private_key'] );
-		if ( ! $key ) {
-			return '';
-		}
-		$signature = '';
-		if ( ! openssl_sign( $input, $signature, $key, OPENSSL_ALGO_SHA256 ) ) {
-			return '';
-		}
-
-		$response = wp_remote_post(
-			self::TOKEN_URL,
-			array(
-				'timeout' => 15,
-				'body'    => array(
-					'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-					'assertion'  => $input . '.' . self::b64url( $signature ),
-				),
-			)
-		);
-		if ( is_wp_error( $response ) ) {
-			return '';
-		}
-
-		$body = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-		if ( ! is_array( $body ) || empty( $body['access_token'] ) ) {
-			return '';
-		}
-
-		set_transient( self::TRANSIENT_TOKEN, (string) $body['access_token'], 50 * MINUTE_IN_SECONDS );
-		return (string) $body['access_token'];
-	}
-
-	/**
-	 * Base64url encoding (JWT).
-	 *
-	 * @param string $data Raw bytes.
-	 */
-	private static function b64url( string $data ): string {
-		return rtrim( strtr( base64_encode( $data ), '+/', '-_' ), '=' );
+		set_transient( self::TRANSIENT_TOKEN, $token, 50 * MINUTE_IN_SECONDS );
+		return $token;
 	}
 
 	/**
