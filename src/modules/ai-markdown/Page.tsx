@@ -1,7 +1,7 @@
 /**
  * SEO page (module id stays ai-markdown). Route: #/module?id=ai-markdown
  */
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 import { ArrowLeft } from 'lucide-react';
 import { navigate } from '../../app/route';
@@ -11,6 +11,12 @@ import { SEO_TABS } from '../seo/tabs';
 
 export default function Page(): JSX.Element {
 	const [ tab, setTab ] = useState( 'overview' );
+	// Tabs may send the visitor to another tab, for example the fix of an analyzer finding.
+	useEffect( () => {
+		const go = ( e: Event ): void => setTab( String( ( e as CustomEvent ).detail ) );
+		window.addEventListener( 'uxs-seo-tab', go );
+		return () => window.removeEventListener( 'uxs-seo-tab', go );
+	}, [] );
 	const Active = ( SEO_TABS.find( ( t ) => t.id === tab ) ?? SEO_TABS[ 0 ] )?.component;
 
 	return (
