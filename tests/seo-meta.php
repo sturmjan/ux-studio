@@ -1,0 +1,91 @@
+<?php
+/**
+ * Per-object SEO data. Needs no WordPress: php tests/seo-meta.php
+ *
+ * @package UxStudio
+ */
+
+// phpcs:disable
+require __DIR__ . '/fixtures/seo-stubs.php';
+
+use UxStudio\Modules\AiAssistant\SeoManager;
+use UxStudio\Seo\Meta;
+
+seed();
+$row = static fn () => $GLOBALS['t']['meta']['post'][10][ Meta::KEY ] ?? null;
+
+is_same( 'empty object: inherit', '', Meta::get( 'post', 10 )['title'] );
+is_same( 'empty robots inherit', null, Meta::get( 'post', 10 )['robots']['index'] );
+is_same( 'nothing stored by reading', null, $row() );
+
+// Fallback to the old keys.
+$GLOBALS['t']['meta']['post'][10] = array( '_uxstudio_ai_seo_title' => 'Old title', '_uxstudio_ai_seo_keywords' => 'b, c', '_uxstudio_ai_seo_focus_keyword' => 'a', '_uxstudio_ai_seo_score' => '70' );
+is_same( 'legacy title', 'Old title', Meta::get( 'post', 10 )['title'] );
+is_same( 'legacy keywords, focus first', array( 'a', 'b', 'c' ), Meta::get( 'post', 10 )['keywords'] );
+is_same( 'legacy score', 70, Meta::get( 'post', 10 )['score'] );
+
+// First write moves the legacy values into the new row.
+Meta::update( 'post', 10, array( 'robots' => array( 'index' => false, 'nosnippet' => true ) ) );
+is_same( 'legacy moved', 'Old title', $row()['title'] );
+is_same( 'robots stored', array( 'index' => false, 'nosnippet' => true ), $row()['robots'] );
+Meta::update( 'post', 10, array( 'robots' => array( 'follow' => false ) ) );
+is_same( 'deep merge', array( 'index' => false, 'follow' => false, 'nosnippet' => true ), $row()['robots'] );
+Meta::update( 'post', 10, array( 'robots' => array( 'index' => null, 'nosnippet' => false ) ) );
+is_same( 'null and false remove', array( 'follow' => false ), $row()['robots'] );
+
+// Variables survive the sanitiser (sanitize_text_field would cut "%da" and "%ca").
+Meta::update( 'post', 10, array( 'title' => "%title% %date% <b>%category%</b>\n" ) );
+is_same( 'variables kept, tags gone', '%title% %date% %category%', $row()['title'] );
+is_same( 'legacy mirror is resolved text', 'Hello world 5. 3. 2026 News & more', get_post_meta( 10, '_uxstudio_ai_seo_title', true ) );
+is_same( 'source', 'manual', $row()['source'] );
+is_same( 'history holds the previous value', 'Old title', Meta::history( 'post', 10 )[0]['title'] );
+
+// Sanitising.
+Meta::update( 'post', 10, array( 'canonical' => 'javascript:alert(1)', 'score' => 500, 'evil' => 'x', 'og' => array( 'focal' => array( 2, -1 ), 'image_id' => '12' ), 'x' => array( 'card' => 'nope', 'use_og' => false ), 'primary' => array( 'category' => '5', 'tag' => 0 ) ) );
+check( 'bad canonical dropped', ! isset( $row()['canonical'] ) );
+check( 'unknown key dropped', ! isset( $row()['evil'] ) );
+is_same( 'score clamped', 100, $row()['score'] );
+is_same( 'focal clamped', array( 1.0, 0.0 ), $row()['og']['focal'] );
+is_same( 'x', array( 'use_og' => false ), $row()['x'] );
+is_same( 'primary', array( 'category' => 5 ), $row()['primary'] );
+is_same( 'backslashes survive', 'A \\ B', Meta::update( 'post', 10, array( 'breadcrumb' => 'A \\ B' ) )['breadcrumb'] );
+
+// null deletes a key and its legacy copy.
+Meta::update( 'post', 10, array( 'title' => null ) );
+is_same( 'title removed', '', Meta::get( 'post', 10 )['title'] );
+is_same( 'legacy removed', '', get_post_meta( 10, '_uxstudio_ai_seo_title', true ) );
+
+for ( $i = 1; $i <= 14; $i++ ) {
+	Meta::update( 'post', 10, array( 'title' => "T{$i}" ) );
+}
+is_same( 'history is limited', 10, count( Meta::history( 'post', 10 ) ) );
+is_same( 'newest first', 'T13', Meta::history( 'post', 10 )[0]['title'] );
+
+// A write of the old editor panel reaches the new row.
+Meta::init();
+update_post_meta( 10, '_uxstudio_ai_seo_description', 'From the old panel' );
+is_same( 'legacy write followed', 'From the old panel', Meta::get( 'post', 10 )['description'] );
+
+// Preview never writes.
+$before = $row();
+$seen   = Meta::preview( 'post', 10, array( 'title' => 'Unsaved' ), static fn () => Meta::get( 'post', 10 )['title'] );
+is_same( 'preview value', 'Unsaved', $seen );
+is_same( 'preview wrote nothing', $before, $row() );
+
+// Terms and users.
+Meta::update( 'term', 5, array( 'title' => 'Term title' ) );
+is_same( 'term meta', 'Term title', Meta::get( 'term', 5 )['title'] );
+Meta::update( 'term', 5, array( 'title' => null ) );
+check( 'empty row is deleted', ! isset( $GLOBALS['t']['meta']['term'][5][ Meta::KEY ] ) );
+
+// SeoManager keeps its API.
+SeoManager::save_meta( 10, array( 'seo_title' => 'By AI', 'seo_keywords' => 'x, y' ) );
+is_same( 'save_meta/get_meta', array( 'seo_title' => 'By AI', 'seo_description' => 'From the old panel', 'seo_keywords' => 'x, y' ), SeoManager::get_meta( 10 ) );
+is_same( 'save_meta source', 'ai', $row()['source'] );
+is_same( 'legacy key written', 'By AI', get_post_meta( 10, '_uxstudio_ai_seo_title', true ) );
+check( 'has_seo_title', SeoManager::has_seo_title( 10 ) );
+define( 'SEOPRESS_VERSION', '8.0' );
+is_same( 'SEOPress detected', 'SEOPress', SeoManager::detect_seo_plugin() );
+SeoManager::save_meta( 10, array( 'seo_title' => 'Synced' ) );
+is_same( 'third party key synced', 'Synced', get_post_meta( 10, '_seopress_titles_title', true ) );
+done();

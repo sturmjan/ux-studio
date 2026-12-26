@@ -1,0 +1,98 @@
+<?php
+/**
+ * Resolved title, description, robots, canonical and social values, and the queue's data writes.
+ * Needs no WordPress: php tests/seo-resolver.php
+ *
+ * @package UxStudio
+ */
+
+// phpcs:disable
+require __DIR__ . '/fixtures/seo-stubs.php';
+
+use UxStudio\Seo\Config;
+use UxStudio\Seo\Context;
+use UxStudio\Seo\Index;
+use UxStudio\Seo\Meta;
+use UxStudio\Seo\Resolver;
+
+seed();
+$of = static fn ( int $id ) => new Resolver( Context::for_post( $id ) );
+
+is_same( 'default title', 'Hello world - Acme & Co', $of( 10 )->title() );
+is_same( 'default description', 'First paragraph of the article. Second.', $of( 10 )->description() );
+is_same( 'source default', 'default', $of( 10 )->source( 'title' ) );
+is_same( 'canonical', 'https://example.test/10/', $of( 10 )->canonical() );
+
+Config::update( 'titles', array( 'separator' => '|', 'pt' => array( 'post' => array( 'title' => 'Read: %title% %sep% %sitename%' ) ) ) );
+is_same( 'template title', 'Read: Hello world | Acme & Co', $of( 10 )->title() );
+is_same( 'source template', 'template', $of( 10 )->source( 'title' ) );
+Meta::update( 'post', 10, array( 'title' => 'Own %sep% %sitename%', 'description' => 'Own description', 'canonical' => 'https://other.test/a/' ) );
+is_same( 'object title', 'Own | Acme & Co', $of( 10 )->title() );
+is_same( 'object description', 'Own description', $of( 10 )->description() );
+is_same( 'source object', 'object', $of( 10 )->source( 'title' ) );
+is_same( 'object canonical', 'https://other.test/a/', $of( 10 )->canonical() );
+
+add_filter( 'uxstudio_seo_title', static fn ( $title, Context $c ) => 'post' === $c->kind ? $title . '!' : $title, 10, 2 );
+is_same( 'title filter', 'Own | Acme & Co!', $of( 10 )->title() );
+
+// Robots.
+is_same( 'robots default', array( 'index' => true, 'follow' => true, 'noarchive' => false, 'noimageindex' => false, 'nosnippet' => false, 'max_snippet' => -1, 'max_video_preview' => -1, 'max_image_preview' => 'large' ), $of( 10 )->robots() );
+check( 'empty term hidden', false === ( new Resolver( Context::for_term( 6 ) ) )->robots()['index'] );
+check( 'term with posts shown', true === ( new Resolver( Context::for_term( 5 ) ) )->robots()['index'] );
+check( 'search hidden', false === ( new Resolver( new Context( 'search' ) ) )->robots()['index'] );
+check( '404 hidden', false === ( new Resolver( new Context( '404' ) ) )->robots()['index'] );
+Config::update( 'titles', array( 'tax' => array( 'category' => array( 'robots' => array( 'index' => false, 'max_snippet' => 20 ) ) ) ) );
+$term = ( new Resolver( Context::for_term( 5 ) ) )->robots();
+check( 'template robots', false === $term['index'] && 20 === $term['max_snippet'] );
+Meta::update( 'term', 5, array( 'robots' => array( 'index' => true ) ) );
+check( 'object robots beat the template', true === ( new Resolver( Context::for_term( 5 ) ) )->robots()['index'] );
+$GLOBALS['t']['options']['blog_public'] = '0';
+check( 'site hidden wins', false === ( new Resolver( Context::for_term( 5 ) ) )->robots()['index'] );
+unset( $GLOBALS['t']['options']['blog_public'] );
+
+// Pagination.
+$GLOBALS['wp_query']   = (object) array( 'max_num_pages' => 3 );
+$GLOBALS['wp_rewrite'] = new class() { public $pagination_base = 'page'; public function using_permalinks() { return true; } };
+$second                = new Resolver( new Context( 'term', 5, 'category', 2, $GLOBALS['t']['terms'][5] ) );
+is_same( 'paged canonical', 'https://example.test/c/news/page/2/', $second->canonical() );
+is_same( 'paged title', 'News & more | Page 2 of 3 | Acme & Co', $second->title() );
+
+// Home and archives.
+is_same( 'home', 'Acme & Co | We make things', ( new Resolver( Context::for_home() ) )->title() );
+is_same( 'archive', 'Books | Acme & Co', ( new Resolver( Context::for_archive( 'book' ) ) )->title() );
+is_same( 'archive canonical', 'https://example.test/books/', ( new Resolver( Context::for_archive( 'book' ) ) )->canonical() );
+is_same( 'other prints nothing', '', ( new Resolver( new Context( 'other' ) ) )->title() );
+
+// Current request.
+$GLOBALS['t']['is']     = array( 'is_singular' => true );
+$GLOBALS['t']['object'] = $GLOBALS['t']['posts'][10];
+is_same( 'current post', 'post', Context::current()->kind );
+$GLOBALS['t']['is'] = array( 'is_front_page' => true );
+is_same( 'static front page reads the page', array( 'home', 10 ), array( Context::current()->kind, Context::current()->id ) );
+$GLOBALS['t']['is'] = array( 'is_front_page' => true, 'is_home' => true );
+is_same( 'posts on front', array( 'home', 0 ), array( Context::current()->kind, Context::current()->id ) );
+
+// Social values and images.
+$og = $of( 10 )->og();
+is_same( 'og type', 'article', $og['type'] );
+is_same( 'og url follows canonical', 'https://other.test/a/', $og['url'] );
+is_same( 'no image', null, $og['image'] );
+update_post_meta( 10, '_thumbnail_id', 150 );
+is_same( 'featured image', 'https://example.test/img/150.jpg', $of( 10 )->og()['image']['url'] );
+Index::touch( 'post', 10 );
+$queries = $GLOBALS['t']['queries'];
+is_same( 'cached image', 1200, $of( 10 )->og()['image']['width'] );
+is_same( 'no attachment lookup after indexing', $queries, $GLOBALS['t']['queries'] );
+Meta::update( 'post', 10, array( 'og' => array( 'image_url' => 'https://cdn.test/own.png', 'title' => 'Social %title%' ) ) );
+is_same( 'own image wins', 'https://cdn.test/own.png', $of( 10 )->og()['image']['url'] );
+is_same( 'own social title', 'Social Hello world', $of( 10 )->og()['title'] );
+is_same( 'x follows og', 'Social Hello world', $of( 10 )->x()['title'] );
+Meta::update( 'post', 10, array( 'x' => array( 'use_og' => false, 'title' => 'On X', 'card' => 'summary' ) ) );
+is_same( 'x own title', array( 'On X', 'summary' ), array( $of( 10 )->x()['title'], $of( 10 )->x()['card'] ) );
+add_filter( 'uxstudio_seo_og_image', static fn ( $image, Context $c ) => array( 'url' => 'https://gen.test/g.png' ), 10, 2 );
+is_same( 'image generation can replace the image', 'https://gen.test/g.png', $of( 10 )->og()['image']['url'] );
+
+// Index writes one row and leaves the link counters alone.
+$sql = implode( "\n", array_filter( $GLOBALS['wpdb']->log, static fn ( $q ) => str_contains( $q, 'uxstudio_seo_index' ) ) );
+check( 'index upsert', str_contains( $sql, 'INSERT INTO wp_uxstudio_seo_index' ) && ! str_contains( $sql, 'links_in' ) );
+done();

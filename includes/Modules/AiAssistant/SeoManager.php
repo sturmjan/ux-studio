@@ -9,10 +9,16 @@
  * to persist the result onto a post. This class keeps the storage/plugin
  * detection logic, without re-registering a metabox.
  *
+ * Own storage goes through Seo\Meta (row `_uxstudio_seo`, which also keeps
+ * the old `_uxstudio_ai_seo_*` keys in step).
+ *
  * @package UxStudio
  */
 
 namespace UxStudio\Modules\AiAssistant;
+
+use UxStudio\Seo\Clean;
+use UxStudio\Seo\Meta;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -58,16 +64,17 @@ final class SeoManager {
 	/**
 	 * Saves AI-generated SEO meta onto a post.
 	 *
-	 * Writes into UX1 Studio's own `_uxstudio_ai_seo_*` keys (always, as an
-	 * audit trail / fallback when no SEO plugin is active) AND, when a
+	 * Writes into UX1 Studio's own data (always, the SEO module prints it
+	 * and it is the fallback when no SEO plugin is active) AND, when a
 	 * supported SEO plugin is detected, into that plugin's own meta keys -
 	 * otherwise the AI-generated title/description silently never affects
 	 * the rendered `<title>`/meta description on sites that already run
 	 * Yoast/Rank Math/SEOPress.
 	 *
 	 * @param array{seo_title?:string,seo_description?:string,seo_keywords?:string} $seo
+	 * @param string                                                                $source manual|ai|import|rule.
 	 */
-	public static function save_meta( int $post_id, array $seo ): bool {
+	public static function save_meta( int $post_id, array $seo, string $source = 'ai' ): bool {
 		if ( $post_id <= 0 || ! get_post( $post_id ) ) {
 			return false;
 		}
@@ -76,14 +83,16 @@ final class SeoManager {
 		$description = isset( $seo['seo_description'] ) ? sanitize_text_field( (string) $seo['seo_description'] ) : null;
 		$keywords    = isset( $seo['seo_keywords'] ) ? sanitize_text_field( (string) $seo['seo_keywords'] ) : null;
 
-		if ( null !== $title ) {
-			update_post_meta( $post_id, self::META_TITLE, $title );
+		// From the raw input: Meta cleans it without cutting "%xx" out of variables.
+		$patch = array();
+		foreach ( array( 'seo_title' => 'title', 'seo_description' => 'description', 'seo_keywords' => 'keywords' ) as $from => $to ) {
+			if ( isset( $seo[ $from ] ) ) {
+				$value        = Clean::template( $seo[ $from ] );
+				$patch[ $to ] = '' === $value ? null : ( 'keywords' === $to ? Meta::split_keywords( $value ) : $value );
+			}
 		}
-		if ( null !== $description ) {
-			update_post_meta( $post_id, self::META_DESCRIPTION, $description );
-		}
-		if ( null !== $keywords ) {
-			update_post_meta( $post_id, self::META_KEYWORDS, $keywords );
+		if ( $patch ) {
+			Meta::update( 'post', $post_id, $patch, $source );
 		}
 
 		$plugin_keys = self::plugin_meta_keys( self::detect_seo_plugin() );
@@ -104,10 +113,11 @@ final class SeoManager {
 	 * @return array{seo_title:string,seo_description:string,seo_keywords:string}
 	 */
 	public static function get_meta( int $post_id ): array {
+		$meta = Meta::get( 'post', $post_id );
 		return array(
-			'seo_title'       => (string) get_post_meta( $post_id, self::META_TITLE, true ),
-			'seo_description' => (string) get_post_meta( $post_id, self::META_DESCRIPTION, true ),
-			'seo_keywords'    => (string) get_post_meta( $post_id, self::META_KEYWORDS, true ),
+			'seo_title'       => (string) $meta['title'],
+			'seo_description' => (string) $meta['description'],
+			'seo_keywords'    => implode( ', ', $meta['keywords'] ),
 		);
 	}
 
@@ -196,7 +206,7 @@ final class SeoManager {
 		if ( defined( 'AIOSEO_VERSION' ) ) {
 			return 'All in One SEO';
 		}
-		if ( defined( 'FLAVOR_SEO_VERSION' ) ) {
+		if ( defined( 'SEOPRESS_VERSION' ) ) {
 			return 'SEOPress';
 		}
 		return '';

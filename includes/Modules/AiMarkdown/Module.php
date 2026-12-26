@@ -73,6 +73,8 @@ final class Module extends BaseModule {
 			}
 		);
 
+		\UxStudio\Seo\Bootstrap::boot( $this->settings );
+
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		add_action( 'template_redirect', array( $this, 'maybe_serve_markdown' ) );
 		add_action( 'parse_request', array( $this, 'maybe_serve_llms_txt' ) );
