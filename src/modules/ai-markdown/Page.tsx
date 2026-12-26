@@ -20,6 +20,7 @@ interface Stats {
 	/** Empty when the endpoint is switched off. */
 	llms_txt_url: string;
 	ai_sitemap_url: string;
+	regeneration: { running: boolean; processed: number; total: number };
 }
 
 interface CacheRow {
@@ -40,10 +41,14 @@ function CacheTab(): JSX.Element {
 	const { data: stats } = useQuery( {
 		queryKey: [ 'ai-markdown', 'stats' ],
 		queryFn: () => api< Stats >( 'ai-markdown/stats' ),
+		// The rest of a full regeneration runs in cron: follow it.
+		refetchInterval: ( query ) => ( query.state.data?.regeneration.running ? 3000 : false ),
 	} );
+	const running = stats?.regeneration.running ?? false;
 	const { data: cache, isLoading } = useQuery( {
 		queryKey: [ 'ai-markdown', 'list', page ],
 		queryFn: () => api< CachePage >( `ai-markdown/list?limit=${ CACHE_PAGE_SIZE }&offset=${ page * CACHE_PAGE_SIZE }` ),
+		refetchInterval: running ? 5000 : false,
 	} );
 	const rows = cache?.items ?? [];
 	const cacheTotal = cache?.total ?? 0;
@@ -71,8 +76,13 @@ function CacheTab(): JSX.Element {
 					disabled={ regenerateAll.isPending }
 					onClick={ () => regenerateAll.mutate() }
 				>
-					<RefreshCw size={ 14 } /> { __( 'Regenerate all', 'ux-studio' ) }
+					<RefreshCw size={ 14 } /> { running ? __( 'Continue regeneration', 'ux-studio' ) : __( 'Regenerate all', 'ux-studio' ) }
 				</button>
+				{ stats && running ? (
+					<span className="uxs-form__help" role="status" style={ { margin: 0 } }>
+						{ __( 'Regenerating in the background', 'ux-studio' ) }: { stats.regeneration.processed } / { stats.regeneration.total }
+					</span>
+				) : null }
 			</div>
 
 			{ stats && ( stats.llms_txt_url || stats.ai_sitemap_url ) ? (

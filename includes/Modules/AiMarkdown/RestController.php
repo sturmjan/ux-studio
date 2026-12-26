@@ -122,7 +122,7 @@ final class RestController extends Controller {
 	public function cache( WP_REST_Request $request ): mixed {
 		$result = $this->module->get_cached( (int) $request->get_param( 'post_id' ) );
 		if ( null === $result ) {
-			return new WP_Error( 'uxstudio_am_not_found', __( 'Post not found.', 'ux-studio' ), array( 'status' => 404 ) );
+			return new WP_Error( 'uxstudio_am_not_found', __( 'This post has no markdown version.', 'ux-studio' ), array( 'status' => 404 ) );
 		}
 		return $this->ok( $result );
 	}
@@ -135,16 +135,16 @@ final class RestController extends Controller {
 	public function regenerate( WP_REST_Request $request ): mixed {
 		$result = $this->module->regenerate( (int) $request->get_param( 'post_id' ) );
 		if ( null === $result ) {
-			return new WP_Error( 'uxstudio_am_not_found', __( 'Post not found.', 'ux-studio' ), array( 'status' => 404 ) );
+			return new WP_Error( 'uxstudio_am_not_found', __( 'This post has no markdown version.', 'ux-studio' ), array( 'status' => 404 ) );
 		}
 		return $this->ok( $result );
 	}
 
 	/**
-	 * Regenerate every eligible post.
+	 * Start or continue the regeneration of every eligible post; returns {running, processed, regenerated, total}.
 	 */
 	public function regenerate_all(): mixed {
-		return $this->ok( array( 'regenerated' => $this->module->regenerate_all() ) );
+		return $this->ok( $this->module->regenerate_all() );
 	}
 
 	/**
