@@ -71,7 +71,7 @@ function esc_url( $s ) { return esc_attr( $s ); }
 function esc_url_raw( $s, $p = null ) { return (string) $s; }
 function wp_json_encode( $v ) { return json_encode( $v ); }
 function strip_shortcodes( $s ) { return (string) preg_replace( '/\[[^\]]*\]/', '', $s ); }
-function get_current_user_id() { return 7; }
+function get_current_user_id() { return $GLOBALS['t']['uid'] ?? 7; }
 function get_post_time( $f, $gmt, $p ) { return gmdate( $f, strtotime( $p->post_date . ' UTC' ) ); }
 function get_post_modified_time( $f, $gmt, $p ) { return gmdate( $f, strtotime( $p->post_modified_gmt . ' UTC' ) ); }
 function wp_next_scheduled( $h ) { return $GLOBALS['t']['cron'][ $h ] ?? false; }

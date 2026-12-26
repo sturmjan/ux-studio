@@ -14,6 +14,7 @@ use UxStudio\Modules\AiAssistant\Providers\AiProviderInterface;
 use UxStudio\Modules\AiAssistant\Rag\VectorSearch;
 use UxStudio\Modules\AiAssistant\Rag\VectorStore;
 use UxStudio\Modules\Guide\Module as GuideModule;
+use UxStudio\Seo\Ai\ChatAdapter;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,11 +22,10 @@ defined( 'ABSPATH' ) || exit;
  * Separate from ChatEngine (public widget, uxstudio_ai_assistant_conversations)
  * on purpose - this persists to uxstudio_ai_assistant_chat_history via
  * ChatHistory, is always scoped to the logged-in user, and (unlike the public
- * widget) never runs the ChatTools tool-calling loop: the internal assistant's
- * context comes entirely from RAG + knowledge base + the Guide module's
- * setup checklist, injected straight into the system prompt. Simpler and
- * cheaper, and avoids duplicating ChatTools' visitor/product-oriented tools
- * for an admin audience that doesn't need them.
+ * widget) never runs the ChatTools search tools: the internal assistant's
+ * context comes from RAG + knowledge base + the Guide module's setup checklist,
+ * injected straight into the system prompt. It has its own tools (images and,
+ * for administrators, SEO - see Seo\Ai\ChatAdapter, which only proposes writes).
  */
 final class InternalChatEngine {
 
@@ -46,6 +46,9 @@ final class InternalChatEngine {
 	/** Tool-calling round trips of one image-enabled chat turn (the image tool, then the final answer). */
 	private const MAX_TOOL_ROUNDS = 4;
 
+	/** With the SEO tools a task takes more steps: audit, list, read, suggest, propose, answer. */
+	private const MAX_SEO_TOOL_ROUNDS = 8;
+
 	private static ?Settings $settings = null;
 
 	private static function settings(): Settings {
@@ -63,9 +66,10 @@ final class InternalChatEngine {
 	 * @param int                                            $conversation_id Existing chat_history row id to update, or 0 for a new one.
 	 * @param callable                                       $on_chunk        function( string $text ): void - called for each streamed text fragment.
 	 * @param callable|null                                  $on_images       function( array $images ): void - called with the display data of images created in this turn (image tool only).
-	 * @return array{response:string,conversation_id:int,images:array}
+	 * @param callable|null                                  $on_proposals    function( int[] $ids ): void - SEO changes waiting for approval.
+	 * @return array{response:string,conversation_id:int,images:array,proposals:int[]}
 	 */
-	public function process_message( array $messages, int $conversation_id, callable $on_chunk, ?callable $on_images = null ): array {
+	public function process_message( array $messages, int $conversation_id, callable $on_chunk, ?callable $on_images = null, ?callable $on_proposals = null ): array {
 		$user_id = get_current_user_id();
 
 		// Optional provider/model override for the internal chatbot (legacy chatbot_provider/chatbot_model).
@@ -88,13 +92,22 @@ final class InternalChatEngine {
 
 		$image_tools = ImageService::chat_tools( $provider_id );
 		$image_ids   = array();
+		$seo_tools   = 'claude_code' === $provider_id ? array() : ChatAdapter::definitions( ChatAdapter::TARGET );
+		$proposals   = array();
+		ChatAdapter::reset();
 
-		if ( ! empty( $image_tools ) ) {
+		if ( ! empty( $image_tools ) || ! empty( $seo_tools ) ) {
 			// Image generation is on and the provider can call tools: a non-streaming tool loop (like the public
 			// widget's MCP mode); the whole reply arrives as one chunk.
-			$system_prompt .= $this->build_image_instructions();
-			$full_response  = $this->run_image_tool_turn( $provider, $provider_id, $model, $chat_messages, $system_prompt, $image_tools, $image_ids );
+			$system_prompt .= empty( $image_tools ) ? '' : $this->build_image_instructions();
+			$system_prompt .= empty( $seo_tools ) ? '' : ChatAdapter::instructions();
+			$rounds         = empty( $seo_tools ) ? self::MAX_TOOL_ROUNDS : self::MAX_SEO_TOOL_ROUNDS;
+			$full_response  = $this->run_tool_turn( $provider, $provider_id, $model, $chat_messages, $system_prompt, array_merge( $image_tools, $seo_tools ), $image_ids, $rounds );
+			$proposals      = ChatAdapter::take_proposals();
 			$on_chunk( $full_response );
+			if ( ! empty( $proposals ) && null !== $on_proposals ) {
+				$on_proposals( $proposals );
+			}
 			if ( ! empty( $image_ids ) && null !== $on_images ) {
 				$on_images( $this->describe_images( $image_ids ) );
 			}
@@ -128,6 +141,9 @@ final class InternalChatEngine {
 		if ( ! empty( $image_ids ) ) {
 			$assistant_message['images'] = $image_ids;
 		}
+		if ( ! empty( $proposals ) ) {
+			$assistant_message['seo_proposals'] = $proposals;
+		}
 		$history_messages[] = $assistant_message;
 
 		$saved_id = ( new ChatHistory() )->save(
@@ -142,25 +158,27 @@ final class InternalChatEngine {
 			'response'        => $full_response,
 			'conversation_id' => $saved_id,
 			'images'          => $this->describe_images( $image_ids ),
+			'proposals'       => $proposals,
 		);
 	}
 
 	/**
-	 * Tool-calling loop with the shared "generate_image" tool. The model never sees (or returns) an image URL: the tool
-	 * result only confirms success, and the images are shown from the attachment ids collected here.
+	 * Tool-calling loop with the shared "generate_image" tool and the SEO tools. The model never sees (or returns) an
+	 * image URL: the tool result only confirms success, and the images are shown from the attachment ids collected here.
 	 *
 	 * @param array<int, array{role:string,content:string}> $chat_messages Trimmed history.
-	 * @param array<int, array<string, mixed>>               $tools         Tool definitions offered (only generate_image).
+	 * @param array<int, array<string, mixed>>               $tools         Tool definitions offered.
 	 * @param int[]                                          $image_ids     Out: ids of the attachments created in this turn.
 	 */
-	private function run_image_tool_turn( AiProviderInterface $provider, string $provider_id, string $model, array $chat_messages, string $system_prompt, array $tools, array &$image_ids ): string {
+	private function run_tool_turn( AiProviderInterface $provider, string $provider_id, string $model, array $chat_messages, string $system_prompt, array $tools, array &$image_ids, int $rounds ): string {
+		$offered      = array_column( $tools, 'name' );
 		$messages     = $chat_messages;
 		$total_input  = 0;
 		$total_output = 0;
 		$text         = '';
 		$service      = null;
 
-		for ( $round = 0; $round < self::MAX_TOOL_ROUNDS; $round++ ) {
+		for ( $round = 0; $round < $rounds; $round++ ) {
 			$result = $provider->chat_with_tools(
 				$messages,
 				$model,
@@ -182,7 +200,12 @@ final class InternalChatEngine {
 			$messages[]   = $result['assistant_message'];
 			$tool_results = array();
 			foreach ( $result['tool_calls'] as $tool_call ) {
-				if ( ImageTool::NAME !== $tool_call['name'] ) {
+				// Only what was offered for this turn can run.
+				if ( ! in_array( $tool_call['name'], $offered, true ) ) {
+					$content = wp_json_encode( array( 'success' => false, 'error' => 'Unknown tool.' ) );
+				} elseif ( ChatAdapter::handles( (string) $tool_call['name'] ) ) {
+					$content = ChatAdapter::execute( (string) $tool_call['name'], (array) $tool_call['arguments'], ChatAdapter::TARGET );
+				} elseif ( ImageTool::NAME !== $tool_call['name'] ) {
 					$content = wp_json_encode( array( 'success' => false, 'error' => 'Unknown tool.' ) );
 				} elseif ( count( $image_ids ) >= ImageService::MAX_CHAT_IMAGES_PER_TURN ) {
 					$content = wp_json_encode( array( 'success' => false, 'error' => 'Image limit for this reply reached. Do not generate more images now.' ) );
@@ -230,6 +253,9 @@ final class InternalChatEngine {
 
 		if ( '' === $text ) {
 			$text = empty( $image_ids ) ? __( 'Sorry, I was unable to process that request.', 'ux-studio' ) : __( 'Here is the image.', 'ux-studio' );
+			if ( ChatAdapter::has_proposals() ) {
+				$text = __( 'The proposed changes are below. Nothing is written until you approve it.', 'ux-studio' );
+			}
 		}
 
 		return $text;
@@ -462,6 +488,11 @@ final class InternalChatEngine {
 					$images = ImageService::owned_ids( $message['images'] ?? null, get_current_user_id() );
 					if ( ! empty( $images ) ) {
 						$entry['images'] = $images;
+					}
+					// Numbers only: the card asks the server, which shows a proposal to its owner alone.
+					$cards = array_slice( array_values( array_filter( array_map( 'intval', (array) ( $message['seo_proposals'] ?? array() ) ) ) ), 0, 20 );
+					if ( ! empty( $cards ) ) {
+						$entry['seo_proposals'] = $cards;
 					}
 				}
 				$clean[] = $entry;
