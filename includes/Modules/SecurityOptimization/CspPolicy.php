@@ -42,7 +42,7 @@ final class CspPolicy {
 	public const KNOWN_OPTION = 'uxstudio_csp_known';
 
 	/** How long a reported source stays quiet in the audit policy. */
-	public const KNOWN_TTL = DAY_IN_SECONDS;
+	public const KNOWN_TTL = 86400;
 
 	/** Stored entries at most. */
 	private const KNOWN_MAX = 100;
