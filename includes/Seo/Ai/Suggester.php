@@ -74,6 +74,15 @@ final class Suggester {
 		return $this->variants( 'alt', $source, $opts + array( 'count' => 5 ), 160 );
 	}
 
+	/** One alternative text for an image, used by the Images part. */
+	public static function alt_text( int $attachment_id ): string|\WP_Error {
+		try {
+			return (string) ( ( new self() )->alts( Source::for_object( 'attachment', $attachment_id ), array( 'count' => 1 ) )['items'][0]['text'] ?? '' );
+		} catch ( AiError $e ) {
+			return new \WP_Error( 'uxstudio_seo_ai_' . $e->error_code, $e->getMessage(), array( 'status' => $e->status ) );
+		}
+	}
+
 	/** @return array{items:array<int,array{title:string,description:string,flags:array}>} */
 	public function og( array $source, array $opts = array() ): array {
 		$data  = $this->ask( 'og', $source, self::counted( $opts ), array( 'variants' ) );
