@@ -62,10 +62,20 @@ final class CoreController extends Controller {
 		);
 	}
 
+	/**
+	 * A value of the address wins over one of the same name in the body (get_param() prefers the body), so that
+	 * the object checked is always the object read or written.
+	 *
+	 * @return mixed
+	 */
+	private function param( WP_REST_Request $request, string $key ) {
+		return $request->get_url_params()[ $key ] ?? $request->get_param( $key );
+	}
+
 	/** Capability of the object named in the request. */
 	public function can_edit_object( WP_REST_Request $request ): bool {
-		$type = (string) $request->get_param( 'type' );
-		$id   = (int) $request->get_param( 'id' );
+		$type = (string) $this->param( $request, 'type' );
+		$id   = (int) $this->param( $request, 'id' );
 		if ( in_array( $type, array( 'home', 'archive' ), true ) ) {
 			return current_user_can( 'manage_options' );
 		}
@@ -76,7 +86,7 @@ final class CoreController extends Controller {
 	}
 
 	public function get_settings( WP_REST_Request $request ) {
-		$section = (string) $request['section'];
+		$section = (string) $this->param( $request, 'section' );
 		$schema  = Config::schema( $section );
 		if ( ! $schema ) {
 			return new WP_Error( 'uxstudio_seo_unknown_section', __( 'Unknown settings section.', 'ux-studio' ), array( 'status' => 404 ) );
@@ -85,7 +95,7 @@ final class CoreController extends Controller {
 	}
 
 	public function save_settings( WP_REST_Request $request ) {
-		$section = (string) $request['section'];
+		$section = (string) $this->param( $request, 'section' );
 		$saved   = Config::update( $section, (array) $request->get_json_params() );
 		if ( is_wp_error( $saved ) ) {
 			return $saved;
@@ -154,8 +164,8 @@ final class CoreController extends Controller {
 	}
 
 	public function get_meta( WP_REST_Request $request ) {
-		$type = (string) $request['type'];
-		$id   = (int) $request['id'];
+		$type = (string) $this->param( $request, 'type' );
+		$id   = (int) $this->param( $request, 'id' );
 		return $this->ok( Meta::get( $type, $id ), array( 'history' => Meta::history( $type, $id ) ) );
 	}
 
@@ -166,7 +176,7 @@ final class CoreController extends Controller {
 		$patch = (array) $request->get_json_params();
 		// The object comes from the address only, never from the body.
 		unset( $patch['type'], $patch['id'], $patch['source'] );
-		return $this->ok( Meta::update( (string) $request->get_url_params()['type'], (int) $request->get_url_params()['id'], $patch ) );
+		return $this->ok( Meta::update( (string) $this->param( $request, 'type' ), (int) $this->param( $request, 'id' ), $patch ) );
 	}
 
 	/** Resolved values for previews, with unsaved changes applied. */

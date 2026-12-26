@@ -4,15 +4,17 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Download, ListFilter, LoaderCircle, Pencil, Play, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
 import { HelpText } from '../../components/GlossaryTerm';
-import { navigate } from '../../app/route';
+import { hashParam, navigate } from '../../app/route';
 import { SettingsFields, useModuleSettings } from '../../app/SettingsForm';
 import { TabsNav } from '../../app/SubNav';
 import { formatDate } from '../../app/date';
 import { type ApiCondition, type ConditionDraft, ConditionsEditor, describeConditions, fromApi, toPayload } from './Conditions';
+import { BulkBar, ConfigExport, downloadText, OffersPanel, TrashTab } from './Tools';
+import './redirects.scss';
 
-type Tab = 'rules' | '404' | 'audit' | 'import' | 'settings';
-type Code = 301 | 302 | 307 | 308 | 410;
-type MatchType = 'exact' | 'regex';
+type Tab = 'rules' | 'trash' | '404' | 'audit' | 'import' | 'settings';
+type Code = 301 | 302 | 307 | 308 | 410 | 451;
+type MatchType = 'exact' | 'contains' | 'starts' | 'ends' | 'regex';
 type QueryMode = 'default' | 'exact' | 'ignore' | 'pass';
 
 interface Rule {
@@ -33,6 +35,10 @@ interface Rule {
 	position: number;
 	case_sensitive: boolean;
 	query_mode: QueryMode;
+	group: string;
+	starts_at: string;
+	ends_at: string;
+	schedule: 'none' | 'scheduled' | 'active' | 'expired';
 }
 
 interface Issue {
@@ -94,10 +100,13 @@ interface Draft {
 	position: number;
 	case_sensitive: boolean;
 	query_mode: QueryMode;
+	group: string;
+	starts_at: string;
+	ends_at: string;
 }
 
 const PAGE_SIZE = 50;
-const EMPTY_DRAFT: Draft = { id: null, source: '', target: '', code: 301, match_type: 'exact', note: '', conditions: [], position: 0, case_sensitive: false, query_mode: 'default' };
+const EMPTY_DRAFT: Draft = { id: null, source: '', target: '', code: 301, match_type: 'exact', note: '', conditions: [], position: 0, case_sensitive: false, query_mode: 'default', group: '', starts_at: '', ends_at: '' };
 
 interface Visitor {
 	logged_in: boolean;
@@ -145,10 +154,29 @@ const CODE_LABELS: Record< Code, string > = {
 	302: __( '302 Temporary', 'ux-studio' ),
 	307: __( '307 Temporary, keeps method', 'ux-studio' ),
 	410: __( '410 Gone (content removed)', 'ux-studio' ),
+	451: __( '451 Unavailable for legal reasons', 'ux-studio' ),
 };
 
+const MATCH_LABELS: Record< MatchType, string > = {
+	exact: __( 'Exact URL', 'ux-studio' ),
+	contains: __( 'Contains', 'ux-studio' ),
+	starts: __( 'Starts with', 'ux-studio' ),
+	ends: __( 'Ends with', 'ux-studio' ),
+	regex: __( 'Regular expression', 'ux-studio' ),
+};
+
+/** 410 and 451 answer with a status only. */
+function hasNoTarget( code: number ): boolean {
+	return code === 410 || code === 451;
+}
+
+/** "2026-05-01 12:00:00" as the value of a datetime-local input. */
+function toInputDate( value: string ): string {
+	return value.slice( 0, 16 ).replace( ' ', 'T' );
+}
+
 function codeBadge( code: number ): JSX.Element {
-	const cls = code === 410 ? 'is-danger' : code === 301 || code === 308 ? 'is-success' : 'is-warning';
+	const cls = hasNoTarget( code ) ? 'is-danger' : code === 301 || code === 308 ? 'is-success' : 'is-warning';
 	return <span className={ `uxs-badge ${ cls }` }>{ code }</span>;
 }
 
@@ -275,7 +303,7 @@ function RuleForm( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) =
 		mutationFn: async (): Promise< SaveResult > => {
 			const payload = {
 				source: draft.source,
-				target: draft.code === 410 ? '' : draft.target,
+				target: hasNoTarget( draft.code ) ? '' : draft.target,
 				code: draft.code,
 				match_type: draft.match_type,
 				note: draft.note,
@@ -283,6 +311,9 @@ function RuleForm( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) =
 				position: draft.position,
 				case_sensitive: draft.case_sensitive,
 				query_mode: draft.query_mode,
+				group: draft.group,
+				starts_at: draft.starts_at,
+				ends_at: draft.ends_at,
 			};
 			if ( draft.id ) {
 				return api< SaveResult >( `redirects/rules/${ draft.id }`, { method: 'POST', body: JSON.stringify( { ...payload, target_post_id: 0 } ) } );
@@ -318,8 +349,8 @@ function RuleForm( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) =
 					<input
 						id="uxs-rd-target"
 						type="text"
-						value={ draft.code === 410 ? '' : draft.target }
-						disabled={ draft.code === 410 }
+						value={ hasNoTarget( draft.code ) ? '' : draft.target }
+						disabled={ hasNoTarget( draft.code ) }
 						placeholder="/new-page/"
 						onChange={ ( e ) => setDraft( { ...draft, target: e.target.value } ) }
 					/>
@@ -337,8 +368,11 @@ function RuleForm( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) =
 				<div className="uxs-form__row">
 					<label htmlFor="uxs-rd-match">{ __( 'Match', 'ux-studio' ) }</label>
 					<select id="uxs-rd-match" value={ draft.match_type } onChange={ ( e ) => setDraft( { ...draft, match_type: e.target.value as MatchType } ) }>
-						<option value="exact">{ __( 'Exact URL', 'ux-studio' ) }</option>
-						<option value="regex">{ __( 'Regular expression', 'ux-studio' ) }</option>
+						{ ( Object.keys( MATCH_LABELS ) as MatchType[] ).map( ( m ) => (
+							<option key={ m } value={ m }>
+								{ MATCH_LABELS[ m ] }
+							</option>
+						) ) }
 					</select>
 				</div>
 				<div className="uxs-form__row" style={ { flex: '1 1 160px' } }>
@@ -355,21 +389,31 @@ function RuleForm( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) =
 				) }
 			</div>
 			<p className="uxs-form__help"><HelpText text={ __( 'Type: [[301]] moves the page for good, [[302]] only for now, [[410]] says the content is gone. Match: "Exact URL" compares the old address letter for letter, a [[regex|regular expression]] matches a pattern.', 'ux-studio' ) } /></p>
-			{ draft.match_type === 'exact' && (
-				<div className="uxs-rd-options">
-					<label>
-						<input type="checkbox" checked={ draft.case_sensitive } onChange={ ( e ) => setDraft( { ...draft, case_sensitive: e.target.checked } ) } /> { __( 'Case sensitive', 'ux-studio' ) }
-					</label>
-					<label htmlFor="uxs-rd-query">{ __( 'Query string', 'ux-studio' ) }</label>
-					<select id="uxs-rd-query" value={ draft.query_mode } onChange={ ( e ) => setDraft( { ...draft, query_mode: e.target.value as QueryMode } ) }>
-						{ ( Object.keys( QUERY_LABELS ) as QueryMode[] ).map( ( m ) => (
-							<option key={ m } value={ m }>
-								{ QUERY_LABELS[ m ] }
-							</option>
-						) ) }
-					</select>
-				</div>
-			) }
+			<div className="uxs-rd-options">
+				<label>
+					<input type="checkbox" checked={ draft.case_sensitive } onChange={ ( e ) => setDraft( { ...draft, case_sensitive: e.target.checked } ) } /> { __( 'Case sensitive', 'ux-studio' ) }
+				</label>
+				{ draft.match_type === 'exact' && (
+					<>
+						<label htmlFor="uxs-rd-query">{ __( 'Query string', 'ux-studio' ) }</label>
+						<select id="uxs-rd-query" value={ draft.query_mode } onChange={ ( e ) => setDraft( { ...draft, query_mode: e.target.value as QueryMode } ) }>
+							{ ( Object.keys( QUERY_LABELS ) as QueryMode[] ).map( ( m ) => (
+								<option key={ m } value={ m }>
+									{ QUERY_LABELS[ m ] }
+								</option>
+							) ) }
+						</select>
+					</>
+				) }
+			</div>
+			<div className="uxs-rd-options">
+				<label htmlFor="uxs-rd-group">{ __( 'Group', 'ux-studio' ) }</label>
+				<input id="uxs-rd-group" type="text" list="uxs-rd-groups" maxLength={ 100 } value={ draft.group } onChange={ ( e ) => setDraft( { ...draft, group: e.target.value } ) } />
+				<label htmlFor="uxs-rd-starts">{ __( 'Active from', 'ux-studio' ) }</label>
+				<input id="uxs-rd-starts" type="datetime-local" value={ draft.starts_at } onChange={ ( e ) => setDraft( { ...draft, starts_at: e.target.value } ) } />
+				<label htmlFor="uxs-rd-ends">{ __( 'Active until', 'ux-studio' ) }</label>
+				<input id="uxs-rd-ends" type="datetime-local" value={ draft.ends_at } onChange={ ( e ) => setDraft( { ...draft, ends_at: e.target.value } ) } />
+			</div>
 			<ConditionsEditor conditions={ draft.conditions } onChange={ ( conditions ) => setDraft( { ...draft, conditions } ) } />
 			{ draft.conditions.length > 0 && (
 				<div className="uxs-rd-cond__order">
@@ -391,11 +435,19 @@ function RuleForm( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) =
 function RulesTab( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) => void } ): JSX.Element {
 	const [ search, setSearch ] = useState( '' );
 	const [ page, setPage ] = useState( 0 );
+	const [ group, setGroup ] = useState( '' );
+	const [ selected, setSelected ] = useState< number[] >( [] );
 
 	const rules = useQuery( {
-		queryKey: [ 'redirects', 'rules', search, page ],
-		queryFn: () => api< Rule[] >( `redirects/rules?search=${ encodeURIComponent( search ) }&limit=${ PAGE_SIZE }&offset=${ page * PAGE_SIZE }` ),
+		queryKey: [ 'redirects', 'rules', search, group, page ],
+		queryFn: () => api< Rule[] >( `redirects/rules?search=${ encodeURIComponent( search ) }&group=${ encodeURIComponent( group ) }&limit=${ PAGE_SIZE }&offset=${ page * PAGE_SIZE }` ),
 	} );
+	const groups = useQuery( {
+		queryKey: [ 'redirects', 'groups' ],
+		queryFn: () => api< { name: string; count: number }[] >( 'redirects/groups' ),
+	} );
+	const shownIds = ( rules.data ?? [] ).map( ( r ) => r.id );
+	const selectedShown = selected.filter( ( id ) => shownIds.includes( id ) );
 
 	// How many rules of the shown page share one old URL (the ones without a condition among them are fallbacks).
 	const sharedSources = new Map< string, number >();
@@ -419,8 +471,35 @@ function RulesTab( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) =
 
 	return (
 		<>
+			<OffersPanel onRedirect={ ( path ) => setDraft( { ...EMPTY_DRAFT, source: path } ) } />
 			<TestBox />
 			<RuleForm draft={ draft } setDraft={ setDraft } />
+			<datalist id="uxs-rd-groups">
+				{ ( groups.data ?? [] ).map( ( g ) => (
+					<option key={ g.name } value={ g.name } />
+				) ) }
+			</datalist>
+			{ ( groups.data?.length ?? 0 ) > 0 && (
+				<div className="uxs-rd-options">
+					<label htmlFor="uxs-rd-filter-group">{ __( 'Group', 'ux-studio' ) }</label>
+					<select
+						id="uxs-rd-filter-group"
+						value={ group }
+						onChange={ ( e ) => {
+							setPage( 0 );
+							setSelected( [] );
+							setGroup( e.target.value );
+						} }
+					>
+						<option value="">{ __( 'All groups', 'ux-studio' ) }</option>
+						{ ( groups.data ?? [] ).map( ( g ) => (
+							<option key={ g.name } value={ g.name }>
+								{ g.name } ({ g.count })
+							</option>
+						) ) }
+					</select>
+				</div>
+			) }
 			<div className="uxs-form uxs-form--stacked" style={ { maxWidth: 320, marginBottom: 'var(--uxs-sp-3)' } }>
 				<div className="uxs-form__row">
 					<input
@@ -456,9 +535,18 @@ function RulesTab( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) =
 			{ rules.data && rules.data.length === 0 && <p>{ __( 'No redirects yet.', 'ux-studio' ) }</p> }
 			{ rules.data && rules.data.length > 0 && (
 				<>
+					<BulkBar ids={ selectedShown } onDone={ () => setSelected( [] ) } />
 					<div className="uxs-table-wrap"><table className="uxs-table">
 						<thead>
 							<tr>
+								<th>
+									<input
+										type="checkbox"
+										aria-label={ __( 'Select all', 'ux-studio' ) }
+										checked={ shownIds.length > 0 && selectedShown.length === shownIds.length }
+										onChange={ ( e ) => setSelected( e.target.checked ? shownIds : [] ) }
+									/>
+								</th>
 								<th>{ __( 'Old URL', 'ux-studio' ) }</th>
 								<th>{ __( 'New URL', 'ux-studio' ) }</th>
 								<th>{ __( 'Code', 'ux-studio' ) }</th>
@@ -473,8 +561,19 @@ function RulesTab( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) =
 							{ rules.data.map( ( rule ) => (
 												<tr key={ rule.id } style={ rule.enabled ? undefined : { opacity: 0.55 } }>
 													<td>
+														<input
+															type="checkbox"
+															aria-label={ sprintf( __( 'Select %s', 'ux-studio' ), rule.source ) }
+															checked={ selected.includes( rule.id ) }
+															onChange={ ( e ) => setSelected( e.target.checked ? [ ...selected, rule.id ] : selected.filter( ( id ) => id !== rule.id ) ) }
+														/>
+													</td>
+													<td>
 														<code>{ rule.source }</code>
-														{ rule.match_type === 'regex' && <span className="uxs-badge is-info"> regex</span> }
+														{ rule.match_type !== 'exact' && <span className="uxs-badge is-info"> { MATCH_LABELS[ rule.match_type ] }</span> }
+														{ rule.group && <span className="uxs-badge" style={ { marginLeft: 4 } }>{ rule.group }</span> }
+														{ rule.schedule === 'scheduled' && <span className="uxs-badge is-warning" style={ { marginLeft: 4 } } title={ formatDate( rule.starts_at ) }>{ __( 'Scheduled', 'ux-studio' ) }</span> }
+														{ rule.schedule === 'expired' && <span className="uxs-badge is-danger" style={ { marginLeft: 4 } } title={ formatDate( rule.ends_at ) }>{ __( 'Expired', 'ux-studio' ) }</span> }
 														{ rule.case_sensitive && <span className="uxs-badge" style={ { marginLeft: 4 } }>{ __( 'Case sensitive', 'ux-studio' ) }</span> }
 														{ rule.query_mode !== 'default' && (
 															<span className="uxs-badge" style={ { marginLeft: 4 } } title={ QUERY_LABELS[ rule.query_mode ] }>
@@ -496,7 +595,7 @@ function RulesTab( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) =
 														{ rule.note && <div style={ { color: 'var(--uxs-text-soft)', fontSize: 'var(--uxs-fs-s)' } }>{ rule.note }</div> }
 													</td>
 									<td>
-										{ rule.code === 410 ? '-' : rule.target_url }
+										{ hasNoTarget( rule.code ) ? '-' : rule.target_url }
 										{ rule.target_post_id > 0 && <div style={ { color: 'var(--uxs-text-soft)', fontSize: 'var(--uxs-fs-s)' } }>{ rule.target_post_title }</div> }
 									</td>
 									<td>{ codeBadge( rule.code ) }</td>
@@ -523,6 +622,9 @@ function RulesTab( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) =
 													position: rule.position,
 													case_sensitive: rule.case_sensitive,
 													query_mode: rule.query_mode,
+													group: rule.group,
+													starts_at: toInputDate( rule.starts_at ),
+													ends_at: toInputDate( rule.ends_at ),
 												} )
 											}
 										>
@@ -541,7 +643,7 @@ function RulesTab( { draft, setDraft }: { draft: Draft; setDraft: ( d: Draft ) =
 											aria-label={ __( 'Delete', 'ux-studio' ) }
 											onClick={ () => {
 												// eslint-disable-next-line no-alert
-												if ( window.confirm( __( 'Delete this redirect?', 'ux-studio' ) ) ) {
+												if ( window.confirm( __( 'Move this redirect to the trash?', 'ux-studio' ) ) ) {
 													remove.mutate( rule.id );
 												}
 											} }
@@ -580,9 +682,17 @@ function NotFoundTab( { onRedirect }: { onRedirect: ( url: string ) => void } ):
 		onSuccess: () => void queryClient.invalidateQueries( { queryKey: [ 'redirects', '404' ] } ),
 	} );
 
+	const exportLog = useMutation( {
+		mutationFn: () => api< { csv: string } >( 'redirects/404/export' ),
+		onSuccess: ( data ) => downloadText( '404-log.csv', data.csv, 'text/csv' ),
+	} );
+
 	return (
 		<>
-			<div style={ { display: 'flex', gap: 'var(--uxs-sp-4)', alignItems: 'center', marginBottom: 'var(--uxs-sp-4)' } }>
+			<div style={ { display: 'flex', flexWrap: 'wrap', gap: 'var(--uxs-sp-4)', alignItems: 'center', marginBottom: 'var(--uxs-sp-4)' } }>
+				<button type="button" className="button" disabled={ exportLog.isPending } onClick={ () => exportLog.mutate() }>
+					<Download size={ 14 } /> { __( 'Download CSV', 'ux-studio' ) }
+				</button>
 				<label>
 					<input type="checkbox" checked={ unresolved } onChange={ ( e ) => setUnresolved( e.target.checked ) } />{ ' ' }
 					{ __( 'Only URLs without a redirect', 'ux-studio' ) }
@@ -761,20 +871,14 @@ function ImportTab(): JSX.Element {
 	} );
 	const exportCsv = useMutation( {
 		mutationFn: () => api< { csv: string } >( 'redirects/export' ),
-		onSuccess: ( data ) => {
-			const link = document.createElement( 'a' );
-			link.href = URL.createObjectURL( new Blob( [ data.csv ], { type: 'text/csv;charset=utf-8' } ) );
-			link.download = 'redirects.csv';
-			link.click();
-			URL.revokeObjectURL( link.href );
-		},
+		onSuccess: ( data ) => downloadText( 'redirects.csv', data.csv, 'text/csv' ),
 	} );
 
 	return (
 		<>
 			<h3>{ __( 'CSV import', 'ux-studio' ) }</h3>
 			<p style={ { color: 'var(--uxs-text-soft)' } }>
-				{ __( 'One redirect per line: source, target, code, note. Header row optional, comma or semicolon separated. Empty target = 410 Gone. The export also has "conditions" (JSON), "position", "case_sensitive", "query_mode", "hits" and "last_hit" columns; the import reads them (counters only for new redirects).', 'ux-studio' ) }
+				{ __( 'One redirect per line: source, target, code, note. Header row optional, comma or semicolon separated. Empty target = 410 Gone. The export also has "match_type", "enabled", "conditions" (JSON), "position", "case_sensitive", "query_mode", "hits", "last_hit", "group", "starts_at" and "ends_at" columns; the import reads them (counters only for new redirects).', 'ux-studio' ) }
 			</p>
 			<textarea
 				rows={ 8 }
@@ -816,17 +920,20 @@ function ImportTab(): JSX.Element {
 			<button type="button" className="button" disabled={ exportCsv.isPending } onClick={ () => exportCsv.mutate() }>
 				<Download size={ 14 } /> { __( 'Download CSV', 'ux-studio' ) }
 			</button>
+			<ConfigExport />
 		</>
 	);
 }
 
 export default function Page(): JSX.Element {
 	const [ tab, setTab ] = useState< Tab >( 'rules' );
-	const [ draft, setDraft ] = useState< Draft >( EMPTY_DRAFT );
+	// The admin notice about a removed post links here with the old address to prefill.
+	const [ draft, setDraft ] = useState< Draft >( () => ( { ...EMPTY_DRAFT, source: hashParam( 'source' ) ?? '' } ) );
 	const settings = useModuleSettings( 'redirects' );
 
 	const tabs: [ Tab, string ][] = [
 		[ 'rules', __( 'Redirects', 'ux-studio' ) ],
+		[ 'trash', __( 'Trash', 'ux-studio' ) ],
 		[ '404', __( '404 log', 'ux-studio' ) ],
 		[ 'audit', __( 'SEO audit', 'ux-studio' ) ],
 		[ 'import', __( 'Import / export', 'ux-studio' ) ],
@@ -856,6 +963,7 @@ export default function Page(): JSX.Element {
 				) ) }
 			</TabsNav>
 			{ tab === 'rules' && <RulesTab draft={ draft } setDraft={ setDraft } /> }
+			{ tab === 'trash' && <TrashTab /> }
 			{ tab === '404' && (
 				<NotFoundTab
 					onRedirect={ ( url ) => {

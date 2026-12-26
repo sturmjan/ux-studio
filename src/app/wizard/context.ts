@@ -2,7 +2,7 @@
  * What the wizard shell hands to every step.
  */
 import type { PreviewFlow, SwitchFlow } from './flows';
-import type { Check, RunState, ScanSource, SourcePlan, WizardTarget } from './types';
+import type { Check, RunState, ScanSource, SourcePlan, WizardTarget, WorkState } from './types';
 
 export interface WizardCtx {
 	/** Ids of the sources the admin ticked. */
@@ -35,6 +35,9 @@ export interface WizardCtx {
 	verify: Record< string, Check[] > | null;
 	verifyBusy: boolean;
 	verifyError: string | null;
+	/** Large sources: how far the check / the undo is. */
+	verifyWork: WorkState | null;
+	rollbackWork: WorkState | null;
 	rolledBack: boolean;
 	rollbackBusy: boolean;
 	rollback: () => void;

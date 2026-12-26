@@ -10,12 +10,13 @@ import { refreshOverlaps } from '../Overlaps';
 import { hashParam } from '../route';
 import type { WizardCtx } from './context';
 import { usePreview, useSwitch } from './flows';
+import { driveRollback, driveVerify, WorkProgress } from './large';
 import { pause } from './parts';
 import { RunHistory } from './RunHistory';
 import { StarterWizard } from './StarterWizard';
 import { Stepper } from './Stepper';
 import { getSteps } from './steps';
-import type { Check, HistoryRun, RunState, ScanSource, SourcePlan, WizardTarget } from './types';
+import type { Check, HistoryRun, RunState, ScanSource, SourcePlan, WizardTarget, WorkState } from './types';
 
 const post = ( path: string, body: Record< string, unknown > ): Promise< { run: RunState } > =>
 	api< { run: RunState } >( path, { method: 'POST', body: JSON.stringify( body ) } );
@@ -58,6 +59,10 @@ function MigrationWizard(): JSX.Element {
 	const [ verifyError, setVerifyError ] = useState< string | null >( null );
 	const [ rolledBack, setRolledBack ] = useState( false );
 	const [ rollbackBusy, setRollbackBusy ] = useState( false );
+	const [ verifyWork, setVerifyWork ] = useState< WorkState | null >( null );
+	const [ rollbackWork, setRollbackWork ] = useState< WorkState | null >( null );
+	// A run continued from the history whose large sources still have to be checked.
+	const [ catchUp, setCatchUp ] = useState< WorkState | null >( null );
 
 	// A finished run picked from the history (to preview and switch it later).
 	const [ picked, setPicked ] = useState< WizardTarget | null >( null );
@@ -247,9 +252,9 @@ function MigrationWizard(): JSX.Element {
 		setVerifyError( null );
 		void ( async () => {
 			try {
-				const res = await post2< { verify: Record< string, Check[] > } >( 'migration/verify', { sources: run.sources } );
-				if ( alive ) {
-					setVerify( res.verify );
+				const res = await driveVerify( run.sources, setVerifyWork, () => alive );
+				if ( res ) {
+					setVerify( res );
 				}
 			} catch ( e ) {
 				if ( alive ) {
@@ -263,6 +268,7 @@ function MigrationWizard(): JSX.Element {
 		} )();
 		return () => {
 			alive = false;
+			setVerifyWork( null );
 		};
 	}, [ stepId, run, verify ] );
 
@@ -272,13 +278,14 @@ function MigrationWizard(): JSX.Element {
 		}
 		setRollbackBusy( true );
 		try {
-			await post2( 'migration/rollback', { run_id: run.id } );
+			await driveRollback( run.id, setRollbackWork );
 			setRolledBack( true );
 			finishedRun();
 			setIndex( steps.findIndex( ( s ) => 'done' === s.id ) );
 		} catch ( e ) {
 			setVerifyError( message( e ) );
 		} finally {
+			setRollbackWork( null );
 			setRollbackBusy( false );
 		}
 	}, [ finishedRun, run, steps ] );
@@ -303,6 +310,8 @@ function MigrationWizard(): JSX.Element {
 		verify,
 		verifyBusy,
 		verifyError,
+		verifyWork,
+		rollbackWork,
 		rolledBack,
 		rollbackBusy,
 		rollback: () => void rollback(),
@@ -335,6 +344,7 @@ function MigrationWizard(): JSX.Element {
 			<div className="uxs-wiz-stage" key={ stepId }>
 				{ steps[ index ]?.render( ctx ) }
 			</div>
+			<WorkProgress label={ __( 'Checking the moved data…', 'ux-studio' ) } state={ catchUp } />
 			<RunHistory
 				onRolledBack={ ( id ) => {
 					if ( run?.id === id ) {
@@ -345,10 +355,22 @@ function MigrationWizard(): JSX.Element {
 					}
 				} }
 				onContinue={ ( item: HistoryRun ) => {
-					setPicked( { id: item.id, sources: item.sources.filter( ( s ) => 'done' === s.status ).map( ( s ) => ( { id: s.id, label: s.label } ) ) } );
-					setRolledBack( false );
-					setIndex( steps.findIndex( ( s ) => 'preview' === s.id ) );
-					window.scrollTo( { top: 0, behavior: 'auto' } );
+					void ( async () => {
+						try {
+							if ( item.needs_verify?.length ) {
+								setCatchUp( { done: false, processed: 0, total: 0, progress: 0 } );
+								await driveVerify( item.needs_verify, setCatchUp, () => true );
+							}
+						} catch ( e ) {
+							setRunError( message( e ) );
+						} finally {
+							setCatchUp( null );
+						}
+						setPicked( { id: item.id, sources: item.sources.filter( ( s ) => 'done' === s.status ).map( ( s ) => ( { id: s.id, label: s.label } ) ) } );
+						setRolledBack( false );
+						setIndex( steps.findIndex( ( s ) => 'preview' === s.id ) );
+						window.scrollTo( { top: 0, behavior: 'auto' } );
+					} )();
 				} }
 				onReverted={ ( id ) => {
 					if ( target?.id === id ) {
