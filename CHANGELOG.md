@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.37.3 - 2026-12-26
+
+- Fixed: Content-Security-Policy audit flooded the site with violation reports. The audit policy allowed only the site's own domain and never learned, so every sampled page view reported the same analytics, font and pixel hosts again (about 16 000 requests a day on one site, each loading WordPress). A source reported in the last 24 hours is now allowed by the audit policy: a new source is still reported straight away, a known one about once a day. The hit count of a source therefore grows much more slowly than before.
+- Fixed: the hourly report cap never paused the sampling when most requests were already refused by the per-visitor limit. Refused requests are now counted too (separately), and 1200 of them in an hour pause the sampling.
+
 ## 0.37.2 - 2026-12-23
 
 - Fixed: CAPTCHA - after a failed attempt to fetch the keys (for example a connection that did not finish), connecting the site to UX1 Network app again now fetches them on the next admin page instead of up to an hour later.
