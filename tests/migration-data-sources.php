@@ -53,6 +53,7 @@ class FakeWpdb {
 	public $options = 'wp_options';
 	public $posts = 'wp_posts';
 	public $postmeta = 'wp_postmeta';
+	public $termmeta = 'wp_termmeta';
 	public $usermeta = 'wp_usermeta';
 	public $terms = 'wp_terms';
 	public $term_taxonomy = 'wp_term_taxonomy';

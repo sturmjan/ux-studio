@@ -35,6 +35,7 @@ use UxStudio\Core\Migration\Sources\MenuVisibilitySource;
 use UxStudio\Core\Migration\Sources\NoSettingsSource;
 use UxStudio\Core\Migration\Sources\PostTypeOrderSource;
 use UxStudio\Core\Migration\Sources\Redirect404Source;
+use UxStudio\Core\Migration\Sources\RankMathSource;
 use UxStudio\Core\Migration\Sources\RedirectsSource;
 use UxStudio\Core\Migration\Sources\SmtpSource;
 use UxStudio\Core\Migration\Sources\SvgSource;
@@ -42,6 +43,7 @@ use UxStudio\Core\Migration\Sources\UpdatesSource;
 use UxStudio\Core\Migration\Sources\WpExtendedSource;
 use UxStudio\Core\Migration\Sources\WhiteLabelCmsSource;
 use UxStudio\Core\Migration\Sources\XmlRpcSource;
+use UxStudio\Core\Migration\Sources\YoastSource;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -121,6 +123,9 @@ final class SourceRegistry {
 			AdminifySource::class         => array( 'adminify' ),
 			LoginPressSource::class       => array( 'loginpress' ),
 			AdminColumnsSource::class     => array( 'codepress-admin-columns' ),
+			// SEO plugins (the Pro / Premium add-on is covered by plugin_slugs()).
+			RankMathSource::class         => array( 'seo-by-rank-math' ),
+			YoastSource::class            => array( 'wordpress-seo' ),
 		) as $class => $slugs ) {
 			foreach ( $slugs as $slug ) {
 				$map[ $slug ] = $class;

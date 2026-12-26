@@ -1,0 +1,8 @@
+<wpml-config>
+	<custom-fields>
+		<custom-field action="copy-once">_uxstudio_seo</custom-field>
+	</custom-fields>
+	<custom-term-fields>
+		<custom-term-field action="copy-once">_uxstudio_seo</custom-term-field>
+	</custom-term-fields>
+</wpml-config>
