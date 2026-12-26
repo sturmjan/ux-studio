@@ -18,6 +18,7 @@ module.exports = {
 	entry: () => ( {
 		...( 'function' === typeof defaultConfig.entry ? defaultConfig.entry() : defaultConfig.entry ),
 		'seo-blocks': './src/seo-blocks/index.tsx',
+		'seo-local-blocks': './src/seo-local-blocks/index.tsx',
 	} ),
 	output: {
 		...defaultConfig.output,
