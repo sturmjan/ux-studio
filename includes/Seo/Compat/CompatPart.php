@@ -22,12 +22,25 @@ final class CompatPart implements Part {
 		if ( '' !== Coexist::other_plugin() ) {
 			return;
 		}
-		add_action( 'init', array( self::class, 'register' ), 20 );
+		// Not earlier: a function declared in the admin would make activating the old plugin again a fatal error.
+		add_action( 'template_redirect', array( self::class, 'front' ), 1 );
 		add_action( 'wp', array( Filters::class, 'bridge' ) );
 		add_action( 'template_redirect', array( SitemapRedirects::class, 'maybe' ), 20 );
 		add_filter( 'uxstudio_seo_schema_graph', array( Blocks::class, 'schema_graph' ), 20, 2 );
 		add_action( 'rest_api_init', array( BlockConverter::class, 'register_routes' ) );
 		add_action( 'admin_init', array( SwitchState::class, 'apply_deferred' ) );
+	}
+
+	/** Declare the stand-ins when a public page is being rendered, never anywhere a plugin can be activated. */
+	public static function front(): void {
+		if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+			return;
+		}
+		// The old plugin may have been loaded after the parts were booted.
+		if ( '' !== Coexist::other_plugin() ) {
+			return;
+		}
+		self::register();
 	}
 
 	/** Plugins to stand in for. */

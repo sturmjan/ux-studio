@@ -134,6 +134,7 @@ function deactivate_plugins( $plugins, $silent = false ) {
 	$GLOBALS['uxs_options']['active_plugins'] = array_values( array_diff( (array) $GLOBALS['uxs_options']['active_plugins'], (array) $plugins ) );
 }
 function activate_plugin( $plugin ) {
+	if ( ($GLOBALS['uxs_broken_plugin'] ?? '') === $plugin ) { return new WP_Error( 'plugin_invalid', 'Broken' ); }
 	$GLOBALS['uxs_log'][] = 'activate:' . $plugin;
 	$GLOBALS['uxs_options']['active_plugins'][] = $plugin;
 	return null;
@@ -723,10 +724,16 @@ $assert( 'run history marks the switch and offers its undo', true === $row['swit
 
 // Rollback of the switched run = undo the switch, then roll back.
 $after_switch = $GLOBALS['uxs_options'];
+$GLOBALS['uxs_broken_plugin'] = 'disable-comments/disable-comments.php';
+$failed = Switcher::revert( 'rsw1' );
+$assert( 'an old plugin that cannot start stops the undo with an error', is_wp_error( $failed ) && 'uxstudio_switch_activation' === $failed->get_error_code() );
+$assert( 'and leaves the switched state as it was', $after_switch == $GLOBALS['uxs_options'] && Switcher::has_switch( 'rsw1' ) && ! in_array( 'module-:classic-editor', $GLOBALS['uxs_log'], true ), json_encode( $GLOBALS['uxs_options']['active_plugins'] ) );
+$GLOBALS['uxs_broken_plugin'] = '';
+$GLOBALS['uxs_log'] = array();
 $rev = Switcher::revert( 'rsw1' );
 $assert( 'revert succeeds', ! is_wp_error( $rev ) && array() === $rev['errors'], is_wp_error( $rev ) ? $rev->get_error_message() : json_encode( $rev ) );
 $log = $GLOBALS['uxs_log'];
-$assert( 'undo order: the module goes off before the plugins come back', array_search( 'module-:classic-editor', $log, true ) < array_search( 'activate:classic-editor/classic-editor.php', $log, true ) );
+$assert( 'undo order: the old plugins come back before anything of ours goes off', array_search( 'activate:classic-editor/classic-editor.php', $log, true ) < array_search( 'module-:classic-editor', $log, true ) );
 $assert( 'undo: both plugins are reactivated through WordPress', in_array( 'activate:classic-editor/classic-editor.php', $log, true ) && in_array( 'activate:disable-comments/disable-comments.php', $log, true ) );
 $assert( 'undo: the plugin list is back exactly, in its original order', $before['active_plugins'] === $GLOBALS['uxs_options']['active_plugins'], json_encode( $GLOBALS['uxs_options']['active_plugins'] ) );
 $assert( 'undo: the module list is back exactly', $before['uxstudio_active_modules'] === $GLOBALS['uxs_options']['uxstudio_active_modules'] );

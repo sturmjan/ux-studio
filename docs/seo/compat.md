@@ -29,3 +29,7 @@ it is. There is no button in the admin yet.
 ## WPML / Polylang
 
 `wpml-config.xml` marks `_uxstudio_seo` as "copy once".
+
+## Where the stand-ins are declared
+
+Old shortcodes, blocks and template functions are declared on `template_redirect`, only while a public page or feed is rendered and only when neither old plugin is loaded. Never in the admin, REST, AJAX, cron or WP-CLI: a declared `rank_math_get_breadcrumbs()` or `yoast_breadcrumb()` would end the activation of the old plugin with "Cannot redeclare function". A consequence: the REST field `content.rendered` does not render their shortcodes and dynamic blocks.

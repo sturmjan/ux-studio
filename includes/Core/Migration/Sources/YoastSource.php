@@ -188,6 +188,8 @@ final class YoastSource extends AbstractSeoSource {
 			'email'          => (string) ( $titles['org-email'] ?? '' ),
 			'phone'          => (string) ( $titles['org-phone'] ?? '' ),
 		);
+		$values['site_name']           = (string) ( $titles['website_name'] ?? '' );
+		$values['site_alternate_name'] = (string) ( $titles['alternate_website_name'] ?? '' );
 		$entity += array_filter( $values );
 		$profiles = array();
 		foreach ( array( 'instagram_url', 'linkedin_url', 'myspace_url', 'pinterest_url', 'youtube_url', 'wikipedia_url', 'mastodon_url' ) as $key ) {
@@ -470,6 +472,19 @@ final class YoastSource extends AbstractSeoSource {
 			return;
 		}
 		parent::write_item( $stream, $item );
+	}
+
+	protected function kept_meta( string $type, int $id, array $meta ): array {
+		if ( 'term' !== $type ) {
+			return $meta;
+		}
+		$term = get_term( $id );
+		foreach ( $this->terms()[ $id ] ?? array() as $entry ) {
+			if ( $term instanceof \WP_Term && $term->taxonomy === $entry['taxonomy'] ) {
+				return $entry['meta'];
+			}
+		}
+		return array();
 	}
 
 	/* ── Redirects ── */

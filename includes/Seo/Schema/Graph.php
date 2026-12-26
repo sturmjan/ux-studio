@@ -373,10 +373,14 @@ final class Graph {
 			'@type'      => 'WebSite',
 			'@id'        => home_url( '/#website' ),
 			'url'        => home_url( '/' ),
-			'name'       => trim( html_entity_decode( wp_strip_all_tags( get_bloginfo( 'name' ) ), ENT_QUOTES, 'UTF-8' ) ),
+			'name'       => trim( html_entity_decode( wp_strip_all_tags( (string) Config::runtime( 'site_name', '' ) ?: get_bloginfo( 'name' ) ), ENT_QUOTES, 'UTF-8' ) ),
 			'publisher'  => array( '@id' => self::entity_id() ),
 			'inLanguage' => $language,
 		);
+		$other = (string) Config::runtime( 'site_alternate_name', '' );
+		if ( '' !== $other ) {
+			$node['alternateName'] = $other;
+		}
 		$tagline = trim( html_entity_decode( wp_strip_all_tags( get_bloginfo( 'description' ) ), ENT_QUOTES, 'UTF-8' ) );
 		if ( '' !== $tagline ) {
 			$node['description'] = $tagline;

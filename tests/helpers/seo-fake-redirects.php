@@ -26,7 +26,9 @@ final class Importer {
 				$summary['skipped'] = ( $summary['skipped'] ?? 0 ) + 1;
 				continue;
 			}
-			$summary['created'] = ( $summary['created'] ?? 0 ) + 1;
+			// Same statuses as Repository::save(): a dry run only says what it would do.
+			$status             = empty( $opts['dry_run'] ) ? 'created' : 'would_create';
+			$summary[ $status ] = ( $summary[ $status ] ?? 0 ) + 1;
 			if ( empty( $opts['dry_run'] ) ) {
 				global $wpdb;
 				$wpdb->insert( 'wp_uxstudio_redirects', array( 'source' => $source, 'match' => $row['match'], 'target' => $row['target'], 'code' => $row['code'], 'origin' => $origin, 'enabled' => 0 ) );

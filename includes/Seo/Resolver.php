@@ -244,7 +244,7 @@ final class Resolver {
 			'title'       => $pick( 'title', 'og_title', $this->title() ),
 			'description' => $pick( 'description', 'og_description', $this->description() ),
 			'url'         => $this->canonical(),
-			'site_name'   => trim( html_entity_decode( wp_strip_all_tags( get_bloginfo( 'name' ) ), ENT_QUOTES, 'UTF-8' ) ),
+			'site_name'   => trim( html_entity_decode( wp_strip_all_tags( (string) Config::runtime( 'site_name', '' ) ?: get_bloginfo( 'name' ) ), ENT_QUOTES, 'UTF-8' ) ),
 			'image'       => $this->image(),
 		);
 		return $this->cache['og'] = (array) apply_filters( 'uxstudio_seo_og', $og, $c );

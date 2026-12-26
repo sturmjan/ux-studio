@@ -83,6 +83,14 @@ $yoast = array( 'questions' => array( array( 'id' => 'y1', 'jsonQuestion' => '<s
 Site::$queries = 0;
 CompatPart::boot();
 do_action( 'init' );
+/* The admin, AJAX and cron can activate the old plugin again: nothing may be declared there. */
+foreach ( array( 'is_admin', 'ajax', 'cron' ) as $where ) {
+	$GLOBALS['uxs_where'] = $where;
+	do_action( 'template_redirect' );
+}
+check( 'nothing declared outside a public page', ! function_exists( 'rank_math_get_breadcrumbs' ) && ! function_exists( 'yoast_breadcrumb' ) && ! shortcode_exists( 'rank_math_breadcrumb' ) && ! isset( WP_Block_Type_Registry::$blocks['rank-math/faq-block'] ) );
+$GLOBALS['uxs_where'] = '';
+do_action( 'template_redirect' );
 check( 'blocks of both plugins registered without a scan', isset( WP_Block_Type_Registry::$blocks['rank-math/faq-block'], WP_Block_Type_Registry::$blocks['yoast/faq-block'], WP_Block_Type_Registry::$blocks['yoast-seo/breadcrumbs'] ) );
 check( 'shortcodes and template functions', shortcode_exists( 'rank_math_breadcrumb' ) && shortcode_exists( 'wpseo_breadcrumb' ) && function_exists( 'rank_math_the_breadcrumbs' ) && function_exists( 'yoast_breadcrumb' ) );
 check( 'registering runs no query', 0 === Site::$queries, (string) Site::$queries );

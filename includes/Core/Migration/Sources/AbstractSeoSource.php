@@ -44,6 +44,8 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 	private const INDEXNOW      = 'uxstudio_indexnow_key';
 	private const TEMPLATES     = 'uxstudio_seo_schema_templates';
 	private const COMPARE_CTX   = 'uxstudio_seo_compare_ctx';
+	/** Most objects of one type the readiness report looks into. */
+	private const KEPT_LIMIT = 2000;
 
 	/** @var array<string, bool> Options of the call in progress. */
 	private array $run_options = array();
@@ -332,11 +334,14 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 	}
 
 	protected function verify_stream_item( string $stream, array $item ): array {
-		$status = (string) ( $this->inspect_item( $stream, $item )['status'] ?? 'skip' );
+		$result = $this->inspect_item( $stream, $item );
+		$status = (string) ( $result['status'] ?? 'skip' );
+		// A redirect that cannot be imported is missing, whereas a deleted object has nothing to miss.
+		$missing = 'create' === $status || ( 'redirects' === $stream && 'skip' === $status );
 		// A kept value of UX1 Studio is the chosen result, not a failed transfer.
 		return array(
-			'ok'     => 'create' !== $status,
-			'detail' => 'create' === $status ? __( 'The value is not in UX1 Studio.', 'ux-studio' ) : '',
+			'ok'     => ! $missing,
+			'detail' => ! $missing ? '' : ( (string) ( $result['message'] ?? '' ) ?: __( 'The value is not in UX1 Studio.', 'ux-studio' ) ),
 		);
 	}
 
@@ -506,8 +511,9 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 		}
 		$pick = $this->replacing() ? $missing + $differs : $missing;
 		return array(
-			'status' => $pick ? 'create' : ( $differs ? 'conflict' : 'same' ),
-			'pick'   => $pick,
+			'status'  => $pick ? 'create' : ( $differs ? 'conflict' : 'same' ),
+			'pick'    => $pick,
+			'differs' => (bool) $differs,
 		);
 	}
 
@@ -616,7 +622,8 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 		}
 		$this->prepare_data();
 		$result = $this->import( $item, true );
-		if ( ! empty( $result['summary']['created'] ) ) {
+		// A dry run of the importer reports `would_create`.
+		if ( ! empty( $result['summary']['would_create'] ) || ! empty( $result['summary']['created'] ) ) {
 			return array( 'status' => 'create', 'maps' => array() );
 		}
 		if ( ! empty( $result['summary']['error'] ) ) {
@@ -713,8 +720,18 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 			$rows[] = self::finding( 'redirects', 'cannot', __( 'Redirects', 'ux-studio' ), __( 'This version of the Redirects module cannot import them.', 'ux-studio' ), $this->count_redirects() );
 		}
 		$waiting = array_keys( array_filter( $this->sections(), static fn ( string $s ): bool => ! Config::schema( $s ), ARRAY_FILTER_USE_KEY ) );
-		if ( $waiting ) {
-			$rows[] = self::finding( 'deferred', 'differs', __( 'Settings of parts that are not available yet', 'ux-studio' ), __( 'They are kept and applied as soon as the part exists.', 'ux-studio' ), count( $waiting ), $waiting );
+		$later   = array_values( array_filter( $waiting, array( SwitchState::class, 'knows' ) ) );
+		if ( $later ) {
+			$rows[] = self::finding( 'deferred', 'moved', __( 'Settings applied at the switch', 'ux-studio' ), __( 'They are kept now and saved when the SEO output is switched on.', 'ux-studio' ), count( $later ), $later );
+		}
+		if ( array_diff( $waiting, $later ) ) {
+			$rows[] = self::finding( 'unavailable', 'differs', __( 'Settings of parts that are not available yet', 'ux-studio' ), __( 'They are kept and applied as soon as the part exists.', 'ux-studio' ), count( array_diff( $waiting, $later ) ), array_diff( $waiting, $later ) );
+		}
+		if ( empty( $options['replace'] ) ) {
+			list( $kept, $examples, $more ) = $this->kept_objects();
+			if ( $kept ) {
+				$rows[] = self::finding( 'kept', 'differs', __( 'Content that keeps its UX1 Studio value', 'ux-studio' ), $more ? __( 'Only the first objects were checked, there may be more. Their titles or other data differ; choose to replace them to take over the old ones.', 'ux-studio' ) : __( 'Their titles or other data differ; choose to replace them to take over the old ones.', 'ux-studio' ), $kept, $examples );
+			}
 		}
 
 		$usage = Usage::scan( $this->flavor() );
@@ -732,6 +749,55 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 			$rows[] = self::finding( 'robots-file', 'differs', __( 'A robots.txt file exists on the server', 'ux-studio' ), __( 'The server sends the file, settings for robots.txt have no effect.', 'ux-studio' ) );
 		}
 		return array_merge( $rows, $this->plugin_findings() );
+	}
+
+	/**
+	 * Objects that hold data of UX1 Studio (also under the old keys) which differ from those of the plugin.
+	 *
+	 * @return array{0:int,1:string[],2:bool} Count, examples, whether the check stopped early.
+	 */
+	private function kept_objects(): array {
+		global $wpdb;
+		$this->prepare_data();
+		$count    = 0;
+		$examples = array();
+		$more     = false;
+		foreach ( array( 'post' => array( 'post_id', $wpdb->postmeta ?? '' ), 'term' => array( 'term_id', $wpdb->termmeta ?? '' ), 'user' => array( 'user_id', $wpdb->usermeta ?? '' ) ) as $type => $spec ) {
+			list( $column, $table ) = $spec;
+			if ( '' === $table ) {
+				continue;
+			}
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed core table and column.
+			$ids  = (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT {$column} FROM {$table} WHERE meta_key IN (%s, %s, %s) LIMIT %d", self::META_KEY, '_uxstudio_ai_seo_title', '_uxstudio_ai_seo_description', self::KEPT_LIMIT ) );
+			$more = $more || count( $ids ) >= self::KEPT_LIMIT;
+			foreach ( $ids as $id ) {
+				$meta = array();
+				foreach ( (array) get_metadata( $type, (int) $id ) as $key => $values ) {
+					if ( str_starts_with( (string) $key, $this->prefix( $type ) ) ) {
+						$value        = is_array( $values ) ? reset( $values ) : $values;
+						$meta[ $key ] = self::decode( (string) $value );
+					}
+				}
+				$item = array( 'id' => (int) $id, 'meta' => $this->kept_meta( $type, (int) $id, $meta ) );
+				if ( $item['meta'] && ! empty( $this->plan_object( $type, $item )['differs'] ) ) {
+					++$count;
+					if ( count( $examples ) < 5 ) {
+						$examples[] = $type . ' ' . (int) $id;
+					}
+				}
+			}
+		}
+		return array( $count, $examples, $more );
+	}
+
+	/**
+	 * Data of the plugin for one object, when it does not live in meta.
+	 *
+	 * @param array<string, mixed> $meta Meta with the prefix of the plugin.
+	 * @return array<string, mixed>
+	 */
+	protected function kept_meta( string $type, int $id, array $meta ): array {
+		return $meta;
 	}
 
 	/* ── Page comparison ── */
@@ -798,6 +864,11 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 				$flags[] = $flag;
 			}
 		}
+		foreach ( array( 'max_snippet', 'max_video_preview', 'max_image_preview' ) as $limit ) {
+			if ( isset( $robots[ $limit ] ) ) {
+				$flags[] = str_replace( '_', '-', $limit ) . ':' . $robots[ $limit ];
+			}
+		}
 		return array(
 			'title'       => $resolver->title(),
 			'description' => $resolver->description(),
@@ -818,8 +889,13 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 
 	/** Directives that matter, in one order (limits such as max-snippet differ only in writing). */
 	private static function robots_text( string $content ): string {
-		$found = array_intersect( array( 'index', 'noindex', 'follow', 'nofollow', 'noarchive', 'noimageindex', 'nosnippet' ), array_map( 'trim', explode( ',', strtolower( $content ) ) ) );
-		return implode( ', ', $found );
+		$given = array_map( static fn ( string $d ): string => str_replace( ' ', '', $d ), explode( ',', strtolower( $content ) ) );
+		// Saying nothing means index, follow.
+		$found = array( in_array( 'noindex', $given, true ) || in_array( 'none', $given, true ) ? 'noindex' : 'index', in_array( 'nofollow', $given, true ) || in_array( 'none', $given, true ) ? 'nofollow' : 'follow' );
+		$found = array_merge( $found, array_intersect( array( 'noarchive', 'noimageindex', 'nosnippet' ), $given ) );
+		$limits = array_filter( $given, static fn ( string $d ): bool => str_starts_with( $d, 'max-' ) && ! in_array( $d, array( 'max-snippet:-1', 'max-video-preview:-1', 'max-image-preview:large' ), true ) );
+		sort( $limits );
+		return implode( ', ', array_merge( $found, array_unique( $limits ) ) );
 	}
 
 	/**

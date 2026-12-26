@@ -73,3 +73,11 @@ HTML is read. Title, description, canonical, robots, Open Graph and schema types
 
 `php tests/seo-variable-converter.php`, `seo-migration-rankmath.php`, `seo-migration-yoast.php` (no WordPress, no
 database, own fixtures). They do not replace a run on a site with the real plugins.
+
+## Undo of the switch, readiness, verification
+
+- The undo reactivates the old plugins first. If one of them fails to activate, the error `uxstudio_switch_activation` is returned, plugins already brought back are deactivated again and nothing else changes: the SEO output stays on.
+- The readiness report counts objects that keep their UX1 Studio value (up to 2000 per object type) and lists settings that are saved only at the switch.
+- Verification fails for a redirect that is not stored.
+- The page comparison ignores the order of robots directives, the implicit `index, follow` and the default `max-*` limits.
+- The website name and its alternative name move to `entity.site_name` and `entity.site_alternate_name` (empty: the site title). `%sitename%` stays the site title.

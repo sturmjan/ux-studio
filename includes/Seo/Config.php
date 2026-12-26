@@ -318,6 +318,8 @@ final class Config {
 			),
 			$text( 'name', __( 'Name', 'ux-studio' ) ),
 			$text( 'alternate_name', __( 'Alternative name', 'ux-studio' ) ),
+			$text( 'site_name', __( 'Name of the website (empty: the site title)', 'ux-studio' ) ),
+			$text( 'site_alternate_name', __( 'Alternative name of the website', 'ux-studio' ) ),
 			self::field( 'logo_id', 'media', __( 'Logo', 'ux-studio' ), 0 ),
 			self::field( 'url', 'url', __( 'Website address', 'ux-studio' ), '' ),
 			$text( 'email', __( 'Email', 'ux-studio' ) ),
@@ -428,6 +430,11 @@ final class Config {
 
 		$entity = (array) ( $stored['entity'] ?? array() );
 		$logo   = Social\Image::from_attachment( (int) ( $entity['logo_id'] ?? 0 ) );
+		foreach ( array( 'site_name', 'site_alternate_name' ) as $key ) {
+			if ( ! empty( $entity[ $key ] ) ) {
+				$runtime[ $key ] = (string) $entity[ $key ];
+			}
+		}
 		$org    = array_filter(
 			array(
 				'name' => (string) ( $entity['name'] ?? '' ),

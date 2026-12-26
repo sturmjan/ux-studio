@@ -123,6 +123,11 @@ final class FakeWpdb {
 	}
 	public function get_col( $sql ) {
 		++Site::$queries;
+		if ( preg_match( "/SELECT DISTINCT \w+ FROM (wp_\w+) WHERE meta_key IN \(([^)]*)\) LIMIT (\d+)/", $sql, $m ) ) {
+			$keys = array_map( static fn ( $k ) => trim( $k, " '" ), explode( ',', $m[2] ) );
+			$ids  = array_keys( array_filter( Site::$meta[ self::META[ $m[1] ] ], static fn ( $have ) => (bool) array_intersect( $keys, array_keys( $have ) ) ) );
+			return array_slice( $ids, 0, (int) $m[3] );
+		}
 		if ( preg_match( "/SELECT DISTINCT \w+ FROM (wp_\w+) WHERE meta_key LIKE '([^']*)' AND \w+ > (\d+) ORDER BY \w+ LIMIT (\d+)/", $sql, $m ) ) {
 			// Sorted once per prefix: the tests read many batches of an unchanged source.
 			$key = $m[1] . '|' . $m[2] . '|' . count( Site::$meta[ self::META[ $m[1] ] ] );
@@ -316,6 +321,10 @@ function is_wp_error( $x ) { return $x instanceof WP_Error; }
 function current_time( $type ) { return '2026-12-26 12:00:00'; }
 function wp_date( $fmt, $ts = null ) { return gmdate( $fmt, $ts ?? time() ); }
 function get_current_user_id() { return 1; }
+function is_admin() { return 'is_admin' === ( $GLOBALS['uxs_where'] ?? '' ); }
+function wp_doing_ajax() { return 'ajax' === ( $GLOBALS['uxs_where'] ?? '' ); }
+function wp_doing_cron() { return 'cron' === ( $GLOBALS['uxs_where'] ?? '' ); }
+function is_404() { return false; }
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
 
 require_once UXSTUDIO_PATH . 'includes/Autoloader.php';
