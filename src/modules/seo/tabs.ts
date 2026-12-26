@@ -20,5 +20,8 @@ export const SEO_TABS: SeoTab[] = [
 	{ id: 'sitemaps', label: () => __( 'Sitemaps', 'ux-studio' ), component: lazy( () => import( './Sitemaps' ) ) },
 	{ id: 'indexing', label: () => __( 'Indexing & URLs', 'ux-studio' ), component: lazy( () => import( './Indexing' ) ) },
 	{ id: 'breadcrumbs', label: () => __( 'Breadcrumbs', 'ux-studio' ), component: lazy( () => import( './Breadcrumbs' ) ) },
+	{ id: 'links', label: () => __( 'Links', 'ux-studio' ), component: lazy( () => import( './Links' ) ) },
+	{ id: 'images', label: () => __( 'Images', 'ux-studio' ), component: lazy( () => import( './Images' ) ) },
+	{ id: 'tools', label: () => __( 'Tools', 'ux-studio' ), component: lazy( () => import( './Tools' ) ) },
 	{ id: 'ai', label: () => __( 'AI & markdown', 'ux-studio' ), component: lazy( () => import( './AiMarkdown' ) ) },
 ];
