@@ -9,6 +9,7 @@ import { api, queryClient } from '../../app/api';
 import { TabsNav } from '../../app/SubNav';
 import { formatDate } from '../../app/date';
 import { Loading } from './Common';
+import PartGate from './PartGate';
 import SectionForm from './SectionForm';
 
 type Tab = 'report' | 'broken' | 'change' | 'keywords' | 'settings';
@@ -509,7 +510,7 @@ function KeywordsTab(): JSX.Element {
 	);
 }
 
-export default function Links(): JSX.Element {
+function LinksTabs(): JSX.Element {
 	const [ tab, setTab ] = useState< Tab >( 'report' );
 	const [ fix, setFix ] = useState< Spec >( EMPTY_SPEC );
 	const tabs: [ Tab, string ][] = [
@@ -532,5 +533,13 @@ export default function Links(): JSX.Element {
 			{ 'keywords' === tab && <KeywordsTab /> }
 			{ 'settings' === tab && <SectionForm section="links" intro={ <p className="uxs-form__help">{ __( 'Attributes are added while the page is shown, stored content stays as it is.', 'ux-studio' ) }</p> } /> }
 		</>
+	);
+}
+
+export default function Links(): JSX.Element {
+	return (
+		<PartGate part="links">
+			<LinksTabs />
+		</PartGate>
 	);
 }

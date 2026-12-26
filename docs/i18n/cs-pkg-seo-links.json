@@ -153,5 +153,6 @@
 	"Delete change history older than 90 days": "Smazat historii změn starší než 90 dní",
 	"Maintenance": "Údržba",
 	"Indexed: %1$d. Waiting in the queue: %2$d.": "V indexu: %1$d. Čeká ve frontě: %2$d.",
-	"Done.": "Hotovo."
+	"Done.": "Hotovo.",
+	"This part is switched off. Switch it on in the Overview tab.": "Tato část je vypnutá. Zapněte ji na záložce Přehled."
 }

@@ -7,6 +7,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Sparkles } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
 import { Loading } from './Common';
+import PartGate from './PartGate';
 import SectionForm from './SectionForm';
 
 interface Missing {
@@ -67,11 +68,19 @@ function MissingAlts(): JSX.Element {
 	);
 }
 
-export default function Images(): JSX.Element {
+function ImagesTab(): JSX.Element {
 	return (
 		<>
 			<SectionForm section="images" intro={ <p className="uxs-form__help">{ __( 'Missing texts are added while the page is shown. An existing alternative text is never replaced.', 'ux-studio' ) }</p> } />
 			<MissingAlts />
 		</>
+	);
+}
+
+export default function Images(): JSX.Element {
+	return (
+		<PartGate part="images">
+			<ImagesTab />
+		</PartGate>
 	);
 }
