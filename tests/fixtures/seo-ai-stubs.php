@@ -17,6 +17,21 @@ namespace UxStudio\Seo\Rest {
 }
 
 namespace {
+	// Declared before the shared stubs, which then leave their simpler versions out.
+	class WP_REST_Response { public function __construct( public $data = null ) {} }
+	class WP_REST_Request implements ArrayAccess {
+		public function __construct( public array $url = array(), public array $body = array(), public array $headers = array() ) {}
+		public function get_url_params() { return $this->url; }
+		public function get_json_params() { return $this->body; }
+		public function get_query_params() { return array(); }
+		public function get_param( $k ) { return $this->body[ $k ] ?? $this->url[ $k ] ?? null; }
+		public function get_header( $k ) { return $this->headers[ $k ] ?? null; }
+		public function offsetExists( $k ): bool { return null !== $this->get_param( $k ); }
+		public function offsetGet( $k ): mixed { return $this->get_param( $k ); }
+		public function offsetSet( $k, $v ): void {}
+		public function offsetUnset( $k ): void {}
+	}
+
 	require __DIR__ . '/seo-stubs.php';
 
 	define( 'ARRAY_A', 'ARRAY_A' );
@@ -39,20 +54,6 @@ namespace {
 	function get_taxonomies( $args = array(), $output = 'names' ) { return array( 'category' => 'category' ); }
 	function get_posts( $args ) { return array_values( array_filter( $GLOBALS['t']['posts'], static fn ( $p ) => 'publish' === $p->post_status ) ); }
 	function dbDelta( $sql ) {}
-
-	class WP_REST_Response { public function __construct( public $data = null ) {} }
-	class WP_REST_Request implements ArrayAccess {
-		public function __construct( public array $url = array(), public array $body = array(), public array $headers = array() ) {}
-		public function get_url_params() { return $this->url; }
-		public function get_json_params() { return $this->body; }
-		public function get_query_params() { return array(); }
-		public function get_param( $k ) { return $this->body[ $k ] ?? $this->url[ $k ] ?? null; }
-		public function get_header( $k ) { return $this->headers[ $k ] ?? null; }
-		public function offsetExists( $k ): bool { return null !== $this->get_param( $k ); }
-		public function offsetGet( $k ): mixed { return $this->get_param( $k ); }
-		public function offsetSet( $k, $v ): void {}
-		public function offsetUnset( $k ): void {}
-	}
 
 	/** The part of $wpdb the SEO code uses, on an in-memory SQLite database. */
 	final class Sqlite_Wpdb {

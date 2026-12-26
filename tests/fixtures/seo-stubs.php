@@ -23,9 +23,9 @@ class WP_Term { public $term_id = 0, $taxonomy = 'category', $name = '', $slug =
 class WP_User { public $ID = 0, $display_name = '', $description = ''; public function __construct( array $a = array() ) { foreach ( $a as $k => $v ) { $this->$k = $v; } } }
 class WP_Error { public function __construct( public $code = '', public $message = '', public $data = null ) {} public function get_error_code() { return $this->code; } }
 /** Like core: get_param() prefers the body over the address. */
-class WP_REST_Request { public function __construct( private array $url = array(), private array $body = array() ) {} public function get_url_params() { return $this->url; } public function get_json_params() { return $this->body; } public function get_param( $k ) { return $this->body[ $k ] ?? $this->url[ $k ] ?? null; } }
-class WP_REST_Response { public function __construct( public $data = null ) {} }
-function current_user_can( $cap, ...$args ) { $GLOBALS['t']['checked'] = array( $cap, ...$args ); return in_array( array( $cap, ...$args ), $GLOBALS['t']['caps'] ?? array(), true ); }
+if ( ! class_exists( 'WP_REST_Request', false ) ) { class WP_REST_Request { public function __construct( private array $url = array(), private array $body = array() ) {} public function get_url_params() { return $this->url; } public function get_json_params() { return $this->body; } public function get_param( $k ) { return $this->body[ $k ] ?? $this->url[ $k ] ?? null; } } }
+if ( ! class_exists( 'WP_REST_Response', false ) ) { class WP_REST_Response { public function __construct( public $data = null ) {} } }
+if ( ! function_exists( 'current_user_can' ) ) { function current_user_can( $cap, ...$args ) { $GLOBALS['t']['checked'] = array( $cap, ...$args ); return in_array( array( $cap, ...$args ), $GLOBALS['t']['caps'] ?? array(), true ); } }
 function is_wp_error( $v ) { return $v instanceof WP_Error; }
 
 function __( $t, $d = '' ) { return $t; }

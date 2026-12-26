@@ -102,7 +102,7 @@ final class InternalChatEngine {
 			$system_prompt .= empty( $image_tools ) ? '' : $this->build_image_instructions();
 			$system_prompt .= empty( $seo_tools ) ? '' : ChatAdapter::instructions();
 			$rounds         = empty( $seo_tools ) ? self::MAX_TOOL_ROUNDS : self::MAX_SEO_TOOL_ROUNDS;
-			$full_response  = $this->run_tool_turn( $provider, $provider_id, $model, $chat_messages, $system_prompt, array_merge( $image_tools, $seo_tools ), $image_ids, $rounds );
+			$full_response  = $this->run_image_tool_turn( $provider, $provider_id, $model, $chat_messages, $system_prompt, array_merge( $image_tools, $seo_tools ), $image_ids, $rounds );
 			$proposals      = ChatAdapter::take_proposals();
 			$on_chunk( $full_response );
 			if ( ! empty( $proposals ) && null !== $on_proposals ) {
@@ -170,7 +170,7 @@ final class InternalChatEngine {
 	 * @param array<int, array<string, mixed>>               $tools         Tool definitions offered.
 	 * @param int[]                                          $image_ids     Out: ids of the attachments created in this turn.
 	 */
-	private function run_tool_turn( AiProviderInterface $provider, string $provider_id, string $model, array $chat_messages, string $system_prompt, array $tools, array &$image_ids, int $rounds ): string {
+	private function run_image_tool_turn( AiProviderInterface $provider, string $provider_id, string $model, array $chat_messages, string $system_prompt, array $tools, array &$image_ids, int $rounds = self::MAX_TOOL_ROUNDS ): string {
 		$offered      = array_column( $tools, 'name' );
 		$messages     = $chat_messages;
 		$total_input  = 0;

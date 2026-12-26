@@ -335,6 +335,8 @@ final class Jobs {
 			'label'       => html_entity_decode( $label, ENT_QUOTES, 'UTF-8' ),
 			'url'         => $url,
 			'field'       => (string) $row['field'],
+			// The focus keyword, for the score shown next to the texts.
+			'keyword'     => in_array( $type, array( 'post', 'term' ), true ) ? trim( explode( ',', Writer::read( $type, $id, 'keywords' ) )[0] ) : '',
 			'old'         => (string) $row['old_value'],
 			'new'         => (string) $row['new_value'],
 			'status'      => (string) $row['status'],
