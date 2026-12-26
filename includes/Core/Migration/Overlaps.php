@@ -139,6 +139,12 @@ final class Overlaps {
 		if ( empty( $entry['foreign_when'] ) ) {
 			return $entry;
 		}
+		foreach ( (array) ( $entry['full_when'] ?? array() ) as $cond ) {
+			if ( is_array( $cond ) && self::foreign_condition_met( $cond ) ) {
+				$entry['feature'] = (string) ( $entry['full_feature'] ?? $entry['feature'] ?? '' );
+				return $entry;
+			}
+		}
 		foreach ( (array) $entry['foreign_when'] as $cond ) {
 			if ( is_array( $cond ) && self::foreign_condition_met( $cond ) ) {
 				return $entry;
