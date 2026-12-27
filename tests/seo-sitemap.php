@@ -146,6 +146,17 @@ add_filter( 'uxstudio_seo_sitemaps', static fn ( $maps ) => $maps + array( 'news
 $news = SitemapPart::entry( array( 'type' => 'chunk', 'name' => 'news', 'number' => 1 ) )['body'];
 check( 'custom sitemap', str_contains( $news, '<news:news/>' ) && str_contains( $news, 'xmlns:news=' ) );
 
+// Keyset paging of a sitemap that gives IDs.
+$afters = array();
+$keyset = array(
+	'kind'     => 'custom',
+	'per_page' => 2,
+	'count'    => static fn () => 3,
+	'ids'      => static function ( int $after, int $limit ) use ( &$afters ): array { $afters[] = $after; return array_slice( array_values( array_filter( array( 4, 9, 12 ), static fn ( $id ) => $id > $after ) ), 0, $limit ); },
+);
+is_same( 'chunks by last ID', array( array( 0, 9, 2 ), array( 9, 12, 1 ) ), array_map( static fn ( $c ) => array( $c['from'], $c['to'], $c['count'] ), Generator::plan( $keyset ) ) );
+is_same( 'no offsets', array( 0, 9 ), $afters );
+
 // XML.
 $xml = Xml::urlset( array( array( 'loc' => 'https://example.test/?a=1&b="<x>' . "\x01", 'lastmod' => '2026-04-01 08:00:00', 'images' => array( 'https://example.test/a.jpg' ), 'alternates' => array( 'cs' => 'https://example.test/cs/', 'en' => 'https://example.test/en/' ) ) ) );
 check( 'escaped and well formed', false !== simplexml_load_string( $xml ) );

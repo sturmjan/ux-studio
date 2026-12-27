@@ -92,6 +92,13 @@ is_same( 'x own title', array( 'On X', 'summary' ), array( $of( 10 )->x()['title
 add_filter( 'uxstudio_seo_og_image', static fn ( $image, Context $c ) => array( 'url' => 'https://gen.test/g.png' ), 10, 2 );
 is_same( 'image generation can replace the image', 'https://gen.test/g.png', $of( 10 )->og()['image']['url'] );
 
+// Sharing text without any description: the excerpt, while the meta description stays empty.
+Meta::update( 'post', 10, array( 'description' => null, 'og' => array( 'description' => null ) ) );
+Config::update( 'titles', array( 'pt' => array( 'post' => array( 'description' => '' ) ) ) );
+is_same( 'meta description empty', '', $of( 10 )->description() );
+is_same( 'og description from the excerpt', 'First paragraph of the article. Second.', $of( 10 )->og()['description'] );
+is_same( 'x description follows', 'First paragraph of the article. Second.', $of( 10 )->x()['description'] );
+
 // Index writes one row and leaves the link counters alone.
 $sql = implode( "\n", array_filter( $GLOBALS['wpdb']->log, static fn ( $q ) => str_contains( $q, 'uxstudio_seo_index' ) ) );
 check( 'index upsert', str_contains( $sql, 'INSERT INTO wp_uxstudio_seo_index' ) && ! str_contains( $sql, 'links_in' ) );

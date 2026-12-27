@@ -108,6 +108,18 @@ is_same( 'default switched off', 0, count( of_type( Graph::build( $c ), 'BlogPos
 Config::update( 'titles', array( 'pt' => array( 'post' => array( 'schema' => 'NewsArticle' ) ) ) );
 is_same( 'default per type', 1, count( of_type( Graph::build( $c ), 'NewsArticle' ) ) );
 
+// A page with an article type has author and dates; the page image is the featured one, not the sharing copy.
+$GLOBALS['t']['posts'][12] = new WP_Post( array( 'ID' => 12, 'post_type' => 'page', 'post_title' => 'About', 'post_author' => 3 ) );
+Config::update( 'titles', array( 'pt' => array( 'page' => array( 'schema' => 'Article' ) ) ) );
+update_post_meta( 12, '_thumbnail_id', 150 );
+Meta::update( 'post', 12, array( 'og' => array( 'image_id' => 160 ) ) );
+$nodes   = Graph::build( Context::for_post( 12 ) );
+$article = of_type( $nodes, 'Article' )[0] ?? array();
+check( 'page article has author and dates', ! empty( $article['author'] ) && ! empty( $article['datePublished'] ) && ! empty( $article['dateModified'] ), $article );
+is_same( 'author node printed', 1, count( of_type( $nodes, 'Person' ) ) );
+$images = implode( ' ', array_column( of_type( $nodes, 'ImageObject' ), 'url' ) );
+check( 'page image is the featured image', str_contains( $images, '/img/150.jpg' ) && ! str_contains( $images, '/img/160.jpg' ), $images );
+
 // Job expiry.
 Meta::update( 'post', 10, array( 'schema' => array( array( 'id' => 'j', 'type' => 'JobPosting', 'data' => array( 'validThrough' => '2000-01-01' ) ) ) ) );
 is_same( 'expired job removed', 0, count( of_type( Graph::build( $c ), 'JobPosting' ) ) );
