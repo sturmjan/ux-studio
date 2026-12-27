@@ -4122,8 +4122,11 @@ proti CA z worktree `_ca-wt-identity` s čerstvou DB `ca_e2e` (všech 116 migrac
 - [x] Test doručování přes HTTP
 - [x] Sken nepoužitých obrázků vidí ACF, galerie WooCommerce a Elementor
 - [x] Test `tests/image-optimizer-wp.php` na čistém WordPressu (GD, Apache)
-- [ ] Ověřit s Imagickem (lokálně chybí): orientace, ICC, CMYK
-- [ ] Vyzkoušet hromadný běh na kopii velkého webu
+- [x] Ověřeno s Imagickem (samostatné php.ini): ICC, CMYK, animace, orientace, AVIF
+- [x] Prohlížeč (nastavení, nahrání, knihovna médií, picture, .htaccess, hromadný běh) a přechod z verze v main
+- [ ] Ověřit převod skutečné HEIC fotky z iPhonu
+- [x] Hromadný běh na 137 skutečných fotkách (419 souborů): 0 chyb, obnova bajt po bajtu
+- [ ] Vyzkoušet hromadný běh na celém webu s tisíci obrázky
 - [ ] PR #38: po sloučení této větve z něj vyřadit optimalizátor; kroky průvodce (Squeeze, WebP Express) zůstávají tam
 
 ## 42. Cookies, souhlas a právní stránky - modul `consent` (2026-10-21, F1-F6 hotovo lokálně 2026-11-09, pilot F6 čeká)
