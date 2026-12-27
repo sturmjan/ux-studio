@@ -38,9 +38,11 @@
 	small { display: block; color: var(--uxs-text-soft); }
 	summary { cursor: pointer; padding: var(--uxs-sp-1) 0; }
 	svg { vertical-align: middle; flex: none; }
-	input[type="text"], textarea, select {
+	input[type="text"], input[type="url"], input[type="number"], textarea, select, .uxs-form__row :is(input[type="text"], input[type="url"], textarea, select) {
 		width: 100%;
 		max-width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
 		background: var(--uxs-surface);
 		color: var(--uxs-text);
 		border: 1px solid var(--uxs-border);

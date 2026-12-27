@@ -308,7 +308,7 @@ final class Registry {
 						self::name_field( '%title%' ),
 						self::description_field(),
 						self::image_field(),
-						self::f( 'startDate', __( 'Start', 'ux-studio' ), 'datetime', 'r' ),
+						self::f( 'startDate', __( 'Start date', 'ux-studio' ), 'datetime', 'r' ),
 						self::f( 'endDate', __( 'End', 'ux-studio' ), 'datetime', 'c' ),
 						self::f(
 							'eventStatus',
