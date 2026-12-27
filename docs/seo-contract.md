@@ -145,7 +145,7 @@ three attempts, lock against parallel runs. Table `uxstudio_seo_queue`.
 
 Base `uxstudio/v1/seo/`. Controllers extend `Core\Rest\Controller` conventions of the neighbours.
 `GET|POST seo/settings/<section>`, `GET|POST seo/meta/<type>/<id>`, `POST seo/resolve` (type, id, unsaved patch ->
-resolved values for previews), `GET seo/variables`. Other areas own their sub-path.
+resolved values for previews; with `templates` it fills unsaved title templates, `manage_options`), `GET seo/variables`. Other areas own their sub-path.
 
 ## 12. Definition of done for a part
 
