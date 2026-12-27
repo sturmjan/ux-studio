@@ -130,6 +130,7 @@ final class Module extends BaseModule {
 		wp_clear_scheduled_hook( self::AUTO_REGEN_HOOK );
 		Regenerator::clear();
 		IndexCache::flush();
+		\UxStudio\Seo\Cron::unschedule();
 	}
 
 	/**
