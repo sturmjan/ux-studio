@@ -48,12 +48,16 @@ final class Module extends BaseModule {
 		add_action( self::CRON_ONCE, array( $this, 'rescan' ) );
 		add_action( self::CRON_WEEKLY, array( $this, 'rescan' ) );
 		add_action( 'admin_init', array( $this, 'ensure_weekly' ) );
+		add_action( self::CRON_WEEKLY, array( Loader::class, 'refresh' ) );
+		add_action( 'upgrader_process_complete', array( $this, 'schedule_refresh' ) );
+		add_action( 'uxstudio_icons_refresh', array( Loader::class, 'refresh' ) );
 		add_action( 'admin_notices', array( $this, 'notice' ) );
 	}
 
 	public function on_disable(): void {
 		wp_clear_scheduled_hook( self::CRON_ONCE );
 		wp_clear_scheduled_hook( self::CRON_WEEKLY );
+		wp_clear_scheduled_hook( 'uxstudio_icons_refresh' );
 	}
 
 	public function register_rest_routes(): void {
@@ -67,6 +71,13 @@ final class Module extends BaseModule {
 	public function schedule_rescan(): void {
 		if ( Loader::choices()['done'] && ! wp_next_scheduled( self::CRON_ONCE ) ) {
 			wp_schedule_single_event( time() + 60, self::CRON_ONCE );
+		}
+	}
+
+	/** The updated plugin files are used only from the next request on, so the download waits for cron. */
+	public function schedule_refresh(): void {
+		if ( ! wp_next_scheduled( 'uxstudio_icons_refresh' ) ) {
+			wp_schedule_single_event( time() + 30, 'uxstudio_icons_refresh' );
 		}
 	}
 
@@ -103,10 +114,7 @@ final class Module extends BaseModule {
 				. ' <a href="' . esc_url( $page ) . '">' . esc_html__( 'Finish setup', 'ux-studio' ) . '</a></p></div>';
 			return;
 		}
-		if ( null === $scan || $scan['fingerprint'] === $choices['fingerprint'] ) {
-			return;
-		}
-		$twice = array_intersect( array_keys( $choices['libs'] ), array_keys( $scan['found'] ) );
+		$twice = null === $scan ? array() : Loader::new_duplicates( $scan['found'] );
 		if ( ! $twice ) {
 			return;
 		}
@@ -135,16 +143,18 @@ final class Module extends BaseModule {
 	 * @param WP_Post $post    Post.
 	 */
 	public function collect_from_content( int $post_id, $post ): void {
-		if ( ! $post instanceof WP_Post || wp_is_post_revision( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
+		if ( ! $post instanceof WP_Post || wp_is_post_revision( $post_id ) || ! current_user_can( 'edit_post', $post_id ) || ! current_user_can( 'upload_files' ) ) {
 			return;
 		}
-		foreach ( self::references( $post->post_content ) as $ref ) {
+		// The limit applies to what is missing, so every save gets further.
+		$missing = array_diff( self::references( $post->post_content ), array_keys( IconStore::all() ) );
+		foreach ( array_slice( $missing, 0, 20 ) as $ref ) {
 			IconStore::add( $ref );
 		}
 	}
 
 	/**
-	 * Icons named by shortcodes and blocks in a content (at most 20).
+	 * Icons named by shortcodes and blocks in a content.
 	 *
 	 * @param string $content Post content.
 	 * @return string[]
@@ -153,9 +163,9 @@ final class Module extends BaseModule {
 		if ( false === strpos( $content, 'uxs_icon' ) && false === strpos( $content, 'uxstudio/icon' ) ) {
 			return array();
 		}
-		preg_match_all( '/\[uxs_icon\b[^\]]*?\bname=\\\\?["\']([a-z-]+:[a-z0-9_-]+)/', $content, $short );
+		preg_match_all( '/\[uxs_icon\b[^\]]*?\bname=(?:\\\\?["\'])?([a-z-]+:[a-z0-9_-]+)/', $content, $short );
 		preg_match_all( '/<!-- wp:uxstudio\/icon \{[^}]*?"name":"([a-z-]+:[a-z0-9_-]+)"/', $content, $blocks );
-		return array_slice( array_values( array_unique( array_merge( $short[1], $blocks[1] ) ) ), 0, 20 );
+		return array_values( array_unique( array_merge( $short[1], $blocks[1] ) ) );
 	}
 
 	public function register_block(): void {
@@ -214,6 +224,7 @@ final class Module extends BaseModule {
 					'failed'  => __( 'The icon could not be added.', 'ux-studio' ),
 					'note'    => __( 'Previews load from the jsDelivr CDN. Your visitors get only the icons you choose, from your own website.', 'ux-studio' ),
 					'icon'    => __( 'Icon', 'ux-studio' ),
+					'gone'    => __( 'This icon is no longer on the website.', 'ux-studio' ),
 					'choose'  => __( 'Choose icon', 'ux-studio' ),
 					'size'    => __( 'Size (px)', 'ux-studio' ),
 					'color'   => __( 'Color (hex)', 'ux-studio' ),

@@ -18,6 +18,8 @@ $GLOBALS['o']    = array();
 $GLOBALS['http'] = array();
 function get_option( $k, $d = false ) { return $GLOBALS['o'][ $k ] ?? $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['o'][ $k ] = $v; return true; }
+function wp_cache_delete( $k, $g = '' ) { return true; }
+function current_user_can() { return true; }
 function delete_option( $k ) { unset( $GLOBALS['o'][ $k ] ); return true; }
 function post_type_exists( $t ) { return 'page' === $t; }
 function get_posts( $a ) { return array( 7 ); }
@@ -60,6 +62,8 @@ function wp_remote_retrieve_body( $r ) { return $r['body']; }
 
 $dir = __DIR__ . '/../includes/Modules/';
 require_once $dir . 'MenuIcons/SvgSanitizer.php';
+require_once $dir . 'BaseModule.php';
+require_once $dir . 'IconLibraries/Module.php';
 foreach ( array( 'Catalog', 'IconStore', 'Renderer', 'Detector', 'Loader' ) as $class ) {
 	require_once $dir . 'IconLibraries/' . $class . '.php';
 }
@@ -105,6 +109,14 @@ check( 'decorative by default, bad size falls back', false !== strpos( Renderer:
 check( 'a tampered option cannot print a script', '' === Renderer::render( 'lucide:x' ) );
 $GLOBALS['o'][ IconStore::OPTION ] = array_fill_keys( array_map( static function ( $i ) { return 'k' . $i; }, range( 1, IconStore::MAX ) ), $lucide );
 check( 'the set has a limit', 'uxstudio_icon_limit' === IconStore::add( 'lucide:mail' )->code );
+
+// Review findings.
+$long = '<svg viewBox="0 0 24 24"><path d="' . str_repeat( 'M1 1', 8000 ) . '"/></svg>';
+check( 'a long brand logo is usable', null !== IconStore::normalize( $long ) );
+check( 'unquoted shortcode attribute is found', array( 'lucide:house' ) === \UxStudio\Modules\IconLibraries\Module::references( '[uxs_icon name=lucide:house]' ) );
+$many = '';
+for ( $i = 0; $i < 25; $i++ ) { $many .= "[uxs_icon name=\"lucide:i$i\"]"; }
+check( 'all named icons are listed', 25 === count( \UxStudio\Modules\IconLibraries\Module::references( $many ) ) );
 
 // Detection.
 $files = array(
@@ -162,6 +174,9 @@ check( 'no source, no load', 'uxstudio_icons_choice' === Loader::save( array( 'b
 check( 'a second copy needs confirmation', 'uxstudio_icons_duplicate' === Loader::save( array( 'font-awesome' => array( 'source' => 'cdn' ) ), array() )->code );
 check( 'confirmed second copy is stored', true === Loader::save( array( 'font-awesome' => array( 'source' => 'cdn' ) ), array( 'font-awesome' ) ) && 'cdn' === Loader::choices()['libs']['font-awesome']['source'] );
 check( 'loading nothing is a finished setup', true === Loader::save( array(), array() ) && Loader::choices()['done'] && array() === Loader::choices()['libs'] );
+$GLOBALS['o'][ Loader::OPTION ] = array( 'done' => true, 'libs' => array( 'font-awesome' => array( 'source' => 'cdn' ) ), 'seen' => array( 'font-awesome' => array( 'plugin:elementor' ) ) );
+check( 'a known second copy is not reported again', array() === Loader::new_duplicates( array( 'font-awesome' => array( 'sources' => array( 'plugin:elementor' ) ), 'bootstrap' => array( 'sources' => array( 'theme:x' ) ) ) ) );
+check( 'a new source is reported', array( 'font-awesome' ) === Loader::new_duplicates( array( 'font-awesome' => array( 'sources' => array( 'plugin:elementor', 'theme:x' ) ) ) ) );
 $full = Catalog::full( 'font-awesome' );
 $tag  = Loader::integrity( "<link rel='stylesheet' href='https://cdn.jsdelivr.net/x.css' />", 'uxs-icons-font-awesome' );
 check( 'CDN stylesheet gets an integrity hash', false !== strpos( $tag, 'integrity="sha256-' ) && null !== $full );

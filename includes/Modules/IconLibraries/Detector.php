@@ -364,7 +364,7 @@ final class Detector {
 			}
 			$code = (int) wp_remote_retrieve_response_code( $response );
 			if ( $code >= 300 && $code < 400 ) {
-				$url = (string) wp_remote_retrieve_header( $response, 'location' );
+				$url = (string) \WP_Http::make_absolute_url( (string) wp_remote_retrieve_header( $response, 'location' ), $url );
 				continue;
 			}
 			return 200 === $code ? (string) wp_remote_retrieve_body( $response ) : null;

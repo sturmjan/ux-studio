@@ -24,7 +24,25 @@ final class Loader {
 			'done'        => ! empty( $stored['done'] ),
 			'libs'        => is_array( $stored['libs'] ?? null ) ? $stored['libs'] : array(),
 			'fingerprint' => (string) ( $stored['fingerprint'] ?? '' ),
+			'seen'        => is_array( $stored['seen'] ?? null ) ? $stored['seen'] : array(),
 		);
+	}
+
+	/**
+	 * Libraries we load that now arrive from a place the administrator has not seen.
+	 *
+	 * @param array<string, array> $found Scan findings.
+	 * @return string[]
+	 */
+	public static function new_duplicates( array $found ): array {
+		$choices = self::choices();
+		$new     = array();
+		foreach ( array_keys( $choices['libs'] ) as $id ) {
+			if ( array_diff( (array) ( $found[ $id ]['sources'] ?? array() ), (array) ( $choices['seen'][ $id ] ?? array() ) ) ) {
+				$new[] = (string) $id;
+			}
+		}
+		return $new;
 	}
 
 	/**
@@ -66,7 +84,11 @@ final class Loader {
 			}
 			$clean[ $id ] = array( 'source' => $source );
 		}
-		update_option( self::OPTION, array( 'done' => true, 'libs' => $clean, 'fingerprint' => $scan['fingerprint'] ), true );
+		$seen = array();
+		foreach ( array_keys( $clean ) as $id ) {
+			$seen[ $id ] = array_values( (array) ( $scan['found'][ $id ]['sources'] ?? array() ) );
+		}
+		update_option( self::OPTION, array( 'done' => true, 'libs' => $clean, 'fingerprint' => $scan['fingerprint'], 'seen' => $seen ), true );
 		return true;
 	}
 
@@ -79,6 +101,35 @@ final class Loader {
 		$uploads = wp_upload_dir();
 		$path    = '/uxstudio-icons/' . $library . '-' . $full['version'];
 		return array( 'dir' => $uploads['basedir'] . $path, 'url' => set_url_scheme( $uploads['baseurl'] . $path ) );
+	}
+
+	/**
+	 * Newest local copy of another version of a library, or null.
+	 *
+	 * @return array{dir:string,url:string}|null
+	 */
+	private static function older_copy( string $library, array $full ): ?array {
+		$uploads = wp_upload_dir();
+		$found   = glob( $uploads['basedir'] . '/uxstudio-icons/' . $library . '-*', GLOB_ONLYDIR );
+		usort( $found, 'strnatcmp' );
+		foreach ( array_reverse( (array) $found ) as $dir ) {
+			if ( is_file( $dir . '/' . $full['css'] ) ) {
+				return array( 'dir' => $dir, 'url' => set_url_scheme( $uploads['baseurl'] . '/uxstudio-icons/' . basename( $dir ) ) );
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Fetch local libraries whose current version is not on disk yet (after a plugin update).
+	 */
+	public static function refresh(): void {
+		foreach ( self::choices()['libs'] as $library => $choice ) {
+			$full = Catalog::full( (string) $library );
+			if ( null !== $full && 'local' === ( $choice['source'] ?? '' ) && ! is_file( self::location( (string) $library, $full )['dir'] . '/' . $full['css'] ) ) {
+				self::install( (string) $library );
+			}
+		}
 	}
 
 	/**
@@ -135,7 +186,11 @@ final class Loader {
 				continue;
 			}
 			$location = self::location( (string) $library, $full );
-			// A missing local copy (moved site) loads nothing: never fall back to the CDN without being asked.
+			// After an update that brought a newer version, the previous local copy serves until the new one is there.
+			// Without any copy (moved site) nothing is loaded: never fall back to the CDN without being asked.
+			if ( ! is_file( $location['dir'] . '/' . $full['css'] ) ) {
+				$location = self::older_copy( (string) $library, $full ) ?? $location;
+			}
 			if ( is_file( $location['dir'] . '/' . $full['css'] ) ) {
 				wp_enqueue_style( 'uxs-icons-' . $library, $location['url'] . '/' . $full['css'], array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 			}

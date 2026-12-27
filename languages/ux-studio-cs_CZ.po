@@ -2653,7 +2653,7 @@ msgstr "Odebírat"
 #: includes/Modules/DashboardWidgets/LiveEditor.php:100
 #: includes/Modules/ExitPopup/Module.php:547
 #: includes/Modules/FileManager/Module.php:169
-#: includes/Modules/IconLibraries/Module.php:213
+#: includes/Modules/IconLibraries/Module.php:223
 #: includes/Modules/PopupManager/Module.php:509
 #: includes/Modules/PostGallery/Module.php:371
 #: build/14.77f84e5e02c7e3b937c7.js:2
@@ -15086,7 +15086,7 @@ msgid "Duplicate Product"
 msgstr "Duplikovat produkt"
 
 #: includes/Modules/ExitPopup/Module.php:113
-#: includes/Modules/IconLibraries/Module.php:216
+#: includes/Modules/IconLibraries/Module.php:226
 #: build/898.fddb54fe5f02b49b2ece.js:8
 msgid "Icon"
 msgstr "Ikona"
@@ -27773,7 +27773,7 @@ msgid "Runs in the visitor's browser after a counted submit, as the body of a fu
 msgstr "Spustí se v prohlížeči návštěvníka po započítaném odeslání, jako tělo funkce s jedním argumentem jen pro čtení: detail = { formId, formTitle, submissionId }. Chyba v něm nikdy neovlivní poděkování. Tiskne se jako inline skript a eval se nepoužívá. Když je CSP z UX Studia v přísném režimu (bez 'unsafe-inline'), povolí se automaticky přes hash. Politika nastavená jiným pluginem nebo serverem ho musí povolit sama."
 
 #: includes/Modules/AdminCustomiser/HideAdminNotices.php:135
-#: includes/Modules/IconLibraries/Module.php:211
+#: includes/Modules/IconLibraries/Module.php:221
 msgid "Show more"
 msgstr "Zobrazit více"
 
@@ -31410,7 +31410,7 @@ msgid "An article in list format (Top 10, Best X...)."
 msgstr "Článek ve formě seznamu (Top 10, Nejlepší X...)."
 
 #: includes/Modules/AiAssistant/BlogPilot/ArticleTypes.php:214
-#: includes/Modules/IconLibraries/Module.php:118
+#: includes/Modules/IconLibraries/Module.php:126
 msgid "Review"
 msgstr "Recenze"
 
@@ -42112,122 +42112,122 @@ msgstr "Zobrazit sloupec Řazení"
 msgid "Adds a column with the order number to the enabled post types. Click its header to sort the list by it and drag the rows. WooCommerce products keep their own sorting."
 msgstr "Přidá zapnutým typům obsahu sloupec s pořadovým číslem. Kliknutím na jeho záhlaví seznam podle něj seřadíte a řádky můžete přetahovat. Produkty WooCommerce mají vlastní řazení."
 
-#: includes/Modules/IconLibraries/IconStore.php:53
+#: includes/Modules/IconLibraries/IconStore.php:63
 msgid "Unknown icon."
 msgstr "Neznámá ikona."
 
-#: includes/Modules/IconLibraries/IconStore.php:59
+#: includes/Modules/IconLibraries/IconStore.php:69
 msgid "The icon set is full. Remove icons you no longer use."
 msgstr "Sada ikon je plná. Odeberte ikony, které už nepoužíváte."
 
-#: includes/Modules/IconLibraries/IconStore.php:65
+#: includes/Modules/IconLibraries/IconStore.php:75
 msgid "The icon could not be downloaded."
 msgstr "Ikonu se nepodařilo stáhnout."
 
-#: includes/Modules/IconLibraries/IconStore.php:69
+#: includes/Modules/IconLibraries/IconStore.php:79
 msgid "The downloaded file does not match its checksum."
 msgstr "Stažený soubor neodpovídá kontrolnímu součtu."
 
-#: includes/Modules/IconLibraries/IconStore.php:73
+#: includes/Modules/IconLibraries/IconStore.php:83
 msgid "The icon file cannot be used."
 msgstr "Soubor ikony nelze použít."
 
-#: includes/Modules/IconLibraries/Loader.php:41
+#: includes/Modules/IconLibraries/Loader.php:59
 msgid "Scan the website first."
 msgstr "Nejdřív web zkontrolujte."
 
-#: includes/Modules/IconLibraries/Loader.php:52
+#: includes/Modules/IconLibraries/Loader.php:70
 msgid "Choose where to load the library from."
 msgstr "Vyberte, odkud se má knihovna načítat."
 
-#: includes/Modules/IconLibraries/Loader.php:57
+#: includes/Modules/IconLibraries/Loader.php:75
 msgid "The website already loads this library. Confirm that you want to load it a second time."
 msgstr "Web tuto knihovnu už načítá. Potvrďte, že ji chcete načíst podruhé."
 
-#: includes/Modules/IconLibraries/Loader.php:92
+#: includes/Modules/IconLibraries/Loader.php:143
 msgid "This library has no stylesheet."
 msgstr "Tato knihovna nemá soubor stylů."
 
-#: includes/Modules/IconLibraries/Loader.php:98
+#: includes/Modules/IconLibraries/Loader.php:149
 msgid "Unexpected file in the library."
 msgstr "Neočekávaný soubor v knihovně."
 
-#: includes/Modules/IconLibraries/Loader.php:107
+#: includes/Modules/IconLibraries/Loader.php:158
 msgid "The library could not be downloaded or failed the checksum."
 msgstr "Knihovnu se nepodařilo stáhnout nebo neprošla kontrolním součtem."
 
-#: includes/Modules/IconLibraries/Loader.php:110
+#: includes/Modules/IconLibraries/Loader.php:161
 msgid "The uploads folder is not writable."
 msgstr "Do složky uploads nelze zapisovat."
 
-#: includes/Modules/IconLibraries/Module.php:102
+#: includes/Modules/IconLibraries/Module.php:113
 msgid "UX1 Studio icons: check what your website already loads and choose what to use."
 msgstr "Ikony UX1 Studia: zkontrolujte, co web už načítá, a vyberte, co se má používat."
 
-#: includes/Modules/IconLibraries/Module.php:103
+#: includes/Modules/IconLibraries/Module.php:114
 msgid "Finish setup"
 msgstr "Dokončit nastavení"
 
 #. translators: %s: library names
-#: includes/Modules/IconLibraries/Module.php:117
+#: includes/Modules/IconLibraries/Module.php:125
 msgid "UX1 Studio icons: your theme or a plugin now also loads %s, so it is loaded twice."
 msgstr "Ikony UX1 Studia: knihovnu %s teď načítá i šablona nebo plugin, takže se načítá dvakrát."
 
-#: includes/Modules/IconLibraries/Module.php:207
+#: includes/Modules/IconLibraries/Module.php:217
 msgid "Choose an icon"
 msgstr "Vyberte ikonu"
 
-#: includes/Modules/IconLibraries/Module.php:208
+#: includes/Modules/IconLibraries/Module.php:218
 #: build/590.8de29466762aff55a2f9.js:4
 msgid "Search, for example: house, phone, facebook"
 msgstr "Hledejte, například: dům, telefon, facebook"
 
-#: includes/Modules/IconLibraries/Module.php:209
+#: includes/Modules/IconLibraries/Module.php:219
 #: build/590.8de29466762aff55a2f9.js:4
 msgid "Library"
 msgstr "Knihovna"
 
-#: includes/Modules/IconLibraries/Module.php:210
+#: includes/Modules/IconLibraries/Module.php:220
 #: build/590.8de29466762aff55a2f9.js:4
 msgid "All libraries"
 msgstr "Všechny knihovny"
 
-#: includes/Modules/IconLibraries/Module.php:212
+#: includes/Modules/IconLibraries/Module.php:222
 #: build/590.8de29466762aff55a2f9.js:4
 msgid "Nothing found."
 msgstr "Nic nenalezeno."
 
-#: includes/Modules/IconLibraries/Module.php:214
+#: includes/Modules/IconLibraries/Module.php:224
 msgid "The icon could not be added."
 msgstr "Ikonu se nepodařilo přidat."
 
-#: includes/Modules/IconLibraries/Module.php:215
+#: includes/Modules/IconLibraries/Module.php:225
 #: build/590.8de29466762aff55a2f9.js:4
 msgid "Previews load from the jsDelivr CDN. Your visitors get only the icons you choose, from your own website."
 msgstr "Náhledy se načítají z CDN jsDelivr. Návštěvníci dostanou jen ikony, které vyberete, přímo z vašeho webu."
 
-#: includes/Modules/IconLibraries/Module.php:217
+#: includes/Modules/IconLibraries/Module.php:228
 #: includes/Modules/MenuIcons/Module.php:113
 msgid "Choose icon"
 msgstr "Vybrat ikonu"
 
-#: includes/Modules/IconLibraries/Module.php:218
+#: includes/Modules/IconLibraries/Module.php:229
 msgid "Size (px)"
 msgstr "Velikost (px)"
 
-#: includes/Modules/IconLibraries/Module.php:219
+#: includes/Modules/IconLibraries/Module.php:230
 msgid "Color (hex)"
 msgstr "Barva (hex)"
 
-#: includes/Modules/IconLibraries/Module.php:220
+#: includes/Modules/IconLibraries/Module.php:231
 msgid "Description for screen readers (empty = decoration)"
 msgstr "Popis pro čtečky obrazovky (prázdné = jen ozdoba)"
 
-#: includes/Modules/IconLibraries/Module.php:221
+#: includes/Modules/IconLibraries/Module.php:232
 msgid "Alignment"
 msgstr "Zarovnání"
 
-#: includes/Modules/IconLibraries/Module.php:248
+#: includes/Modules/IconLibraries/Module.php:259
 msgid "Add icon"
 msgstr "Přidat ikonu"
 
@@ -42347,7 +42347,7 @@ msgstr "Moje ikony"
 msgid "Use single icons from Lucide, Font Awesome, Simple Icons and other libraries. Finds libraries your theme or plugins already load, so nothing is loaded twice."
 msgstr "Jednotlivé ikony z Lucide, Font Awesome, Simple Icons a dalších knihoven. Zjistí, které knihovny už načítá šablona nebo pluginy, aby se nic nenačítalo dvakrát."
 
-#: includes/Modules/IconLibraries/Loader.php:45
+#: includes/Modules/IconLibraries/Loader.php:63
 #: build/590.8de29466762aff55a2f9.js:2
 msgid "No page of the website could be read, so it is not known what it already loads. Whole libraries cannot be turned on until a check succeeds."
 msgstr "Nepodařilo se načíst žádnou stránku webu, takže se neví, co už načítá. Celé knihovny nepůjdou zapnout, dokud kontrola neuspěje."
@@ -42356,3 +42356,11 @@ msgstr "Nepodařilo se načíst žádnou stránku webu, takže se neví, co už 
 #: build/590.8de29466762aff55a2f9.js:1
 msgid "Checked %1$d of %2$d pages…"
 msgstr "Zkontrolované stránky: %1$d z %2$d…"
+
+#: includes/Modules/IconLibraries/Module.php:227
+msgid "This icon is no longer on the website."
+msgstr "Tato ikona už na webu není."
+
+#: includes/Modules/IconLibraries/RestController.php:85
+msgid "You can use only icons that are already on the website."
+msgstr "Můžete použít jen ikony, které už na webu jsou."

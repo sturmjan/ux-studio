@@ -65,5 +65,7 @@
 	"My icons": "Moje ikony",
 	"Loading…": "Načítání…",
 	"No page of the website could be read, so it is not known what it already loads. Whole libraries cannot be turned on until a check succeeds.": "Nepodařilo se načíst žádnou stránku webu, takže se neví, co už načítá. Celé knihovny nepůjdou zapnout, dokud kontrola neuspěje.",
-	"Checked %1$d of %2$d pages…": "Zkontrolované stránky: %1$d z %2$d…"
+	"Checked %1$d of %2$d pages…": "Zkontrolované stránky: %1$d z %2$d…",
+	"This icon is no longer on the website.": "Tato ikona už na webu není.",
+	"You can use only icons that are already on the website.": "Můžete použít jen ikony, které už na webu jsou."
 }

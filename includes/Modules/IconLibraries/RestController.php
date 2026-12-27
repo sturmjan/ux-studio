@@ -80,6 +80,10 @@ final class RestController extends Controller {
 
 	public function add( WP_REST_Request $request ) {
 		$ref    = (string) $request->get_param( 'ref' );
+		// Anyone who writes may use a stored icon; downloading another one takes the right to add files.
+		if ( ! isset( IconStore::all()[ $ref ] ) && ! current_user_can( 'upload_files' ) ) {
+			return new \WP_Error( 'uxstudio_icons_forbidden', __( 'You can use only icons that are already on the website.', 'ux-studio' ), array( 'status' => 403 ) );
+		}
 		$result = IconStore::add( $ref );
 		if ( is_wp_error( $result ) ) {
 			return $result;

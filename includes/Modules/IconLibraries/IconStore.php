@@ -23,6 +23,9 @@ final class IconStore {
 	/** The set is autoloaded, so it has to stay small. */
 	public const MAX = 300;
 
+	/** Verified library files; matches the download limit. */
+	public const MAX_SVG = 200000;
+
 	private const ATTRS = array( 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin' );
 
 	/**
@@ -31,6 +34,13 @@ final class IconStore {
 	public static function all(): array {
 		$set = get_option( self::OPTION, array() );
 		return is_array( $set ) ? $set : array();
+	}
+
+	/** The stored set as it is now, not as this request first read it (a download takes seconds). */
+	private static function fresh(): array {
+		wp_cache_delete( 'alloptions', 'options' );
+		wp_cache_delete( self::OPTION, 'options' );
+		return self::all();
 	}
 
 	/**
@@ -73,7 +83,7 @@ final class IconStore {
 			return new WP_Error( 'uxstudio_icon_invalid', __( 'The icon file cannot be used.', 'ux-studio' ), array( 'status' => 502 ) );
 		}
 
-		$set         = self::all();
+		$set         = self::fresh();
 		$set[ $ref ] = $icon;
 		ksort( $set );
 		update_option( self::OPTION, $set, true );
@@ -84,7 +94,7 @@ final class IconStore {
 	 * @param string $ref Icon reference.
 	 */
 	public static function remove( string $ref ): void {
-		$set = self::all();
+		$set = self::fresh();
 		unset( $set[ $ref ] );
 		update_option( self::OPTION, $set, true );
 	}
@@ -120,7 +130,7 @@ final class IconStore {
 		foreach ( iterator_to_array( $xpath->query( '//comment() | //*[local-name()="title" or local-name()="desc"]' ) ) as $node ) {
 			$node->parentNode->removeChild( $node );
 		}
-		$clean = SvgSanitizer::sanitize( (string) $dom->saveXML( $dom->documentElement ) );
+		$clean = SvgSanitizer::sanitize( (string) $dom->saveXML( $dom->documentElement ), self::MAX_SVG );
 		if ( '' === $clean || ! $dom->loadXML( $clean, LIBXML_NONET ) ) {
 			return null;
 		}

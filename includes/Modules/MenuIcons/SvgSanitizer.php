@@ -48,10 +48,10 @@ final class SvgSanitizer {
 	 *                empty, oversized, not well-formed XML, has no root `<svg>`
 	 *                element, or contains anything outside the allowlist.
 	 */
-	public static function sanitize( string $raw ): string {
+	public static function sanitize( string $raw, int $max_length = self::MAX_LENGTH ): string {
 		$raw = trim( $raw );
 
-		if ( '' === $raw || strlen( $raw ) > self::MAX_LENGTH ) {
+		if ( '' === $raw || strlen( $raw ) > $max_length ) {
 			return '';
 		}
 

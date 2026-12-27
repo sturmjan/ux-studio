@@ -6,14 +6,18 @@
 	var controls = wp.components;
 
 	function Preview( props ) {
-		var state = wp.element.useState( '' );
+		var state = wp.element.useState( null );
 		wp.element.useEffect( function () {
 			var alive = true;
-			state[ 1 ]( '' );
+			state[ 1 ]( null );
 			if ( props.name ) {
 				wp.apiFetch( { path: '/uxstudio/v1/icons/render?ref=' + encodeURIComponent( props.name ) } ).then( function ( response ) {
 					if ( alive ) {
 						state[ 1 ]( response.data.svg );
+					}
+				} ).catch( function () {
+					if ( alive ) {
+						state[ 1 ]( '' );
 					}
 				} );
 			}
@@ -23,7 +27,10 @@
 		}, [ props.name ] );
 		// The markup comes from the server sanitizer; only the displayed size changes here.
 		var size = /^\d{1,4}$/.test( props.size ) ? props.size : '48';
-		var svg = state[ 0 ].replace( 'width="24" height="24"', 'width="' + size + '" height="' + size + '"' );
+		if ( '' === state[ 0 ] ) {
+			return h( 'div', {}, h( 'p', {}, t.gone ), props.fallback );
+		}
+		var svg = ( state[ 0 ] || '' ).replace( 'width="24" height="24"', 'width="' + size + '" height="' + size + '"' );
 		return h( 'span', { style: { color: props.color || undefined }, dangerouslySetInnerHTML: { __html: svg } } );
 	}
 
@@ -84,7 +91,7 @@
 						} )
 					)
 				),
-				a.name ? h( Preview, { name: a.name, size: a.size, color: a.color } ) : choose
+				a.name ? h( Preview, { name: a.name, size: a.size, color: a.color, fallback: choose } ) : choose
 			);
 		},
 		save: function () {

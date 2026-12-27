@@ -33,7 +33,7 @@ final class Renderer {
 				$attrs .= ' ' . preg_replace( '/[^a-z-]/', '', (string) $name ) . '="' . esc_attr( (string) $value ) . '"';
 			}
 			// Sanitized again: the option can also arrive by import or content sync.
-			self::$cache[ $ref ] = SvgSanitizer::sanitize( '<svg viewBox="' . esc_attr( (string) $icon['vb'] ) . '"' . $attrs . '>' . $icon['i'] . '</svg>' );
+			self::$cache[ $ref ] = SvgSanitizer::sanitize( '<svg viewBox="' . esc_attr( (string) $icon['vb'] ) . '"' . $attrs . '>' . $icon['i'] . '</svg>', IconStore::MAX_SVG );
 		}
 		if ( '' === self::$cache[ $ref ] ) {
 			return '';
