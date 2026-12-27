@@ -33,4 +33,19 @@ the business type becomes a list. A LocalBusiness subtype turns the Organization
 
 **Known limits.** The fallback breadcrumb has no parent terms or pages. Author name and address are cached in post
 meta when a post is saved; older posts read the user (the theme's loop needs the same data). `tests/seo-perf.php`
-does not measure this part yet. No import of schema from a URL or JSON-LD (phase F9).
+does not measure this part yet.
+
+**Import.** `POST seo/schema/import` {source: `url`|`code`, value} (`edit_posts`, writes nothing) reads a page, HTML or
+JSON-LD and returns entries the editor appends. Addresses go through `Core\PinnedHttp` (public addresses only, every
+redirect checked), at most 1 MB, 20 attempts per user in 10 minutes, one common error message. A registry type keeps
+only fields whose values pass the registry checks, the rest is listed as left out; an unknown type becomes a custom
+schema. Parts of the page the plugin builds itself (WebSite, WebPage, breadcrumbs, images) are ignored, at most 10
+schemas are returned.
+
+**Easy Digital Downloads.** `Schema\Edd`: a download page gets a Product node from the registry builder (price,
+currency, InStock, SKU; variable prices as AggregateOffer), unless a Product schema was chosen for it or the content
+type says `none`; the plugin's own download data is switched off through `edd_generate_download_structured_data`.
+Tested with stubs only, not against a real Easy Digital Downloads install.
+
+**Not covered (reduced phase F9).** Podcast feeds, AMP, Web Stories, bbPress QAPage (forum topics are not questions
+with accepted answers, and the replies would cost extra queries) and BuddyPress titles and robots.

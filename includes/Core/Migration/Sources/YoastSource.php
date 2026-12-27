@@ -28,6 +28,8 @@ final class YoastSource extends AbstractSeoSource {
 	/** @var array<int, array{taxonomy:string,meta:array}[]>|null */
 	private ?array $term_data = null;
 
+	private ?bool $premium = null;
+
 	public function plugin_slugs(): array {
 		return array( 'wordpress-seo', 'wordpress-seo-premium' );
 	}
@@ -47,6 +49,7 @@ final class YoastSource extends AbstractSeoSource {
 	public function forget(): void {
 		$this->option_redirects = null;
 		$this->term_data        = null;
+		$this->premium          = null;
 		parent::forget();
 	}
 
@@ -60,6 +63,33 @@ final class YoastSource extends AbstractSeoSource {
 	}
 
 	/* ── Settings ── */
+
+	/** Is Yoast Premium installed, or did it leave data behind? */
+	private function had_premium(): bool {
+		if ( null !== $this->premium ) {
+			return $this->premium;
+		}
+		$files = (array) get_option( 'active_plugins', array() );
+		if ( function_exists( 'get_plugins' ) ) {
+			$files = array_merge( $files, array_keys( (array) get_plugins() ) );
+		}
+		foreach ( $files as $file ) {
+			if ( str_starts_with( (string) $file, 'wordpress-seo-premium/' ) ) {
+				return $this->premium = true;
+			}
+		}
+		foreach ( array( 'wpseo_premium', 'wpseo_premium_version', 'wpseo-premium-redirects-base' ) as $option ) {
+			if ( false !== get_option( $option, false ) ) {
+				return $this->premium = true;
+			}
+		}
+		return $this->premium = false;
+	}
+
+	/** A social template nobody changed: one main variable, for archives with the word "Archive(s)". */
+	private static function is_social_default( string $value ): bool {
+		return 1 === preg_match( '/^%%(title|name|date|term_title|pt_plural)%%( archives?)?$/i', trim( $value ) );
+	}
 
 	/**
 	 * Template entry from `title-<suffix>` style keys.
@@ -79,8 +109,10 @@ final class YoastSource extends AbstractSeoSource {
 			$entry['robots'] = array( 'index' => false );
 		}
 		foreach ( array( 'social-title-' => 'og_title', 'social-description-' => 'og_description' ) as $from => $to ) {
-			if ( ! empty( $titles[ $from . $suffix ] ) ) {
-				$entry[ $to ] = $this->convert( (string) $titles[ $from . $suffix ] );
+			$value = (string) ( $titles[ $from . $suffix ] ?? '' );
+			// The free plugin never prints these, so an untouched default would change what the site shares.
+			if ( '' !== $value && ( $this->had_premium() || ! self::is_social_default( $value ) ) ) {
+				$entry[ $to ] = $this->convert( $value );
 			}
 		}
 		if ( ! empty( $titles[ 'social-image-id-' . $suffix ] ) ) {

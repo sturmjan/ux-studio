@@ -12,6 +12,7 @@ use UxStudio\Seo\Context;
 use UxStudio\Seo\Meta;
 use UxStudio\Seo\Schema\Builder;
 use UxStudio\Seo\Schema\Graph;
+use UxStudio\Seo\Schema\Import;
 use UxStudio\Seo\Schema\Registry;
 use UxStudio\Seo\Schema\Templates;
 use WP_Error;
@@ -23,6 +24,7 @@ defined( 'ABSPATH' ) || exit;
  * GET  uxstudio/v1/seo/schema/types       edit_posts
  * POST uxstudio/v1/seo/schema/validate    edit_posts (+ edit_post when a post_id gives the variable values)
  * POST uxstudio/v1/seo/schema/preview/<type>/<id>  edit right of the object; unsaved schemas in `schema`, writes nothing
+ * POST uxstudio/v1/seo/schema/import      edit_posts; `source` url|code and `value`, writes nothing
  * GET|POST uxstudio/v1/seo/schema/templates, DELETE .../templates/<id>   manage_options
  */
 final class SchemaController extends Controller {
@@ -30,6 +32,7 @@ final class SchemaController extends Controller {
 	public function register_routes(): void {
 		$this->route( '/seo/schema/types', 'GET', array( $this, 'types' ), array(), 'edit_posts' );
 		$this->route_readonly( '/seo/schema/validate', array( $this, 'validate' ), array(), 'edit_posts' );
+		$this->route( '/seo/schema/import', 'POST', array( $this, 'import' ), array(), 'edit_posts' );
 		register_rest_route(
 			self::NS,
 			'/seo/schema/preview/(?P<type>post|term|user|home|archive)/(?P<id>\d+)',
@@ -135,6 +138,13 @@ final class SchemaController extends Controller {
 				),
 			)
 		);
+	}
+
+	public function import( WP_REST_Request $request ) {
+		$value  = $request->get_param( 'value' );
+		$value  = is_string( $value ) ? $value : '';
+		$result = 'url' === $request->get_param( 'source' ) ? Import::from_url( $value ) : Import::from_code( $value );
+		return is_wp_error( $result ) ? $result : $this->ok( $result );
 	}
 
 	public function templates() {

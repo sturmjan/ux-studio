@@ -10,6 +10,7 @@ namespace UxStudio\Core\Transfer\Providers;
 use UxStudio\Core\Transfer\Envelope;
 use UxStudio\Modules\Redirects\Conditions;
 use UxStudio\Modules\Redirects\Repository;
+use UxStudio\Modules\Redirects\Schedule;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -82,6 +83,9 @@ final class RedirectsProvider extends AbstractProvider {
 					'enabled'        => $rule['enabled'],
 					'note'           => $rule['note'],
 					'position'       => $rule['position'],
+					'group'          => $rule['group'],
+					'starts_at'      => $rule['starts_at'],
+					'ends_at'        => $rule['ends_at'],
 				),
 			);
 		}
@@ -127,6 +131,24 @@ final class RedirectsProvider extends AbstractProvider {
 			return $fail( __( 'The conditions of the rule are not valid.', 'ux-studio' ) );
 		}
 		$mode = (string) ( $raw['query_mode'] ?? 'default' );
+		// Group and schedule are kept only when the file has them: an older export leaves the rule's own in place.
+		$extra = array();
+		if ( array_key_exists( 'group', $raw ) ) {
+			$group = self::text( $raw['group'] ?? '', 400 );
+			if ( null === $group ) {
+				return $fail( __( 'The rule has a part in a shape that is not accepted.', 'ux-studio' ) );
+			}
+			$extra['group'] = mb_substr( trim( $group ), 0, 100 );
+		}
+		foreach ( array( 'starts_at', 'ends_at' ) as $key ) {
+			if ( array_key_exists( $key, $raw ) ) {
+				$time = is_string( $raw[ $key ] ?? '' ) ? Schedule::parse( $raw[ $key ] ?? '' ) : null;
+				if ( null === $time ) {
+					return $fail( __( 'The rule has a part in a shape that is not accepted.', 'ux-studio' ) );
+				}
+				$extra[ $key ] = $time;
+			}
+		}
 		return array(
 			'ok'      => true,
 			'item'    => array(
@@ -140,10 +162,19 @@ final class RedirectsProvider extends AbstractProvider {
 				'enabled'        => ! array_key_exists( 'enabled', $raw ) || ! empty( $raw['enabled'] ),
 				'note'           => mb_substr( (string) self::text( $raw['note'] ?? '', 255 ), 0, 255 ),
 				'position'       => (int) ( $raw['position'] ?? 0 ),
-			),
+			) + $extra,
 			'error'   => '',
 			'warning' => '',
 		);
+	}
+
+	protected function comparable( array $item ): array {
+		foreach ( array( 'group', 'starts_at', 'ends_at' ) as $key ) {
+			if ( '' === ( $item[ $key ] ?? '' ) ) {
+				unset( $item[ $key ] );
+			}
+		}
+		return $item;
 	}
 
 	protected function create_item( array $item ) {

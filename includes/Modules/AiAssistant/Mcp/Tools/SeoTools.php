@@ -8,8 +8,9 @@
 
 namespace UxStudio\Modules\AiAssistant\Mcp\Tools;
 
-use UxStudio\Modules\AiAssistant\SeoManager;
-use UxStudio\Modules\AiAssistant\SeoScoreEditor;
+use UxStudio\Seo\Context;
+use UxStudio\Seo\Meta;
+use UxStudio\Seo\Variables;
 use UxStudio\Seo\Ai\AiError;
 use UxStudio\Seo\Ai\Catalog;
 use UxStudio\Seo\Ai\LocalScore;
@@ -221,12 +222,17 @@ class SeoTools extends RestEndpointTool {
 			);
 		}
 
+		// Meta falls back to the old keys for content saved before the SEO module.
+		$meta    = Meta::get( 'post', $post_id );
+		$context = Context::for_post( $post_id );
+		$text    = static fn ( string $value ): string => str_contains( $value, '%' ) ? Variables::replace( $value, $context ) : $value;
+
 		return array(
 			'title'         => (string) $post->post_title,
 			'content'       => (string) $post->post_content,
-			'meta_title'    => (string) get_post_meta( $post_id, SeoManager::META_TITLE, true ),
-			'meta_desc'     => (string) get_post_meta( $post_id, SeoManager::META_DESCRIPTION, true ),
-			'focus_keyword' => (string) get_post_meta( $post_id, SeoScoreEditor::META_FOCUS_KEYWORD, true ),
+			'meta_title'    => $text( (string) $meta['title'] ),
+			'meta_desc'     => $text( (string) $meta['description'] ),
+			'focus_keyword' => (string) ( $meta['keywords'][0] ?? '' ),
 			'slug'          => (string) $post->post_name,
 		);
 	}

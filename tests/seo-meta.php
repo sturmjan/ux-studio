@@ -66,6 +66,14 @@ Meta::init();
 update_post_meta( 10, '_uxstudio_ai_seo_description', 'From the old panel' );
 is_same( 'legacy write followed', 'From the old panel', Meta::get( 'post', 10 )['description'] );
 
+// The focus keyword and score of the old panel reach the row, the other keywords stay.
+Meta::update( 'post', 10, array( 'keywords' => array( 'one', 'two' ) ) );
+is_same( 'focus mirrored for the old panel', 'one', get_post_meta( 10, '_uxstudio_ai_seo_focus_keyword', true ) );
+update_post_meta( 10, '_uxstudio_ai_seo_focus_keyword', 'new' );
+is_same( 'focus replaces only the first', array( 'new', 'two' ), Meta::get( 'post', 10 )['keywords'] );
+update_post_meta( 10, '_uxstudio_ai_seo_score', 55 );
+is_same( 'score follows', 55, Meta::get( 'post', 10 )['score'] );
+
 // Preview never writes.
 $before = $row();
 $seen   = Meta::preview( 'post', 10, array( 'title' => 'Unsaved' ), static fn () => Meta::get( 'post', 10 )['title'] );

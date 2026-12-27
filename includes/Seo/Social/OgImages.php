@@ -73,7 +73,7 @@ final class OgImages {
 	}
 
 	/** Image the page would share without derivatives, null when there is none. */
-	private static function original( Context $context ): ?array {
+	public static function original( Context $context ): ?array {
 		self::$raw = true;
 		try {
 			return ( new Resolver( $context ) )->image();

@@ -84,7 +84,7 @@ $GLOBALS['wpdb'] = new class() {
 };
 $maps = VideoPart::sitemaps( array() );
 is_same( 'count', 1, $maps['video']['count']() );
-$entries = $maps['video']['entries']( 1, 500 );
+$entries = $maps['video']['entries']( 0, 500 );
 $xml     = Xml::urlset( $entries, $maps['video']['namespaces'] );
 check( 'video sitemap', false !== simplexml_load_string( $xml ) && str_contains( $xml, '<video:player_loc>https://player.vimeo.com/video/123456789</video:player_loc>' ) && str_contains( $xml, '<video:duration>90</video:duration>' ) );
 

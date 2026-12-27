@@ -27,6 +27,23 @@ final class Generator {
 			$per    = max( 1, (int) ( $source['per_page'] ?? Sources::per_page() ) );
 			$total  = (int) call_user_func( $source['count'] );
 			$chunks = array();
+			if ( isset( $source['ids'] ) ) {
+				// Keyset paging: each file starts after the last ID of the one before.
+				$after = 0;
+				do {
+					$ids = array_map( 'intval', (array) call_user_func( $source['ids'], $after, $per ) );
+					if ( $ids ) {
+						$chunks[] = array(
+							'from'    => $after,
+							'to'      => (int) end( $ids ),
+							'count'   => count( $ids ),
+							'lastmod' => '',
+						);
+						$after    = (int) end( $ids );
+					}
+				} while ( count( $ids ) === $per );
+				return $chunks;
+			}
 			for ( $page = 1; $page <= (int) ceil( $total / $per ); $page++ ) {
 				$chunks[] = array(
 					'from'    => 0,
@@ -100,7 +117,7 @@ final class Generator {
 			$xml = (string) call_user_func( $source['document'], $number );
 		} else {
 			$entries = 'custom' === $source['kind']
-				? (array) call_user_func( $source['entries'], $number, (int) ( $source['per_page'] ?? Sources::per_page() ) )
+				? (array) call_user_func( $source['entries'], isset( $source['ids'] ) ? (int) $chunk['from'] : $number, (int) ( $source['per_page'] ?? Sources::per_page() ) )
 				: self::entries( $source, $chunk, 1 === $number );
 			$xml     = Xml::urlset( $entries, (array) ( $source['namespaces'] ?? array() ), self::stylesheet() );
 		}
@@ -185,7 +202,7 @@ final class Generator {
 	 * @return array<int, array{loc:string}>
 	 */
 	public static function extras( array $source ): array {
-		if ( 'post' !== $source['kind'] ) {
+		if ( 'post' !== $source['kind'] || ! empty( $source['forced_only'] ) ) {
 			return array();
 		}
 		$type = $source['subtype'];

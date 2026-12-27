@@ -160,6 +160,24 @@ check( 'readiness: premium redirects flagged as unverified', isset( $report['pre
 check( 'readiness: settings without a counterpart', array( 'remove_feed_global' ) === ( $report['unmapped']['examples'] ?? null ) );
 check( 'readiness: deleted terms', 1 === ( $report['stale-terms']['count'] ?? 0 ), json_encode( $report['stale-terms'] ?? null ) );
 
+/* ── Social templates: the free plugin never prints them ── */
+$social = static function ( bool $premium ): array {
+	fixtures( 2, 1, 1 );
+	if ( ! $premium ) {
+		unset( Site::$options['wpseo-premium-redirects-base'] );
+	}
+	Site::$options['wpseo_titles']['social-title-post'] = '%%title%%';
+	Site::$options['wpseo_titles']['social-title-tax-category'] = '%%term_title%% Archives';
+	Site::$options['wpseo_titles']['social-title-page'] = '%%title%% on sale';
+	run_all();
+	$o = (array) get_option( 'uxstudio_seo', array() );
+	return array( $o['titles']['pt']['post']['og_title'] ?? '', $o['titles']['tax']['category']['og_title'] ?? '', $o['titles']['pt']['page']['og_title'] ?? '' );
+};
+$free = $social( false );
+check( 'free: untouched social defaults are not imported', '' === $free[0] && '' === $free[1] && '%title% on sale' === $free[2], json_encode( $free ) );
+$paid = $social( true );
+check( 'premium: social templates are imported', '%title%' === $paid[0] && '' !== $paid[1] && '%title% on sale' === $paid[2], json_encode( $paid ) );
+
 /* ── 20 000 objects with an interruption ── */
 fixtures( 14000, 4000, 2000 );
 $state = Runner::start( array( SLUG ), false );

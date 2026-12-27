@@ -25,6 +25,8 @@ final class Geo {
 	public const FILE     = 'locations.kml';
 	private const SERVICE = 'https://nominatim.openstreetmap.org/search';
 	private const PER_IP  = 10;
+	/** Lookups of the whole site a day: visitors from many addresses must not turn the site into a proxy. */
+	private const PER_DAY = 1000;
 
 	public static function boot(): void {
 		add_action( 'parse_request', array( self::class, 'serve' ), 1 );
@@ -89,6 +91,13 @@ final class Geo {
 			array(
 				'methods'             => 'GET',
 				'permission_callback' => '__return_true', // Visitors search; limited below.
+				'args'                => array(
+					'q' => array(
+						'type'      => 'string',
+						'required'  => true,
+						'maxLength' => 100,
+					),
+				),
 				'callback'            => static function ( WP_REST_Request $request ) {
 					$result = self::lookup( (string) $request->get_param( 'q' ) );
 					return is_wp_error( $result ) ? $result : new WP_REST_Response( array( 'data' => $result ) );
@@ -114,12 +123,15 @@ final class Geo {
 		}
 		$limit = 'uxs_geo_ip_' . md5( (string) ClientIp::get() );
 		$used  = (int) get_transient( $limit );
+		$day   = 'uxs_geo_day_' . gmdate( 'Ymd' );
+		$today = (int) get_transient( $day );
 		// The service asks for at most one request a second from one site.
-		if ( $used >= self::PER_IP || get_transient( 'uxs_geo_busy' ) ) {
+		if ( $used >= self::PER_IP || $today >= self::PER_DAY || get_transient( 'uxs_geo_busy' ) ) {
 			return new WP_Error( 'uxstudio_rate_limited', __( 'Too many requests, slow down.', 'ux-studio' ), array( 'status' => 429 ) );
 		}
 		set_transient( $limit, $used + 1, MINUTE_IN_SECONDS );
 		set_transient( 'uxs_geo_busy', 1, 1 );
+		set_transient( $day, $today + 1, 86400 );
 		$response = wp_safe_remote_get(
 			self::SERVICE . '?format=jsonv2&limit=1&q=' . rawurlencode( $query ),
 			array(
@@ -130,6 +142,8 @@ final class Geo {
 			)
 		);
 		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			// A short pause for the same question when the service fails or refuses.
+			set_transient( $key, array(), 5 * MINUTE_IN_SECONDS );
 			return null;
 		}
 		$found  = json_decode( (string) wp_remote_retrieve_body( $response ), true );

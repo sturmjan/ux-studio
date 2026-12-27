@@ -234,10 +234,15 @@ final class VideoPart implements Part {
 		return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . self::from() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literals.
 	}
 
-	/** @return array<int, array<string, mixed>> */
-	public static function entries( int $page, int $per_page ): array {
+	/** @return int[] Posts with videos after the given ID. */
+	public static function ids( int $after, int $limit ): array {
 		global $wpdb;
-		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT p.ID FROM ' . self::from() . ' ORDER BY p.ID LIMIT %d OFFSET %d', $per_page, max( 0, $page - 1 ) * $per_page ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literals.
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT p.ID FROM ' . self::from() . ' AND p.ID > %d ORDER BY p.ID LIMIT %d', $after, $limit ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literals.
+	}
+
+	/** @return array<int, array<string, mixed>> */
+	public static function entries( int $after, int $per_page ): array {
+		$ids = self::ids( $after, $per_page );
 		if ( $ids && function_exists( '_prime_post_caches' ) ) {
 			_prime_post_caches( array_map( 'intval', $ids ), false, true );
 		}
@@ -279,7 +284,8 @@ final class VideoPart implements Part {
 		$sitemaps['video'] = array(
 			'count'      => static fn (): int => self::count(),
 			'per_page'   => self::PER_FILE,
-			'entries'    => static fn ( int $page, int $per_page ): array => self::entries( $page, $per_page ),
+			'ids'        => static fn ( int $after, int $limit ): array => self::ids( $after, $limit ),
+			'entries'    => static fn ( int $after, int $per_page ): array => self::entries( $after, $per_page ),
 			'namespaces' => array( 'video' => self::NAMESPACE ),
 		);
 		return $sitemaps;

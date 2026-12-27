@@ -7,6 +7,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
 import { Plus, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import SchemaImport from './SchemaImport';
 
 export interface SchemaEntry {
 	id: string;
@@ -247,6 +248,7 @@ export default function SchemaEditor( { value, onChange, context }: { value: Sch
 			<button type="button" className="button" onClick={ () => onChange( [ ...value, { id: `s${ Date.now().toString( 36 ) }`, type: '', data: {}, source: 'custom' } ] ) }>
 				<Plus size={ 14 } /> { __( 'Add schema', 'ux-studio' ) }
 			</button>
+			<SchemaImport onImport={ ( entries ) => onChange( [ ...value, ...entries ] ) } />
 		</div>
 	);
 }

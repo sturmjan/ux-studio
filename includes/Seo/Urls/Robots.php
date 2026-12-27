@@ -10,6 +10,7 @@ namespace UxStudio\Seo\Urls;
 use UxStudio\Seo\Coexist;
 use UxStudio\Seo\Config;
 use UxStudio\Seo\Parts;
+use UxStudio\Seo\Rest\HtaccessController;
 use UxStudio\Seo\Rest\RobotsController;
 
 defined( 'ABSPATH' ) || exit;
@@ -55,6 +56,7 @@ final class Robots {
 
 	public static function rest(): void {
 		( new RobotsController() )->register_routes();
+		( new HtaccessController() )->register_routes();
 	}
 
 	public static function schema( array $fields, string $section ): array {

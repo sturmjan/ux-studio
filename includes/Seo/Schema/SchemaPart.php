@@ -40,7 +40,14 @@ final class SchemaPart implements Part {
 			add_action( 'init', array( Blocks::class, 'register' ) );
 		}
 
+		Edd::boot();
+
 		add_action( 'save_post', array( self::class, 'cache_author' ), 20, 2 );
+		add_action( 'uxstudio_seo_indexed', array( self::class, 'indexed' ), 10, 3 );
+		// Deactivating the plugin unschedules the daily check of job offers.
+		if ( is_admin() && ! wp_next_scheduled( self::CRON ) && 'unpublish' === Config::get( 'schema.job_expired' ) ) {
+			wp_schedule_event( time() + 300, 'daily', self::CRON );
+		}
 		add_action( 'profile_update', array( self::class, 'forget_authors' ) );
 		add_action( 'wp_update_nav_menu', array( self::class, 'compile_navigation' ) );
 		add_action( 'uxstudio_seo_settings_saved', array( self::class, 'settings_saved' ) );
@@ -168,6 +175,13 @@ final class SchemaPart implements Part {
 		$data = Graph::author_data( (int) $post->post_author );
 		if ( $data ) {
 			update_metadata( 'post', (int) $post_id, Graph::AUTHOR_CACHE, wp_slash( $data ) );
+		}
+	}
+
+	/** The index was rebuilt: content not saved since SEO was switched on gets its author data too. */
+	public static function indexed( string $type, int $id, $post = null ): void {
+		if ( 'post' === $type ) {
+			self::cache_author( $id, $post );
 		}
 	}
 

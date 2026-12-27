@@ -78,17 +78,19 @@ jobs:
           # vendor/ux1-ai-core/src (the AI core classes) and fatal the AI assistant on client sites.
           rsync -a --exclude node_modules --exclude .git --exclude .github \
                 --exclude /src --exclude dist --exclude "*.zip" \
-                --exclude /tests --exclude /bin --exclude /packages --exclude "/PLAN*.md" \
+                --exclude /tests --exclude /bin --exclude /packages --exclude /docs --exclude "/PLAN*.md" \
                 --exclude /DESIGN.md --exclude /AUDIT.md --exclude /PARITY.md \
                 --exclude /languages/.build --exclude /.gitignore \
                 --exclude /.editorconfig --exclude "/package*.json" \
                 --exclude /webpack.config.js --exclude /tsconfig.json \
                 --exclude "/composer.*" ./ dist/ux-studio/
           # Guard: fail the release if dev-only files slipped into the package.
-          for p in tests bin PLAN.md DESIGN.md AUDIT.md PARITY.md languages/.build package.json webpack.config.js; do
+          for p in tests bin docs packages PLAN.md DESIGN.md AUDIT.md PARITY.md languages/.build package.json webpack.config.js; do
             if [ -e "dist/ux-studio/$p" ]; then echo "Dev-only path in package: $p"; exit 1; fi
           done
           test -f dist/ux-studio/ux-studio.php
+          test -f dist/ux-studio/assets/fonts/NotoSans-Bold.ttf
+          test -f dist/ux-studio/assets/fonts/OFL-NotoSans.txt
           test -d dist/ux-studio/build
           test -d dist/ux-studio/vendor/plugin-update-checker
           # The plugin requires the AI core on every request; a zip without it would fatal on client sites.

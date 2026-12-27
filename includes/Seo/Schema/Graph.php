@@ -11,6 +11,8 @@ use UxStudio\Seo\Config;
 use UxStudio\Seo\Context;
 use UxStudio\Seo\Meta;
 use UxStudio\Seo\Resolver;
+use UxStudio\Seo\Social\Image as SocialImage;
+use UxStudio\Seo\Social\OgImages;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -110,7 +112,7 @@ final class Graph {
 			$page['dateModified']  = (string) get_post_modified_time( 'c', true, $post );
 		}
 
-		$image = $protected ? null : $resolver->image();
+		$image = $protected ? null : self::page_image( $c, $resolver );
 		if ( $image ) {
 			$node = array(
 				'@type'      => 'ImageObject',
@@ -158,6 +160,25 @@ final class Graph {
 		return array_merge( $nodes, $schemas );
 	}
 
+	/**
+	 * Image of the page itself: the original featured image, else the image it is shared with before any 1200x630
+	 * copy or template picture is made of it (those are for og:image only).
+	 */
+	private static function page_image( Context $c, Resolver $resolver ): ?array {
+		$featured = SocialImage::own_attachment( $c );
+		if ( $featured > 0 ) {
+			$image = SocialImage::custom( $c, $featured, '' );
+			if ( $image ) {
+				return $image + array(
+					'width'  => 0,
+					'height' => 0,
+					'alt'    => '',
+				);
+			}
+		}
+		return OgImages::original( $c );
+	}
+
 	private static function page_url( Context $c, Resolver $resolver ): string {
 		if ( 'search' === $c->kind ) {
 			return home_url( '/?s=' . rawurlencode( (string) ( $c->extra['search'] ?? '' ) ) );
@@ -188,7 +209,7 @@ final class Graph {
 	}
 
 	/** Schema nodes of the page; page variants change $page instead. */
-	private static function schemas( Context $c, string $url, array &$page, ?array $author ): array {
+	private static function schemas( Context $c, string $url, array &$page, ?array &$author ): array {
 		$entries = array();
 		$own     = '' !== $c->meta_type() ? (array) Meta::get( $c->meta_type(), $c->id )['schema'] : array();
 		foreach ( $own as $i => $item ) {
@@ -259,6 +280,14 @@ final class Graph {
 				$node['isPartOf']  = array( '@id' => $page['@id'] );
 				$node['publisher'] = array( '@id' => self::entity_id() );
 				$node['inLanguage'] = $page['inLanguage'];
+				if ( $post ) {
+					// Pages have no author and dates in the graph until an article type is chosen for them.
+					$author ??= self::author( (int) $post->ID, (int) $post->post_author );
+					$node += array(
+						'datePublished' => $page['datePublished'],
+						'dateModified'  => $page['dateModified'],
+					);
+				}
 				if ( $author && '' === (string) ( $entry['data']['author'] ?? '' ) ) {
 					$node['author'] = array( '@id' => $author['@id'] );
 				}

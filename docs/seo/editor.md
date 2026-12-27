@@ -31,3 +31,10 @@ file of the admin app (`load_script_translation_file`), so `bin/merge-json-trans
 Known limits: "Too long" in the bulk editor counts characters (60 and 160), not pixels. Scores recalculated in bulk
 do not know whether the keyword is used elsewhere. The share panel and the AI image are limited by the edit right of
 the object, not by the role sections. Quick edit of terms is missing.
+
+## Score on the public site
+
+`[uxstudio_seo_score id="" label=""]` shows the stored score of the current (or given) published content, nothing
+without a score or for protected content. Needs the SEO master switch and part `editor`. The few lines of CSS are
+added only on pages that use it. Meta is read from the primed cache, so the current content costs no query; another
+`id` costs the reads of that post.
