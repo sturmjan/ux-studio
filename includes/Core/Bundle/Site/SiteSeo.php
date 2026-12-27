@@ -35,8 +35,19 @@ final class SiteSeo {
 	/** @var array<string, array<string, string>> "post:12" => values for the entry itself. */
 	private array $values = array();
 
-	public function __construct( SiteWriter $out ) {
-		$this->out = $out;
+	/** @var array<string, string[]> Exported post types and taxonomies; everything else may be private. */
+	private array $subtypes;
+
+	/**
+	 * @param string[] $types      Exported post types.
+	 * @param string[] $taxonomies Exported taxonomies.
+	 */
+	public function __construct( SiteWriter $out, array $types, array $taxonomies ) {
+		$this->out      = $out;
+		$this->subtypes = array(
+			'post' => array_map( 'strval', $types ),
+			'term' => array_map( 'strval', $taxonomies ),
+		);
 	}
 
 	/** Are the classes there? An older UX1 Studio on the site does not have them. */
@@ -85,10 +96,7 @@ final class SiteSeo {
 		foreach ( array( 'post', 'term' ) as $type ) {
 			$this->objects( $type );
 		}
-		$entity = $this->settings['entity'];
-		if ( ! empty( $entity['logo_id'] ) ) {
-			$entity['logo_url'] = (string) wp_get_attachment_url( (int) $entity['logo_id'] );
-		}
+		$entity = $this->entity();
 		$this->out->json(
 			'seo',
 			array(
@@ -103,6 +111,43 @@ final class SiteSeo {
 					),
 				),
 			)
+		);
+	}
+
+	/** @return array<string, mixed> Organization or person, with everything the new site cannot look up here. */
+	private function entity(): array {
+		$entity = $this->settings['entity'];
+		if ( ! empty( $entity['logo_id'] ) ) {
+			$entity['logo_url'] = (string) wp_get_attachment_url( (int) $entity['logo_id'] );
+		}
+		$facebook = (string) ( $this->settings['social']['facebook_url'] ?? '' );
+		if ( '' !== $facebook && ! in_array( $facebook, (array) ( $entity['profiles'] ?? array() ), true ) ) {
+			$entity['profiles'] = array_merge( array( $facebook ), (array) ( $entity['profiles'] ?? array() ) );
+		}
+		if ( $entity ) {
+			// No name means the name of the site.
+			$name           = $this->fill( (string) ( $entity['name'] ?? '' ), Context::for_home() );
+			$entity['name'] = '' !== $name ? $name : html_entity_decode( (string) get_option( 'blogname' ), ENT_QUOTES, 'UTF-8' );
+		}
+		return $entity;
+	}
+
+	/**
+	 * What the settings say about indexing an entry that says nothing itself. EmDash has no such setting for a whole
+	 * site or type, so every entry gets it. Values search engines assume anyway are left out.
+	 *
+	 * @param int $id 0 = an ordinary entry of the type.
+	 * @return array<string, mixed>
+	 */
+	private function robots( string $type, string $subtype, int $id = 0 ): array {
+		$titles = $this->settings['titles'];
+		$front  = 'post' === $type && $id > 0 && 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === $id;
+		$entry  = $front ? ( $titles['home'] ?? array() ) : ( $titles[ 'post' === $type ? 'pt' : 'tax' ][ $subtype ] ?? array() );
+		$robots = array_merge( (array) ( $titles['robots_default'] ?? array() ), (array) ( $entry['robots'] ?? array() ) );
+		return array_filter(
+			$robots,
+			static fn( $value, $key ): bool => in_array( $key, array( 'index', 'follow' ), true ) ? false === $value : ! in_array( $value, array( false, null, '', -1, '-1', 'large' ), true ),
+			ARRAY_FILTER_USE_BOTH
 		);
 	}
 
@@ -141,14 +186,14 @@ final class SiteSeo {
 	}
 
 	/**
-	 * Entries without SEO data whose whole type is hidden from search engines: on the new site only the entry can say so.
+	 * Entries without SEO data of a type that has limits for search engines: on the new site only the entry can say so.
 	 *
 	 * @param array<int, true> $seen Ids already written.
 	 */
 	private function hidden( string $type, array $seen ): void {
 		global $wpdb;
-		foreach ( (array) ( $this->settings['titles'][ 'post' === $type ? 'pt' : 'tax' ] ?? array() ) as $subtype => $template ) {
-			if ( false !== ( $template['robots']['index'] ?? null ) || 'attachment' === $subtype ) {
+		foreach ( $this->subtypes[ $type ] as $subtype ) {
+			if ( ! $this->robots( $type, $subtype ) ) {
 				continue;
 			}
 			$last = 0;
@@ -157,7 +202,7 @@ final class SiteSeo {
 					? "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status NOT IN ('trash','auto-draft','inherit') AND ID > %d ORDER BY ID LIMIT %d"
 					: "SELECT term_id FROM {$wpdb->term_taxonomy} WHERE taxonomy = %s AND term_id > %d ORDER BY term_id LIMIT %d";
 				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- one of the two fixed queries above.
-				$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( $sql, (string) $subtype, $last, self::BATCH ) ) );
+				$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( $sql, $subtype, $last, self::BATCH ) ) );
 				foreach ( $ids as $id ) {
 					$last = $id;
 					if ( ! isset( $seen[ $id ] ) ) {
@@ -179,7 +224,7 @@ final class SiteSeo {
 	private function object( string $type, int $id, array $data ): void {
 		if ( 'post' === $type ) {
 			$subtype = (string) get_post_type( $id );
-			if ( '' === $subtype || in_array( $subtype, array( 'revision', 'rank_math_schema' ), true ) ) {
+			if ( in_array( get_post_status( $id ), array( false, 'trash', 'auto-draft', 'inherit' ), true ) ) {
 				return;
 			}
 		} else {
@@ -188,6 +233,9 @@ final class SiteSeo {
 				return;
 			}
 			$subtype = $term->taxonomy;
+		}
+		if ( ! in_array( $subtype, $this->subtypes[ $type ], true ) ) {
+			return;
 		}
 		$data = Meta::merge( $data, Meta::sanitize( Meta::get( $type, $id ) ) );
 		unset( $data['score'], $data['source'] );
@@ -214,15 +262,10 @@ final class SiteSeo {
 			}
 		}
 		// Addresses of this site move with the entries.
-		$home = rtrim( home_url(), '/' );
-		if ( str_starts_with( (string) ( $data['canonical'] ?? '' ), $home . '/' ) ) {
-			$data['canonical'] = substr( $data['canonical'], strlen( $home ) );
+		if ( ! empty( $data['canonical'] ) ) {
+			$data['canonical'] = SiteExport::relative( (string) $data['canonical'] );
 		}
-		// EmDash has no switch for a whole type, so what the template hides is said by each entry.
-		$template = $this->settings['titles'][ 'post' === $type ? 'pt' : 'tax' ][ $subtype ]['robots']['index'] ?? null;
-		if ( false === $template && ! isset( $data['robots']['index'] ) ) {
-			$data['robots']['index'] = false;
-		}
+		$data['robots'] = array_merge( $this->robots( $type, $subtype, $id ), (array) ( $data['robots'] ?? array() ) );
 		$data = array_filter( $data, static fn( $value ): bool => array() !== $value && '' !== $value );
 		if ( ! $data ) {
 			return;
@@ -249,12 +292,17 @@ final class SiteSeo {
 
 	/** Variables filled in, with the separator of the site that is exported. */
 	private function fill( string $text, Context $context ): string {
+		$unknown = Variables::unknown( $text );
+		// Plugins with another syntax ({{name}}, #name) leave their variables as they were.
+		$left = array_filter( $this->source ? $this->source->leftovers( $text ) : array(), static fn( string $token ): bool => false === strpos( $token, '%' ) );
+		if ( $left ) {
+			$text = (string) preg_replace( array( '/\s{2,}/u', '/^[\s|\-–—·•»]+|[\s|\-–—·•»]+$/u' ), array( ' ', '' ), str_replace( $left, '', $text ) );
+		}
+		if ( $unknown || $left ) {
+			$this->out->note( 'seo-variables', 'Variables without an equivalent are left out of SEO texts: ' . implode( ', ', array_map( 'strval', array_merge( $unknown, $left ) ) ), 1 );
+		}
 		if ( false === strpos( $text, '%' ) ) {
 			return $text;
-		}
-		$unknown = Variables::unknown( $text );
-		if ( $unknown ) {
-			$this->out->note( 'seo-variables', 'Variables without an equivalent are left out of SEO texts: ' . implode( ', ', array_map( 'strval', $unknown ) ), 1 );
 		}
 		$settings        = $this->settings;
 		$settings['org'] = array_filter( array( 'name' => (string) ( $this->settings['entity']['name'] ?? '' ) ) );

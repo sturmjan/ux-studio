@@ -114,7 +114,7 @@ final class SiteExport {
 		$types            = $this->post_types();
 		$taxonomies       = $this->taxonomies( array_keys( $types ) );
 		if ( SiteSeo::available() ) {
-			$this->seo = new SiteSeo( $this->out );
+			$this->seo = new SiteSeo( $this->out, array_keys( $types ), array_keys( $taxonomies ) );
 			$this->seo->export();
 		}
 		$this->terms( $taxonomies );
@@ -188,9 +188,9 @@ final class SiteExport {
 	}
 
 	/** A URL of this site as a path below the home URL, anything else as it is. */
-	private function relative( string $url ): string {
-		$home = untrailingslashit( home_url() );
-		foreach ( array( $home, set_url_scheme( $home, 'http' ), set_url_scheme( $home, 'https' ) ) as $base ) {
+	public static function relative( string $url ): string {
+		$home = (string) preg_replace( '#^https?://#i', '', rtrim( home_url(), '/' ) );
+		foreach ( array( 'http://' . $home, 'https://' . $home ) as $base ) {
 			if ( 0 === strcasecmp( $url, $base ) ) {
 				return '/';
 			}
