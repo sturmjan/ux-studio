@@ -578,6 +578,8 @@ na začátku F8), veřejný repozitář (žádný cizí kód ani klíče).
 - [ ] Joomla: volba typu schématu, index a kontrola odkazů, statistiky, AI, pobočky, ověření na Joomle 6.
 - [ ] EmDash: statistiky, kontrola externích odkazů, AI titulky, ověření na běžícím webu.
 - [x] Zkouška migrace na kopii pobytů (27. 12. 2026, Yoast 29.1, WooCommerce, Elementor, Woodmart): 906 z 906 položek za
-      44 s, na 24 stránkách stejný titulek, popis i robots. Zbylé rozdíly: typ OG, úplnější výňatek v OG, schéma.
+      44 s, na 24 stránkách stejný titulek, popis, robots i titulek pro sítě. Zbylé rozdíly: typ OG, úplnější výňatek
+      v OG, schéma. Návrat na Yoast: 0 rozdílů proti původnímu stavu. Vrácení smaže všechna naše data, data Yoastu
+      zůstanou. Ověřeno i navázání po přerušení (vypršel čas, spadla databáze).
 - [ ] Měření TTFB na kopii pobytů v klidu a zkouška na jednom firemním webu (brána k ostrému nasazení).
 - Vynecháno, až na požádání: AMP, podcast, Web Stories, bbPress, BuddyPress, Google Trends, AdSense, telemetrie.
