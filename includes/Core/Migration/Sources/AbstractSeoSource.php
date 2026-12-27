@@ -1,6 +1,6 @@
 <?php
 /**
- * Shared behaviour of the Rank Math and Yoast sources.
+ * Shared behaviour of the sources of SEO plugins.
  *
  * @package UxStudio
  */
@@ -77,7 +77,7 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 
 	/* ── To implement ── */
 
-	/** VariableConverter::RANK_MATH or YOAST (also the redirect origin). */
+	/** VariableConverter::RANK_MATH, YOAST or an id of Compat\Foreign\Registry (also the redirect origin). */
 	abstract protected function flavor(): string;
 
 	/** Meta key prefix of a meta type. */
@@ -362,6 +362,45 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 			Staging::put_activation( $this->run_id, $this->slug, 'seo', array( 'output' ), array( 'output' => $this->parts() ) );
 		}
 		return parent::migrate( $state, $dry_run );
+	}
+
+	/* ── Reading without a migration ── */
+
+	/**
+	 * Data of the old plugin in our shape, nothing is written (export of a site to EmDash).
+	 *
+	 * @param string $stream posts|terms|users.
+	 * @return array<int, array{cursor:int,id:int,data:array<string,mixed>}> Empty = no more rows.
+	 */
+	public function normalized( string $stream, int $after, int $limit ): array {
+		$out = array();
+		foreach ( $this->read_stream( $stream, $after, $limit, $this->default_options() ) as $item ) {
+			$type  = rtrim( $stream, 's' );
+			$id    = (int) $item['id'];
+			$out[] = array(
+				'cursor' => (int) $item['cursor'],
+				'id'     => $id,
+				'data'   => '' === $this->object_state( $type, $id ) && ! isset( $item['meta']['__stale'] ) ? Meta::sanitize( $this->object_patch( $type, $id, (array) $item['meta'] ) ) : array(),
+			);
+		}
+		return $out;
+	}
+
+	/** @return array<string, array<string, mixed>> Global settings in our shape. */
+	public function normalized_settings(): array {
+		return $this->sections();
+	}
+
+	/**
+	 * Redirects as rows of the Redirects importer.
+	 *
+	 * @return array<int, array{cursor:int,rows:array<int, array<string,mixed>>}>
+	 */
+	public function normalized_redirects( int $after, int $limit ): array {
+		return array_map(
+			static fn ( array $item ): array => array( 'cursor' => (int) $item['cursor'], 'rows' => (array) $item['rows'] ),
+			$this->read_redirects( $after, $limit )
+		);
 	}
 
 	/* ── Settings ── */

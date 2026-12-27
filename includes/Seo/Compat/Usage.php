@@ -7,6 +7,8 @@
 
 namespace UxStudio\Seo\Compat;
 
+use UxStudio\Seo\Compat\Foreign\Registry;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -24,7 +26,7 @@ final class Usage {
 	public const FUNCTIONS = array( 'rank_math_the_breadcrumbs', 'rank_math_get_breadcrumbs', 'yoast_breadcrumb' );
 
 	/**
-	 * @param string   $flavor VariableConverter::RANK_MATH or YOAST.
+	 * @param string   $flavor VariableConverter::RANK_MATH, YOAST or an id of Foreign\Registry.
 	 * @param string[] $dirs   Directories (default: child theme, parent theme, mu-plugins).
 	 * @return array{origin:string,hooks:array<string,string>,unsupported:array<string,string>}
 	 *         hooks / unsupported: name => first file that uses it (relative).
@@ -46,6 +48,13 @@ final class Usage {
 		$calls = $yoast
 			? '/(?<![A-Za-z0-9_>:\$\'"])((?:yoast|wpseo)_[a-z0-9_]+)\s*\(|\b(WPSEO_[A-Za-z0-9_]+)::|\b(YoastSEO)\s*\(/'
 			: '/(?<![A-Za-z0-9_>:\$\'"])(rank_math(?:_[a-z0-9_]+)?)\s*\(|\b(RankMath\\\\[A-Za-z0-9_\\\\]+)::/';
+		$known   = self::FUNCTIONS;
+		$foreign = Registry::get( $flavor );
+		if ( $foreign ) {
+			$hooks = '/\b(?:add_filter|add_action|remove_filter|remove_action|has_filter)\s*\(\s*[\'"](' . $foreign::hook_prefix() . '[A-Za-z0-9_\/\-]*)[\'"]/';
+			$calls = $foreign::calls();
+			$known = $foreign::functions();
+		}
 
 		$found = array(
 			'origin'      => $flavor,
@@ -85,7 +94,7 @@ final class Usage {
 					foreach ( $m as $match ) {
 						$name = (string) end( $match );
 						// Own declarations of a theme (function yoast_...) are not calls into the plugin.
-						if ( ! in_array( $name, self::FUNCTIONS, true ) && false === strpos( $code, 'function ' . $name ) ) {
+						if ( ! in_array( $name, $known, true ) && false === strpos( $code, 'function ' . $name ) ) {
 							$found['unsupported'][ $name ] ??= $short;
 						}
 					}

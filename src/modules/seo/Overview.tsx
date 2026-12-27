@@ -16,6 +16,10 @@ const PLUGINS: Record< string, string > = {
 	yoast: 'Yoast SEO',
 	aioseo: 'All in One SEO',
 	seopress: 'SEOPress',
+	'the-seo-framework': 'The SEO Framework',
+	'slim-seo': 'Slim SEO',
+	smartcrawl: 'SmartCrawl',
+	squirrly: 'Squirrly SEO',
 };
 
 function Switch( { on, label, disabled, onClick }: { on: boolean; label: string; disabled: boolean; onClick: () => void } ): JSX.Element {

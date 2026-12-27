@@ -7,6 +7,7 @@
 
 namespace UxStudio\Seo\Compat;
 
+use UxStudio\Seo\Compat\Foreign\Registry;
 use UxStudio\Seo\Coexist;
 use UxStudio\Seo\Config;
 use UxStudio\Seo\Part;
@@ -79,5 +80,11 @@ final class CompatPart implements Part {
 		Shortcodes::register( $origins );
 		require_once __DIR__ . '/TemplateFunctions.php';
 		uxstudio_seo_compat_functions( $origins );
+		foreach ( $origins as $origin ) {
+			$foreign = Registry::get( $origin );
+			if ( $foreign ) {
+				$foreign::register();
+			}
+		}
 	}
 }

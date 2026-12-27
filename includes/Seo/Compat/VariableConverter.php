@@ -7,6 +7,8 @@
 
 namespace UxStudio\Seo\Compat;
 
+use UxStudio\Seo\Compat\Foreign\Registry;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -94,11 +96,15 @@ final class VariableConverter {
 
 	/**
 	 * @param string               $text    Template or value.
-	 * @param string               $flavor  RANK_MATH or YOAST.
+	 * @param string               $flavor  RANK_MATH, YOAST or an id of Foreign\Registry.
 	 * @param array<string, int>   $unknown Tokens without equivalent => how often (appended).
 	 * @param array<string, int>   $differs Tokens that were mapped to something slightly different (appended).
 	 */
 	public static function convert( string $text, string $flavor, array &$unknown = array(), array &$differs = array() ): string {
+		$foreign = Registry::get( $flavor );
+		if ( $foreign ) {
+			return $foreign::convert( $text, $unknown, $differs );
+		}
 		if ( false === strpos( $text, '%' ) ) {
 			return $text;
 		}

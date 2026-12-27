@@ -404,8 +404,71 @@ final class Catalog {
 				'ai-markdown',
 				array( 'all-in-one-seo-pack' => 'All in One SEO', 'all-in-one-seo-pack-pro' => 'All in One SEO Pro' ),
 				array(
+					'group'        => 'seo',
 					'foreign_when' => array( array( 'file' => 'llms.txt' ) ),
 					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
+					'feature'      => __( 'llms.txt', 'ux-studio' ),
+				)
+			),
+			$full(
+				'ai-markdown',
+				array( 'wp-seopress' => 'SEOPress', 'wp-seopress-pro' => 'SEOPress PRO' ),
+				array(
+					'group'        => 'seo',
+					'foreign_when' => array( array( 'file' => 'llms.txt' ) ),
+					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
+					'feature'      => __( 'llms.txt', 'ux-studio' ),
+				)
+			),
+			$full(
+				'ai-markdown',
+				array( 'autodescription' => 'The SEO Framework' ),
+				array(
+					'group'        => 'seo',
+					'foreign_when' => array( array( 'file' => 'llms.txt' ) ),
+					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
+					'feature'      => __( 'llms.txt', 'ux-studio' ),
+				)
+			),
+			$full(
+				'ai-markdown',
+				array( 'slim-seo' => 'Slim SEO', 'slim-seo-pro' => 'Slim SEO Pro' ),
+				array(
+					'group'        => 'seo',
+					'foreign_when' => array( array( 'file' => 'llms.txt' ) ),
+					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
+					'feature'      => __( 'llms.txt', 'ux-studio' ),
+				)
+			),
+			$full(
+				'ai-markdown',
+				array( 'smartcrawl-seo' => 'SmartCrawl' ),
+				array(
+					'group'        => 'seo',
+					'foreign_when' => array( array( 'file' => 'llms.txt' ) ),
+					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
+					'feature'      => __( 'llms.txt', 'ux-studio' ),
+				)
+			),
+			$full(
+				'ai-markdown',
+				array( 'squirrly-seo' => 'Squirrly SEO' ),
+				array(
+					'group'        => 'seo',
+					'foreign_when' => array( array( 'file' => 'llms.txt' ) ),
+					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
 					'feature'      => __( 'llms.txt', 'ux-studio' ),
 				)
 			),

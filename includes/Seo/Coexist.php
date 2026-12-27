@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Coexist {
 
-	/** '' | rank-math | yoast | aioseo | seopress */
+	/** '' | rank-math | yoast | an id of Compat\Foreign\Registry */
 	public static function other_plugin(): string {
 		if ( class_exists( 'RankMath', false ) || defined( 'RANK_MATH_VERSION' ) ) {
 			return 'rank-math';
@@ -27,6 +27,18 @@ final class Coexist {
 		}
 		if ( defined( 'SEOPRESS_VERSION' ) ) {
 			return 'seopress';
+		}
+		if ( defined( 'THE_SEO_FRAMEWORK_VERSION' ) ) {
+			return 'the-seo-framework';
+		}
+		if ( defined( 'SLIM_SEO_VER' ) ) {
+			return 'slim-seo';
+		}
+		if ( defined( 'SMARTCRAWL_VERSION' ) ) {
+			return 'smartcrawl';
+		}
+		if ( defined( 'SQ_VERSION' ) ) {
+			return 'squirrly';
 		}
 		return '';
 	}

@@ -211,6 +211,12 @@ final class SeoManager {
 		if ( defined( 'SEOPRESS_VERSION' ) ) {
 			return 'SEOPress';
 		}
-		return '';
+		$others = array(
+			'the-seo-framework' => 'The SEO Framework',
+			'slim-seo'          => 'Slim SEO',
+			'smartcrawl'        => 'SmartCrawl',
+			'squirrly'          => 'Squirrly SEO',
+		);
+		return $others[ \UxStudio\Seo\Coexist::other_plugin() ] ?? '';
 	}
 }

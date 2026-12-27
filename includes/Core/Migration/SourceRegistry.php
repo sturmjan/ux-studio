@@ -37,6 +37,12 @@ use UxStudio\Core\Migration\Sources\PostTypeOrderSource;
 use UxStudio\Core\Migration\Sources\Redirect404Source;
 use UxStudio\Core\Migration\Sources\RankMathSource;
 use UxStudio\Core\Migration\Sources\RedirectsSource;
+use UxStudio\Core\Migration\Sources\AioseoSource;
+use UxStudio\Core\Migration\Sources\SeoFrameworkSource;
+use UxStudio\Core\Migration\Sources\SeopressSource;
+use UxStudio\Core\Migration\Sources\SlimSeoSource;
+use UxStudio\Core\Migration\Sources\SmartcrawlSource;
+use UxStudio\Core\Migration\Sources\SquirrlySource;
 use UxStudio\Core\Migration\Sources\SmtpSource;
 use UxStudio\Core\Migration\Sources\SvgSource;
 use UxStudio\Core\Migration\Sources\UpdatesSource;
@@ -126,6 +132,12 @@ final class SourceRegistry {
 			// SEO plugins (the Pro / Premium add-on is covered by plugin_slugs()).
 			RankMathSource::class         => array( 'seo-by-rank-math' ),
 			YoastSource::class            => array( 'wordpress-seo' ),
+			AioseoSource::class           => array( 'all-in-one-seo-pack' ),
+			SeopressSource::class         => array( 'wp-seopress' ),
+			SeoFrameworkSource::class     => array( 'autodescription' ),
+			SlimSeoSource::class          => array( 'slim-seo' ),
+			SmartcrawlSource::class       => array( 'smartcrawl-seo' ),
+			SquirrlySource::class         => array( 'squirrly-seo' ),
 		) as $class => $slugs ) {
 			foreach ( $slugs as $slug ) {
 				$map[ $slug ] = $class;

@@ -21,7 +21,7 @@ final class Repository {
 
 	public const MATCH_TYPES = array( 'exact', 'contains', 'starts', 'ends', 'regex' );
 
-	public const ORIGINS = array( 'manual', 'ai', 'import', 'auto', 'rank-math', 'yoast' );
+	public const ORIGINS = array( 'manual', 'ai', 'import', 'auto', 'rank-math', 'yoast', 'aioseo', 'seopress', 'the-seo-framework', 'slim-seo', 'smartcrawl', 'squirrly' );
 
 	/**
 	 * Most active non-exact rules that can be created or switched on by saving: they are all read on every request.
