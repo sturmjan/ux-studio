@@ -14,6 +14,7 @@ use UxStudio\Seo\Stats\Inspect;
 use UxStudio\Seo\Stats\Mail;
 use UxStudio\Seo\Stats\PageSpeed;
 use UxStudio\Seo\Stats\Reports;
+use UxStudio\Seo\Stats\Schema;
 use UxStudio\Seo\Stats\State;
 use UxStudio\Seo\Stats\Sync;
 use WP_Error;
@@ -62,6 +63,7 @@ final class StatsController extends Controller {
 	}
 
 	public function status() {
+		Schema::ensure();
 		return $this->ok(
 			array(
 				'seo_enabled' => (bool) Config::get( 'enabled', false ),
@@ -73,6 +75,8 @@ final class StatsController extends Controller {
 				'last_day'     => (string) State::get( 'last_day', '' ),
 				'pending'      => Sync::pending(),
 				'backfill'     => State::get( 'backfill' ),
+				// Totals are in, the summaries behind the lists of pages and queries are not computed yet.
+				'preparing'    => ! State::get( 'rolled' ) && '' !== Reports::end(),
 				'error'        => State::get( 'error' ),
 				'inspections'  => array( 'used' => Inspect::used(), 'limit' => Inspect::limit() ),
 			)

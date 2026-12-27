@@ -61,6 +61,7 @@ export interface Status {
 	last_day: string;
 	pending: number;
 	backfill: { next: string; until: string } | null;
+	preparing: boolean;
 	error: { where: string; message: string; time: number } | null;
 	inspections: { used: number; limit: number };
 }

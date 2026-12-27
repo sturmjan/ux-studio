@@ -1,11 +1,11 @@
 /**
  * Statistics from Google: overview, pages, queries, competing pages, tracked keywords and setup.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
 import { Download } from 'lucide-react';
-import { api } from '../../app/api';
+import { api, queryClient } from '../../app/api';
 import { TabsNav } from '../../app/SubNav';
 import { formatDate } from '../../app/date';
 import { Loading } from './Common';
@@ -26,6 +26,17 @@ interface Paged {
 
 function ErrorText( { error }: { error: unknown } ): JSX.Element | null {
 	return error instanceof Error ? <p className="uxs-notice__error" role="alert">{ error.message }</p> : null;
+}
+
+/** Shown instead of empty lists while the first collection has not been summarised yet. */
+function Preparing( { status }: { status: Status } ): JSX.Element {
+	return (
+		<div className="uxs-notice" role="status">
+			<p>{ __( 'The lists of pages and queries are being prepared. They appear when the collection finishes, this page checks by itself.', 'ux-studio' ) }</p>
+			<p>{ status.pending ? sprintf( /* translators: %d: number of steps. */ __( 'Collecting data, %d steps waiting.', 'ux-studio' ), status.pending ) : __( 'The data are loaded, the lists are being calculated.', 'ux-studio' ) }</p>
+			{ status.backfill ? <p>{ sprintf( /* translators: 1: date reached, 2: date to reach. */ __( 'History is loaded down to %1$s, the goal is %2$s.', 'ux-studio' ), formatDate( status.backfill.next ), formatDate( status.backfill.until ) ) }</p> : null }
+		</div>
+	);
 }
 
 function change( now: number, before: number ): string {
@@ -133,7 +144,7 @@ function List( { kind, period, cannibal, onPick }: { kind: 'page' | 'query'; per
 	);
 }
 
-function OverviewTab( { period, onPick }: { period: number; onPick: ( s: Selected ) => void } ): JSX.Element {
+function OverviewTab( { period, status, onPick }: { period: number; status: Status; onPick: ( s: Selected ) => void } ): JSX.Element {
 	const { data, error } = useQuery( { queryKey: [ 'seo', 'stats', 'overview', period ], queryFn: () => api< Overview >( `seo/stats/overview?period=${ period }` ) } );
 	if ( error ) {
 		return <ErrorText error={ error } />;
@@ -151,6 +162,8 @@ function OverviewTab( { period, onPick }: { period: number; onPick: ( s: Selecte
 			<Cards current={ data.current } previous={ data.previous } />
 			<LineChart title={ __( 'Clicks per day', 'ux-studio' ) } points={ current.map( ( d ) => ( { label: d.day, value: d.clicks } ) ) } />
 			<LineChart title={ __( 'Impressions per day', 'ux-studio' ) } points={ current.map( ( d ) => ( { label: d.day, value: d.impressions } ) ) } />
+			{ status.preparing ? <Preparing status={ status } /> : (
+			<>
 			<h2 className="uxs-form__section">{ __( 'Winning pages', 'ux-studio' ) }</h2>
 			<ItemTable items={ data.winners } kind="page" onPick={ onPick } />
 			<h2 className="uxs-form__section">{ __( 'Losing pages', 'ux-studio' ) }</h2>
@@ -164,6 +177,8 @@ function OverviewTab( { period, onPick }: { period: number; onPick: ( s: Selecte
 					</tbody>
 				</table>
 			</div>
+			</>
+			) }
 			{ ( [ [ __( 'Devices', 'ux-studio' ), data.devices ], [ __( 'Countries', 'ux-studio' ), data.countries ] ] as const ).map( ( [ label, rows ] ) => (
 				<div key={ label }>
 					<h2 className="uxs-form__section">{ label }</h2>
@@ -201,8 +216,15 @@ function StatisticsTabs(): JSX.Element {
 	const status = useQuery( {
 		queryKey: [ 'seo', 'stats', 'status' ],
 		queryFn: () => api< Status >( 'seo/stats/status' ),
-		refetchInterval: ( query ) => ( query.state.data?.pending ? 15000 : false ),
+		refetchInterval: ( query ) => ( query.state.data?.pending || query.state.data?.preparing ? 15000 : false ),
 	} );
+	const preparing = !! status.data?.preparing;
+	// The lists were read while they were still empty.
+	useEffect( () => {
+		if ( ! preparing ) {
+			void queryClient.invalidateQueries( { queryKey: [ 'seo', 'stats' ], predicate: ( query ) => 'status' !== query.queryKey[ 2 ] } );
+		}
+	}, [ preparing ] );
 	const [ tab, setTab ] = useState< Tab >( 'overview' );
 	const [ period, setPeriod ] = useState( 28 );
 	const [ selected, setSelected ] = useState< Selected | null >( null );
@@ -240,11 +262,12 @@ function StatisticsTabs(): JSX.Element {
 					</div>
 					{ selected ? <StatsDetail selected={ selected } period={ period } onSelect={ setSelected } /> : (
 						<>
-							{ 'overview' === tab && <OverviewTab period={ period } onPick={ setSelected } /> }
-							{ 'pages' === tab && <List key="pages" kind="page" period={ period } onPick={ setSelected } /> }
-							{ 'queries' === tab && <List key="queries" kind="query" period={ period } onPick={ setSelected } /> }
-							{ 'competing' === tab && <List key="competing" kind="query" period={ period } cannibal onPick={ setSelected } /> }
-							{ 'tracked' === tab && <TrackedTab period={ period } onPick={ setSelected } /> }
+							{ s.preparing && 'overview' !== tab ? <Preparing status={ s } /> : null }
+							{ 'overview' === tab && <OverviewTab period={ period } status={ s } onPick={ setSelected } /> }
+							{ ! s.preparing && 'pages' === tab && <List key="pages" kind="page" period={ period } onPick={ setSelected } /> }
+							{ ! s.preparing && 'queries' === tab && <List key="queries" kind="query" period={ period } onPick={ setSelected } /> }
+							{ ! s.preparing && 'competing' === tab && <List key="competing" kind="query" period={ period } cannibal onPick={ setSelected } /> }
+							{ ! s.preparing && 'tracked' === tab && <TrackedTab period={ period } onPick={ setSelected } /> }
 						</>
 					) }
 				</>
