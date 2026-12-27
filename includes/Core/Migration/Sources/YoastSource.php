@@ -87,11 +87,6 @@ final class YoastSource extends AbstractSeoSource {
 		return $this->premium = false;
 	}
 
-	/** A social template nobody changed: one main variable, for archives with the word "Archive(s)". */
-	private static function is_social_default( string $value ): bool {
-		return 1 === preg_match( '/^%%(title|name|date|term_title|pt_plural)%%( archives?)?$/i', trim( $value ) );
-	}
-
 	/**
 	 * Template entry from `title-<suffix>` style keys.
 	 *
@@ -109,10 +104,13 @@ final class YoastSource extends AbstractSeoSource {
 		if ( self::on( $titles[ 'noindex-' . $suffix ] ?? false ) ) {
 			$entry['robots'] = array( 'index' => false );
 		}
+		// The free plugin stores (translated) social templates but never prints them: they would change what the site shares.
+		if ( ! $this->had_premium() ) {
+			return $entry;
+		}
 		foreach ( array( 'social-title-' => 'og_title', 'social-description-' => 'og_description' ) as $from => $to ) {
 			$value = (string) ( $titles[ $from . $suffix ] ?? '' );
-			// The free plugin never prints these, so an untouched default would change what the site shares.
-			if ( '' !== $value && ( $this->had_premium() || ! self::is_social_default( $value ) ) ) {
+			if ( '' !== $value ) {
 				$entry[ $to ] = $this->convert( $value );
 			}
 		}
