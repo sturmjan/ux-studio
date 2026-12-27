@@ -10,10 +10,12 @@ namespace UxStudio\Seo\Social;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The plugin ships no text font. Order: TTF/OTF chosen in the media library, the filter uxstudio_seo_og_font,
- * a common font installed on the server (DejaVu, Liberation, Arial). Without any of them templates are off.
+ * Order: TTF/OTF chosen in the media library, the filter uxstudio_seo_og_font, the bundled Noto Sans Bold
+ * (SIL Open Font License, assets/fonts/OFL-NotoSans.txt), a common font installed on the server.
  */
 final class Fonts {
+
+	private const BUNDLED = 'assets/fonts/NotoSans-Bold.ttf';
 
 	private const SYSTEM = array(
 		'/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
@@ -43,7 +45,8 @@ final class Fonts {
 		if ( '' !== $path && is_file( $path ) ) {
 			return $path;
 		}
-		foreach ( self::SYSTEM as $candidate ) {
+		$bundled = defined( 'UXSTUDIO_PATH' ) ? array( UXSTUDIO_PATH . self::BUNDLED ) : array();
+		foreach ( array_merge( $bundled, self::SYSTEM ) as $candidate ) {
 			// open_basedir hosts warn on paths outside.
 			if ( @is_file( $candidate ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 				return $candidate;
