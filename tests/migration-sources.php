@@ -225,7 +225,7 @@ $site = static function ( array $plugins = array(), array $active = array(), arr
 		array(
 			'active_plugins'               => array_map( static fn( $s ) => "$s/$s.php", $active ),
 			'uxstudio_active_modules'      => array( 'activity-log' ),
-			'uxstudio_module_db_versions'  => array( 'core_migration' => 1 ), // table "exists": MigrationMap::ensure_table() is a no-op
+			'uxstudio_module_db_versions'  => array( 'core_migration' => 2 ), // table "exists": MigrationMap::ensure_table() is a no-op
 		),
 		$options
 	);

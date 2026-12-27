@@ -12,6 +12,7 @@ use UxStudio\Core\Migration\Activatable;
 use UxStudio\Core\Migration\ComparesPages;
 use UxStudio\Core\Migration\Mapping;
 use UxStudio\Core\Migration\MigrationMap;
+use UxStudio\Core\Migration\RedirectOn;
 use UxStudio\Core\Migration\ReportsReadiness;
 use UxStudio\Core\Migration\Runner;
 use UxStudio\Core\Migration\Smoke;
@@ -544,7 +545,8 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 		if ( 'create' === $plan['status'] ) {
 			$id     = (int) $item['id'];
 			$maps[] = Meta::raw( $type, $id )
-				? array( 'seorestore', $type . '|' . $id . '|' . $this->run_id )
+				// Keyed by run: a later run must not take this run's row away, each rollback restores its own.
+				? array( 'seorestore', $type . '|' . $id . '|' . $this->run_id, '@' . $this->run_id )
 				: array( $type . 'meta', $id . '|' . self::META_KEY );
 		}
 		return array(
@@ -564,6 +566,15 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 		$next  = Meta::sanitize( Meta::merge( $base, $patch ) );
 		if ( isset( $patch['title'] ) || isset( $patch['description'] ) ) {
 			$next['source'] = 'import';
+			// The one source flag covers both texts: a hand written one that stays keeps them protected from bulk jobs.
+			$current = Meta::get( $type, $id );
+			if ( in_array( $current['source'], array( '', 'manual' ), true ) ) {
+				foreach ( array( 'title', 'description' ) as $field ) {
+					if ( ! isset( $patch[ $field ] ) && '' !== (string) $current[ $field ] ) {
+						$next['source'] = 'manual';
+					}
+				}
+			}
 		}
 		if ( $base && ! add_metadata( $type, $id, self::BACKUP_PREFIX . $this->run_id, wp_slash( $base ), true ) && ! get_metadata( $type, $id, self::BACKUP_PREFIX . $this->run_id, true ) ) {
 			throw new \RuntimeException( __( 'The previous value could not be saved.', 'ux-studio' ) );
@@ -626,13 +637,41 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 		if ( ! empty( $result['summary']['would_create'] ) || ! empty( $result['summary']['created'] ) ) {
 			return array( 'status' => 'create', 'maps' => array() );
 		}
+		$waiting = $this->waiting_rules( $result );
 		if ( ! empty( $result['summary']['error'] ) ) {
 			return array(
-				'status'  => 'skip',
-				'message' => (string) ( $result['results'][0]['errors'][0]['message'] ?? __( 'The redirect cannot be imported.', 'ux-studio' ) ),
+				'status'   => 'skip',
+				'message'  => (string) ( $result['results'][0]['errors'][0]['message'] ?? __( 'The redirect cannot be imported.', 'ux-studio' ) ),
+				'activate' => $waiting,
 			);
 		}
-		return array( 'status' => 'same' );
+		return array(
+			'status'   => 'same',
+			'activate' => $waiting,
+		);
+	}
+
+	/**
+	 * Rules of an earlier run that the old plugin has on and that still wait for their first switch.
+	 *
+	 * @param array<string, mixed> $result Result of the importer.
+	 * @return int[]
+	 */
+	private function waiting_rules( array $result ): array {
+		$ids = array();
+		foreach ( (array) ( $result['skipped_ids'] ?? array() ) as $id ) {
+			$rule = Repository::get( (int) $id );
+			if ( $rule && $this->flavor() === ( $rule['origin'] ?? '' ) && RedirectOn::waiting( $rule ) ) {
+				$ids[] = (int) $id;
+			}
+		}
+		return $ids;
+	}
+
+	protected function keep_item( string $stream, array $item, array $result, string $run_id ): void {
+		if ( 'redirects' === $stream && ! empty( $result['activate'] ) ) {
+			Staging::put_activation( $run_id, $this->slug, 'redirect', (array) $result['activate'] );
+		}
 	}
 
 	private function write_redirect( array $item ): void {
@@ -640,8 +679,9 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 		foreach ( array_values( (array) $result['created_ids'] ) as $n => $id ) {
 			MigrationMap::put( $this->slug, 'redirects:' . $item['key'] . '#' . $n, 'tablerow', 'uxstudio_redirects|' . (int) $id, $this->run_id );
 		}
-		if ( ! empty( $result['activate_ids'] ) ) {
-			Staging::put_activation( $this->run_id, $this->slug, 'redirect', (array) $result['activate_ids'] );
+		$activate = array_merge( (array) $result['activate_ids'], $this->waiting_rules( $result ) );
+		if ( $activate ) {
+			Staging::put_activation( $this->run_id, $this->slug, 'redirect', $activate );
 		}
 		if ( empty( $result['created_ids'] ) && ! empty( $result['summary']['error'] ) ) {
 			throw new \RuntimeException( (string) ( $result['results'][0]['errors'][0]['message'] ?? 'redirect' ) );
@@ -668,12 +708,22 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 
 	private function set_redirects( array $ids, int $enabled ): int {
 		global $wpdb;
-		$count = 0;
+		$changed = array();
 		foreach ( $ids as $id ) {
-			$count += (int) (bool) $wpdb->update( Repository::table(), array( 'enabled' => $enabled ), array( 'id' => (int) $id ), array( '%d' ), array( '%d' ) );
+			if ( $wpdb->update( Repository::table(), array( 'enabled' => $enabled ), array( 'id' => (int) $id, 'enabled' => 1 - $enabled ), array( '%d' ), array( '%d', '%d' ) ) ) {
+				$changed[] = (int) $id;
+			}
 		}
 		Repository::refresh_state();
-		return $count;
+		if ( ! $enabled ) {
+			// Only what this undo turns off waits again; a rule a person had turned off stays marked.
+			RedirectOn::forget( $changed );
+			return count( $changed );
+		}
+		// Rules that were already on count as switched on too.
+		$on = array_unique( array_merge( $changed, RedirectOn::enabled_of( $ids ) ) );
+		RedirectOn::mark( $on );
+		return count( $on );
 	}
 
 	/* ── Readiness ── */

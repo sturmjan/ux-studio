@@ -45,6 +45,7 @@ final class Module {
 
 final class Repository {
 	public static function table(): string { return 'wp_uxstudio_redirects'; }
+	public static function get( int $id ): ?array { return \Site::$tables['uxstudio_redirects'][ $id ] ?? null; }
 	public static function refresh_state(): array { return array(); }
 }
 

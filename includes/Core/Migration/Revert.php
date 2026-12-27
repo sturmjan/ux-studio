@@ -55,8 +55,9 @@ final class Revert {
 	 * @return int Number of objects removed.
 	 */
 	public static function rows( array $rows ): int {
-		$count   = 0;
-		$sources = array();
+		$count     = 0;
+		$sources   = array();
+		$redirects = false;
 		foreach ( $rows as $row ) {
 			$slug = (string) ( $row['source_plugin'] ?? '' );
 			if ( ! array_key_exists( $slug, $sources ) ) {
@@ -66,7 +67,11 @@ final class Revert {
 			$id   = (string) $row['target_id'];
 			if ( $sources[ $slug ] instanceof AbstractStreamSource ? $sources[ $slug ]->revert_row( $type, $id ) : self::one( $type, $id ) ) {
 				++$count;
+				$redirects = $redirects || ( 'tablerow' === $type && str_starts_with( $id, 'uxstudio_redirects|' ) );
 			}
+		}
+		if ( $redirects ) {
+			RedirectOn::refresh_engine();
 		}
 		return $count;
 	}

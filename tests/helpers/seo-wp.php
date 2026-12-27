@@ -52,7 +52,7 @@ final class Site {
 	public static int $queries   = 0;
 
 	public static function reset(): void {
-		self::$options = array( 'uxstudio_module_db_versions' => array( 'core_migration' => 1 ) );
+		self::$options = array( 'uxstudio_module_db_versions' => array( 'core_migration' => 2 ) );
 		self::$posts = self::$terms = self::$users = self::$tables = array();
 		self::$meta = array( 'post' => array(), 'term' => array(), 'user' => array() );
 		self::$die_at = '';
@@ -231,6 +231,7 @@ final class FakeWpdb {
 			foreach ( Site::$tables[ $name ] ?? array() as $id => $row ) { if ( $row['run_id'] === $where['run_id'] ) { unset( Site::$tables[ $name ][ $id ] ); } }
 			return 1;
 		}
+		if ( ! isset( $where['id'] ) ) { return 0; }
 		$found = isset( Site::$tables[ $name ][ (int) $where['id'] ] );
 		unset( Site::$tables[ $name ][ (int) $where['id'] ] );
 		return $found ? 1 : 0;

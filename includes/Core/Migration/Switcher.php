@@ -696,6 +696,9 @@ final class Switcher {
 
 		// 3) Options exactly as before (settings, secrets, plugin list and order, module list, hashes).
 		$restored = Snapshot::restore_options( (array) $record['options'] );
+		if ( isset( $record['options']['uxstudio_redirects_state'] ) ) {
+			RedirectOn::refresh_engine();
+		}
 
 		// 4) Data the switch turned on goes off again.
 		$off = 0;

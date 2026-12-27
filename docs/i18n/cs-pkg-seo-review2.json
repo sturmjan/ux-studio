@@ -1,4 +1,6 @@
 {
  "%1$d pattern redirects are active, more than the limit of %2$d. They all work, but every page request has to check them. Replace some with exact URLs or switch some off.": "Aktivních vzorových přesměrování je %1$d, což je víc než limit %2$d. Všechna fungují, ale musí se projít při každém načtení stránky. Část nahraďte přesnými adresami nebo je vypněte.",
- "Writing the value was interrupted twice.": "Zápis hodnoty se dvakrát přerušil."
+ "Writing the value was interrupted twice.": "Zápis hodnoty se dvakrát přerušil.",
+ "SEO (items edited since then: %d)": "SEO (položky upravené od té doby: %d)",
+ "SEO (items where later edits cannot be checked: %d)": "SEO (položky, u kterých nelze ověřit pozdější úpravy: %d)"
 }
