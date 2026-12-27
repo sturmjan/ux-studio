@@ -432,7 +432,7 @@ final class ProductIndexer {
 	 */
 	private static function get_acf_fields( int $post_id ): array {
 		$result        = array();
-		$field_objects = get_field_objects( $post_id );
+		$field_objects = function_exists( 'get_field_objects' ) ? get_field_objects( $post_id ) : array();
 
 		if ( empty( $field_objects ) || ! is_array( $field_objects ) ) {
 			return $result;
