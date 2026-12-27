@@ -1,0 +1,17 @@
+{
+	"Generated titles and descriptions": "Generované titulky a popisky",
+	"The SEO Framework builds them while the page is shown. UX1 Studio gets templates with the same result; descriptions taken from the text can be cut a little differently, date archives lose the \"Month:\" style prefix and protected or private content is not marked in the title.": "The SEO Framework je skládá až při zobrazení stránky. UX1 Studio dostane šablony se stejným výsledkem; popisky z textu se můžou zkrátit trochu jinak, archivy podle data přijdou o předponu typu „Měsíc:“ a chráněný nebo soukromý obsah se v titulku neoznačí.",
+	"Content hidden from the site search or from archives": "Obsah skrytý z vyhledávání na webu nebo z archivů",
+	"UX1 Studio has no such switch, the content shows up there again.": "UX1 Studio takový přepínač nemá, obsah se tam znovu objeví.",
+	"Redirects of single pages": "Přesměrování jednotlivých stránek",
+	"They become 301 rules of the Redirects module. A redirected page can stay in the XML sitemap and the home page cannot be redirected this way.": "Stanou se z nich pravidla 301 modulu Přesměrování. Přesměrovaná stránka může zůstat v XML mapě webu a úvodní stránku takto přesměrovat nejde.",
+	"Content types without SEO": "Typy obsahu bez SEO",
+	"The old plugin left them alone and their data is not copied. UX1 Studio prints its default tags for them.": "Starý plugin je nechával být a jejich data se nekopírují. UX1 Studio pro ně vypíše své výchozí značky.",
+	"Settings without a counterpart": "Nastavení bez protějšku",
+	"Blocked AI crawlers": "Blokovaní AI roboti",
+	"GoogleOther and FacebookBot are not in the list of UX1 Studio and are no longer blocked.": "GoogleOther a FacebookBot v seznamu UX1 Studia nejsou a přestanou být blokované.",
+	"Page 2 and further of the home page": "Strana 2 a další úvodní stránky",
+	"UX1 Studio cannot hide only those from search engines, they stay visible.": "UX1 Studio neumí před vyhledávači skrýt jen tyto strany, zůstanou viditelné.",
+	"Old category data of the Genesis theme": "Stará data rubrik ze šablony Genesis",
+	"Values saved by the theme itself before The SEO Framework are not copied, check category and tag titles.": "Hodnoty, které uložila sama šablona před The SEO Framework, se nekopírují, zkontrolujte titulky rubrik a štítků."
+}
