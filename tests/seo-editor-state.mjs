@@ -276,4 +276,13 @@ test( 'Elementor: a SEO change enables saving and warns on leaving, an autosave 
 	assert.equal( requests.length, 1 );
 } );
 
+test( 'AI answers per field', () => {
+	assert.deepEqual( [ 'title', 'description', 'og.title', 'x.description' ].map( logic.aiKind ), [ 'titles', 'descriptions', 'og', 'og' ] );
+	assert.deepEqual( logic.aiTexts( [ { text: 'A', flags: [ { type: 'price', value: '9 Kč' } ] }, { text: 'A' } ], 'title' ), [ { text: 'A', missing: [ '9 Kč' ] } ] );
+	const pairs = [ { title: 'T 9 Kč', description: 'D', flags: [ { type: 'price', value: '9 Kč' } ] } ];
+	assert.deepEqual( logic.aiTexts( pairs, 'og.title' ), [ { text: 'T 9 Kč', missing: [ '9 Kč' ] } ] );
+	assert.deepEqual( logic.aiTexts( pairs, 'x.description' ), [ { text: 'D', missing: [] } ] );
+	assert.deepEqual( logic.aiTexts( undefined, 'title' ), [] );
+} );
+
 console.log( `OK ${ ran } groups` );

@@ -4,7 +4,7 @@ import './helpers/seo-ts.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const root = new URL( '../packages/seo-analyzer/', import.meta.url );
-const { analyze, suggestTitles, suggestDescriptions, messages, parseHtml, stems, textWidth, TESTS } = await import( new URL( 'src/index.ts', root ).href );
+const { analyze, suggestTitles, suggestDescriptions, scoreSuggestion, messages, parseHtml, stems, textWidth, TESTS } = await import( new URL( 'src/index.ts', root ).href );
 
 let failures = 0;
 let passes = 0;
@@ -116,6 +116,10 @@ check( 'Czech plural', extra.some( ( t ) => t.text.endsWith( ': 3 tipy' ) ) );
 check( 'no content, no description', suggestDescriptions( { title: 'X', keyword: 'y' } ).length === 0 );
 check( 'empty input', suggestTitles( { title: '' } ).length === 0 );
 check( 'title width', textWidth( 'iiii', 20 ) < textWidth( 'WWWW', 20 ) );
+for ( const [ kind, list ] of [ [ 'title', titles ], [ 'description', descriptions ] ] ) {
+	check( 'the same score for any text: ' + kind, list.every( ( s ) => scoreSuggestion( kind, s.text, source ) === s.score ) );
+}
+check( 'keyword raises the score', scoreSuggestion( 'title', source.keyword + ' na Šumavě', source ) > scoreSuggestion( 'title', 'Něco jiného na Šumavě', source ) );
 
 // Czech dictionary.
 const dictionary = JSON.parse( readFileSync( new URL( '../docs/i18n/cs-pkg-seo-analyzer.json', import.meta.url ), 'utf8' ) );

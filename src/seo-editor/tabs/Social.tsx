@@ -3,11 +3,12 @@
  */
 import { Suspense } from 'react';
 import { __ } from '@wordpress/i18n';
-import type { ImageSource } from '../logic';
+import type { ImageSource, SuggestField } from '../logic';
 import type { TabProps } from '../Panel';
 import { slots } from '../slots';
 import { Check, FocalPicker, ImagePicker, Select, TextField } from '../ui';
 import { useEngine } from '../useEngine';
+import Suggest from './Suggest';
 
 const reasons = (): Record< ImageSource, string > => ( {
 	own: __( 'Used: the image chosen for this page.', 'ux-studio' ),
@@ -25,9 +26,12 @@ export default function SocialTab( { engine }: TabProps ): JSX.Element {
 	const { values } = state;
 	const { image } = state;
 	const Share = slots.share;
-	const text = ( path: string, label: string, value: string, shown: string, multiline = false ): JSX.Element => (
-		<TextField label={ label } value={ value } placeholder={ shown } multiline={ multiline } variables
-			onChange={ ( v ) => store.set( path, v ) } onUndo={ store.canUndo( path ) ? () => store.undo( path ) : undefined } />
+	const text = ( path: SuggestField, label: string, value: string, shown: string, multiline = false ): JSX.Element => (
+		<>
+			<TextField label={ label } value={ value } placeholder={ shown } multiline={ multiline } variables
+				onChange={ ( v ) => store.set( path, v ) } onUndo={ store.canUndo( path ) ? () => store.undo( path ) : undefined } />
+			<Suggest engine={ engine } field={ path } />
+		</>
 	);
 
 	return (

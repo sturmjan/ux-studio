@@ -131,6 +131,7 @@ svg.uxs-seo-logo, button svg.uxs-seo-logo { fill: none !important; }
 	margin: calc(-1 * var(--uxs-sp-2)) 0 var(--uxs-sp-4);
 
 	ul { margin: var(--uxs-sp-2) 0; }
+	.uxs-seo__row select { width: auto; flex: 0 1 auto; }
 	li button {
 		width: 100%;
 		text-align: left;

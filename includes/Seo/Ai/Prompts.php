@@ -46,6 +46,9 @@ final class Prompts {
 		return implode( "\n", $out );
 	}
 
+	/** Styles a caller may ask for (each has its sentence under 'tones'). */
+	public const TONES = array( 'shorter', 'sales', 'informative', 'other' );
+
 	/** JSON shape the answer must have, per task. */
 	public const SHAPES = array(
 		'titles'   => '{"variants":["..."]}',

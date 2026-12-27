@@ -114,6 +114,11 @@ final class Catalog {
 		if ( ! in_array( $kind, Suggester::TASKS, true ) ) {
 			throw new AiError( 'invalid_kind', __( 'Unknown kind of suggestion.', 'ux-studio' ) );
 		}
+		// The style picks a sentence of the prompt: a known one or none.
+		$tone = $opts['tone'] ?? '';
+		if ( '' !== $tone && ! in_array( $tone, Prompts::TONES, true ) ) {
+			throw new AiError( 'invalid_tone', __( 'Unknown style of suggestion.', 'ux-studio' ) );
+		}
 		$source = Source::for_object( $type, $id );
 		// The caller's text ends up in a paid request: only the known options, each bounded. Own rule lines
 		// come from a saved rule set, never from the request.
@@ -124,7 +129,7 @@ final class Catalog {
 		$rules_id = sanitize_key( $text( 'rules_id' ) );
 		$opts     = array(
 			'count' => (int) ( $opts['count'] ?? 0 ),
-			'tone'  => sanitize_key( $text( 'tone' ) ),
+			'tone'  => $tone,
 		);
 		if ( '' !== $rules_id ) {
 			$opts['rule_set'] = Rules::find( $rules_id ) ?? array();

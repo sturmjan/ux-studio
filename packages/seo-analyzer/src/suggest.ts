@@ -76,6 +76,24 @@ function titleScore( text: string, keyword: Token[], m: Matcher ): number {
 	return Math.min( 100, score );
 }
 
+function descriptionScore( text: string, needle: Token[], m: Matcher ): number {
+	let score = widthScore( textWidth( text, DESCRIPTION_FONT_SIZE ), DESCRIPTION_MAX_WIDTH ) + 20;
+	if ( needle.length && m.has( text, needle ) ) {
+		score += 35;
+	}
+	if ( /[.!?]$/.test( text ) && ! text.endsWith( '...' ) ) {
+		score += 5;
+	}
+	return Math.min( 100, score );
+}
+
+/** The score of any text, for instance one written by AI: the same figure the rule-based variants carry. */
+export function scoreSuggestion( kind: 'title' | 'description', text: string, input: Pick<SuggestInput, 'locale' | 'keyword'> ): number {
+	const m = createMatcher( language( input.locale ) );
+	const needle = m.meaning( clean( input.keyword ) );
+	return 'title' === kind ? titleScore( clean( text ), needle, m ) : descriptionScore( clean( text ), needle, m );
+}
+
 function collect( list: [ string, string ][], size: number, score: ( text: string ) => number ): Suggestion[] {
 	const seen = new Set<string>();
 	const out: Suggestion[] = [];
@@ -215,14 +233,5 @@ export function suggestDescriptions( input: SuggestInput ): Suggestion[] {
 		}
 	}
 
-	return collect( list, DESCRIPTION_FONT_SIZE, ( text ) => {
-		let score = widthScore( textWidth( text, DESCRIPTION_FONT_SIZE ), max ) + 20;
-		if ( needle.length && m.has( text, needle ) ) {
-			score += 35;
-		}
-		if ( /[.!?]$/.test( text ) && ! text.endsWith( '...' ) ) {
-			score += 5;
-		}
-		return Math.min( 100, score );
-	} );
+	return collect( list, DESCRIPTION_FONT_SIZE, ( text ) => descriptionScore( text, needle, m ) );
 }
