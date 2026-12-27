@@ -149,6 +149,44 @@ check( 'acf text escaped', str_contains( $acf, 'Short &lt;b&gt;text' ) );
 check( 'acf wysiwyg and repeater', str_contains( $acf, '<p>Rich</p>' ) && str_contains( $acf, 'Row one' ) && str_contains( $acf, 'Row two' ) );
 check( 'acf image left out', ! str_contains( $acf, '12' ) );
 
+// The bulk editor scores with what the panel has: featured image, keyword use, product data.
+define( 'ARRAY_A', 'ARRAY_A' );
+function _prime_post_caches( $ids, $terms = true, $meta = true ) {}
+function wp_get_attachment_url( $id ) { return "https://example.test/img/{$id}.jpg"; }
+function get_edit_post_link( $id, $context = 'display' ) { return ''; }
+$GLOBALS['wpdb'] = new class() {
+	public $prefix = 'wp_', $asked = 0;
+	public function prepare( $sql, ...$args ) { return $sql; }
+	public function query( $sql ) { return 1; }
+	public function get_results( $sql, $output = null ) {
+		++$this->asked;
+		return array(
+			array( 'keyword_hash' => md5( 'own word' ), 'total' => '1', 'first' => 'post:21' ),
+			array( 'keyword_hash' => md5( 'shared' ), 'total' => '2', 'first' => 'post:21' ),
+		);
+	}
+};
+foreach ( array( 21 => 'own word', 22 => 'shared', 23 => '' ) as $id => $word ) {
+	$GLOBALS['t']['posts'][ $id ] = new WP_Post( array( 'ID' => $id, 'post_type' => 23 === $id ? 'product' : 'post', 'post_title' => "P{$id}", 'comment_status' => 'open' ) );
+	$GLOBALS['t']['caps'][]       = array( 'edit_post', $id );
+	if ( '' !== $word ) {
+		Meta::update( 'post', $id, array( 'keywords' => array( $word ) ) );
+	}
+}
+update_post_meta( 21, '_thumbnail_id', 150 );
+update_post_meta( 150, '_wp_attachment_image_alt', 'A house' );
+Meta::update( 'post', 23, array( 'schema' => array( array( 'id' => 's1', 'type' => 'Product', 'data' => array() ) ) ) );
+$items = ( new \UxStudio\Seo\Rest\EditorController() )->content( new WP_REST_Request( array(), array( 'kind' => 'post', 'ids' => '21,22,23' ) ) );
+$items = $items instanceof WP_REST_Response ? ( $items->data['data'] ?? $items->data ) : $items;
+is_same( 'featured image with alt', array( array( 'src' => 'https://example.test/img/150.jpg', 'alt' => 'A house' ) ), $items[0]['images'] );
+is_same( 'no image', array(), $items[1]['images'] );
+is_same( 'keyword of this page only', false, $items[0]['keywordUsedElsewhere'] );
+is_same( 'keyword used elsewhere', true, $items[1]['keywordUsedElsewhere'] );
+check( 'no keyword, no verdict', ! array_key_exists( 'keywordUsedElsewhere', $items[2] ) );
+is_same( 'product data', array( 'reviewsEnabled' => true, 'hasSchema' => true ), $items[2]['product'] );
+check( 'only products', ! isset( $items[0]['product'] ) );
+is_same( 'one keyword query for the batch', 1, $GLOBALS['wpdb']->asked );
+
 // Autosave request (last: the constant stays).
 define( 'DOING_AUTOSAVE', true );
 $post( array( 'title' => 'Autosaved' ) );

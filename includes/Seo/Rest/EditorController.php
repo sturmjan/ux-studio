@@ -199,25 +199,94 @@ final class EditorController extends Controller {
 		$kind = $this->kind( $request );
 		$ids  = array_slice( array_filter( array_map( 'intval', explode( ',', (string) $request->get_param( 'ids' ) ) ) ), 0, 50 );
 		$this->prime( $kind, $ids );
+		$ids  = array_values( array_filter( $ids, static fn ( int $id ): bool => current_user_can( 'edit_' . $kind, $id ) ) );
+		$meta = array();
+		foreach ( $ids as $id ) {
+			$meta[ $id ] = Meta::get( $kind, $id );
+		}
+		$thumbnails = array();
+		if ( 'post' === $kind ) {
+			foreach ( $ids as $id ) {
+				$thumbnails[ $id ] = (int) get_post_thumbnail_id( get_post( $id ) );
+			}
+			_prime_post_caches( array_values( array_filter( $thumbnails ) ), false, true );
+		}
+		$used = $this->used_keywords( $kind, $meta );
+
+		// The same input the panel gives the analysis, so both arrive at the same score.
 		$out = array();
 		foreach ( $ids as $id ) {
-			if ( ! current_user_can( 'edit_' . $kind, $id ) ) {
-				continue;
-			}
-			$row    = $this->row( $kind, $id );
-			$object = 'post' === $kind ? get_post( $id ) : get_term( $id );
-			$out[]  = array(
+			$row     = $this->row( $kind, $id );
+			$object  = 'post' === $kind ? get_post( $id ) : get_term( $id );
+			$type    = 'term' === $kind ? 'term' : ( in_array( $row['subtype'], array( 'page', 'product' ), true ) ? $row['subtype'] : 'post' );
+			$image   = empty( $thumbnails[ $id ] ) ? '' : (string) wp_get_attachment_url( $thumbnails[ $id ] );
+			$keyword = (string) ( $meta[ $id ]['keywords'][0] ?? '' );
+			$item    = array(
 				'id'          => $id,
-				'type'        => 'term' === $kind ? 'term' : ( in_array( $row['subtype'], array( 'page', 'product' ), true ) ? $row['subtype'] : 'post' ),
+				'type'        => $type,
 				'title'       => $row['resolvedTitle'],
 				'description' => $row['resolvedDescription'],
-				'url'         => $row['url'],
-				'keywords'    => Meta::get( $kind, $id )['keywords'],
+				'url'         => (string) ( $meta[ $id ]['canonical'] ?: $row['url'] ),
+				'keywords'    => $meta[ $id ]['keywords'],
 				'content'     => 'post' === $kind ? (string) $object->post_content . Content::acf( $id ) : (string) $object->description,
 				'score'       => $row['score'],
+				'locale'      => get_locale(),
+				'siteUrl'     => home_url( '/' ),
+				'images'      => '' === $image ? array() : array(
+					array(
+						'src' => $image,
+						'alt' => (string) get_post_meta( $thumbnails[ $id ], '_wp_attachment_image_alt', true ),
+					),
+				),
 			);
+			if ( '' !== $keyword ) {
+				$item['keywordUsedElsewhere'] = ! empty( $used[ $id ] );
+			}
+			if ( 'product' === $type ) {
+				$item['product'] = array( 'reviewsEnabled' => 'open' === $object->comment_status );
+				if ( in_array( 'Product', array_column( (array) $meta[ $id ]['schema'], 'type' ), true ) ) {
+					$item['product']['hasSchema'] = true;
+				}
+			}
+			$out[] = $item;
 		}
 		return $this->ok( $out );
+	}
+
+	/**
+	 * Which of these objects share their first keyword with another one. One query for the whole batch.
+	 *
+	 * @param string $kind post|term.
+	 * @param array  $meta Id => meta of the object.
+	 * @return array<int, bool>
+	 */
+	private function used_keywords( string $kind, array $meta ): array {
+		global $wpdb;
+		$hashes = array();
+		foreach ( $meta as $id => $data ) {
+			$keyword = mb_strtolower( sanitize_text_field( (string) ( $data['keywords'][0] ?? '' ) ) );
+			if ( '' !== $keyword ) {
+				$hashes[ $id ] = md5( $keyword );
+			}
+		}
+		if ( ! $hashes ) {
+			return array();
+		}
+		Index::ensure();
+		$unique  = array_values( array_unique( $hashes ) );
+		$holders = implode( ',', array_fill( 0, count( $unique ), '%s' ) );
+		$found   = (array) $wpdb->get_results(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+			$wpdb->prepare( "SELECT keyword_hash, COUNT(*) AS total, MIN(CONCAT(object_type, ':', object_id)) AS first FROM {$wpdb->prefix}uxstudio_seo_index WHERE keyword_hash IN ({$holders}) GROUP BY keyword_hash", $unique ),
+			ARRAY_A
+		);
+		$by_hash = array_column( $found, null, 'keyword_hash' );
+		$out     = array();
+		foreach ( $hashes as $id => $hash ) {
+			$row        = $by_hash[ $hash ] ?? null;
+			$out[ $id ] = $row && ( (int) $row['total'] > 1 || "{$kind}:{$id}" !== $row['first'] );
+		}
+		return $out;
 	}
 
 	public function keyword( WP_REST_Request $request ) {

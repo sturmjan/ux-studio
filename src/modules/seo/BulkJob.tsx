@@ -9,6 +9,7 @@ import { api, queryClient } from '../../app/api';
 import { type Item, type Job, statusLabel } from './ai';
 import { Loading } from './Common';
 import { EMPTY_REVIEW, ItemsTable, type Review, isTicked } from './ItemsTable';
+import { cleanSelection, forgetDecided } from './pure';
 
 const PAGE = 50;
 const BUSY = [ 'scanning', 'running', 'applying' ];
@@ -19,12 +20,12 @@ interface Decision {
 	edits?: Record< number, string >;
 }
 
-/** Ids of every proposal without a warning, over all pages. */
-async function cleanIds( job: number ): Promise< number[] > {
+/** Ids of every proposal without a warning and not unticked, over all pages. */
+async function cleanIds( job: number, ticked: Review[ 'ticked' ] ): Promise< number[] > {
 	const ids: number[] = [];
 	for ( let after = 0; ; ) {
 		const batch = await api< Item[] >( `seo/ai/jobs/${ job }/items?status=proposed&after=${ after }&limit=500` );
-		ids.push( ...batch.filter( ( i ) => ! i.flags.length ).map( ( i ) => i.id ) );
+		ids.push( ...cleanSelection( batch, ticked ) );
 		const last = batch[ batch.length - 1 ];
 		if ( batch.length < 500 || ! last ) {
 			return ids;
@@ -79,18 +80,20 @@ export default function BulkJob( { id, onBack }: { id: number; onBack: () => voi
 	} );
 	const decide = useMutation( {
 		mutationFn: ( { verb, body }: { verb: 'approve' | 'reject'; body: Decision } ) => api( `seo/ai/jobs/${ id }/${ verb }`, { method: 'POST', body: JSON.stringify( body ) } ),
-		onSuccess: () => {
-			setReview( EMPTY_REVIEW );
+		onSuccess: ( _data, { body } ) => {
+			setReview( ( current ) => forgetDecided( current, body.items ?? [] ) );
 			setCursors( [ 0 ] );
 		},
 		onSettled: refresh,
 	} );
 	const approveClean = useMutation( {
 		mutationFn: async () => {
-			const ids = await cleanIds( id );
+			const ids = await cleanIds( id, review.ticked );
 			// Rows edited here keep the edit.
 			await api( `seo/ai/jobs/${ id }/approve`, { method: 'POST', body: JSON.stringify( { items: ids, edits: review.edits } ) } );
+			return ids;
 		},
+		onSuccess: ( ids ) => setReview( ( current ) => forgetDecided( current, ids ) ),
 		onSettled: refresh,
 	} );
 	const undo = useMutation( { mutationFn: ( ids?: number[] ) => revert( id, ids ), onSettled: refresh } );
