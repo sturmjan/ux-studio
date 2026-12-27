@@ -58,7 +58,7 @@ final class NewsPart implements Part {
 		return array(
 			$field( 'publication_name', 'text', __( 'Publication name in Google News', 'ux-studio' ), '' ),
 			$field( 'post_types', 'list', __( 'Content types with news', 'ux-studio' ), array( 'post' ) ),
-			$field( 'excluded_terms', 'text', __( 'IDs of categories and tags without news', 'ux-studio' ), '' ),
+			$field( 'excluded_terms', 'text', __( 'Categories and tags without news', 'ux-studio' ), '' ),
 			$field( 'article_type', 'toggle', __( 'Mark these content types as news articles', 'ux-studio' ), true ),
 		);
 	}
