@@ -8,6 +8,7 @@
 namespace UxStudio\Core\Migration\Sources;
 
 use UxStudio\Modules\Redirects\Url;
+use UxStudio\Seo\Compat\CompatPart;
 use UxStudio\Seo\Compat\VariableConverter;
 
 defined( 'ABSPATH' ) || exit;
@@ -150,6 +151,12 @@ final class YoastSource extends AbstractSeoSource {
 					$entry['schema'] = $page;
 				}
 				$t['pt'][ $m[1] ] = $entry;
+			}
+		}
+		// The taxonomy whose terms the breadcrumbs follow (0 = not chosen).
+		foreach ( $titles as $key => $value ) {
+			if ( preg_match( '/^post_types-(.+)-maintax$/', (string) $key, $m ) && is_string( $value ) && '' !== $value && '0' !== $value ) {
+				$t['pt'][ $m[1] ]['primary_taxonomy'] = $value;
 			}
 		}
 
@@ -298,7 +305,8 @@ final class YoastSource extends AbstractSeoSource {
 			'social'      => self::on( $social['opengraph'] ?? true ) || self::on( $social['twitter'] ?? true ),
 			'sitemap'     => self::on( $wpseo['enable_xml_sitemap'] ?? true ),
 			'schema'      => self::on( $wpseo['enable_schema'] ?? true ),
-			'breadcrumbs' => self::on( $titles['breadcrumbs-enable'] ?? false ),
+			// A theme that declares support shows them even with the setting off.
+			'breadcrumbs' => self::on( $titles['breadcrumbs-enable'] ?? false ) || CompatPart::theme_breadcrumbs( VariableConverter::YOAST ),
 			'urls'        => self::on( $titles['stripcategorybase'] ?? false ) || self::on( $titles['disable-attachment'] ?? false ),
 			'compat'      => true,
 		);
@@ -634,6 +642,16 @@ final class YoastSource extends AbstractSeoSource {
 		}
 		if ( $cleanup ) {
 			$rows[] = self::finding( 'unmapped', 'cannot', __( 'Cleanup of the page head and feeds', 'ux-studio' ), '', count( $cleanup ), $cleanup );
+		}
+		$titles  = $this->y( 'wpseo_titles' );
+		$dropped = array_values(
+			array_filter(
+				array( 'breadcrumbs-prefix', 'breadcrumbs-boldlast', 'forcerewritetitle', 'disable-post_format' ),
+				static fn ( string $key ): bool => ! empty( $titles[ $key ] )
+			)
+		);
+		if ( $dropped ) {
+			$rows[] = self::finding( 'settings-dropped', 'cannot', __( 'Settings without a counterpart', 'ux-studio' ), '', count( $dropped ), $dropped );
 		}
 		$stale = 0;
 		foreach ( $this->terms() as $id => $entries ) {

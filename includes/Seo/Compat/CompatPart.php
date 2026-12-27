@@ -19,6 +19,17 @@ defined( 'ABSPATH' ) || exit;
  */
 final class CompatPart implements Part {
 
+	/** Theme support that switches breadcrumbs on in the old plugins. */
+	private const THEME_SUPPORT = array(
+		VariableConverter::RANK_MATH => 'rank-math-breadcrumbs',
+		VariableConverter::YOAST     => 'yoast-seo-breadcrumbs',
+	);
+
+	/** Does the theme ask for the breadcrumbs of this plugin? */
+	public static function theme_breadcrumbs( string $origin ): bool {
+		return isset( self::THEME_SUPPORT[ $origin ] ) && function_exists( 'current_theme_supports' ) && current_theme_supports( self::THEME_SUPPORT[ $origin ] );
+	}
+
 	public static function boot(): void {
 		if ( '' !== Coexist::other_plugin() ) {
 			return;
@@ -54,7 +65,11 @@ final class CompatPart implements Part {
 			$usage = (array) get_option( Usage::OPTION, array() );
 		}
 		$origin = (string) ( $usage['origin'] ?? '' );
-		return '' !== $origin ? array( $origin ) : array( VariableConverter::RANK_MATH, VariableConverter::YOAST );
+		if ( '' === $origin ) {
+			return array( VariableConverter::RANK_MATH, VariableConverter::YOAST );
+		}
+		// A theme may still call the functions of the other plugin, which it declared support for.
+		return array_values( array_unique( array_merge( array( $origin ), array_filter( array_keys( self::THEME_SUPPORT ), array( self::class, 'theme_breadcrumbs' ) ) ) ) );
 	}
 
 	/** Blocks, shortcodes and template functions. */

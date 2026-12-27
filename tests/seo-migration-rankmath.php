@@ -290,4 +290,78 @@ check( 'robots: real differences stay', $text( 'index, max-snippet:120' ) !== $t
 $head = RankMathSource::read_head( '<title>A &amp; B</title><meta name="description" content="D"><meta name="robots" content="follow, index, max-snippet:-1"><link rel="canonical" href="https://example.test/a/"><meta property="og:type" content="article"><script type="application/ld+json">{"@graph":[{"@type":"WebPage"},{"@type":"Organization"}]}</script>' );
 check( 'page head is read', 'A & B' === $head['title'] && 'index, follow' === $head['robots'] && 'article' === $head['og']['og:type'] && array( 'WebPage', 'Organization' ) === $head['schema'], json_encode( $head ) );
 
+/* ── Shop addresses without bases: carried over, switched on, flushed, and undone ── */
+if ( ! function_exists( 'wc_get_product' ) ) {
+	function wc_get_product( $id ) { return null; }
+	function wc_get_page_id( $page ) { return 0; }
+	function current_theme_supports( $feature ) { return in_array( $feature, $GLOBALS['uxs_supports'] ?? array(), true ); }
+}
+function shop_fixtures( array $general, array $modules = array( 'woocommerce', 'sitemap' ) ): void {
+	fixtures( 2, 1, 1 );
+	Site::$hooks = array();
+	Site::$options['rank_math_modules'] = $modules;
+	Site::$options['rank-math-options-general'] = $general + array( 'breadcrumbs' => 'off' );
+}
+function switch_run( string $run ): array {
+	$src = SourceRegistry::get( SLUG );
+	$act = Staging::entry( $run )['activations'] ?? array();
+	foreach ( $act as $a ) { $src->activate( $a['kind'], $a['ids'], (array) ( $a['data'] ?? array() ) ); }
+	return $act;
+}
+function undo_run( array $act ): void {
+	$src = SourceRegistry::get( SLUG );
+	foreach ( $act as $a ) { $src->deactivate( $a['kind'], $a['ids'], (array) ( $a['data'] ?? array() ) ); }
+}
+$bases = array( 'wc_remove_product_base' => 'on', 'wc_remove_category_base' => 'on', 'wc_remove_category_parent_slugs' => 'on' );
+shop_fixtures( $bases );
+$report = array_column( SourceRegistry::get( SLUG )->readiness(), null, 'id' );
+check( 'shop bases: no longer listed as lost, waiting for the switch', ! isset( $report['unmapped'] ) && ! isset( $report['product-base'] ) && in_array( 'woo', $report['deferred']['examples'] ?? array(), true ), json_encode( $report ) );
+$state = run_all();
+Site::$options['rewrite_rules'] = array( 'old' => 'rule' );
+$act = switch_run( $state['id'] );
+$run_option = (array) get_option( 'uxstudio_seo_runtime', array() );
+check( 'shop bases: saved, part on and in the runtime after the switch', true === ( $run_option['woo']['remove_product_base'] ?? null ) && true === ( $run_option['woo']['remove_category_base'] ?? null ) && true === ( $run_option['woo']['remove_parent_slugs'] ?? null ) && true === ( $run_option['parts']['woo'] ?? null ) && ! isset( get_option( 'uxstudio_seo_deferred', array() )['woo'] ), json_encode( $run_option ) );
+check( 'shop bases: rewrite rules are dropped at the switch', ! isset( Site::$options['rewrite_rules'] ) );
+Site::$options['rewrite_rules'] = array( 'by' => 'the old plugin' );
+do_action( 'shutdown' );
+check( 'shop bases: and once more at the end of that request', ! isset( Site::$options['rewrite_rules'] ) );
+Site::$options['rewrite_rules'] = array( 'ours' => 'rule' );
+undo_run( $act );
+$run_option = (array) get_option( 'uxstudio_seo_runtime', array() );
+check( 'shop bases: undo switches the output and the part off and flushes', empty( $run_option['enabled'] ) && empty( $run_option['parts']['woo'] ) && ! isset( Site::$options['rewrite_rules'] ), json_encode( $run_option ) );
+// A second switch after the undo: nothing waits any more, the values still reach the runtime.
+Site::$hooks = array();
+switch_run( $state['id'] );
+$run_option = (array) get_option( 'uxstudio_seo_runtime', array() );
+check( 'shop bases: a second switch keeps them', true === ( $run_option['woo']['remove_product_base'] ?? null ), json_encode( $run_option ) );
+
+shop_fixtures( $bases, array( 'sitemap' ) );
+$state = run_all();
+check( 'shop bases: not carried without the WooCommerce module', ! isset( get_option( 'uxstudio_seo_deferred', array() )['woo'] ) );
+shop_fixtures( $bases );
+Site::$options['woocommerce_permalinks'] = array( 'product_base' => '/shop/%product_cat%' );
+$report = array_column( SourceRegistry::get( SLUG )->readiness(), null, 'id' );
+$state  = run_all();
+$woo    = get_option( 'uxstudio_seo_deferred', array() )['woo'] ?? array();
+check( 'shop bases: the category in a product address is reported, the rest moved', 'cannot' === ( $report['product-base']['status'] ?? '' ) && ! isset( $woo['remove_product_base'] ) && true === ( $woo['remove_category_base'] ?? null ), json_encode( array( $woo, $report['product-base'] ?? null ) ) );
+
+/* ── Settings without a counterpart, theme support ── */
+shop_fixtures( array( 'breadcrumbs_prefix' => 'You are here', 'breadcrumbs_home_link' => 'https://example.test/x/' ) );
+Site::$options['rank-math-options-sitemap'] = array( 'include_featured_image' => 'on', 'html_sitemap' => 'on', 'html_sitemap_display' => 'shortcode' );
+$report = array_column( SourceRegistry::get( SLUG )->readiness(), null, 'id' );
+check( 'dropped: only what is really lost', array( 'breadcrumbs_prefix', 'breadcrumbs_home_link' ) === ( $report['unmapped']['examples'] ?? null ), json_encode( $report['unmapped'] ?? null ) );
+Site::$options['rank-math-options-sitemap']['html_sitemap_display'] = 'page';
+$report = array_column( SourceRegistry::get( SLUG )->readiness(), null, 'id' );
+check( 'dropped: an HTML sitemap on a chosen page is listed', in_array( 'html_sitemap', $report['unmapped']['examples'] ?? array(), true ) );
+$state = run_all();
+$data  = Staging::entry( $state['id'] )['activations'];
+$parts = array_column( $data, 'data' )[0]['output'] ?? array();
+check( 'breadcrumbs off and no theme support: part stays off', false === ( $parts['breadcrumbs'] ?? null ), json_encode( $data ) );
+$GLOBALS['uxs_supports'] = array( 'rank-math-breadcrumbs' );
+shop_fixtures( array() );
+$state = run_all();
+$parts = array_column( Staging::entry( $state['id'] )['activations'], 'data' )[0]['output'] ?? array();
+check( 'a theme with support keeps its breadcrumbs', true === ( $parts['breadcrumbs'] ?? null ), json_encode( $parts ) );
+$GLOBALS['uxs_supports'] = array();
+
 finish();

@@ -252,7 +252,17 @@ function maybe_serialize( $v ) { return is_array( $v ) || is_object( $v ) ? seri
 /* ── Hooks ── */
 function add_filter( $hook, $cb, $priority = 10, $args = 1 ) { Site::$hooks[ $hook ][ $priority ][] = array( $cb, $args ); return true; }
 function add_action( $hook, $cb, $priority = 10, $args = 1 ) { return add_filter( $hook, $cb, $priority, $args ); }
-function has_filter( $hook ) { return ! empty( Site::$hooks[ $hook ] ); }
+function has_filter( $hook, $cb = false ) {
+	if ( false === $cb ) { return ! empty( Site::$hooks[ $hook ] ); }
+	foreach ( Site::$hooks[ $hook ] ?? array() as $priority => $list ) {
+		foreach ( $list as $entry ) { if ( $entry[0] === $cb ) { return $priority; } }
+	}
+	return false;
+}
+function remove_filter( $hook, $cb, $priority = 10 ) {
+	foreach ( Site::$hooks[ $hook ][ $priority ] ?? array() as $i => $entry ) { if ( $entry[0] === $cb ) { unset( Site::$hooks[ $hook ][ $priority ][ $i ] ); } }
+	return true;
+}
 function apply_filters( $hook, $value, ...$rest ) {
 	if ( empty( Site::$hooks[ $hook ] ) ) { return $value; }
 	$all = Site::$hooks[ $hook ];
