@@ -21,13 +21,21 @@ use UxStudio\Modules\Redirects\Importer;
 use UxStudio\Modules\Redirects\Module as RedirectsModule;
 use UxStudio\Modules\Redirects\Repository;
 use UxStudio\Seo\Coexist;
+use UxStudio\Seo\Compat\Blocks;
 use UxStudio\Seo\Compat\SwitchState;
 use UxStudio\Seo\Compat\Usage;
 use UxStudio\Seo\Compat\VariableConverter;
 use UxStudio\Seo\Config;
 use UxStudio\Seo\Context;
+use UxStudio\Seo\Local\Entity;
 use UxStudio\Seo\Meta;
 use UxStudio\Seo\Resolver;
+use UxStudio\Seo\Schema\Edd;
+use UxStudio\Seo\Schema\Graph;
+use UxStudio\Seo\Schema\SchemaPart;
+use UxStudio\Seo\Video\VideoPart;
+use UxStudio\Seo\Woo\ProductOutput;
+use UxStudio\Seo\Woo\WooPart;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -933,8 +941,69 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 					'og:image'       => (string) ( $og['image']['url'] ?? '' ),
 				)
 			),
-			'schema'      => array(),
+			'schema'      => $this->computed_types( $context, $resolver ),
 		);
+	}
+
+	/**
+	 * The @type list the structured data of a page will have after the switch.
+	 *
+	 * @return string[]
+	 */
+	private function computed_types( Context $context, Resolver $resolver ): array {
+		$parts = $this->parts();
+		if ( empty( $parts['schema'] ) ) {
+			return array();
+		}
+		// With the SEO module off nothing is booted: take the public values and additions of the parts for this once.
+		$runtime = array( array( Entity::class, 'runtime' ), array( SchemaPart::class, 'runtime' ) );
+		if ( false === has_filter( 'uxstudio_seo_runtime', $runtime[1] ) ) {
+			foreach ( $runtime as $callback ) {
+				add_filter( 'uxstudio_seo_runtime', $callback, 10, 2 );
+			}
+			Config::compile();
+		}
+		$wanted = array( array( array( Edd::class, 'graph' ), 10 ) );
+		if ( ! empty( $parts['woo'] ) && WooPart::active() ) {
+			$wanted[] = array( array( ProductOutput::class, 'graph' ), 10 );
+		}
+		if ( ! empty( $parts['video'] ) ) {
+			$wanted[] = array( array( VideoPart::class, 'graph' ), 20 );
+		}
+		if ( ! empty( $parts['compat'] ) ) {
+			$wanted[] = array( array( Blocks::class, 'schema_graph' ), 20 );
+		}
+		$added = array();
+		foreach ( $wanted as list( $callback, $priority ) ) {
+			if ( false === has_filter( 'uxstudio_seo_schema_graph', $callback ) ) {
+				add_filter( 'uxstudio_seo_schema_graph', $callback, $priority, 2 );
+				$added[] = array( $callback, $priority );
+			}
+		}
+		$types = array();
+		self::schema_types( Graph::build( $context, $resolver ), $types );
+		foreach ( $added as list( $callback, $priority ) ) {
+			remove_filter( 'uxstudio_seo_schema_graph', $callback, $priority );
+		}
+		return array_values( array_unique( $types ) );
+	}
+
+	/**
+	 * Every @type of a structured data tree, one node may have several.
+	 *
+	 * @param array<mixed> $data  Tree.
+	 * @param string[]     $types Collected, by reference.
+	 */
+	private static function schema_types( array $data, array &$types ): void {
+		foreach ( $data as $key => $value ) {
+			if ( '@type' === $key ) {
+				foreach ( (array) $value as $type ) {
+					$types[] = (string) $type;
+				}
+			} elseif ( is_array( $value ) ) {
+				self::schema_types( $value, $types );
+			}
+		}
 	}
 
 	/** Directives that matter, in one order (limits such as max-snippet differ only in writing). */
@@ -990,14 +1059,7 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 			foreach ( $blocks[1] as $json ) {
 				$data = json_decode( trim( $json ), true );
 				if ( is_array( $data ) ) {
-					array_walk_recursive(
-						$data,
-						static function ( $value, $key ) use ( &$page ): void {
-							if ( '@type' === $key ) {
-								$page['schema'][] = (string) $value;
-							}
-						}
-					);
+					self::schema_types( $data, $page['schema'] );
 				}
 			}
 		}

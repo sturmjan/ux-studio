@@ -103,4 +103,17 @@ Config::update( 'entity', array( 'site_name' => 'Chalupy', 'site_alternate_name'
 is_same( 'website name of the setting', array( 'Chalupy', 'Chalupy CZ' ), $site() );
 is_same( 'og:site_name too', 'Chalupy', ( new Resolver( Context::for_post( 10 ) ) )->og()['site_name'] ?? null );
 
+/* Comparison before the switch: the @type list the page will have. */
+$url = 'https://example.test/hello-world/';
+$GLOBALS['t']['options']['rank_math_modules'] = array( 'rich-snippet' );
+$GLOBALS['t']['options']['uxstudio_seo_compare_ctx'] = array( $url => array( 'Post', 'post', 10, '' ) );
+$GLOBALS['t']['posts'][10]->post_content = '<!-- wp:rank-math/faq-block {"questions":[{"title":"Q","content":"A","visible":true}]} /-->';
+$types = ( new RankMathSource( 'seo-by-rank-math' ) )->capture_page( $url, 'after' )['schema'];
+check( 'computed types of the new page', ! array_diff( array( 'WebSite', 'WebPage', 'Organization', 'BlogPosting', 'FAQPage', 'Question', 'Answer' ), $types ) && count( $types ) === count( array_unique( $types ) ), $types );
+is_same( 'the stand-ins added for it are removed again', false, has_filter( 'uxstudio_seo_schema_graph', array( \UxStudio\Seo\Compat\Blocks::class, 'schema_graph' ) ) );
+$GLOBALS['t']['options']['rank_math_modules'] = array();
+is_same( 'no structured data module, no types', array(), ( new RankMathSource( 'seo-by-rank-math' ) )->capture_page( $url, 'after' )['schema'] );
+$head = RankMathSource::read_head( '<script type="application/ld+json">{"@graph":[{"@type":["Organization","Person"]},{"@type":"WebPage","author":{"@type":"Person"}}]}</script>' );
+is_same( 'types of the old page, lists included', array( 'Organization', 'Person', 'WebPage' ), $head['schema'] );
+
 done();

@@ -33,7 +33,17 @@ function _n( $a, $b, $n, $d = '' ) { return 1 === $n ? $a : $b; }
 function add_filter( $h, $cb, $p = 10, $n = 1 ) { $GLOBALS['t']['hooks'][ $h ][ $p ][] = array( $cb, $n ); return true; }
 function add_action( $h, $cb, $p = 10, $n = 1 ) { return add_filter( $h, $cb, $p, $n ); }
 function add_shortcode( $tag, $cb ) { $GLOBALS['t']['shortcodes'][ $tag ] = $cb; }
-function has_filter( $h, $cb = false ) { return ! empty( $GLOBALS['t']['hooks'][ $h ] ); }
+function has_filter( $h, $cb = false ) {
+	if ( false === $cb ) { return ! empty( $GLOBALS['t']['hooks'][ $h ] ); }
+	foreach ( $GLOBALS['t']['hooks'][ $h ] ?? array() as $p => $list ) {
+		foreach ( $list as $c ) { if ( $c[0] === $cb ) { return $p; } }
+	}
+	return false;
+}
+function remove_filter( $h, $cb, $p = 10 ) {
+	foreach ( $GLOBALS['t']['hooks'][ $h ][ $p ] ?? array() as $i => $c ) { if ( $c[0] === $cb ) { unset( $GLOBALS['t']['hooks'][ $h ][ $p ][ $i ] ); } }
+	return true;
+}
 function remove_action( $h, $cb, $p = 10 ) { return true; }
 function apply_filters( $h, $v, ...$args ) {
 	$list = $GLOBALS['t']['hooks'][ $h ] ?? array();
