@@ -28,6 +28,10 @@ final class Meta {
 		'_uxstudio_ai_seo_keywords'    => 'keywords',
 	);
 
+	/** Keys only the old score panel writes. */
+	private const FOCUS = '_uxstudio_ai_seo_focus_keyword';
+	private const SCORE = '_uxstudio_ai_seo_score';
+
 	/** @var array<string, array> Unsaved values used for previews, "type:id" => stored shape. */
 	private static array $override = array();
 
@@ -52,19 +56,30 @@ final class Meta {
 	 * @param mixed  $value   New value.
 	 */
 	public static function on_legacy_write( $meta_id, $post_id, $key, $value ): void {
-		if ( self::$writing || ! isset( self::LEGACY[ $key ] ) || ! is_scalar( $value ) ) {
+		if ( self::$writing || ( ! isset( self::LEGACY[ $key ] ) && self::FOCUS !== $key && self::SCORE !== $key ) || ! is_scalar( $value ) ) {
 			return;
 		}
 		$stored = self::raw( 'post', (int) $post_id );
 		if ( ! $stored ) {
 			return;
 		}
-		$field = self::LEGACY[ $key ];
-		$patch = array( $field => 'keywords' === $field ? self::split_keywords( (string) $value ) : (string) $value );
-		$next  = self::sanitize( self::merge( $stored, $patch ) );
+		if ( self::SCORE === $key ) {
+			$field = 'score';
+			$patch = array( 'score' => (int) $value );
+		} elseif ( self::FOCUS === $key ) {
+			// The focus keyword is the first one; the others stay.
+			$field = 'keywords';
+			$focus = trim( (string) $value );
+			$rest  = array_slice( (array) ( $stored['keywords'] ?? array() ), 1 );
+			$patch = array( 'keywords' => '' === $focus ? $rest : array_values( array_unique( array_merge( array( $focus ), $rest ) ) ) );
+		} else {
+			$field = self::LEGACY[ $key ];
+			$patch = array( $field => 'keywords' === $field ? self::split_keywords( (string) $value ) : (string) $value );
+		}
+		$next = self::sanitize( self::merge( $stored, $patch ) );
 		if ( $next !== $stored ) {
 			// A person typed it: bulk AI jobs must not take it for their own text.
-			if ( 'keywords' !== $field && isset( $next['source'] ) ) {
+			if ( ( 'title' === $field || 'description' === $field ) && isset( $next['source'] ) ) {
 				$next['source'] = 'manual';
 			}
 			self::$writing = true;
@@ -251,6 +266,17 @@ final class Meta {
 	 * Keep the legacy post keys in step for the fields the patch touched.
 	 */
 	private static function mirror( int $id, array $patch, array $next ): void {
+		// The old panel reads these two; keep them only where it has been used or has something to show.
+		foreach ( array( 'keywords' => array( self::FOCUS, (string) ( $next['keywords'][0] ?? '' ) ), 'score' => array( self::SCORE, (string) ( $next['score'] ?? '' ) ) ) as $field => $pair ) {
+			if ( ! array_key_exists( $field, $patch ) ) {
+				continue;
+			}
+			if ( '' === $pair[1] ) {
+				delete_post_meta( $id, $pair[0] );
+			} else {
+				update_post_meta( $id, $pair[0], wp_slash( $pair[1] ) );
+			}
+		}
 		foreach ( self::LEGACY as $legacy => $field ) {
 			if ( ! array_key_exists( $field, $patch ) ) {
 				continue;
@@ -262,9 +288,6 @@ final class Meta {
 			}
 			if ( '' === $value ) {
 				delete_post_meta( $id, $legacy );
-				if ( 'keywords' === $field ) {
-					delete_post_meta( $id, '_uxstudio_ai_seo_focus_keyword' );
-				}
 			} else {
 				update_post_meta( $id, $legacy, wp_slash( $value ) );
 			}

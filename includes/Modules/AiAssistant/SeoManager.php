@@ -128,8 +128,10 @@ final class SeoManager {
 	 */
 	public static function has_seo_title( int $post_id ): bool {
 		$plugin_keys = self::plugin_meta_keys( self::detect_seo_plugin() );
-		$key         = $plugin_keys['title'] ?? self::META_TITLE;
-		return '' !== (string) get_post_meta( $post_id, $key, true );
+		if ( isset( $plugin_keys['title'] ) ) {
+			return '' !== (string) get_post_meta( $post_id, $plugin_keys['title'], true );
+		}
+		return '' !== (string) Meta::get( 'post', $post_id )['title'];
 	}
 
 	/**

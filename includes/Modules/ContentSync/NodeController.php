@@ -1185,14 +1185,15 @@ final class NodeController {
 		// on sites that already run Yoast/Rank Math/SEOPress.
 		if ( ( isset( $data['meta_title'] ) || isset( $data['meta_desc'] ) || isset( $data['focus_keyword'] ) )
 			&& class_exists( \UxStudio\Modules\AiAssistant\SeoManager::class ) ) {
-			\UxStudio\Modules\AiAssistant\SeoManager::save_meta(
-				$post_id,
-				array(
-					'seo_title'       => (string) ( $data['meta_title'] ?? '' ),
-					'seo_description' => (string) ( $data['meta_desc'] ?? '' ),
-					'seo_keywords'    => (string) ( $data['focus_keyword'] ?? '' ),
-				)
-			);
+			// Only what the hub sent: a missing field must not empty the stored one. The hub's text counts as written
+			// by a person, so bulk AI jobs leave it alone.
+			$seo = array();
+			foreach ( array( 'meta_title' => 'seo_title', 'meta_desc' => 'seo_description', 'focus_keyword' => 'seo_keywords' ) as $from => $to ) {
+				if ( isset( $data[ $from ] ) ) {
+					$seo[ $to ] = (string) $data[ $from ];
+				}
+			}
+			\UxStudio\Modules\AiAssistant\SeoManager::save_meta( $post_id, $seo, 'manual' );
 		}
 	}
 
