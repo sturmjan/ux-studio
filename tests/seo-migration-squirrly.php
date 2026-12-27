@@ -76,7 +76,7 @@ function row( int $id, string $hash, array $post, array $seo, string $url = '' )
 
 function options( array $change = array() ): string {
 	return json_encode( array_replace( array(
-		'sq_use' => 1,
+		'sq_use' => 0, // Has no effect on the public site.
 		'sq_auto_metas' => 1,
 		'sq_auto_pattern' => 1,
 		'sq_auto_sitemap' => 1,

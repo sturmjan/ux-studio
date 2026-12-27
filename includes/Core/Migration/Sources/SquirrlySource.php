@@ -46,7 +46,7 @@ final class SquirrlySource extends AbstractSeoSource {
 	);
 
 	/** Flags of the plugin that are on when nothing is stored; all others are off. */
-	private const ON_BY_DEFAULT = array( 'sq_use', 'sq_auto_title', 'sq_auto_description', 'sq_auto_keywords', 'sq_auto_canonical', 'sq_auto_noindex', 'sq_auto_redirects', 'sq_auto_indexnow', 'sq_auto_llms', 'sq_jsonld_breadcrumbs', 'sq_sitemap_exclude_noindex' );
+	private const ON_BY_DEFAULT = array( 'sq_auto_title', 'sq_auto_description', 'sq_auto_keywords', 'sq_auto_canonical', 'sq_auto_noindex', 'sq_auto_redirects', 'sq_auto_indexnow', 'sq_auto_llms', 'sq_jsonld_breadcrumbs', 'sq_sitemap_exclude_noindex' );
 
 	/** Structured data types UX1 Studio prints by itself. */
 	private const PLAIN_SCHEMA = array( 'website', 'article', 'newsarticle', 'profile', 'product', 'organization', 'person' );
@@ -99,11 +99,9 @@ final class SquirrlySource extends AbstractSeoSource {
 		return $this->options_of_plugin()[ $key ] ?? $fallback;
 	}
 
-	/** Is a feature switched on? Nothing works with the master switch off. */
+	/** Is a feature switched on? The old switch sq_use is not asked: the plugin reads it in the administration only. */
 	private function on( string $flag ): bool {
-		$value = static fn ( $stored, string $key ): bool => ! empty( $stored ?? in_array( $key, self::ON_BY_DEFAULT, true ) );
-		$all   = $this->options_of_plugin();
-		return $value( $all['sq_use'] ?? null, 'sq_use' ) && $value( $all[ $flag ] ?? null, $flag );
+		return ! empty( $this->options_of_plugin()[ $flag ] ?? in_array( $flag, self::ON_BY_DEFAULT, true ) );
 	}
 
 	/** Titles, descriptions, canonical and robots are printed only with the "metas" feature. */
