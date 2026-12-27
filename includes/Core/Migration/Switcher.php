@@ -129,7 +129,8 @@ final class Switcher {
 			$source = SourceRegistry::get( $id );
 			foreach ( $source ? $source->plugin_slugs() : array() as $slug ) {
 				foreach ( PluginInfo::active_family( (string) $slug ) as $info ) {
-					$plugins[] = array(
+					// The free and the paid slug of a source can lead to the same plugin.
+					$plugins[ $id . '|' . $info['basename'] ] = array(
 						'basename' => $info['basename'],
 						'name'     => '' !== $info['name'] ? $info['name'] : (string) $slug,
 						'source'   => $id,
@@ -160,7 +161,7 @@ final class Switcher {
 		return array(
 			'run_id'    => $run_id,
 			'switched'  => ! empty( $record['switched'] ) && empty( $record['switch_reverted'] ),
-			'plugins'   => $plugins,
+			'plugins'   => array_values( $plugins ),
 			// Sources whose transfer is not complete: their old plugin is NOT deactivated.
 			'held'      => $split['held'],
 			'modules'   => $modules,

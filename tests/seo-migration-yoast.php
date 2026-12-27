@@ -186,14 +186,14 @@ $social = static function ( bool $premium ): array {
 		unset( Site::$options['wpseo-premium-redirects-base'] );
 	}
 	Site::$options['wpseo_titles']['social-title-post'] = '%%title%%';
-	Site::$options['wpseo_titles']['social-title-tax-category'] = '%%term_title%% Archives';
+	Site::$options['wpseo_titles']['social-title-tax-category'] = '%%term_title%% Archivy';
 	Site::$options['wpseo_titles']['social-title-page'] = '%%title%% on sale';
 	run_all();
 	$o = (array) get_option( 'uxstudio_seo', array() );
 	return array( $o['titles']['pt']['post']['og_title'] ?? '', $o['titles']['tax']['category']['og_title'] ?? '', $o['titles']['pt']['page']['og_title'] ?? '' );
 };
 $free = $social( false );
-check( 'free: untouched social defaults are not imported', '' === $free[0] && '' === $free[1] && '%title% on sale' === $free[2], json_encode( $free ) );
+check( 'free: social templates are not imported, whatever their language', '' === $free[0] && '' === $free[1] && '' === $free[2], json_encode( $free ) );
 $paid = $social( true );
 check( 'premium: social templates are imported', '%title%' === $paid[0] && '' !== $paid[1] && '%title% on sale' === $paid[2], json_encode( $paid ) );
 
