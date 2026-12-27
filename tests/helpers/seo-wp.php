@@ -325,7 +325,8 @@ function is_admin() { return 'is_admin' === ( $GLOBALS['uxs_where'] ?? '' ); }
 function wp_doing_ajax() { return 'ajax' === ( $GLOBALS['uxs_where'] ?? '' ); }
 function wp_doing_cron() { return 'cron' === ( $GLOBALS['uxs_where'] ?? '' ); }
 function is_404() { return false; }
-function home_url( $p = '' ) { return 'https://example.test' . $p; }
+function wp_parse_url( $url, $component = -1 ) { return parse_url( $url, $component ); }
+function home_url( $p = '' ) { return ( $GLOBALS['uxs_home'] ?? 'https://example.test' ) . $p; }
 
 require_once UXSTUDIO_PATH . 'includes/Autoloader.php';
 Site::reset();

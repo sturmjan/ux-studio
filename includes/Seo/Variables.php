@@ -399,7 +399,8 @@ final class Variables {
 	}
 
 	private static function primary_term_object( ?\WP_Post $post, string $taxonomy ): ?object {
-		if ( ! $post || '' === $taxonomy ) {
+		// Asking for the categories of a page would cost a query of its own on every view.
+		if ( ! $post || '' === $taxonomy || ! is_object_in_taxonomy( $post->post_type, $taxonomy ) ) {
 			return null;
 		}
 		$terms = get_the_terms( $post, $taxonomy );
@@ -422,7 +423,7 @@ final class Variables {
 
 	/** Terms of the post; args: limit=3&separator=, &exclude=1,2. */
 	private static function term_list( ?\WP_Post $post, string $taxonomy, string $args ): string {
-		$terms = $post ? get_the_terms( $post, $taxonomy ) : false;
+		$terms = $post && is_object_in_taxonomy( $post->post_type, $taxonomy ) ? get_the_terms( $post, $taxonomy ) : false;
 		if ( ! is_array( $terms ) ) {
 			return '';
 		}

@@ -7,6 +7,7 @@
 
 namespace UxStudio\Core\Migration\Sources;
 
+use UxStudio\Modules\Redirects\Url;
 use UxStudio\Seo\Compat\VariableConverter;
 
 defined( 'ABSPATH' ) || exit;
@@ -571,7 +572,8 @@ final class YoastSource extends AbstractSeoSource {
 		foreach ( $rows as $row ) {
 			$id    = (int) $row['post_id'];
 			$link  = (string) get_permalink( $id );
-			$path  = (string) parse_url( $link, PHP_URL_PATH );
+			// The rules are stored without the folder of the site (a site at example.com/blog).
+			$path  = Url::strip_home_path( (string) parse_url( $link, PHP_URL_PATH ) );
 			$query = (string) parse_url( $link, PHP_URL_QUERY );
 			$from  = $path . ( '' !== $query ? '?' . $query : '' );
 			$out[] = array(

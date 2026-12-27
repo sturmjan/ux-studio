@@ -8,7 +8,8 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { exit; }
  *   wp eval-file tests/seo-perf.php --skip-plugins=wp-mail-smtp
  *
  * Renders <head> of a post, a page, the home page and a category with the SEO parts off and on, each from a cold
- * object cache, and compares queries, time and memory. Exits non-zero over budget.
+ * object cache, and compares queries, time and memory. Off and on alternate and the fastest of many runs counts,
+ * so that a busy computer does not decide the result. Exits non-zero over budget.
  *
  * @package UxStudio
  */
@@ -19,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 use UxStudio\Seo\Coexist;
 use UxStudio\Seo\Config;
 use UxStudio\Seo\Head\MetaPart;
-use UxStudio\Seo\Social\SocialPart;
+use UxStudio\Seo\Parts;
 
 if ( ! class_exists( MetaPart::class ) ) {
 	WP_CLI::error( 'UX1 Studio with the SEO module is not loaded.' );
@@ -79,30 +80,34 @@ $render = static function ( array $args ): array {
 	);
 };
 
-$median = static function ( array $args ) use ( $render ): array {
-	$runs = array();
-	for ( $i = 0; $i < 7; $i++ ) {
-		$runs[] = $render( $args );
-	}
-	usort( $runs, static fn ( $a, $b ) => $a['ms'] <=> $b['ms'] );
-	return $runs[3];
-};
-
-// Warm up (first load of scripts and translations), then the baseline.
+// Two sets of hooks: without SEO and with every public part of it.
+$copy_hooks = static fn (): array => array_map( static fn ( $hook ) => clone $hook, $GLOBALS['wp_filter'] );
+$hooks      = array( 'off' => $copy_hooks() );
+add_filter( 'pre_option_' . Config::RUNTIME_OPTION, static fn ( $value ) => array( 'enabled' => true ) );
 foreach ( $pages as $page ) {
-	$render( $page['args'] );
+	$render( $page['args'] ); // Caches of WordPress itself must not count.
 }
-$off = array_map( static fn ( $p ) => $median( $p['args'] ), $pages );
-
-add_filter( 'pre_option_' . Config::RUNTIME_OPTION, static fn () => array( 'enabled' => true ) );
 $loaded = memory_get_usage();
-MetaPart::boot();
-SocialPart::boot();
+Parts::boot( true );
 foreach ( $pages as $page ) {
 	$render( $page['args'] );
 }
-$classes = max( 0, memory_get_usage() - $loaded );
-$on      = array_map( static fn ( $p ) => $median( $p['args'] ), $pages );
+$classes     = max( 0, memory_get_usage() - $loaded );
+$hooks['on'] = $copy_hooks();
+
+$best = array( 'off' => array(), 'on' => array() );
+foreach ( $pages as $name => $page ) {
+	for ( $i = 0; $i < 60; $i++ ) {
+		foreach ( $i % 2 ? array( 'on', 'off' ) : array( 'off', 'on' ) as $state ) {
+			$GLOBALS['wp_filter'] = array_map( static fn ( $hook ) => clone $hook, $hooks[ $state ] );
+			$run                  = $render( $page['args'] );
+			if ( ! isset( $best[ $state ][ $name ] ) || $run['ms'] < $best[ $state ][ $name ]['ms'] ) {
+				$best[ $state ][ $name ] = $run;
+			}
+		}
+	}
+}
+list( 'off' => $off, 'on' => $on ) = $best;
 
 foreach ( $pages as $name => $page ) {
 	$extra = $on[ $name ]['queries'] - $off[ $name ]['queries'];
