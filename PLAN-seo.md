@@ -402,7 +402,21 @@ příjmy, „AI Visibility" (u Rank Math samostatná placená služba), sběr st
 | Pobočky | CPT `rank_math_locations` | CPT `wpseo_locations` |
 | Ověřovací kódy, IndexNow klíč, robots.txt, RSS | ano | ano |
 
-Indexables Yoastu se neimportují (jsou to jen přepočitatelné kopie).
+Indexables Yoastu se neimportují (jsou to jen přepočitatelné kopie). Sociální šablony Yoastu se přebírají jen
+tam, kde běžel Premium: verze zdarma je ukládá (i přeložené), ale nikdy nevypisuje.
+
+### 6.3b Další pluginy (27. 12. 2026)
+
+Všechny jdou přes `AbstractSeoSource` a `includes/Seo/Compat/Foreign/`. Celý cyklus (sken, import, ověření,
+přepnutí, porovnání hlaviček devíti stránek) proběhl se skutečným pluginem zdarma, data byla zkušební.
+
+- [x] All in One SEO 5.0.7
+- [x] SEOPress 10.5.2
+- [x] The SEO Framework 5.2.3
+- [x] Slim SEO 4.11.8 (kód v hlavičce a patičce se nepřenáší, průvodce ho hlásí)
+- [x] SmartCrawl 3.17.3
+- [x] Squirrly SEO 14.2.20 (analytika, pixely a typy schématu u jednotlivého obsahu se nepřenášejí)
+- [ ] Placené verze (AIOSEO Pro, SEOPress PRO, Slim SEO Pro): čtení podle zdrojáků a testů, na webu neověřeno.
 
 ### 6.4 Převod proměnných
 
@@ -563,5 +577,7 @@ na začátku F8), veřejný repozitář (žádný cizí kód ani klíče).
 - [ ] Test výkonu v CI (dnes se pouští ručně, potřebuje běžící WordPress).
 - [ ] Joomla: volba typu schématu, index a kontrola odkazů, statistiky, AI, pobočky, ověření na Joomle 6.
 - [ ] EmDash: statistiky, kontrola externích odkazů, AI titulky, ověření na běžícím webu.
-- [ ] Zkouška migrace a měření TTFB na kopii pobytů a na jednom firemním webu (brána k ostrému nasazení).
+- [x] Zkouška migrace na kopii pobytů (27. 12. 2026, Yoast 29.1, WooCommerce, Elementor, Woodmart): 906 z 906 položek za
+      44 s, na 24 stránkách stejný titulek, popis i robots. Zbylé rozdíly: typ OG, úplnější výňatek v OG, schéma.
+- [ ] Měření TTFB na kopii pobytů v klidu a zkouška na jednom firemním webu (brána k ostrému nasazení).
 - Vynecháno, až na požádání: AMP, podcast, Web Stories, bbPress, BuddyPress, Google Trends, AdSense, telemetrie.

@@ -7,6 +7,7 @@
 
 namespace UxStudio\Core\Migration\Sources;
 
+use UxStudio\Core\Migration\PluginInfo;
 use UxStudio\Modules\Redirects\Url;
 use UxStudio\Seo\Compat\Foreign\SeoFramework;
 
@@ -43,6 +44,9 @@ final class SeoFrameworkSource extends AbstractSeoSource {
 		'_twitter_description',
 		'_tsf_twitter_card_type',
 	);
+
+	/** Keys any theme or plugin can use as well. */
+	private const GENERIC_KEYS = array( 'redirect', 'exclude_local_search', 'exclude_from_archive' );
 
 	/** Settings of the plugin that decide what the site prints and are not stored until somebody saves the page. */
 	private const DEFAULTS = array(
@@ -705,11 +709,22 @@ final class SeoFrameworkSource extends AbstractSeoSource {
 
 	/* ── Posts have no common key prefix ── */
 
+	/** Was the plugin ever here? Its option is written on activation. */
+	private function was_used(): bool {
+		return false !== get_option( self::OPTION, false ) || null !== PluginInfo::find( 'autodescription' );
+	}
+
+	/** @return string[] Keys to look for: the generic names belong to somebody else on a site without this plugin. */
+	private function post_keys(): array {
+		return $this->was_used() ? self::POST_KEYS : array_values( array_diff( self::POST_KEYS, self::GENERIC_KEYS ) );
+	}
+
 	/** @return array{0:string,1:string[]} WHERE condition of the meta keys and its arguments. */
 	private function post_where(): array {
 		global $wpdb;
-		$in = implode( ', ', array_fill( 0, count( self::POST_KEYS ), '%s' ) );
-		return array( "(meta_key IN ({$in}) OR meta_key LIKE %s)", array_merge( self::POST_KEYS, array( $wpdb->esc_like( '_primary_term_' ) . '%' ) ) );
+		$keys = $this->post_keys();
+		$in   = implode( ', ', array_fill( 0, count( $keys ), '%s' ) );
+		return array( "(meta_key IN ({$in}) OR meta_key LIKE %s)", array_merge( $keys, array( $wpdb->esc_like( '_primary_term_' ) . '%' ) ) );
 	}
 
 	/** A failed query must not look like an empty result. */
@@ -825,7 +840,7 @@ final class SeoFrameworkSource extends AbstractSeoSource {
 
 	protected function count_redirects(): int {
 		global $wpdb;
-		$posts = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value <> ''", 'redirect' ) );
+		$posts = $this->was_used() ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value <> ''", 'redirect' ) ) : 0;
 		return count( $this->other_redirects() ) + $posts;
 	}
 
@@ -852,7 +867,7 @@ final class SeoFrameworkSource extends AbstractSeoSource {
 				'rows'   => array( self::redirect_row( $other[ $i ]['origin'], $other[ $i ]['url'] ) ),
 			);
 		}
-		if ( count( $out ) >= $limit ) {
+		if ( count( $out ) >= $limit || ! $this->was_used() ) {
 			return $out;
 		}
 		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value <> '' AND post_id > %d ORDER BY post_id LIMIT %d", 'redirect', max( 0, $after - $count ), $limit - count( $out ) ), ARRAY_A );
