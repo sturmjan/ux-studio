@@ -1,3 +1,4 @@
 {
- "%1$d pattern redirects are active, more than the limit of %2$d. They all work, but every page request has to check them. Replace some with exact URLs or switch some off.": "Aktivních vzorových přesměrování je %1$d, což je víc než limit %2$d. Všechna fungují, ale musí se projít při každém načtení stránky. Část nahraďte přesnými adresami nebo je vypněte."
+ "%1$d pattern redirects are active, more than the limit of %2$d. They all work, but every page request has to check them. Replace some with exact URLs or switch some off.": "Aktivních vzorových přesměrování je %1$d, což je víc než limit %2$d. Všechna fungují, ale musí se projít při každém načtení stránky. Část nahraďte přesnými adresami nebo je vypněte.",
+ "Writing the value was interrupted twice.": "Zápis hodnoty se dvakrát přerušil."
 }
