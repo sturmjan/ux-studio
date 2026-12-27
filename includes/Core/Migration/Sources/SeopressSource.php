@@ -583,6 +583,10 @@ final class SeopressSource extends AbstractSeoSource {
 		if ( $this->had_pro() ) {
 			$rows[] = self::finding( 'premium-unverified', 'differs', __( 'Data of SEOPress PRO', 'ux-studio' ), __( 'Breadcrumbs, feed texts, robots.txt and standalone redirects were read without a real installation to compare, check them.', 'ux-studio' ) );
 		}
+		$off = array_filter( array( 'titles' => ! $this->on( 'titles' ), 'social' => ! $this->on( 'social' ) ) );
+		if ( $off ) {
+			$rows[] = self::finding( 'features-off', 'differs', __( 'Features switched off in SEOPress', 'ux-studio' ), __( 'Titles or sharing data saved with single contents are taken over anyway and will be printed after the switch.', 'ux-studio' ), count( $off ), array_keys( $off ) );
+		}
 		$schema = $this->meta_count( array( '_seopress_pro_schemas_manual', '_seopress_pro_rich_snippets_type' ) );
 		if ( $schema ) {
 			$rows[] = self::finding( 'schema-custom', 'cannot', __( 'Own structured data of single contents', 'ux-studio' ), __( 'Structured data of SEOPress PRO is not taken over.', 'ux-studio' ), $schema );

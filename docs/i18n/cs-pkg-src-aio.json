@@ -17,5 +17,7 @@
 	"One social image replaced all others": "Jeden obrázek pro sítě nahrazoval všechny ostatní",
 	"UX1 Studio uses it only when a content has no image of its own.": "UX1 Studio ho použije, jen když obsah nemá vlastní obrázek.",
 	"The sitemap gets a new address, the page number is written differently, and old FAQ blocks show all answers open.": "Mapa webu dostane novou adresu, číslo stránky se píše jinak a staré bloky FAQ zobrazují všechny odpovědi rozbalené.",
-	"Add as a preferred source": "Přidat jako preferovaný zdroj"
+	"Add as a preferred source": "Přidat jako preferovaný zdroj",
+	"Features switched off in SEOPress": "Funkce vypnuté v SEOPress",
+	"Titles or sharing data saved with single contents are taken over anyway and will be printed after the switch.": "Titulky nebo údaje pro sdílení uložené u jednotlivých obsahů se přesto převezmou a po přepnutí se začnou vypisovat."
 }
