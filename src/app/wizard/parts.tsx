@@ -562,6 +562,9 @@ export interface RollbackImpact {
 	changed: boolean;
 	needs_ack: boolean;
 	changed_settings: string[];
+	/** SEO fields of pages, terms and authors edited after the run, and those where it cannot be told. */
+	changed_objects?: number;
+	unknown_objects?: number;
 	changed_tables: { name: string; rows_then: number; rows_now: number }[];
 }
 
@@ -660,6 +663,14 @@ export function UndoMigrationModal( {
 								) }
 							</p>
 						) }
+						{ impact?.changed_objects ? (
+							/* translators: %d: number of pages, categories and authors. */
+							<p>{ sprintf( __( 'SEO texts edited since the migration: %d.', 'ux-studio' ), impact.changed_objects ) }</p>
+						) : null }
+						{ impact?.unknown_objects ? (
+							/* translators: %d: number of pages, categories and authors. */
+							<p>{ sprintf( __( 'SEO texts where later edits cannot be checked: %d.', 'ux-studio' ), impact.unknown_objects ) }</p>
+						) : null }
 						{ impact &&
 							impact.changed_tables.map( ( t ) => (
 								<p key={ t.name }>
