@@ -172,4 +172,18 @@ ok( 'restoring a rule that would now loop leaves it switched off', 1 === $res['r
 Trash::move( array( $a ) );
 ok( 'empty trash', 1 === Trash::purge() && 0 === Trash::list()['total'] );
 
+/* ── More pattern rules than the limit: none is left out ── */
+uxs_reset();
+for ( $i = 1; $i <= Repository::MAX_PATTERN_RULES + 5; $i++ ) {
+	$GLOBALS['wpdb']->insert( 'wp_uxstudio_redirects', array( 'source' => "^/many-{$i}$", 'source_key' => "^/many-{$i}$", 'source_hash' => sha1( "many{$i}" ), 'match_type' => 'regex', 'target' => '/x', 'code' => 301, 'enabled' => 1, 'live' => 1, 'position' => 0, 'created_at' => '2026-01-01 00:00:00', 'updated_at' => '2026-01-01 00:00:00' ) );
+}
+$last  = Repository::MAX_PATTERN_RULES + 5;
+$state = Repository::refresh_state();
+ok( 'all of them stay in the engine', $last === count( $state['regex'] ) && null !== Repository::match( "/many-{$last}", '' ) );
+ok( 'a big snapshot is not autoloaded', false === $GLOBALS['uxs_autoload']['uxstudio_redirects_state'] );
+$audit = \UxStudio\Modules\Redirects\Tester::audit();
+ok( 'the audit warns', in_array( 'pattern_limit', array_column( $audit['issues'], 'code' ), true ), $audit['summary'] );
+$refused = Repository::save( array( 'source' => '^/one-more$', 'match_type' => 'regex', 'target' => '/x' ) );
+ok( 'new ones are still refused', 'pattern_limit' === ( $refused['errors'][0]['code'] ?? '' ), $refused );
+
 uxs_done();

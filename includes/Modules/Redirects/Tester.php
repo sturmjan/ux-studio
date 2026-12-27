@@ -248,6 +248,19 @@ final class Tester {
 			}
 		}
 
+		// Counted apart: the loop above only looks at the most visited rules.
+		$patterns = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE enabled = 1 AND live = 1 AND match_type <> 'exact'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( $patterns > Repository::MAX_PATTERN_RULES ) {
+			$issues[] = array(
+				'severity' => 'warning',
+				'code'     => 'pattern_limit',
+				'rule_id'  => null,
+				'source'   => '',
+				/* translators: 1: number of rules, 2: recommended maximum */
+				'message'  => sprintf( __( '%1$d pattern redirects are active, more than the limit of %2$d. They all work, but every page request has to check them. Replace some with exact URLs or switch some off.', 'ux-studio' ), $patterns, Repository::MAX_PATTERN_RULES ),
+			);
+		}
+
 		$total = count( $rows );
 		if ( $to_home >= 5 && $to_home > $total * 0.1 ) {
 			$issues[] = array(

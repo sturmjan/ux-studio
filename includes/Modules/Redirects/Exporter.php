@@ -12,7 +12,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Only active, currently live rules without conditions are exported. Anything that cannot be expressed safely
- * (conditions, control characters, a regex that looks at the query) is listed as a comment instead.
+ * (conditions, control characters, a backslash that would break the quoting, a regex that looks at the query) is
+ * listed as a comment instead.
  */
 final class Exporter {
 
@@ -84,9 +85,8 @@ final class Exporter {
 				$action = 'return ' . $item['code'] . ';';
 			} else {
 				$target = $item['target'];
-				if ( ! $item['regex'] ) {
-					$target = str_replace( '$', '%24', $target );
-				}
+				// Only the captures of a regex may stay, any other "$name" would be read as an nginx variable.
+				$target = (string) preg_replace( $item['regex'] ? '/\$(?!\d)/' : '/\$/', '%24', $target );
 				if ( 'pass' === $item['query_mode'] && ! str_contains( $target, '?' ) ) {
 					$target .= '$is_args$args';
 				}
@@ -150,8 +150,12 @@ final class Exporter {
 		$sensitive = ! empty( $row['case_sensitive'] );
 		$code      = (int) $row['code'];
 		$target    = in_array( $code, Repository::NO_TARGET, true ) ? '' : ( 'regex' === $type ? Url::absolute( (string) $row['target'] ) : Repository::resolve_target( $row ) );
-		if ( 1 === preg_match( '/[\x00-\x1F\x7F]/', $key . $target ) ) {
+		if ( 1 === preg_match( '/[\x00-\x1F\x7F]/', $key . (string) ( $row['source_cs'] ?? '' ) . $target ) ) {
 			return 'it contains control characters';
+		}
+		// A backslash in an address could escape what follows it in the server's configuration.
+		if ( str_contains( $target, '\\' ) ) {
+			return 'the target contains a backslash';
 		}
 		if ( ! in_array( $code, Repository::NO_TARGET, true ) && '' === $target ) {
 			return 'it has no target';
@@ -191,6 +195,13 @@ final class Exporter {
 					$pattern = preg_quote( $path, '~' );
 			}
 		}
+		// An odd run of backslashes would turn the escaping of the following quote or space (or the closing quote)
+		// inside out, and the rest of the line would be read as configuration.
+		foreach ( array( $pattern, $query ) as $part ) {
+			if ( 1 === preg_match( '/(?<!\\\\)(?:\\\\\\\\)*\\\\(?=["\\s]|$)/', $part ) ) {
+				return 'it contains a backslash that cannot be escaped safely';
+			}
+		}
 		// The same answer as the engine gives to "is the visitor's query carried over?".
 		$settings = (array) get_option( 'uxstudio_redirects', array() );
 		$mode     = (string) ( $row['query_mode'] ?? '' );
@@ -211,7 +222,9 @@ final class Exporter {
 
 	/** An Apache directive argument: spaces and quotes escaped so it stays one argument. */
 	private static function apache_arg( string $value ): string {
-		return str_replace( array( ' ', '"' ), array( '\ ', '\"' ), $value );
+		$value = str_replace( array( ' ', '"' ), array( '\ ', '\"' ), $value );
+		// A leading apostrophe would open a quoted argument.
+		return str_starts_with( $value, "'" ) ? '\\' . $value : $value;
 	}
 
 	/**
