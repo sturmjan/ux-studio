@@ -81,19 +81,19 @@ final class SchemaPart implements Part {
 			array(
 				'key'     => 'about_page',
 				'type'    => 'number',
-				'label'   => __( 'ID of the About page', 'ux-studio' ),
+				'label'   => __( 'About page', 'ux-studio' ),
 				'default' => 0,
 			),
 			array(
 				'key'     => 'contact_page',
 				'type'    => 'number',
-				'label'   => __( 'ID of the Contact page', 'ux-studio' ),
+				'label'   => __( 'Contact page', 'ux-studio' ),
 				'default' => 0,
 			),
 			array(
 				'key'     => 'navigation_menu',
 				'type'    => 'number',
-				'label'   => __( 'ID of the menu to describe as site navigation (0 = none)', 'ux-studio' ),
+				'label'   => __( 'Menu to describe as site navigation', 'ux-studio' ),
 				'default' => 0,
 			),
 			array(

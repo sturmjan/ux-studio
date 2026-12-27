@@ -22,7 +22,7 @@ address are updated; a button block only loses its `href`; anchors with markup i
 query on pages where rendering is on. Never in headings, links, code, buttons, captions, shortcode tags; class
 `uxstudio-no-autolink` excludes an element. Writing into content only touches text of p, li, td in core text blocks.
 
-**Related.** `[uxstudio_related count="5" title=""]`, cached ids in `_uxstudio_seo_related`, recomputed by the queue,
+**Related.** `[uxstudio_related count="5" title=""]` or the block `uxstudio/related` (same renderer, links part only), cached ids in `_uxstudio_seo_related`, recomputed by the queue,
 status checked at view (one query).
 
 REST `uxstudio/v1/seo/links/`: `report`, `scan`, `broken`, `broken/action`, `broken/redirect`, `changes/preview|apply|

@@ -39,6 +39,7 @@ final class BranchViews {
 		}
 		if ( is_admin() ) {
 			self::register_script();
+			add_action( 'enqueue_block_editor_assets', array( self::class, 'editor_data' ) );
 		}
 		foreach ( array( 'branch-address' => 'address', 'branch-map' => 'map', 'branch-hours' => 'hours', 'branch-finder' => 'finder' ) as $name => $method ) {
 			register_block_type(
@@ -56,6 +57,18 @@ final class BranchViews {
 				)
 			);
 		}
+	}
+
+	/** Names of the branches for the select of the blocks. */
+	public static function editor_data(): void {
+		$list = array();
+		foreach ( Branches::all() as $id => $branch ) {
+			$list[] = array(
+				'id'   => (int) $id,
+				'name' => (string) ( $branch['name'] ?? '' ),
+			);
+		}
+		wp_add_inline_script( self::SCRIPT, 'window.uxStudioBranches=' . wp_json_encode( $list, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 	}
 
 	/** The editor script is the webpack entry `seo-local-blocks`. */

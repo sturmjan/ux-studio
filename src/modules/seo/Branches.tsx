@@ -8,6 +8,7 @@ import { api, queryClient } from '../../app/api';
 import { type Field, SettingsFields, type Value } from '../../app/SettingsForm';
 import { Loading, SaveButton } from './Common';
 import { PartGate } from './parts';
+import { PagePicker } from './Pickers';
 import SectionForm from './SectionForm';
 
 interface Branch {
@@ -33,7 +34,6 @@ function fields( types: Record< string, string > ): Field[] {
 		{ key: 'email', type: 'text', label: __( 'Email', 'ux-studio' ) },
 		{ key: 'type', type: 'select', label: __( 'Business type', 'ux-studio' ), options: types },
 		{ key: 'price_range', type: 'text', label: __( 'Price range', 'ux-studio' ) },
-		{ key: 'page_id', type: 'number', label: __( 'ID of the page of this branch', 'ux-studio' ), help: __( 'Optional. Gives the branch its own public address; put the branch blocks on that page.', 'ux-studio' ) },
 		{ key: 'image_id', type: 'media', label: __( 'Image', 'ux-studio' ) },
 	];
 }
@@ -56,6 +56,13 @@ function Editor( { branch, types }: { branch: Branch; types: Record< string, str
 				<strong>{ branch.name }</strong> { branch.address } <code>ID { branch.id }</code>
 			</summary>
 			<SettingsFields schema={ fields( types ) } draft={ draft } setDraft={ setDraft } />
+			<div className="uxs-form">
+				<div className="uxs-form__row">
+					<label htmlFor={ `uxs-branch-page-${ branch.id }` }>{ __( 'Page of this branch', 'ux-studio' ) }</label>
+					<PagePicker id={ `uxs-branch-page-${ branch.id }` } label={ __( 'Page of this branch', 'ux-studio' ) } value={ draft.page_id ?? 0 } onChange={ ( page_id ) => setDraft( ( d ) => ( { ...d, page_id } ) ) } />
+					<p className="uxs-form__help">{ __( 'Optional. Gives the branch its own public address; put the branch blocks on that page.', 'ux-studio' ) }</p>
+				</div>
+			</div>
 			<SaveButton pending={ save.isPending } saved={ saved } error={ save.error } onClick={ () => save.mutate() } />
 		</details>
 	);

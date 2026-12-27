@@ -40,6 +40,7 @@ export interface Values {
 	pillar: boolean;
 	lock_modified: boolean;
 	schema: SchemaItem[];
+	news: { exclude?: boolean };
 }
 
 /** Partial values; null removes a stored value (back to "inherit"). */
@@ -120,7 +121,7 @@ export interface Boot {
 	object: Snapshot;
 	images: { term: ImageData | null; template: ImageData | null; fallback: ImageData | null };
 	twitterCard: 'summary' | 'summary_large_image';
-	features: { ai: boolean; schema: boolean; redirects: boolean; share: boolean };
+	features: { ai: boolean; schema: boolean; redirects: boolean; share: boolean; news?: boolean };
 	/** Refresh of the cached preview at the networks; null when that module is off. */
 	refresh?: { status: string; url: string; linkedin: string } | null;
 }

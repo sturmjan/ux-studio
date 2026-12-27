@@ -41,6 +41,7 @@ declare module '@wordpress/components' {
 	import type { ComponentType, ReactNode } from 'react';
 	export const PanelBody: ComponentType< { title?: string; children: ReactNode } >;
 	export const TextControl: ComponentType< { label: string; value: string; type?: string; onChange: ( v: string ) => void } >;
+	export const SelectControl: ComponentType< { label: string; value: string; options: { value: string; label: string }[]; onChange: ( v: string ) => void } >;
 	export const ToggleControl: ComponentType< { label: string; checked: boolean; onChange: ( v: boolean ) => void } >;
 	export const Button: ComponentType< { variant?: 'primary' | 'secondary' | 'tertiary' | 'link'; isDestructive?: boolean; onClick: () => void; children: ReactNode } >;
 }

@@ -90,6 +90,35 @@ final class Offers {
 	}
 
 	/**
+	 * Offers still worth showing, newest first. An address that shows published content again needs no redirect,
+	 * its offer is dropped here (admin screens only).
+	 *
+	 * @param int $limit Most offers to return.
+	 * @return array<int, array{post_id:int, path:string, title:string, time:string}>
+	 */
+	public static function open( int $limit = self::MAX ): array {
+		$out = array();
+		foreach ( array_reverse( self::all(), true ) as $post_id => $offer ) {
+			if ( count( $out ) >= $limit ) {
+				break;
+			}
+			if ( self::taken( (string) $offer['path'] ) ) {
+				self::forget( $post_id );
+				continue;
+			}
+			$out[ $post_id ] = $offer;
+		}
+		return $out;
+	}
+
+	/** Does published content answer the address? */
+	private static function taken( string $path ): bool {
+		$id = (int) url_to_postid( home_url( $path ) );
+		// The address is compared too: url_to_postid() may guess from a part of it.
+		return $id > 0 && 'publish' === get_post_status( $id ) && Api::post_path( $id ) === $path;
+	}
+
+	/**
 	 * Answer an offer with a status code (410/451), or just dismiss it.
 	 *
 	 * @param int    $post_id Post id.
@@ -128,8 +157,7 @@ final class Offers {
 		if ( ! Api::can_manage() ) {
 			return;
 		}
-		$offers = array_reverse( self::all(), true );
-		foreach ( array_slice( $offers, 0, self::SHOWN, true ) as $post_id => $offer ) {
+		foreach ( self::open( self::SHOWN ) as $post_id => $offer ) {
 			$link = static fn( string $do ): string => wp_nonce_url( admin_url( 'admin-post.php?action=' . self::ACTION . '&post=' . (int) $post_id . '&do=' . $do ), self::ACTION . '_' . (int) $post_id );
 			printf(
 				'<div class="notice notice-warning"><p>%1$s <code>%2$s</code></p><p><a class="button button-primary" href="%3$s">%4$s</a> <a class="button" href="%5$s">%6$s</a> <a class="button-link" href="%7$s">%8$s</a></p></div>',

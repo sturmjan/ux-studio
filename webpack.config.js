@@ -20,6 +20,7 @@ module.exports = {
 		'seo-editor': './src/seo-editor/index.tsx',
 		'seo-blocks': './src/seo-blocks/index.tsx',
 		'seo-local-blocks': './src/seo-local-blocks/index.tsx',
+		'seo-related-block': './src/seo-blocks/related.tsx',
 	} ),
 	output: {
 		...defaultConfig.output,

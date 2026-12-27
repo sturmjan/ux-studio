@@ -127,7 +127,7 @@ function AnalysisTabs(): JSX.Element {
 				{ data.status.running ? <span role="status">{ sprintf( /* translators: %d: number of posts. */ __( 'Running, %d posts read', 'ux-studio' ), data.status.processed ) }</span> : null }
 			</div>
 			<form className="uxs-actions" onSubmit={ ( e ) => { e.preventDefault(); if ( url ) { check.mutate(); } } }>
-				<input type="text" className="uxs-input" value={ url } aria-label={ __( 'Address to check', 'ux-studio' ) } placeholder={ __( 'Address of any public page, also of a competitor', 'ux-studio' ) } onChange={ ( e ) => setUrl( e.target.value ) } />
+				<input type="text" className="uxs-input" style={ { flex: '1 1 320px', maxWidth: 520 } } value={ url } aria-label={ __( 'Address to check', 'ux-studio' ) } placeholder={ __( 'Address of any public page, also of a competitor', 'ux-studio' ) } onChange={ ( e ) => setUrl( e.target.value ) } />
 				<button type="submit" className="button" disabled={ ! url || check.isPending }><SearchCheck size={ 14 } /> { check.isPending ? __( 'Checking…', 'ux-studio' ) : __( 'Check the page', 'ux-studio' ) }</button>
 			</form>
 			{ failed instanceof Error ? <p className="uxs-notice__error" role="alert">{ failed.message }</p> : null }

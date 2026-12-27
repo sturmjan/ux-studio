@@ -165,7 +165,7 @@ function wp_json_encode( $v, $f = 0 ) { return json_encode( $v, $f ); }
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
 function admin_url( $p = '' ) { return 'https://example.test/wp-admin/' . $p; }
 function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
-function url_to_postid( $u ) { return 0; }
+function url_to_postid( $u ) { return $GLOBALS['uxs_url_ids'][ $u ] ?? 0; }
 function get_post( $id ) { return $GLOBALS['uxs_posts'][ $id ] ?? null; }
 function get_post_status( $id ) { return $GLOBALS['uxs_posts'][ $id ]->post_status ?? false; }
 function get_permalink( $p ) { $id = is_object( $p ) ? $p->ID : $p; return isset( $GLOBALS['uxs_posts'][ $id ] ) ? home_url( '/' . $GLOBALS['uxs_posts'][ $id ]->post_name . '/' ) : ''; }

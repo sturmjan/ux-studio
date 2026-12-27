@@ -195,4 +195,17 @@ check( 'no external resources or images', ! preg_match( '/<img|<link|url\(|src=|
 check( 'no data, nothing sent', is_wp_error( Mail::send( array( 'a@b.cz' ) ) ) && ! $GLOBALS['t']['mail'] );
 check( 'no recipient', is_wp_error( Mail::send( array( 'bad' ) ) ) );
 
+// Nothing in the period before: no change is shown instead of the current value as growth.
+db()->log    = array();
+db()->answer = null;
+is_same( 'nothing to compare with', array( 'search' => false, 'sessions' => false ), Reports::compare( 28, '2026-03-28' ) );
+check( 'the window before the period is asked', (bool) db()->find( '["total","2026-01-31","2026-02-28"]' ), db()->log );
+db()->answer = static fn ( $kind, $sql ) => 'var' === $kind && str_contains( $sql, 'stats_days' ) ? '1' : null;
+is_same( 'search data before, no visits', array( 'search' => true, 'sessions' => false ), Reports::compare( 28, '2026-03-28' ) );
+db()->answer = null;
+is_same( 'no data at all', array( 'search' => false, 'sessions' => false ), Reports::compare( 7 ) );
+$data = array( 'from' => '2026-03-01', 'to' => '2026-03-07', 'current' => $totals, 'previous' => array_fill_keys( array_keys( $totals ), 0 ), 'series' => array( array( 'day' => '2026-03-01', 'clicks' => 5, 'current' => true ) ), 'winners' => array( array( 'value' => 'a', 'clicks' => 3, 'prev_clicks' => 0 ) ), 'losers' => array(), 'compare' => array( 'search' => false, 'sessions' => false ) );
+$html = Mail::render( $data );
+check( 'report: dash with a note, no invented growth', str_contains( $html, '- (no data for the period before)' ) && ! str_contains( $html, '+10' ) && ! str_contains( $html, '+3' ), $html );
+
 done();

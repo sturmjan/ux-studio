@@ -21,6 +21,7 @@ export function emptyValues(): Values {
 		pillar: false,
 		lock_modified: false,
 		schema: [],
+		news: {},
 	};
 }
 
