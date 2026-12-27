@@ -286,7 +286,7 @@ function do_action( $hook, ...$args ) {
 
 /* ── Objects and meta ── */
 function get_post( $id = null ) { if ( $id instanceof WP_Post ) { return $id; } return Site::$posts[ (int) $id ] ?? null; }
-function get_post_status( $id ) { $p = get_post( $id ); return $p ? ( $p->post_status ?: 'publish' ) : false; }
+if ( ! function_exists( 'get_post_status' ) ) { function get_post_status( $id ) { $p = get_post( $id ); return $p ? ( $p->post_status ?: 'publish' ) : false; } }
 function get_post_type( $id ) { $p = get_post( $id ); return $p ? $p->post_type : false; }
 function get_term( $id, $taxonomy = '' ) { return Site::$terms[ (int) $id ] ?? null; }
 function get_userdata( $id ) { return Site::$users[ (int) $id ] ?? false; }
