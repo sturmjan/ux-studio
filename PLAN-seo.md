@@ -1,6 +1,7 @@
 # Modul SEO (rozšíření AI Markdown) - plán pro WordPress, Joomlu a EmDash
 
-Datum: 2026-12-26. Stav: **NÁVRH, nic z toho není naprogramováno.**
+Datum: 2026-12-26. Stav 27. 12. 2026: **naprogramováno lokálně** (WordPress `feature/seo-module`, Joomla a EmDash `feature/seo`),
+nevydáno. Neodškrtnuté body mají mezeru, viz §12.
 
 Vzor funkcí: Rank Math SEO 1.0.285 (free) + Rank Math Pro 3.0.126. Cíl je stejné chování, ne stejný kód:
 všechno se píše vlastní, z Rank Math ani Yoastu se nepřebírá kód, texty ani grafika.
@@ -64,12 +65,12 @@ Pravidla, jak toho dosáhnout:
       Vypnutá část nenačte jediný PHP soubor a nezaregistruje hook.
 - [ ] Na webu se nahrávají jen třídy pro výstup. Administrace, REST, analytika a migrace se načítají jen
       tam, kde běží.
-- [ ] Všechna data objektu jsou v **jednom meta klíči**, který WordPress už sám načetl do cache.
-- [ ] Globální šablony se při uložení zkompilují do jedné malé autoload option.
-- [ ] Sitemapy se generují na pozadí do statických souborů po částech; požadavek jen pošle soubor
+- [x] Všechna data objektu jsou v **jednom meta klíči**, který WordPress už sám načetl do cache.
+- [x] Globální šablony se při uložení zkompilují do jedné malé autoload option.
+- [x] Sitemapy se generují na pozadí do statických souborů po částech; požadavek jen pošle soubor
       (s `ETag`/`Last-Modified`), PHP se probudí co nejméně.
-- [ ] Podmínky schema šablon se zkompilují při uložení (Rank Math je čte z DB na každém zobrazení).
-- [ ] Těžké práce (index odkazů, markdown, sitemapa, kontrola odkazů) jdou frontou s omezenou dávkou a
+- [x] Podmínky schema šablon se zkompilují při uložení (Rank Math je čte z DB na každém zobrazení).
+- [x] Těžké práce (index odkazů, markdown, sitemapa, kontrola odkazů) jdou frontou s omezenou dávkou a
       stránkováním podle ID, nikdy `posts_per_page=-1`.
 - [ ] Žádný output buffer celé hlavičky. Přepis titulku šablony bez `title-tag` je volba, výchozí vypnutá.
 - [ ] `tests/seo-perf.php`: porovná počet dotazů, paměť a čas s modulem vypnutým a zapnutým; překročení
@@ -190,27 +191,27 @@ i EmDash).
 | Facebook / Messenger, LinkedIn, X (malá i velká karta) | obrázek se skutečným ořezem, titulek, popis, doména |
 | WhatsApp, Slack / Discord | čtvercový nebo malý náhled |
 
-- [ ] Ořez titulku a popisu se počítá z **šířky v pixelech** (canvas), ne z počtu znaků.
-- [ ] Proměnné v šablonách se v náhledu rozbalí na skutečné hodnoty.
-- [ ] Přepínač světlý a tmavý režim.
+- [x] Ořez titulku a popisu se počítá z **šířky v pixelech** (canvas), ne z počtu znaků.
+- [x] Proměnné v šablonách se v náhledu rozbalí na skutečné hodnoty.
+- [x] Přepínač světlý a tmavý režim.
 - [ ] Náhledy jsou i pro homepage, termy, produkty a archivy, nejen pro příspěvky.
-- [ ] Vedle náhledu upozornění, že vyhledávač si může titulek i popis upravit sám.
+- [x] Vedle náhledu upozornění, že vyhledávač si může titulek i popis upravit sám.
 
 ### 5.2c OG obrázek (priorita, F3)
 
 Pořadí zdrojů: vlastní OG obrázek stránky, featured image, obrázek termu nebo produktu, šablona,
 výchozí obrázek webu, první obrázek v obsahu.
 
-- [ ] Panel ukazuje, **který zdroj se použije a proč**, a hned ho zobrazí v náhledech.
-- [ ] Kontrola rozměru (doporučeno 1200×630, menší varuje), poměru, váhy a dostupnosti bez přihlášení.
-- [ ] Ořez s ohniskem pro 1,91:1 a 1:1, bez úpravy originálu.
-- [ ] Varianta 1200×630 v JPG/PNG se vyrobí při uložení (ne při zobrazení), cílově do 300 KB; nesmí ji
+- [x] Panel ukazuje, **který zdroj se použije a proč**, a hned ho zobrazí v náhledech.
+- [x] Kontrola rozměru (doporučeno 1200×630, menší varuje), poměru, váhy a dostupnosti bez přihlášení.
+- [x] Ořez s ohniskem pro 1,91:1 a 1:1, bez úpravy originálu.
+- [x] Varianta 1200×630 v JPG/PNG se vyrobí při uložení (ne při zobrazení), cílově do 300 KB; nesmí ji
       nahradit WebP/AVIF z `ImageOptimizer` (`HtaccessDelivery`).
-- [ ] Generátor z šablony: fotka, titulek, logo, barvy, písmo s českou diakritikou (GD nebo Imagick);
+- [x] Generátor z šablony: fotka, titulek, logo, barvy, písmo s českou diakritikou (GD nebo Imagick);
       hromadně pro stránky bez obrázku.
-- [ ] Vodoznaky a ikony přehrávání (parita s Rank Math).
-- [ ] AI generování obrázku s vlastním klíčem přes `ux1-ai-core` (volitelné).
-- [ ] Název souboru nese otisk obsahu: změna obrázku znamená novou adresu, což pomáhá i u sítí bez API.
+- [x] Vodoznaky a ikony přehrávání (parita s Rank Math).
+- [x] AI generování obrázku s vlastním klíčem přes `ux1-ai-core` (volitelné).
+- [x] Název souboru nese otisk obsahu: změna obrázku znamená novou adresu, což pomáhá i u sítí bez API.
 
 ### 5.2d Obnova cache sítí a vyhledávačů (priorita, F3)
 
@@ -230,12 +231,12 @@ dnešní `IndexingNotice` to nedělá), teprve potom volat sítě. Jinak si stá
 | Google | jen nepřímo | `lastmod` v sitemapě; Indexing API není pro běžné stránky |
 
 - [ ] V panelu stav po sítích: odesláno, co síť vrátila (titulek a obrázek), chyba, čeká.
-- [ ] Tlačítko „Obnovit teď"; po hromadné změně fronta s omezením rychlosti (dnešní `SocialQueue`).
-- [ ] Spouštět i pro termy, homepage a archivy, nejen pro příspěvky.
+- [x] Tlačítko „Obnovit teď"; po hromadné změně fronta s omezením rychlosti (dnešní `SocialQueue`).
+- [x] Spouštět i pro termy, homepage a archivy, nejen pro příspěvky.
 - [ ] Bez Facebook klíčů: průvodce jejich založením a tlačítko na Sharing Debugger.
-- [ ] Zkontrolovat i dnešní režim obnovy přes CA v `IndexingNotice`: pro SEO modul se nepoužívá; u webů,
+- [x] Zkontrolovat i dnešní režim obnovy přes CA v `IndexingNotice`: pro SEO modul se nepoužívá; u webů,
       které ho mají zapnutý, nabídnout přepnutí na vlastní klíče.
-- [ ] Upozornění v UI: staré už sdílené příspěvky si obvykle nechají původní náhled.
+- [x] Upozornění v UI: staré už sdílené příspěvky si obvykle nechají původní náhled.
 
 ### 5.2e Ovládání přes AI asistenta (priorita, F3)
 
@@ -271,14 +272,14 @@ Hromadná úloha:
 
 Pojistky:
 
-- [ ] SEO nástroje má **jen interní chat** přihlášeného s oprávněním; veřejný chat je nikdy nedostane.
-- [ ] Potvrzení zápisu je tlačítko v rozhraní, ne parametr, který si model může nastavit sám. Obsah
+- [x] SEO nástroje má **jen interní chat** přihlášeného s oprávněním; veřejný chat je nikdy nedostane.
+- [x] Potvrzení zápisu je tlačítko v rozhraní, ne parametr, který si model může nastavit sám. Obsah
       stránky může obsahovat text, který se snaží modelem manipulovat.
-- [ ] Ručně napsané titulky a popisy se přepisují jen na výslovné přání; výchozí je doplnit chybějící.
-- [ ] Vymyšlené údaje (ceny, termíny, hodnocení) v návrzích zakázat a zvýraznit čísla, která v obsahu
+- [x] Ručně napsané titulky a popisy se přepisují jen na výslovné přání; výchozí je doplnit chybějící.
+- [x] Vymyšlené údaje (ceny, termíny, hodnocení) v návrzích zakázat a zvýraznit čísla, která v obsahu
       stránky nejsou.
-- [ ] Změna adresy stránky (slug) není součástí hromadné úlohy.
-- [ ] Přes MCP stejná pravidla jako u ostatních zápisových schopností (scope `write`, `confirm`).
+- [x] Změna adresy stránky (slug) není součástí hromadné úlohy.
+- [x] Přes MCP stejná pravidla jako u ostatních zápisových schopností (scope `write`, `confirm`).
 
 V Joomle zatím AI modul není, takže asistent se tam musí nejdřív přenést (J5, případně dřív). EmDash má
 `ux1-ai` a dostane stejné nástroje v E1.
@@ -368,11 +369,11 @@ příjmy, „AI Visibility" (u Rank Math samostatná placená služba), sběr st
 
 ### 6.1 Nejdřív opravit migrační základ
 
-- [ ] `AbstractSource` pro velká data: `COUNT(*)` pro detekci, stránkování podle `meta_id > kurzor`,
+- [x] `AbstractSource` pro velká data: `COUNT(*)` pro detekci, stránkování podle `meta_id > kurzor`,
       ověření a vrácení po dávkách, bez seznamu všech ID v jedné option.
-- [ ] Zapisuje se rovnou do nových klíčů při vypnutém výstupu, takže není potřeba staging.
+- [x] Zapisuje se rovnou do nových klíčů při vypnutém výstupu, takže není potřeba staging.
 - [ ] Katalog: Rank Math a Yoast patří pod modul SEO; dnešní overlapy llms.txt a IndexNow sloučit.
-- [ ] Test na 100 000 řádcích meta: paměť na dávku konstantní, běh jde přerušit a navázat.
+- [x] Test na 100 000 řádcích meta: paměť na dávku konstantní, běh jde přerušit a navázat.
 
 ### 6.2 Průběh v průvodci
 
@@ -405,12 +406,12 @@ Indexables Yoastu se neimportují (jsou to jen přepočitatelné kopie).
 
 ### 6.4 Převod proměnných
 
-- [ ] Vlastní tokenizer pro `%x%`, `%x(argumenty)%` a `%%x%%`, nikdy obyčejná záměna řetězců
+- [x] Vlastní tokenizer pro `%x%`, `%x(argumenty)%` a `%%x%%`, nikdy obyčejná záměna řetězců
       („Sleva 50 %" musí zůstat). Platí pro šablony, meta, sociální pole i schema.
-- [ ] Úplná mapa: titulek, rodič, separátor, web, popis, výňatek, termy, kategorie, štítky, vlastní
+- [x] Úplná mapa: titulek, rodič, separátor, web, popis, výňatek, termy, kategorie, štítky, vlastní
       taxonomie a pole, data, autor, stránkování, typ obsahu, klíčové slovo, hledaný výraz, WooCommerce.
-- [ ] Neznámá proměnná zůstane a objeví se ve zprávě.
-- [ ] Prázdná proměnná nenechá zdvojený separátor.
+- [x] Neznámá proměnná zůstane a objeví se ve zprávě.
+- [x] Prázdná proměnná nenechá zdvojený separátor.
 
 ### 6.5 Aby po deaktivaci nic nezmizelo
 
@@ -420,9 +421,9 @@ Indexables Yoastu se neimportují (jsou to jen přepočitatelné kopie).
 - [ ] Shortcody `rank_math_*`, `wpseo_*`.
 - [ ] Funkce pro šablony `rank_math_the_breadcrumbs`, `rank_math_get_breadcrumbs`, `yoast_breadcrumb`,
       deklarované jen když je starý plugin neaktivní; `theme_support` drobečků.
-- [ ] Nejpoužívanější filtry `rank_math/frontend/*` a `wpseo_*` předat do našich (kvůli úpravám v child
+- [x] Nejpoužívanější filtry `rank_math/frontend/*` a `wpseo_*` předat do našich (kvůli úpravám v child
       šablonách). Průvodce projde šablonu a mu-plugins a vypíše použité, které nepřevádíme.
-- [ ] 301 ze starých sitemap (`sitemap_index.xml`, `{typ}-sitemap{n}.xml`, news, video, local).
+- [x] 301 ze starých sitemap (`sitemap_index.xml`, `{typ}-sitemap{n}.xml`, news, video, local).
 - [ ] Category base, product base a redirect příloh reprodukovat **před** přepnutím, jinak se změní adresy.
 
 ### 6.6 Pasti
@@ -440,11 +441,11 @@ Indexables Yoastu se neimportují (jsou to jen přepočitatelné kopie).
 
 Skoro celá klasická SEO vrstva chybí; hotové jsou AI markdown, přesměrování a obrázky.
 
-- [ ] J1: repozitář SEO dat (`#__uxstudio_seo_*`), výstup v `onBeforeCompileHead`, pole v editoru článků,
+- [x] J1: repozitář SEO dat (`#__uxstudio_seo_*`), výstup v `onBeforeCompileHead`, pole v editoru článků,
       kategorií a menu (`onContentPrepareForm`). Nativní `metadesc`, robots a page title se **použijí**,
       nezakládá se k nim druhé úložiště.
-- [ ] J2: sitemapy, IndexNow (port), robots.txt zápisem označeného bloku (soubor je fyzický), drobečky.
-- [ ] J3: panel analýzy se sdíleným `seo-analyzer`, hromadný editor v SPA.
+- [x] J2: sitemapy, IndexNow (port), robots.txt zápisem označeného bloku (soubor je fyzický), drobečky.
+- [x] J3: panel analýzy se sdíleným `seo-analyzer`, hromadný editor v SPA.
 - [ ] J4: schema (nesmí se zdvojit s `plg_system_schemaorg`), odkazy, obrázky, local.
 - [ ] J5: statistiky, AI (edice zatím nemá AI modul), e-shop adaptéry podle skutečné potřeby.
 - [ ] Ověřit canonical proti `plg_system_sef` a kořenové adresy na webu bez URL rewrite.
@@ -455,9 +456,9 @@ Migrace z joomlových SEO rozšíření (4SEO, sh404SEF apod.) není v zadání,
 
 Jádro už umí meta panel, head výstup, sitemapy, robots.txt, hreflang a přesměrování. **Nestavět je znovu.**
 
-- [ ] E1: analýza obsahu (`seo-analyzer`) v postranním panelu, šablony titulků, SEO pro taxonomie.
-- [ ] E2: další typy schema přes `page:metadata`, drobečky jako komponenta.
-- [ ] E3: rozšířené sitemapy (termy, news, video) přes middleware, hromadný editor jako vlastní stránka.
+- [x] E1: analýza obsahu (`seo-analyzer`) v postranním panelu, šablony titulků, SEO pro taxonomie.
+- [x] E2: další typy schema přes `page:metadata`, drobečky jako komponenta.
+- [x] E3: rozšířené sitemapy (termy, news, video) přes middleware, hromadný editor jako vlastní stránka.
 - [ ] E4: odkazy, kontrola nefunkčních, statistiky, AI.
 - [ ] E5: doplnit exportér WP to EmDash o klíčová slova, robots, OG/X, schema a globální šablony.
 
@@ -474,48 +475,48 @@ Omezení EmDash (patří do dokumentace, ne do slibů):
 Vydat jako náhradu Rank Math/Yoast lze až po **F5**. Dřívější fáze se mohou vydávat s vypnutým výstupem.
 
 ### F0 - příprava
-- [ ] Opravit `/llms.txt` (cache), `regenerate_all` (dávky), `save_post` (fronta, jen veřejné typy).
-- [ ] Opravit detekci SEOPress a Catalog pro Rank Math/Yoast.
-- [ ] Kostra částí modulu, přejmenování na SEO, `tests/seo-perf.php`.
+- [x] Opravit `/llms.txt` (cache), `regenerate_all` (dávky), `save_post` (fronta, jen veřejné typy).
+- [x] Opravit detekci SEOPress a Catalog pro Rank Math/Yoast.
+- [x] Kostra částí modulu, přejmenování na SEO, `tests/seo-perf.php`.
 - [ ] Testovací weby: čistý web s Rank Math free+Pro a web s Yoast, se stejnými vzorovými daty.
 
 ### F1 - data a head
-- [ ] Repozitář `_uxstudio_seo` + index + sloučení starých klíčů.
-- [ ] Šablony, proměnné, robots, canonical, OG, X, verifikace, režim soužití.
-- [ ] Stránky nastavení v SPA.
+- [x] Repozitář `_uxstudio_seo` + index + sloučení starých klíčů.
+- [x] Šablony, proměnné, robots, canonical, OG, X, verifikace, režim soužití.
+- [x] Stránky nastavení v SPA.
 
 ### F2 - sitemapy a adresy
-- [ ] Sitemapy (i HTML), robots.txt editor, drobečky, category base, archivy, přílohy, RSS, IndexNow doplnění.
+- [x] Sitemapy (i HTML), robots.txt editor, drobečky, category base, archivy, přílohy, RSS, IndexNow doplnění.
 
 ### F3 - editor (priority majitele)
-- [ ] Balíčky `seo-analyzer` a `seo-preview` s testovacími vzorky, panel (blokový, klasický, Elementor,
+- [x] Balíčky `seo-analyzer` a `seo-preview` s testovacími vzorky, panel (blokový, klasický, Elementor,
       termy, uživatelé).
 - [ ] Návrhy titulků a popisů: pravidlové i AI (§5.2a).
 - [ ] Živé náhledy vyhledávačů a sítí (§5.2b).
-- [ ] OG obrázek: výběr, ořez, generátor, vodoznaky (§5.2c).
-- [ ] Automatická obnova cache po změně (§5.2d).
-- [ ] Přepsat `SeoAiClient` z CA na `ux1-ai-core` v pluginu.
-- [ ] SEO schopnosti pro interní chat a MCP, hromadné úlohy se schválením a vrácením (§5.2e).
-- [ ] Sloupce, filtry, hromadný editor, role.
+- [x] OG obrázek: výběr, ořez, generátor, vodoznaky (§5.2c).
+- [x] Automatická obnova cache po změně (§5.2d).
+- [x] Přepsat `SeoAiClient` z CA na `ux1-ai-core` v pluginu.
+- [x] SEO schopnosti pro interní chat a MCP, hromadné úlohy se schválením a vrácením (§5.2e).
+- [x] Sloupce, filtry, hromadný editor, role.
 
 ### F4 - schema a bloky
-- [ ] Graf, všechny typy, šablony s podmínkami, bloky FAQ/HowTo/TOC/Schema, základ local SEO.
+- [x] Graf, všechny typy, šablony s podmínkami, bloky FAQ/HowTo/TOC/Schema, základ local SEO.
 
 ### F5 - migrace (brána k prvnímu ostrému nasazení)
 - [ ] Úpravy migračního základu (§6.1).
-- [ ] `RankMathSource`, `YoastSource`, převod proměnných, přesměrování.
+- [x] `RankMathSource`, `YoastSource`, převod proměnných, přesměrování.
 - [ ] Kompatibilita bloků, shortcodů, funkcí a filtrů.
-- [ ] Zpráva o připravenosti, porovnání před a po, přepnutí a vrácení v průvodci.
+- [x] Zpráva o připravenosti, porovnání před a po, přepnutí a vrácení v průvodci.
 - [ ] Zkouška na kopii pobytů (891 adres) a na jednom firemním webu: 0 nevysvětlených rozdílů.
 
 ### F6 - přesměrování, odkazy, obrázky, správa
 - [ ] §5.5, §5.6, CSV, REST, WP-CLI, MCP.
 
 ### F7 - e-shop, local, news, video
-- [ ] WooCommerce, pobočky a mapy, news a video sitemapa.
+- [x] WooCommerce, pobočky a mapy, news a video sitemapa.
 
 ### F8 - statistiky, audit, AI
-- [ ] Google napojení, reporty, rank tracking, analyzér, AI nástroje.
+- [x] Google napojení, reporty, rank tracking, analyzér, AI nástroje.
 
 ### F9 - zbytek
 - [ ] Podcast, AMP, BuddyPress, bbPress, Web Stories, EDD, import schema, `.htaccess` editor, frontend skóre.
@@ -529,9 +530,9 @@ titulků, náhledy, OG obrázek a obnova cache patří do J3 a E1; v Joomle i Em
 - [ ] Sdílené vzorky (vstup, očekávaný výstup) pro proměnné, skóre a schema, stejné na všech třech systémech.
 - [ ] PHP testy se stuby + e2e v prohlížeči; každá fáze prochází `npm run test:fast` a `seo-perf`.
 - [ ] Porovnávací test: stejný obsah na Rank Math a u nás, rozdíl head výstupu.
-- [ ] Bezpečnost: oprávnění po částech, escapování head a JSON-LD (`JSON_HEX_TAG`), `SafeRegex`,
+- [x] Bezpečnost: oprávnění po částech, escapování head a JSON-LD (`JSON_HEX_TAG`), `SafeRegex`,
       `PinnedHttp` pro kontrolu odkazů a import schema, šifrované klíče, zápis do `.htaccess` se zálohou.
-- [ ] Překlady CS/EN podle `languages/README.md`.
+- [x] Překlady CS/EN podle `languages/README.md`.
 - [ ] Práce ve worktree z `origin/main`, `/code-review` před každým pushem, implementace agenty s revizí.
 
 Hlavní rizika: rozsah (vydávat po fázích), ztráta pozic po přepnutí (porovnání a vrácení), konflikt se
@@ -545,3 +546,20 @@ na začátku F8), veřejný repozitář (žádný cizí kód ani klíče).
 - [x] Google a ostatní služby: nativně z webu, ne přes UX1 Network app (rozhodnuto 26. 12.).
 - [ ] Jedna Facebook aplikace pro všechny weby, nebo vlastní na klienta? (secret leží na webu)
 - [ ] Máme k dispozici web s Yoast Premium kvůli ověření formátu přesměrování?
+
+## 12. Co chybí (kontrola proti kódu 27. 12. 2026)
+
+- [ ] Migrace z Rank Math přenese základ adres WooCommerce (produkt i kategorie), jinak se po přepnutí změní adresy.
+- [ ] Návrhy v editoru: volba kratší / prodejní / informativní, skóre u AI variant, návrhy pro sociální titulek a popis.
+- [ ] Živé náhledy pro nastavení domovské stránky a archivů.
+- [ ] Panel sdílení ukáže i obrázek, který síť vrátila; průvodce založením Facebook klíčů.
+- [ ] Tlačítko pro převod bloků Rank Math a Yoast v rozhraní (dnes jen REST).
+- [ ] Drobečky přes `theme_support` Rank Math a Yoast.
+- [ ] Porovnání před přepnutím: typy strukturovaných dat.
+- [ ] Více zdrojů na jedno pravidlo přesměrování.
+- [ ] Přepis titulku u šablony bez `title-tag` (volba).
+- [ ] Test výkonu v CI (dnes se pouští ručně, potřebuje běžící WordPress).
+- [ ] Joomla: volba typu schématu, index a kontrola odkazů, statistiky, AI, pobočky, ověření na Joomle 6.
+- [ ] EmDash: statistiky, kontrola externích odkazů, AI titulky, ověření na běžícím webu.
+- [ ] Zkouška migrace a měření TTFB na kopii pobytů a na jednom firemním webu (brána k ostrému nasazení).
+- Vynecháno, až na požádání: AMP, podcast, Web Stories, bbPress, BuddyPress, Google Trends, AdSense, telemetrie.
