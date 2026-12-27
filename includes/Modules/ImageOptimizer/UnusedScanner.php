@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * only reported as unused when it is not found as a featured image, in any
  * post/widget/option content (by wp-image-{id}, wp-att-{id}, data-id="{id}" or
  * by its uploads URL), as a post_parent attachment, in term meta or in the
- * site logo/icon. Because the heuristic can never be perfect, this class NEVER
+ * site logo/icon, or in custom fields (ACF, WooCommerce, Elementor). Because the heuristic can never be perfect, this class NEVER
  * hard-deletes: trash_ids() re-verifies each id is still detected as unused and
  * then calls wp_trash_post(), which is fully recoverable from the WordPress
  * trash. Results are cached in a transient to keep the listing responsive.
@@ -178,6 +178,7 @@ final class UnusedScanner {
 		$this->collect_term_meta( $used );
 		$this->collect_site_logo( $used );
 		$this->collect_from_options( $used );
+		$this->collect_from_post_meta( $used );
 
 		return array_values( array_unique( array_filter( array_map( 'intval', $used ) ) ) );
 	}
@@ -247,7 +248,9 @@ final class UnusedScanner {
 			// Resolve uploads URLs (ignoring the -WxH size suffix) back to ids.
 			if ( '' !== $baseurl && preg_match_all( '/' . preg_quote( $baseurl, '/' ) . '\/[^\s"\'<>]+\.(?:jpe?g|png|gif|webp|avif)/i', $content, $urls ) ) {
 				foreach ( $urls[0] as $url ) {
-					$normalized = preg_replace( '/-\d+x\d+(\.[a-z]+)$/i', '$1', $url );
+					// A WebP/AVIF copy points at its source image.
+				$source     = preg_replace( '/(\.(?:jpe?g|png|gif))\.(?:webp|avif)$/i', '$1', $url );
+				$normalized = preg_replace( '/-\d+x\d+(\.[a-z]+)$/i', '$1', $source );
 					$id         = attachment_url_to_postid( (string) $normalized );
 					if ( $id ) {
 						$used[] = (int) $id;
@@ -328,5 +331,61 @@ final class UnusedScanner {
 			    OR option_value LIKE '%/uploads/%' )"
 		);
 		$this->scan_strings_for_ids( (array) $rows, $used );
+	}
+
+	/**
+	 * Images referenced from custom fields: WooCommerce galleries, ACF image and
+	 * gallery fields, page builders (Elementor stores escaped JSON).
+	 *
+	 * @param int[] $used Accumulator (by reference).
+	 */
+	private function collect_from_post_meta( array &$used ): void {
+		global $wpdb;
+
+		$galleries = $wpdb->get_col( "SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_product_image_gallery' AND meta_value <> ''" );
+		foreach ( $galleries as $gallery ) {
+			$used = array_merge( $used, array_map( 'intval', explode( ',', $gallery ) ) );
+		}
+
+		// ACF keeps "name" => value and "_name" => "field_..."; the value is an id or a list of ids.
+		$fields = $wpdb->get_col(
+			"SELECT v.meta_value FROM {$wpdb->postmeta} v
+			 INNER JOIN {$wpdb->postmeta} k ON k.post_id = v.post_id AND k.meta_key = CONCAT('_', v.meta_key)
+			 WHERE k.meta_value LIKE 'field\\_%' AND v.meta_value <> ''"
+		);
+		foreach ( $fields as $value ) {
+			$value = maybe_unserialize( $value );
+			foreach ( is_array( $value ) ? $value : array( $value ) as $item ) {
+				if ( is_scalar( $item ) && ctype_digit( (string) $item ) ) {
+					$used[] = (int) $item;
+				}
+			}
+		}
+
+		// Everything else that mentions an upload, read in pages to spare memory.
+		$last = 0;
+		do {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT meta_id, meta_key, meta_value FROM {$wpdb->postmeta}
+					 WHERE meta_id > %d AND meta_key NOT IN ('_wp_attached_file','_wp_attachment_metadata')
+					 AND ( meta_value LIKE %s OR meta_value LIKE %s OR meta_value LIKE %s OR meta_key = '_elementor_data' )
+					 ORDER BY meta_id LIMIT 500",
+					$last,
+					'%uploads/%',
+					'%uploads\\\\/%',
+					'%wp-image-%'
+				)
+			);
+			$strings = array();
+			foreach ( $rows as $row ) {
+				$last      = (int) $row->meta_id;
+				$strings[] = str_replace( '\\/', '/', (string) $row->meta_value );
+				if ( '_elementor_data' === $row->meta_key && preg_match_all( '/"id"\s*:\s*"?(\d+)/', (string) $row->meta_value, $m ) ) {
+					$used = array_merge( $used, array_map( 'intval', $m[1] ) );
+				}
+			}
+			$this->scan_strings_for_ids( $strings, $used );
+		} while ( count( $rows ) === 500 );
 	}
 }

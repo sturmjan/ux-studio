@@ -41794,3 +41794,262 @@ msgstr "Zobrazit sloupec Řazení"
 #: includes/Modules/PostTypeOrder/Module.php
 msgid "Adds a column with the order number to the enabled post types. Click its header to sort the list by it and drag the rows. WooCommerce products keep their own sorting."
 msgstr "Přidá zapnutým typům obsahu sloupec s pořadovým číslem. Kliknutím na jeho záhlaví seznam podle něj seřadíte a řádky můžete přetahovat. Produkty WooCommerce mají vlastní řazení."
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:29
+msgid "Delivery of newer formats is switched off in the settings."
+msgstr "Doručování novějších formátů je v nastavení vypnuté."
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:32
+msgid "The uploads folder is not writable."
+msgstr "Do složky uploads nelze zapisovat."
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:55
+msgid "Browser without support"
+msgstr "Prohlížeč bez podpory"
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:57
+msgid "Gets the original image."
+msgstr "Dostane původní obrázek."
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:57
+msgid "Does not get the original image."
+msgstr "Nedostane původní obrázek."
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:85
+msgid "The server sends the original image: the rewrite rules are not applied (nginx, AllowOverride, or a cache in front of the site)."
+msgstr "Server posílá původní obrázek: přepisovací pravidla se neuplatňují (nginx, AllowOverride nebo cache před webem)."
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:88
+msgid "The copy is sent with a wrong content type."
+msgstr "Kopie se posílá se špatným typem obsahu."
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:91
+msgid "The copy is delivered, but without the \"Vary: Accept\" header: a cache may serve it to browsers that cannot show it."
+msgstr "Kopie se doručuje, ale bez hlavičky \"Vary: Accept\": cache ji může poslat i prohlížeči, který ji neumí zobrazit."
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:94
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:112
+msgid "Delivered."
+msgstr "Doručuje se."
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:112
+msgid "The server does not serve this file type as an image."
+msgstr "Server tento typ souboru neposílá jako obrázek."
+
+#: includes/Modules/ImageOptimizer/help.php:63
+msgid "Before an image is compressed, the untouched file is copied next to it, and the same is done for every thumbnail. This setting is used for new uploads. The bulk run asks again before it starts."
+msgstr "Než se obrázek zkomprimuje, zkopíruje se nedotčený soubor vedle něj, a stejně tak u každého náhledu. Toto nastavení platí pro nově nahrané obrázky. Hromadná optimalizace se před spuštěním zeptá znovu."
+
+#: includes/Modules/ImageOptimizer/help.php:64
+msgid "Restore can bring the original back at any time. Without a backup the compression is final."
+msgstr "Obnovení pak kdykoli vrátí originál. Bez zálohy je komprese konečná."
+
+#: includes/Modules/ImageOptimizer/help.php:65
+msgid "The backups take disk space, about as much as the images take now. With backups off, Restore is not possible, and converting PNG to JPEG is skipped because it needs the original. Images that another plugin already compressed are never compressed again and get no backup from this module."
+msgstr "Zálohy zabírají místo na disku, zhruba tolik, kolik teď zabírají obrázky. Bez záloh obnovení nejde a převod PNG na JPEG se přeskočí, protože potřebuje originál. Obrázky, které už zkomprimoval jiný plugin, se nikdy nekomprimují znovu a tento modul jim zálohu nedělá."
+
+#: includes/Modules/ImageOptimizer/help.php:66
+msgid "Turn it off when disk space is tight and you already have your own backup of the uploads folder."
+msgstr "Vypni, když je místa na disku málo a máš vlastní zálohu složky uploads."
+
+#: includes/Modules/ImageOptimizer/help.php:75
+msgid "WordPress makes several smaller copies of every image, for example for lists, galleries and mobile screens. This setting also compresses those copies and creates their WebP and AVIF versions."
+msgstr "WordPress z každého obrázku vyrábí několik menších kopií, například pro výpisy, galerie a mobilní obrazovky. Tato volba zkomprimuje i tyto kopie a vytvoří k nim verze WebP a AVIF."
+
+#: includes/Modules/ImageOptimizer/help.php:76
+msgid "Pages use the small copies much more often than the full-size image, so this is where most of the saved data comes from. Without it browsers would still download the old, heavy small copies."
+msgstr "Stránky používají malé kopie mnohem častěji než obrázek v plné velikosti, takže právě tady se ušetří nejvíc dat. Bez toho by prohlížeče dál stahovaly staré, těžké malé kopie."
+
+#: includes/Modules/ImageOptimizer/help.php:77
+msgid "Every size is backed up next to the file before it is compressed, so the media folder grows. Optimizing many sizes of many images takes longer."
+msgstr "Každá velikost se před kompresí zálohuje vedle souboru, takže složka s médii naroste. Optimalizace mnoha velikostí u mnoha obrázků trvá déle."
+
+#: includes/Modules/ImageOptimizer/help.php:78
+msgid "Leave it empty to process all sizes. Pick only some sizes when you want to save disk space or time and the other sizes are rarely shown."
+msgstr "Nech prázdné a zpracují se všechny velikosti. Vyber jen některé, když chceš ušetřit místo nebo čas a ostatní velikosti se zobrazují zřídka."
+
+#: includes/Modules/ImageOptimizer/help.php:81
+msgid "Photos taken with an iPhone are often saved as HEIC, a format most browsers cannot show. With this on, such a file is turned into a JPEG while it is uploaded."
+msgstr "Fotky z iPhonu se často ukládají jako HEIC, formát, který většina prohlížečů neumí zobrazit. Se zapnutou volbou se takový soubor při nahrání převede na JPEG."
+
+#: includes/Modules/ImageOptimizer/help.php:82
+msgid "Editors can upload photos straight from the phone and they show up on the site. The media library only contains the JPEG."
+msgstr "Redaktoři můžou nahrávat fotky přímo z telefonu a na webu se zobrazí. V knihovně médií je jen JPEG."
+
+#: includes/Modules/ImageOptimizer/help.php:83
+msgid "It only works when the server can read HEIC. When it cannot, the upload stays as it was. The HEIC file is deleted after the conversion, so the original HEIC is not kept."
+msgstr "Funguje jen tehdy, když server umí HEIC přečíst. Když neumí, soubor zůstane, jak byl nahraný. Po převodu se soubor HEIC smaže, původní HEIC se tedy neuchová."
+
+#: includes/Modules/ImageOptimizer/help.php:84
+msgid "Leave it off when nobody uploads photos from iPhones."
+msgstr "Nech vypnuté, když nikdo nenahrává fotky z iPhonu."
+
+#: includes/Modules/ImageOptimizer/help.php:87
+msgid "Images listed here are skipped by automatic optimization and by the bulk run. Write one attachment ID or one file name per line. A star stands for any text, so logo-*.png matches every logo file."
+msgstr "Obrázky uvedené tady automatická i hromadná optimalizace přeskočí. Na každý řádek napiš jedno ID přílohy nebo jeden název souboru. Hvězdička zastoupí libovolný text, takže logo-*.png zachytí všechny soubory s logem."
+
+#: includes/Modules/ImageOptimizer/help.php:88
+msgid "These images stay exactly as they were uploaded. In the media library they are marked as excluded."
+msgstr "Tyto obrázky zůstanou přesně tak, jak byly nahrané. V knihovně médií jsou označené jako vyloučené."
+
+#: includes/Modules/ImageOptimizer/help.php:89
+msgid "You can still optimize an excluded image by hand with its Optimize button. A wrong pattern can leave more images untouched than you want."
+msgstr "Vyloučený obrázek můžeš i tak zoptimalizovat ručně jeho tlačítkem Optimalizovat. Špatný vzor může nechat beze změny víc obrázků, než chceš."
+
+#: includes/Modules/ImageOptimizer/help.php:90
+msgid "Leave it empty to optimize everything. Use it for logos, print files or images that must keep every pixel."
+msgstr "Nech prázdné a zoptimalizuje se všechno. Použij pro loga, tiskové podklady nebo obrázky, které si musí zachovat každý pixel."
+
+#: includes/Modules/ImageOptimizer/help.php:93
+msgid "Decides how visitors receive the smaller AVIF and WebP copies. The .htaccess way writes a few rules into the .htaccess file in the uploads folder, so the same image address returns the smaller file. The picture tag way changes the HTML of the page so the browser chooses the best file itself."
+msgstr "Určuje, jak návštěvníci dostanou menší kopie AVIF a WebP. Způsob .htaccess zapíše několik pravidel do souboru .htaccess ve složce uploads, takže stejná adresa obrázku vrátí menší soubor. Způsob se značkou picture upraví HTML stránky, aby si prohlížeč sám vybral nejlepší soubor."
+
+#: includes/Modules/ImageOptimizer/help.php:94
+msgid "Visitors with modern browsers download less data. The picture tag way needs no server rules, so it also works on nginx and behind a [[CDN]]. Only copies that really exist on disk are offered."
+msgstr "Návštěvníci s moderním prohlížečem stáhnou méně dat. Způsob se značkou picture nepotřebuje pravidla na serveru, takže funguje i na nginx a za [[CDN]]. Nabídnou se jen kopie, které na disku opravdu existují."
+
+#: includes/Modules/ImageOptimizer/help.php:95
+msgid "The .htaccess way changes a server file, works only on Apache and LiteSpeed, and a CDN in front of the site may cache the wrong format. The rules sit in their own marked block, other rules in that file are kept, and the block is removed when you switch it off. The picture tag way adds an extra element around images, so a theme style that targets the image directly can look different, and it does not change images in places that bypass the normal content, such as CSS backgrounds."
+msgstr "Způsob .htaccess mění soubor na serveru, funguje jen na Apache a LiteSpeed a CDN před webem může uložit do mezipaměti špatný formát. Pravidla mají vlastní označený blok, ostatní pravidla v souboru zůstanou a po vypnutí se blok odstraní. Způsob se značkou picture přidá kolem obrázků další prvek, takže styl šablony mířící přímo na obrázek může vypadat jinak, a nezmění obrázky mimo běžný obsah, například pozadí v CSS."
+
+#: includes/Modules/ImageOptimizer/help.php:96
+msgid "Choose Off when another plugin or your CDN already serves next-generation images."
+msgstr "Zvol Vypnuto, když obrázky nové generace už doručuje jiný plugin nebo tvoje CDN."
+
+#: includes/Modules/ImageOptimizer/Inspector.php:30
+msgid "The file cannot be read as an image."
+msgstr "Soubor nelze načíst jako obrázek."
+
+#: includes/Modules/ImageOptimizer/Inspector.php:33
+msgid "Animated image: only the first frame would survive, so it was left as it is."
+msgstr "Animovaný obrázek: zůstal by jen první snímek, proto zůstal beze změny."
+
+#: includes/Modules/ImageOptimizer/Inspector.php:36
+msgid "CMYK image: the colours would change, so it was left as it is."
+msgstr "Obrázek v CMYK: změnily by se barvy, proto zůstal beze změny."
+
+#: includes/Modules/ImageOptimizer/Inspector.php:42
+msgid "The image is too large for this server to process safely."
+msgstr "Obrázek je příliš velký na to, aby ho tento server bezpečně zpracoval."
+
+#: includes/Modules/ImageOptimizer/Inspector.php:45
+msgid "The image has a colour profile that would be lost on this server (Imagick is missing), so it was left as it is."
+msgstr "Obrázek má barevný profil, který by se na tomto serveru ztratil (chybí Imagick), proto zůstal beze změny."
+
+#. translators: %d: number of thumbnails
+#: includes/Modules/ImageOptimizer/MediaLibrary.php:309
+msgid "incl. %d thumbnail"
+msgid_plural "incl. %d thumbnails"
+msgstr[0] "včetně %d náhledu"
+msgstr[1] "včetně %d náhledů"
+msgstr[2] "včetně %d náhledů"
+
+#. translators: %s: name of another image optimizer plugin.
+#: includes/Modules/ImageOptimizer/MediaLibrary.php:319
+msgid "Compressed by %s, files left as they are"
+msgstr "Zkomprimoval %s, soubory zůstaly beze změny"
+
+#: includes/Modules/ImageOptimizer/MediaLibrary.php:323
+msgid "Excluded from automatic optimization"
+msgstr "Vyloučeno z automatické optimalizace"
+
+#: includes/Modules/ImageOptimizer/Module.php:274
+msgid "Thumbnail sizes to optimize"
+msgstr "Velikosti náhledů k optimalizaci"
+
+#: includes/Modules/ImageOptimizer/Module.php:275
+msgid "The smaller copies WordPress makes of every image are compressed too, and get WebP/AVIF copies. Pick the sizes to process. Nothing selected = all sizes."
+msgstr "Zkomprimují se i menší kopie, které WordPress dělá z každého obrázku, a dostanou kopie WebP/AVIF. Vyber velikosti ke zpracování. Nic nevybráno = všechny velikosti."
+
+#: includes/Modules/ImageOptimizer/Module.php:282
+msgid "Keep a backup of the original images"
+msgstr "Uchovávat zálohu původních obrázků"
+
+#: includes/Modules/ImageOptimizer/Module.php:283
+msgid "Before an image is compressed, the untouched file is copied next to it. Only with a backup can Restore bring the original back. Backups take disk space. Used for new uploads; the bulk run asks again before it starts."
+msgstr "Než se obrázek zkomprimuje, zkopíruje se nedotčený soubor vedle něj. Jen se zálohou umí obnovení vrátit originál. Zálohy zabírají místo. Platí pro nově nahrané obrázky, hromadná optimalizace se před spuštěním zeptá znovu."
+
+#: includes/Modules/ImageOptimizer/Module.php:296
+msgid "Convert HEIC photos to JPEG on upload"
+msgstr "Převádět fotky HEIC při nahrání na JPEG"
+
+#: includes/Modules/ImageOptimizer/Module.php:297
+msgid "iPhone photos in HEIC format are saved as JPEG while they are uploaded. Needs a server whose Imagick can read HEIC, otherwise nothing changes."
+msgstr "Fotky z iPhonu ve formátu HEIC se při nahrání uloží jako JPEG. Vyžaduje server, jehož Imagick umí číst HEIC, jinak se nic nezmění."
+
+#: includes/Modules/ImageOptimizer/Module.php:303
+msgid "Excluded images"
+msgstr "Vyloučené obrázky"
+
+#: includes/Modules/ImageOptimizer/Module.php:304
+msgid "One per line: an attachment ID, or a file name with * as a wildcard (for example logo-*.png). These images are skipped by automatic and bulk optimization."
+msgstr "Jeden na řádek: ID přílohy nebo název souboru s * jako zástupným znakem (například logo-*.png). Automatická i hromadná optimalizace tyto obrázky přeskočí."
+
+#: includes/Modules/ImageOptimizer/Module.php:310
+msgid "Serve next-gen images"
+msgstr "Doručovat obrázky nové generace"
+
+#: includes/Modules/ImageOptimizer/Module.php:311
+msgid "How visitors get the WebP/AVIF copies. .htaccess: rewrite rules in uploads/.htaccess (Apache/LiteSpeed). Picture tag: images in pages are wrapped in a picture element, which also works on nginx and behind a CDN."
+msgstr "Jak návštěvníci dostanou kopie WebP/AVIF. .htaccess: pravidla přepisu v uploads/.htaccess (Apache/LiteSpeed). Značka picture: obrázky na stránkách se zabalí do prvku picture, což funguje i na nginx a za CDN."
+
+#: includes/Modules/ImageOptimizer/Module.php:314
+msgid ".htaccess rewrite rules"
+msgstr "Pravidla přepisu v .htaccess"
+
+#: includes/Modules/ImageOptimizer/Module.php:315
+msgid "Picture tag in the page"
+msgstr "Značka picture ve stránce"
+
+#: includes/Modules/ImageOptimizer/Module.php:724
+msgid "Processing stopped the server three times (memory or time limit)."
+msgstr "Zpracování třikrát zastavilo server (limit paměti nebo času)."
+
+#: includes/Modules/ImageOptimizer/Optimizer.php:179
+msgid "Only JPEG, PNG, GIF and WebP images are supported."
+msgstr "Podporované jsou jen obrázky JPEG, PNG, GIF a WebP."
+
+#. translators: %s: name of the other image optimizer plugin.
+#: includes/Modules/ImageOptimizer/Optimizer.php:709
+msgid "The WebP/AVIF copies were removed. There is nothing to restore: the image was compressed by %s and its original is not kept."
+msgstr "Kopie WebP/AVIF byly odstraněny. Není co obnovit: obrázek zkomprimoval %s a jeho originál se neuchoval."
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Active (picture tag)"
+msgstr "Aktivní (značka picture)"
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Images in pages are wrapped in a picture tag"
+msgstr "Obrázky na stránkách se zabalí do značky picture"
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Test delivery"
+msgstr "Otestovat doručování"
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Compresses JPEG/PNG/GIF/WebP images already in the media library and optionally generates WebP/AVIF siblings. Before it starts you choose whether the originals are backed up."
+msgstr "Zkomprimuje obrázky JPEG/PNG/GIF/WebP, které už jsou v knihovně médií, a volitelně vytvoří kopie WebP/AVIF. Před spuštěním si zvolíš, jestli se mají originály zálohovat."
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Back up the originals before compressing"
+msgstr "Zálohovat originály před kompresí"
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Every image and every thumbnail is copied next to the file before it is compressed. This takes extra disk space, about as much as the images take now. Restore can bring the originals back."
+msgstr "Každý obrázek i každý náhled se před kompresí zkopíruje vedle souboru. Zabere to další místo na disku, zhruba tolik, kolik teď zabírají obrázky. Obnovení pak umí originály vrátit."
+
+#: build/78.6791247720460955e29a.js:1
+msgid "No copies are made. The compression cannot be undone and Restore will not work for these images."
+msgstr "Žádné kopie se nevytvoří. Kompresi nepůjde vrátit a obnovení u těchto obrázků nebude fungovat."
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Images that another plugin (for example Squeeze) already compressed are never compressed again, whatever you choose here. Only their WebP/AVIF copies are made."
+msgstr "Obrázky, které už zkomprimoval jiný plugin (například Squeeze), se nikdy nekomprimují znovu, ať zvolíš cokoli. Vyrobí se jen jejich kopie WebP/AVIF."
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Start"
+msgstr "Spustit"
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Not processed:"
+msgstr "Nezpracováno:"

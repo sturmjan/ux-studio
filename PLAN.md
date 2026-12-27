@@ -4107,6 +4107,25 @@ proti CA z worktree `_ca-wt-identity` s čerstvou DB `ca_e2e` (všech 116 migrac
   zvážit hlášení „Facebook nenašel titulek ani obrázek"), IndexNow 200/202 u veřejného webu, nginx, názvy voleb
   IndexNow v Rank Math / Yoast.
 
+## 41. Image Optimizer: miniatury, doručování a ochrana obrázků (2026-12-27, hotovo lokálně, větev `feature/image-optimizer-v2`)
+
+Část optimalizátoru z PR #38 (`feature/maps-module`) přenesená do `main` bez map, tabulek a kroků průvodce migrací, plus opravy po porovnání s pluginem JakSar WebP & AVIF Converter.
+
+- [x] Miniatury, `<picture>`, HEIC, výjimky, volitelné zálohy, úklid po smazání přílohy (z PR #38)
+- [x] Kopie `foto.jpg.webp` místo `foto.webp`, staré názvy se dál servírují, jen když nemůžou patřit jinému obrázku
+- [x] Zálohy `foto.uxs-original.jpg`, v Apache zakázané zvenku; `-original` se uznává jen u námi zpracovaných
+- [x] Větší výstup se zahazuje, AVIF jen když porazí i WebP
+- [x] "Optimalizovat znovu" kóduje ze zálohy, bez zálohy soubor nepřekóduje
+- [x] Otočení podle EXIF, zachovaný ICC profil, animace a CMYK se přeskakují
+- [x] Zápis přes dočasný soubor, skutečný test enkodéru
+- [x] Hromadný běh: stav po obrázcích, 3 pokusy, zámek, seznam chyb, tlačítko Zastavit
+- [x] Test doručování přes HTTP
+- [x] Sken nepoužitých obrázků vidí ACF, galerie WooCommerce a Elementor
+- [x] Test `tests/image-optimizer-wp.php` na čistém WordPressu (GD, Apache)
+- [ ] Ověřit s Imagickem (lokálně chybí): orientace, ICC, CMYK
+- [ ] Vyzkoušet hromadný běh na kopii velkého webu
+- [ ] PR #38: po sloučení této větve z něj vyřadit optimalizátor; kroky průvodce (Squeeze, WebP Express) zůstávají tam
+
 ## 42. Cookies, souhlas a právní stránky - modul `consent` (2026-10-21, F1-F6 hotovo lokálně 2026-11-09, pilot F6 čeká)
 
 > Číslo 42, protože 41 už má větev s mapami a 26 je obsazené migračním průvodcem. Plán se přesunul ze staré větve, kde měl číslo 26.
