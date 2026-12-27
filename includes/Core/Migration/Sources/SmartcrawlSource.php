@@ -269,6 +269,7 @@ final class SmartcrawlSource extends AbstractSeoSource {
 			$entry = $this->entry( $onpage, $spec[0], $spec[1], '' );
 			$t[ $kind ] = array_filter( $entry, static fn ( $v ): bool => '' !== $v );
 		}
+		$t['noindex_search'] = ! empty( $onpage['meta_robots-noindex-search'] );
 		return $t;
 	}
 
