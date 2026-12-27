@@ -291,7 +291,9 @@ final class Switcher {
 				'message' => __( 'The migration had errors. Undo it and run it again before switching.', 'ux-studio' ),
 			);
 		}
-		if ( ! $plan['plugins'] && ! $plan['modules'] && ! $plan['staging']['settings'] && ! $plan['staging']['activations'] ) {
+		// What is staged for a source that is still held does not count: the run would be marked as switched for nothing.
+		$staged = $plan['staging']['settings'] || $plan['staging']['activations'];
+		if ( ! $plan['plugins'] && ! $plan['modules'] && ( ! empty( $plan['held'] ) || ! $staged ) ) {
 			$out[] = array(
 				'code'    => 'nothing',
 				'message' => ! empty( $plan['held'] )
