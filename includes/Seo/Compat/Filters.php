@@ -29,6 +29,8 @@ final class Filters {
 		'rank_math/opengraph/twitter/twitter_title'  => array( 'uxstudio_seo_x', 'key', 'title' ),
 		'rank_math/opengraph/twitter/twitter_description' => array( 'uxstudio_seo_x', 'key', 'description' ),
 		'rank_math/json_ld'                          => array( 'uxstudio_seo_schema_graph', 'value', '' ),
+		'aioseo_title'                               => array( 'uxstudio_seo_title', 'value', '' ),
+		'aioseo_description'                         => array( 'uxstudio_seo_description', 'value', '' ),
 		'wpseo_title'                                => array( 'uxstudio_seo_title', 'value', '' ),
 		'wpseo_metadesc'                             => array( 'uxstudio_seo_description', 'value', '' ),
 		'wpseo_canonical'                            => array( 'uxstudio_seo_canonical', 'value', '' ),

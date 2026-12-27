@@ -1,0 +1,12 @@
+{
+	"Redirects of All in One SEO Pro": "Přesměrování z All in One SEO Pro",
+	"Their storage format was not verified against a real installation, check a few of them. Rules with conditions are left out, and rules written into .htaccess or an nginx include stay on the server.": "Jejich formát uložení nebyl ověřen na skutečné instalaci, několik jich zkontrolujte. Pravidla s podmínkami se vynechávají a pravidla zapsaná do .htaccess nebo do souboru pro nginx zůstávají na serveru.",
+	"Category and tag data of All in One SEO Pro": "Data rubrik a štítků z All in One SEO Pro",
+	"Their storage format was not verified against a real installation, check a few of them.": "Jejich formát uložení nebyl ověřen na skutečné instalaci, několik jich zkontrolujte.",
+	"Own structured data of single contents": "Vlastní strukturovaná data jednotlivých obsahů",
+	"Only page types and FAQ are taken over.": "Přenášejí se jen typy stránek a FAQ.",
+	"Attachment pages were redirected to the file": "Stránky příloh se přesměrovávaly na soubor",
+	"UX1 Studio redirects them to the parent content, or to the home page.": "UX1 Studio je přesměrovává na nadřazený obsah, případně na úvodní stránku.",
+	"Small differences after the switch": "Drobné rozdíly po přepnutí",
+	"The page number is written differently, further pages keep following their links, the social site name is the site title, and priorities of the sitemap are not used.": "Číslo stránky se píše jinak, na dalších stránkách se dál sledují odkazy, název webu pro sociální sítě je název webu a priority mapy webu se nepoužívají."
+}
