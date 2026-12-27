@@ -64,6 +64,11 @@ final class StatsController extends Controller {
 
 	public function status() {
 		Schema::ensure();
+		$end     = Reports::end();
+		$compare = array();
+		foreach ( Sync::PERIODS as $period ) {
+			$compare[ $period ] = Reports::compare( $period, $end );
+		}
 		return $this->ok(
 			array(
 				'seo_enabled' => (bool) Config::get( 'enabled', false ),
@@ -76,7 +81,8 @@ final class StatsController extends Controller {
 				'pending'      => Sync::pending(),
 				'backfill'     => State::get( 'backfill' ),
 				// Totals are in, the summaries behind the lists of pages and queries are not computed yet.
-				'preparing'    => ! State::get( 'rolled' ) && '' !== Reports::end(),
+				'preparing'    => ! State::get( 'rolled' ) && '' !== $end,
+				'compare'      => $compare,
 				'error'        => State::get( 'error' ),
 				'inspections'  => array( 'used' => Inspect::used(), 'limit' => Inspect::limit() ),
 			)

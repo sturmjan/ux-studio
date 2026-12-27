@@ -85,13 +85,16 @@ final class Mail {
 			$now   = (float) $data['current'][ $key ];
 			$prev  = (float) $data['previous'][ $key ];
 			$delta = round( $now - $prev, 2 );
+			// Nothing to compare with: a dash, not the current value shown as growth.
+			$known = $data['compare']['search'] ?? true;
+			$delta = $known ? $delta : 0.0;
 			// A lower position number is better.
 			$good   = 'position' === $key ? $delta < 0 : $delta > 0;
 			$color  = 0.0 === $delta ? '#6b7280' : ( $good ? '#15803d' : '#b91c1c' );
 			$number = 'ctr' === $key || 'position' === $key ? number_format_i18n( $now, 'ctr' === $key ? 2 : 1 ) : number_format_i18n( $now );
 			$cards .= '<td width="25%" style="padding:10px;border:1px solid #e5e7eb;text-align:center;font:12px Arial,sans-serif;color:#4b5563">' . esc_html( $label )
 				. '<div style="font:bold 20px Arial,sans-serif;color:#111827;padding:6px 0">' . esc_html( $number . ( 'ctr' === $key ? ' %' : '' ) ) . '</div>'
-				. '<div style="color:' . $color . '">' . esc_html( ( $delta > 0 ? '+' : '' ) . number_format_i18n( $delta, 'ctr' === $key || 'position' === $key ? 2 : 0 ) ) . '</div></td>';
+				. '<div style="color:' . $color . '">' . esc_html( $known ? ( $delta > 0 ? '+' : '' ) . number_format_i18n( $delta, 'ctr' === $key || 'position' === $key ? 2 : 0 ) : '- (' . __( 'no data for the period before', 'ux-studio' ) . ')' ) . '</div></td>';
 		}
 
 		// Bars made of table cells: mail programs do not draw SVG.
@@ -103,11 +106,12 @@ final class Mail {
 			$bars  .= '<td valign="bottom" style="padding:0 1px;height:80px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td title="' . esc_attr( $point['day'] . ': ' . $point['clicks'] ) . '" style="height:' . $height . 'px;background:#2563eb;font-size:0;line-height:0">&nbsp;</td></tr></table></td>';
 		}
 
-		$list = static function ( array $items, string $first ) use ( $td, $head, $table ): string {
+		$known = $data['compare']['search'] ?? true;
+		$list  = static function ( array $items, string $first ) use ( $td, $head, $table, $known ): string {
 			$rows = '<tr><th style="' . $head . '">' . esc_html( $first ) . '</th><th style="' . $head . '">' . esc_html__( 'Clicks', 'ux-studio' ) . '</th><th style="' . $head . '">' . esc_html__( 'Change', 'ux-studio' ) . '</th></tr>';
 			foreach ( $items as $item ) {
 				$diff  = $item['clicks'] - $item['prev_clicks'];
-				$rows .= '<tr><td style="' . $td . 'word-break:break-all">' . esc_html( $item['value'] ) . '</td><td style="' . $td . '">' . (int) $item['clicks'] . '</td><td style="' . $td . 'color:' . ( $diff < 0 ? '#b91c1c' : '#15803d' ) . '">' . ( $diff > 0 ? '+' : '' ) . (int) $diff . '</td></tr>';
+				$rows .= '<tr><td style="' . $td . 'word-break:break-all">' . esc_html( $item['value'] ) . '</td><td style="' . $td . '">' . (int) $item['clicks'] . '</td><td style="' . $td . 'color:' . ( $diff < 0 ? '#b91c1c' : '#15803d' ) . '">' . ( $known ? ( $diff > 0 ? '+' : '' ) . (int) $diff : '-' ) . '</td></tr>';
 			}
 			if ( ! $items ) {
 				$rows .= '<tr><td colspan="3" style="' . $td . '">' . esc_html__( 'Nothing to show.', 'ux-studio' ) . '</td></tr>';

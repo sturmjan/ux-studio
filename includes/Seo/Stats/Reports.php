@@ -52,6 +52,27 @@ final class Reports {
 		);
 	}
 
+	/**
+	 * Is there anything to compare a period with? Without it a change would only repeat the current value.
+	 *
+	 * @return array{search:bool,sessions:bool}
+	 */
+	public static function compare( int $period, ?string $end = null ): array {
+		global $wpdb;
+		$end = $end ?? self::end();
+		if ( '' === $end ) {
+			return array( 'search' => false, 'sessions' => false );
+		}
+		$mid   = Sync::add_days( $end, -$period );
+		$start = Sync::add_days( $end, -2 * $period );
+		$days  = Schema::table( 'stats_days' );
+		$ga    = Schema::table( 'stats_ga' );
+		return array(
+			'search'   => (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$days} WHERE dim = %s AND day > %s AND day <= %s LIMIT 1", 'total', $start, $mid ) ),
+			'sessions' => (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$ga} WHERE day > %s AND day <= %s LIMIT 1", $start, $mid ) ),
+		);
+	}
+
 	/** @return array<string, mixed> */
 	public static function overview( int $period ): array {
 		Schema::ensure();
@@ -88,6 +109,7 @@ final class Reports {
 			'to'        => $end,
 			'current'   => self::totals( $mid, $end ),
 			'previous'  => self::totals( $start, $mid ),
+			'compare'   => self::compare( $period, $end ),
 			'series'    => $series,
 			'devices'   => $split['device'],
 			'countries' => $split['country'],

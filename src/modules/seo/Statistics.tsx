@@ -13,7 +13,7 @@ import LineChart from './LineChart';
 import PartGate from './PartGate';
 import StatsDetail, { type Selected } from './StatsDetail';
 import StatsSetup from './StatsSetup';
-import { download, type Item, type Overview, type Status, type Totals } from './stats-api';
+import { download, type Compare, type Item, type Overview, type Status, type Totals } from './stats-api';
 
 type Tab = 'overview' | 'pages' | 'queries' | 'competing' | 'tracked' | 'setup';
 
@@ -39,12 +39,17 @@ function Preparing( { status }: { status: Status } ): JSX.Element {
 	);
 }
 
-function change( now: number, before: number ): string {
+const noData = (): string => __( 'no data for the period before', 'ux-studio' );
+
+function change( now: number, before: number, known: boolean ): string {
+	if ( ! known ) {
+		return '-';
+	}
 	const delta = Math.round( ( now - before ) * 100 ) / 100;
 	return `${ delta > 0 ? '+' : '' }${ delta }`;
 }
 
-function Cards( { current, previous }: { current: Totals; previous: Totals } ): JSX.Element {
+function Cards( { current, previous, compare }: { current: Totals; previous: Totals; compare: Compare } ): JSX.Element {
 	const cards: [ keyof Totals, string ][] = [
 		[ 'clicks', __( 'Clicks', 'ux-studio' ) ],
 		[ 'impressions', __( 'Impressions', 'ux-studio' ) ],
@@ -58,15 +63,17 @@ function Cards( { current, previous }: { current: Totals; previous: Totals } ): 
 				<div className="uxs-card" key={ key }>
 					<div className="uxs-card__num">{ current[ key ] }</div>
 					<div className="uxs-card__label">{ label }</div>
-					<div className="uxs-form__help">{ change( current[ key ], previous[ key ] ) }</div>
+					<div className="uxs-form__help">{ ( 'sessions' === key ? compare.sessions : compare.search ) ? change( current[ key ], previous[ key ], true ) : `- (${ noData() })` }</div>
 				</div>
 			) ) }
 		</div>
 	);
 }
 
-function ItemTable( { items, kind, onPick }: { items: Item[]; kind: 'page' | 'query'; onPick: ( s: Selected ) => void } ): JSX.Element {
+function ItemTable( { items, kind, compare, onPick }: { items: Item[]; kind: 'page' | 'query'; compare: Compare; onPick: ( s: Selected ) => void } ): JSX.Element {
 	return (
+		<>
+		{ compare.search || ! items.length ? null : <p className="uxs-form__help">{ `- = ${ noData() }` }</p> }
 		<div className="uxs-table-wrap">
 			<table className="uxs-table">
 				<thead>
@@ -87,7 +94,7 @@ function ItemTable( { items, kind, onPick }: { items: Item[]; kind: 'page' | 'qu
 								{ 'query' === kind && row.pages > 1 ? <span className="uxs-badge is-warning">{ sprintf( /* translators: %d: number of pages. */ __( '%d pages', 'ux-studio' ), row.pages ) }</span> : null }
 							</td>
 							<td>{ row.clicks }</td>
-							<td>{ change( row.clicks, row.prev_clicks ) }</td>
+							<td>{ change( row.clicks, row.prev_clicks, compare.search ) }</td>
 							<td>{ row.impressions }</td>
 							<td>{ row.position || '-' }</td>
 							<td>{ row.prev_position || '-' }</td>
@@ -97,10 +104,11 @@ function ItemTable( { items, kind, onPick }: { items: Item[]; kind: 'page' | 'qu
 				</tbody>
 			</table>
 		</div>
+		</>
 	);
 }
 
-function List( { kind, period, cannibal, onPick }: { kind: 'page' | 'query'; period: number; cannibal?: boolean; onPick: ( s: Selected ) => void } ): JSX.Element {
+function List( { kind, period, cannibal, compare, onPick }: { kind: 'page' | 'query'; period: number; cannibal?: boolean; compare: Compare; onPick: ( s: Selected ) => void } ): JSX.Element {
 	const [ sort, setSort ] = useState( 'clicks' );
 	const [ search, setSearch ] = useState( '' );
 	const [ page, setPage ] = useState( 1 );
@@ -132,7 +140,7 @@ function List( { kind, period, cannibal, onPick }: { kind: 'page' | 'query'; per
 			<ErrorText error={ error ?? csv.error } />
 			{ ! data ? <Loading /> : (
 				<>
-					<ItemTable items={ data.items } kind={ kind } onPick={ onPick } />
+					<ItemTable items={ data.items } kind={ kind } compare={ compare } onPick={ onPick } />
 					<div className="uxs-actions uxs-pager">
 						<button type="button" className="button" disabled={ data.page <= 1 } onClick={ () => setPage( data.page - 1 ) }>{ __( 'Previous', 'ux-studio' ) }</button>
 						<span>{ sprintf( /* translators: 1: page, 2: pages, 3: rows. */ __( 'Page %1$d of %2$d (%3$d rows)', 'ux-studio' ), data.page, pages, data.total ) }</span>
@@ -156,24 +164,25 @@ function OverviewTab( { period, status, onPick }: { period: number; status: Stat
 		return <p className="uxs-form__help">{ __( 'No data yet. Connect Google in Setup and load the latest days, the collection runs in the background.', 'ux-studio' ) }</p>;
 	}
 	const current = data.series.filter( ( d ) => d.current );
+	const compare = status.compare[ period ] ?? { search: true, sessions: true };
 	return (
 		<>
 			<p className="uxs-form__help">{ sprintf( /* translators: 1: first day, 2: last day. */ __( '%1$s to %2$s, compared with the period before', 'ux-studio' ), formatDate( data.from ), formatDate( data.to ) ) }</p>
-			<Cards current={ data.current } previous={ data.previous } />
+			<Cards current={ data.current } previous={ data.previous } compare={ compare } />
 			<LineChart title={ __( 'Clicks per day', 'ux-studio' ) } points={ current.map( ( d ) => ( { label: d.day, value: d.clicks } ) ) } />
 			<LineChart title={ __( 'Impressions per day', 'ux-studio' ) } points={ current.map( ( d ) => ( { label: d.day, value: d.impressions } ) ) } />
 			{ status.preparing ? <Preparing status={ status } /> : (
 			<>
 			<h2 className="uxs-form__section">{ __( 'Winning pages', 'ux-studio' ) }</h2>
-			<ItemTable items={ data.winners } kind="page" onPick={ onPick } />
+			<ItemTable items={ data.winners } kind="page" compare={ compare } onPick={ onPick } />
 			<h2 className="uxs-form__section">{ __( 'Losing pages', 'ux-studio' ) }</h2>
-			<ItemTable items={ data.losers } kind="page" onPick={ onPick } />
+			<ItemTable items={ data.losers } kind="page" compare={ compare } onPick={ onPick } />
 			<h2 className="uxs-form__section">{ __( 'Queries by position', 'ux-studio' ) }</h2>
 			<div className="uxs-table-wrap">
 				<table className="uxs-table">
 					<thead><tr><th>{ __( 'Position', 'ux-studio' ) }</th><th>{ __( 'Queries', 'ux-studio' ) }</th><th>{ __( 'Change', 'ux-studio' ) }</th></tr></thead>
 					<tbody>
-						{ data.buckets.map( ( b ) => <tr key={ b.label }><td>{ b.label }</td><td>{ b.current }</td><td>{ change( b.current, b.previous ) }</td></tr> ) }
+						{ data.buckets.map( ( b ) => <tr key={ b.label }><td>{ b.label }</td><td>{ b.current }</td><td>{ change( b.current, b.previous, compare.search ) }</td></tr> ) }
 					</tbody>
 				</table>
 			</div>
@@ -194,7 +203,7 @@ function OverviewTab( { period, status, onPick }: { period: number; status: Stat
 	);
 }
 
-function TrackedTab( { period, onPick }: { period: number; onPick: ( s: Selected ) => void } ): JSX.Element {
+function TrackedTab( { period, compare, onPick }: { period: number; compare: Compare; onPick: ( s: Selected ) => void } ): JSX.Element {
 	const { data, error } = useQuery( { queryKey: [ 'seo', 'stats', 'tracked', period ], queryFn: () => api< ( Item & { history: { day: string; position: number }[] } )[] >( `seo/stats/tracked?period=${ period }` ) } );
 	if ( error ) {
 		return <ErrorText error={ error } />;
@@ -204,7 +213,7 @@ function TrackedTab( { period, onPick }: { period: number; onPick: ( s: Selected
 	}
 	return data.length ? (
 		<>
-			<ItemTable items={ data } kind="query" onPick={ onPick } />
+			<ItemTable items={ data } kind="query" compare={ compare } onPick={ onPick } />
 			{ data.filter( ( k ) => k.history.length > 1 ).map( ( k ) => (
 				<LineChart key={ k.hash } title={ sprintf( /* translators: %s: keyword. */ __( 'Position of "%s"', 'ux-studio' ), k.value ) } invert points={ k.history.map( ( d ) => ( { label: d.day, value: d.position } ) ) } />
 			) ) }
@@ -240,6 +249,7 @@ function StatisticsTabs(): JSX.Element {
 		return status.error ? <ErrorText error={ status.error } /> : <Loading />;
 	}
 	const s = status.data;
+	const compare = s.compare[ period ] ?? { search: true, sessions: true };
 
 	return (
 		<>
@@ -264,10 +274,10 @@ function StatisticsTabs(): JSX.Element {
 						<>
 							{ s.preparing && 'overview' !== tab ? <Preparing status={ s } /> : null }
 							{ 'overview' === tab && <OverviewTab period={ period } status={ s } onPick={ setSelected } /> }
-							{ ! s.preparing && 'pages' === tab && <List key="pages" kind="page" period={ period } onPick={ setSelected } /> }
-							{ ! s.preparing && 'queries' === tab && <List key="queries" kind="query" period={ period } onPick={ setSelected } /> }
-							{ ! s.preparing && 'competing' === tab && <List key="competing" kind="query" period={ period } cannibal onPick={ setSelected } /> }
-							{ ! s.preparing && 'tracked' === tab && <TrackedTab period={ period } onPick={ setSelected } /> }
+							{ ! s.preparing && 'pages' === tab && <List key="pages" kind="page" period={ period } compare={ compare } onPick={ setSelected } /> }
+							{ ! s.preparing && 'queries' === tab && <List key="queries" kind="query" period={ period } compare={ compare } onPick={ setSelected } /> }
+							{ ! s.preparing && 'competing' === tab && <List key="competing" kind="query" period={ period } compare={ compare } cannibal onPick={ setSelected } /> }
+							{ ! s.preparing && 'tracked' === tab && <TrackedTab period={ period } compare={ compare } onPick={ setSelected } /> }
 						</>
 					) }
 				</>

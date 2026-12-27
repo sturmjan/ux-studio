@@ -487,6 +487,9 @@ $uxs-text-fields: 'input[type="text"], input[type="url"], input[type="email"], i
 }
 /* Rows of controls and value tiles that follow each other keep the usual gap. */
 .uxs-actions + :is(.uxs-actions, .uxs-cards) { margin-top: var(--uxs-sp-4); }
+/* A section heading after a table of the previous section. */
+:is(.uxs-table-wrap, div:has(> .uxs-table-wrap)) + .uxs-form__section.uxs-form__section,
+div:has(> .uxs-table-wrap) + div > .uxs-form__section.uxs-form__section { margin-top: var(--uxs-sp-6); }
 /* Status rows: label, a small badge, an optional hint (Image Optimizer). */
 .uxs-status-list {
 	list-style: none;

@@ -51,6 +51,11 @@ export interface Overview {
 	losers: Item[];
 }
 
+export interface Compare {
+	search: boolean;
+	sessions: boolean;
+}
+
 export interface Status {
 	seo_enabled: boolean;
 	client_email: string;
@@ -62,6 +67,8 @@ export interface Status {
 	pending: number;
 	backfill: { next: string; until: string } | null;
 	preparing: boolean;
+	/** By period: is there data of the period before. */
+	compare: Record< number, Compare >;
 	error: { where: string; message: string; time: number } | null;
 	inspections: { used: number; limit: number };
 }
