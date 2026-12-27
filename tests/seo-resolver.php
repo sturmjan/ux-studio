@@ -39,6 +39,23 @@ is_same( 'title filter', 'Own | Acme & Co!', $of( 10 )->title() );
 is_same( 'robots default', array( 'index' => true, 'follow' => true, 'noarchive' => false, 'noimageindex' => false, 'nosnippet' => false, 'max_snippet' => -1, 'max_video_preview' => -1, 'max_image_preview' => 'large' ), $of( 10 )->robots() );
 check( 'empty term hidden', false === ( new Resolver( Context::for_term( 6 ) ) )->robots()['index'] );
 check( 'term with posts shown', true === ( new Resolver( Context::for_term( 5 ) ) )->robots()['index'] );
+check( 'the index never stores the empty rule', true === ( new Resolver( Context::for_term( 6 ) ) )->index_robots()['index'] );
+// Only subcategories have posts.
+$GLOBALS['t']['hierarchical']['category'] = true;
+$GLOBALS['t']['terms'][7] = new WP_Term( array( 'term_id' => 7, 'slug' => 'sub', 'parent' => 6, 'count' => 0 ) );
+$GLOBALS['t']['terms'][8] = new WP_Term( array( 'term_id' => 8, 'slug' => 'subsub', 'parent' => 7, 'count' => 0 ) );
+check( 'empty with empty subcategories', false === ( new Resolver( Context::for_term( 6 ) ) )->robots()['index'] );
+$GLOBALS['t']['terms'][8]->count = 2;
+check( 'content in a subcategory keeps the parent indexed', true === ( new Resolver( Context::for_term( 6 ) ) )->robots()['index'] );
+$GLOBALS['t']['queries'] = 0;
+( new Resolver( Context::for_term( 5 ) ) )->robots();
+is_same( 'no query for a term with posts', 0, $GLOBALS['t']['queries'] );
+$GLOBALS['t']['terms'][9] = new WP_Term( array( 'term_id' => 9, 'taxonomy' => 'product_cat', 'slug' => 'p', 'count' => 0 ) );
+$GLOBALS['t']['meta']['term'][9]['product_count_product_cat'] = '4';
+check( 'WooCommerce count of a product category', ! \UxStudio\Seo\TermContent::is_empty( $GLOBALS['t']['terms'][9] ) );
+$GLOBALS['t']['meta']['term'][9]['product_count_product_cat'] = '0';
+check( 'WooCommerce says empty', \UxStudio\Seo\TermContent::is_empty( $GLOBALS['t']['terms'][9] ) );
+unset( $GLOBALS['t']['terms'][7], $GLOBALS['t']['terms'][8], $GLOBALS['t']['terms'][9] );
 check( 'search hidden', false === ( new Resolver( new Context( 'search' ) ) )->robots()['index'] );
 check( '404 hidden', false === ( new Resolver( new Context( '404' ) ) )->robots()['index'] );
 Config::update( 'titles', array( 'tax' => array( 'category' => array( 'robots' => array( 'index' => false, 'max_snippet' => 20 ) ) ) ) );
@@ -62,6 +79,20 @@ is_same( 'home', 'Acme & Co | We make things', ( new Resolver( Context::for_home
 is_same( 'archive', 'Books | Acme & Co', ( new Resolver( Context::for_archive( 'book' ) ) )->title() );
 is_same( 'archive canonical', 'https://example.test/books/', ( new Resolver( Context::for_archive( 'book' ) ) )->canonical() );
 is_same( 'other prints nothing', '', ( new Resolver( new Context( 'other' ) ) )->title() );
+
+// Translated front pages and "index.php" permalinks.
+$translated = new Resolver( new Context( 'home', 10, 'page', 1, $GLOBALS['t']['posts'][10] ) );
+is_same( 'static front page: its own address', 'https://example.test/10/', $translated->permalink() );
+is_same( 'static front page, page 2', 'https://example.test/10/page/2/', ( new Resolver( new Context( 'home', 10, 'page', 2, $GLOBALS['t']['posts'][10] ) ) )->permalink() );
+$wpml = static fn ( $url ) => 'https://example.test/de';
+add_filter( 'wpml_home_url', $wpml );
+is_same( 'latest posts: home of the language', 'https://example.test/de/', ( new Resolver( new Context( 'home' ) ) )->canonical() );
+$GLOBALS['t']['hooks']['wpml_home_url'] = array();
+$plain = $GLOBALS['wp_rewrite'];
+$GLOBALS['wp_rewrite'] = new class() { public $pagination_base = 'page', $index = 'index.php'; public function using_permalinks() { return true; } public function using_index_permalinks() { return true; } };
+is_same( 'paged home gets index.php', 'https://example.test/index.php/page/2/', ( new Resolver( new Context( 'home', 0, '', 2 ) ) )->canonical() );
+is_same( 'other addresses have it already', 'https://example.test/index.php/c/news/page/2/', $second->paged( 'https://example.test/index.php/c/news/', 2 ) );
+$GLOBALS['wp_rewrite'] = $plain;
 
 // Current request.
 $GLOBALS['t']['is']     = array( 'is_singular' => true );

@@ -15,7 +15,7 @@ names and shapes so parts can be written in parallel. Change it only together wi
    anonymous GET, autoloaded options of the module up to 10 KB in total, head built in up to 2 ms.
 6. No `posts_per_page => -1`. Batches use keyset paging (`ID > %d ORDER BY ID LIMIT %d`).
 7. Input validation on the server, prepared statements, escaped output, `current_user_can` on every route,
-   `edit_post` / `edit_term` / `edit_user` on object routes. JSON-LD through `wp_json_encode` with
+   `Seo\Meta::can_edit( type, id )` on object routes (users also need `edit_posts`: everybody may `edit_user` self). JSON-LD through `wp_json_encode` with
    `JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES`.
    Regex from users via `Core\SafeRegex`, outgoing requests to user-supplied addresses via `Core\PinnedHttp`,
    secrets via `Core\Security::store_secret()`. Never `unserialize()` foreign data without
@@ -131,7 +131,8 @@ in the migration wizard) uses it, nobody builds titles elsewhere. Filters: `uxst
 
 `uxstudio_seo_index`: `object_type, object_id, subtype, noindex, canonical_other, score, keyword_hash, title_hash,
 description_hash, has_title, has_description, has_og_image, links_in, links_out, links_external, og_fingerprint,
-modified_gmt, updated_at`, PK `(object_type, object_id)`. `Index::touch( type, id )` recomputes one row,
+modified_gmt, updated_at`, PK `(object_type, object_id)`. `noindex` leaves out the automatic rule for empty terms (`Resolver::index_robots()`); the sitemap applies it with
+`TermContent`. `Index::touch( type, id )` recomputes one row,
 `Index::rebuild_batch( int $cursor, int $limit )` for the queue.
 
 ## 10. Queue

@@ -38,7 +38,7 @@ final class Permalinks {
 		}
 		if ( $category || $parents ) {
 			add_filter( 'term_link', array( self::class, 'term_link' ), 20, 3 );
-			foreach ( array( 'created_product_cat', 'edited_product_cat', 'delete_product_cat' ) as $hook ) {
+			foreach ( Config::enabled() ? array( 'created_product_cat', 'edited_product_cat', 'delete_product_cat' ) : array() as $hook ) {
 				add_action( $hook, array( self::class, 'flush' ) );
 			}
 		}
@@ -310,7 +310,14 @@ final class Permalinks {
 
 	/** 301 from the old address. */
 	public static function redirect(): void {
-		if ( ! self::active() || is_preview() ) {
+		// An embed keeps its own address: redirected, it would show the whole page inside the frame.
+		if ( ! self::active() || is_preview() || is_embed() ) {
+			return;
+		}
+		$request = (string) wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$path    = (string) parse_url( $request, PHP_URL_PATH );
+		// Only "/feed/" endings are carried over to the new address; "/category/rss2/" would lose its feed.
+		if ( is_feed() && preg_match( '#/(?:rdf|rss|rss2|atom)/?$#', $path ) && ! preg_match( '#/feed/[a-z0-9]+/?$#', $path ) ) {
 			return;
 		}
 		$link = '';
@@ -320,7 +327,7 @@ final class Permalinks {
 			$link = get_term_link( get_queried_object() );
 			$link = is_string( $link ) ? $link : '';
 		}
-		$target = '' !== $link ? self::target( (string) wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), $link ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$target = '' !== $link ? self::target( $request, $link ) : '';
 		if ( '' !== $target ) {
 			wp_safe_redirect( esc_url_raw( $target ), 301 );
 			exit;

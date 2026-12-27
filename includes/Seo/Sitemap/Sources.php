@@ -10,6 +10,7 @@ namespace UxStudio\Seo\Sitemap;
 use UxStudio\Seo\Config;
 use UxStudio\Seo\Meta;
 use UxStudio\Seo\Parts;
+use UxStudio\Seo\TermContent;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -123,7 +124,7 @@ final class Sources {
 		global $wpdb;
 		$args[] = Meta::KEY;
 		$args[] = '%' . $wpdb->esc_like( 's:5:"index";b:1;' ) . '%';
-		return " AND EXISTS (SELECT 1 FROM {$table} f WHERE f.{$key} = {$column} AND f.meta_key = %s AND f.meta_value LIKE %s)";
+		return "EXISTS (SELECT 1 FROM {$table} f WHERE f.{$key} = {$column} AND f.meta_key = %s AND f.meta_value LIKE %s)";
 	}
 
 	/**
@@ -153,7 +154,7 @@ final class Sources {
 				. ( empty( $source['forced_only'] ) ? ' AND COALESCE(i.noindex, 0) = 0' : '' ) . ' AND COALESCE(i.canonical_other, 0) = 0';
 			$args[] = $source['subtype'];
 			if ( ! empty( $source['forced_only'] ) ) {
-				$sql .= self::forced( $wpdb->postmeta, 'post_id', 'p.ID', $args );
+				$sql .= ' AND ' . self::forced( $wpdb->postmeta, 'post_id', 'p.ID', $args );
 			}
 			$sql   .= self::not_in( 'p.ID', self::ids( (string) Config::get( 'sitemap.exclude_posts', '' ) ), $args );
 			return array( 'sql' => $sql, 'args' => $args, 'id' => 'p.ID', 'modified' => 'p.post_modified_gmt' );
@@ -164,10 +165,15 @@ final class Sources {
 				. ' WHERE tt.taxonomy = %s' . ( empty( $source['forced_only'] ) ? ' AND COALESCE(i.noindex, 0) = 0' : '' ) . ' AND COALESCE(i.canonical_other, 0) = 0';
 			$args[] = $source['subtype'];
 			if ( ! empty( $source['forced_only'] ) ) {
-				$sql .= self::forced( $wpdb->termmeta, 'term_id', 'tt.term_id', $args );
+				$sql .= ' AND ' . self::forced( $wpdb->termmeta, 'term_id', 'tt.term_id', $args );
 			}
-			if ( ! Config::get( 'sitemap.empty_terms', false ) ) {
-				$sql .= ' AND tt.count > 0';
+			// The index does not know which terms are empty; that is decided here, the same way as in the head.
+			$listed = (bool) Config::get( 'sitemap.empty_terms', false );
+			if ( ! $listed ) {
+				$sql .= ' AND (' . TermContent::condition( $source['subtype'], $args ) . ')';
+			} elseif ( Config::get( 'titles.noindex_empty_terms', true ) ) {
+				$has  = TermContent::condition( $source['subtype'], $args );
+				$sql .= ' AND (' . $has . ' OR ' . self::forced( $wpdb->termmeta, 'term_id', 'tt.term_id', $args ) . ')';
 			}
 			$sql .= self::not_in( 'tt.term_id', self::ids( (string) Config::get( 'sitemap.exclude_terms', '' ) ), $args );
 			return array( 'sql' => $sql, 'args' => $args, 'id' => 'tt.term_id', 'modified' => 'i.modified_gmt' );

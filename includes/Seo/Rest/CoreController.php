@@ -9,6 +9,7 @@ namespace UxStudio\Seo\Rest;
 
 use UxStudio\Core\Security;
 use UxStudio\Rest\Controller;
+use UxStudio\Seo\Bootstrap;
 use UxStudio\Seo\Coexist;
 use UxStudio\Seo\Config;
 use UxStudio\Seo\Context;
@@ -92,9 +93,18 @@ final class CoreController extends Controller {
 		return $this->ok( $this->payload( $section, $schema ) );
 	}
 
+	/** Refuses what cannot work on this server. */
+	private function unsupported(): ?WP_Error {
+		return Bootstrap::supported() ? null : new WP_Error( 'uxstudio_seo_mbstring', Bootstrap::unsupported_message(), array( 'status' => 501 ) );
+	}
+
 	public function save_settings( WP_REST_Request $request ) {
 		$section = (string) $this->param( $request, 'section' );
-		$saved   = Config::update( $section, (array) $request->get_json_params() );
+		$values  = (array) $request->get_json_params();
+		if ( 'general' === $section && ! empty( $values['enabled'] ) && $this->unsupported() ) {
+			return $this->unsupported();
+		}
+		$saved = Config::update( $section, $values );
 		if ( is_wp_error( $saved ) ) {
 			return $saved;
 		}
@@ -168,6 +178,9 @@ final class CoreController extends Controller {
 	}
 
 	public function save_meta( WP_REST_Request $request ) {
+		if ( $this->unsupported() ) {
+			return $this->unsupported();
+		}
 		if ( ! Security::check_write_rate_limit() ) {
 			return new WP_Error( 'uxstudio_rate_limited', __( 'Too many requests, slow down.', 'ux-studio' ), array( 'status' => 429 ) );
 		}
@@ -184,6 +197,9 @@ final class CoreController extends Controller {
 		$type  = (string) $request->get_param( 'type' );
 		$id    = (int) $request->get_param( 'id' );
 		$patch = (array) $request->get_param( 'patch' );
+		if ( $this->unsupported() ) {
+			return $this->unsupported();
+		}
 
 		$context = match ( $type ) {
 			'post'    => Context::for_post( $id ),
