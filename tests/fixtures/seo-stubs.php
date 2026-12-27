@@ -97,6 +97,7 @@ function get_post( $p = null ) { if ( null === $p ) { return $GLOBALS['t']['curr
 function get_term( $id ) { return $GLOBALS['t']['terms'][ (int) $id ] ?? null; }
 function get_userdata( $id ) { return $GLOBALS['t']['users'][ (int) $id ] ?? false; }
 function get_the_title( $p ) { $post = get_post( $p ); return $post ? $post->post_title : ''; }
+if ( ! function_exists( 'is_object_in_taxonomy' ) ) { function is_object_in_taxonomy( $type, $tax ) { return in_array( $tax, array( 'category', 'post_tag' ), true ) ? 'page' !== $type : true; } }
 function get_the_terms( $post, $tax ) { return $GLOBALS['t']['post_terms'][ $post->ID ][ $tax ] ?? false; }
 function get_permalink( $p ) { $post = get_post( $p ); return $post ? 'https://example.test/' . $post->ID . '/' : false; }
 function get_term_link( $t ) { return 'https://example.test/c/' . $t->slug . '/'; }
