@@ -162,6 +162,11 @@ function Setup( { state }: { state: State } ): JSX.Element {
 				</p>
 			) }
 			<ErrorText error={ scan.error } />
+			{ failed.length === state.scan.pages.length && (
+				<p role="alert" className="uxs-badge is-danger">
+					{ __( 'No page of the website could be read, so it is not known what it already loads. Whole libraries cannot be turned on until a check succeeds.', 'ux-studio' ) }
+				</p>
+			) }
 
 			{ state.libraries.map( ( lib ) => {
 				const hit = found[ lib.id ];

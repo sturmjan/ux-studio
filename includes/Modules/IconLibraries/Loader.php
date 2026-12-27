@@ -40,6 +40,10 @@ final class Loader {
 		if ( null === $scan ) {
 			return new WP_Error( 'uxstudio_icons_no_scan', __( 'Scan the website first.', 'ux-studio' ), array( 'status' => 409 ) );
 		}
+		// An unread website would look like one without any library: nothing may be loaded on that basis.
+		if ( $libs && ! Detector::readable( $scan ) ) {
+			return new WP_Error( 'uxstudio_icons_unreadable', __( 'No page of the website could be read, so it is not known what it already loads. Whole libraries cannot be turned on until a check succeeds.', 'ux-studio' ), array( 'status' => 409 ) );
+		}
 		$clean = array();
 		foreach ( $libs as $id => $choice ) {
 			$full   = Catalog::full( (string) $id );

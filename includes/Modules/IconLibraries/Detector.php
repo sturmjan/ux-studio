@@ -22,6 +22,10 @@ final class Detector {
 
 	private const MAX_CSS = 3145728;
 
+	/** Slow sites need long to render an uncached page; the whole scan still has to fit into one request. */
+	private const PAGE_TIMEOUT = 30;
+	private const SCAN_BUDGET  = 100;
+
 	private const CSS_SIGNATURES = array(
 		'font-awesome' => '/font-family\s*:\s*["\']?(?:Font ?Awesome ?(\d)?|FontAwesome\b)/i',
 		'lucide'       => '/font-family\s*:\s*["\']?lucide\b/i',
@@ -49,8 +53,12 @@ final class Detector {
 	public static function scan(): array {
 		$pages = array();
 		$found = array();
+		if ( function_exists( 'set_time_limit' ) ) {
+			set_time_limit( self::SCAN_BUDGET + 60 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged
+		}
+		$deadline = time() + self::SCAN_BUDGET;
 		foreach ( self::targets() as $url ) {
-			$html    = self::fetch( $url );
+			$html    = time() < $deadline ? self::fetch( $url ) : null;
 			$pages[] = array( 'url' => $url, 'ok' => null !== $html );
 			if ( null === $html ) {
 				continue;
@@ -87,6 +95,15 @@ final class Detector {
 	public static function last(): ?array {
 		$result = get_option( self::OPTION );
 		return is_array( $result ) && isset( $result['found'] ) ? $result : null;
+	}
+
+	/**
+	 * Did at least one page load? Without that "nothing found" means nothing.
+	 *
+	 * @param array $scan Stored scan.
+	 */
+	public static function readable( array $scan ): bool {
+		return (bool) array_filter( (array) ( $scan['pages'] ?? array() ), static fn( $page ) => ! empty( $page['ok'] ) );
 	}
 
 	/**
@@ -216,9 +233,13 @@ final class Detector {
 			if ( 0 !== strpos( $rest, $base . '/' ) ) {
 				continue;
 			}
-			$file = realpath( $dir . rawurldecode( substr( $rest, strlen( $base ) ) ) );
-			$root = realpath( $dir );
-			if ( $file && $root && 0 === strpos( $file, $root . DIRECTORY_SEPARATOR ) && '.css' === strtolower( substr( $file, -4 ) ) && filesize( $file ) <= self::MAX_CSS ) {
+			// No "..", so the path cannot leave the folder. Not realpath(): symlinked plugins and themes are normal.
+			$path = rawurldecode( substr( $rest, strlen( $base ) ) );
+			if ( preg_match( '#(^|[/\\\\])\.\.([/\\\\]|$)|\x00#', $path ) ) {
+				continue;
+			}
+			$file = $dir . $path;
+			if ( '.css' === strtolower( substr( $file, -4 ) ) && is_file( $file ) && filesize( $file ) <= self::MAX_CSS ) {
 				return (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			}
 		}
@@ -265,7 +286,7 @@ final class Detector {
 			$response = wp_remote_get(
 				add_query_arg( self::PARAM, '1', $url ),
 				array(
-					'timeout'             => 8,
+					'timeout'             => self::PAGE_TIMEOUT,
 					'redirection'         => 0,
 					'limit_response_size' => 3145728,
 					'sslverify'           => apply_filters( 'https_local_ssl_verify', false ),

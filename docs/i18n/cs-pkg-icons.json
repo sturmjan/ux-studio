@@ -63,5 +63,6 @@
 	"Back to modules": "Zpět na moduly",
 	"Libraries": "Knihovny",
 	"My icons": "Moje ikony",
-	"Loading…": "Načítání…"
+	"Loading…": "Načítání…",
+	"No page of the website could be read, so it is not known what it already loads. Whole libraries cannot be turned on until a check succeeds.": "Nepodařilo se načíst žádnou stránku webu, takže se neví, co už načítá. Celé knihovny nepůjdou zapnout, dokud kontrola neuspěje."
 }

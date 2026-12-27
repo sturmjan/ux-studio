@@ -5165,7 +5165,10 @@ Neuděláno:
 - [ ] ikony v Megamenu, záložka v Elementoru, vlastní SVG sada, zpráva o duplicitách s naměřenou velikostí
 - [ ] automatické doplnění domény do CSP a upozornění v `consent`
 - [ ] shortcode zapsaný ručně jen do widgetu nebo dat stavitele se sám nestáhne (ikonu je nutné přidat v "Moje ikony")
-- [ ] vyzkoušet na webu s reálnou šablonou a Elementorem (`pobyty`), změřit výkon
+- [x] vyzkoušet na klonu `pobyty` (Woodmart, Elementor): sken nehlásí nic, protože Elementor tam ikony FA vkládá jako SVG; po vypnutí toho režimu hlásí FA 5 od pluginu Elementor. Našlo a opravilo to: časový limit skenu 8 s byl krátký (teď 30 s na stránku, 100 s celkem), nenačtený web se tvářil jako web bez knihoven, symlinkované pluginy se nečetly.
+- [ ] studená domovská stránka se nemusí stihnout ani za 30 s (klon: 23 s zahřátá); zvážit sken na pozadí po jedné stránce
+- [ ] vlastní ikonový font šablony (`woodmart-font`) sken nehlásí; není to žádná z nabízených knihoven
+- [ ] změřit výkon frontendu
 - [ ] F6 Joomla, F7 EmDash
 
 Ověřeno: `php tests/icon-libraries.php --online`; čistý WP 7.2 `http://localhost/_icons-test` (stažení, shortcode, blok přes editor, menu, sken s podvrženým Font Awesome 6, odmítnutí druhé kopie bez potvrzení, obrazovka v adminu).

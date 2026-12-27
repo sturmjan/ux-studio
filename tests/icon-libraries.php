@@ -25,6 +25,9 @@ function sanitize_hex_color( $s ) { return preg_match( '/^#([0-9a-f]{3}){1,2}$/i
 function remove_accents( $s ) { return strtr( $s, array( 'ů' => 'u', 'ú' => 'u', 'í' => 'i', 'é' => 'e', 'á' => 'a', 'č' => 'c', 'ž' => 'z', 'š' => 's', 'ř' => 'r' ) ); }
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
 function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
+function content_url() { return 'https://example.test/wp-content'; }
+function site_url() { return 'https://example.test'; }
+function untrailingslashit( $s ) { return rtrim( $s, '/\\' ); }
 class WP_Error {
 	public $code; public $data;
 	public function __construct( $code = '', $message = '', $data = array() ) { $this->code = $code; $this->data = $data; }
@@ -112,9 +115,17 @@ check( 'our own stylesheet does not count', ! isset( $by['tabler'] ) );
 check( 'a class name is not a library', array() === Detector::analyze( '<link rel="stylesheet" href="https://example.test/wp-content/themes/shop/style.css">', $read ) );
 check( 'version 4 alone', '4' === Detector::analyze( '<style>@font-face{font-family:\'FontAwesome\'}</style>', $read )[0]['version'] );
 
+// Reading stylesheets from disk.
+file_put_contents( __DIR__ . '/.icon-probe.css', 'x{}' );
+check( 'a stylesheet of the site is read', 'x{}' === Detector::read_local_css( 'https://example.test/wp-content/.icon-probe.css?ver=1' ) );
+check( 'no way out of the folder', '' === Detector::read_local_css( 'https://example.test/wp-content/x/../.icon-probe.css' ) && '' === Detector::read_local_css( 'https://example.test/wp-content/%2e%2e/tests/.icon-probe.css' ) && '' === Detector::read_local_css( 'https://example.test/wp-content/..%5c.icon-probe.css' ) );
+unlink( __DIR__ . '/.icon-probe.css' );
+
 // Wizard.
 check( 'the choice needs a scan first', 'uxstudio_icons_no_scan' === Loader::save( array(), array() )->code );
-$GLOBALS['o'][ Detector::OPTION ] = array( 'found' => array( 'font-awesome' => array() ), 'fingerprint' => 'f1' );
+$GLOBALS['o'][ Detector::OPTION ] = array( 'pages' => array( array( 'url' => 'x', 'ok' => false ) ), 'found' => array(), 'fingerprint' => 'f0' );
+check( 'an unread website blocks whole libraries', 'uxstudio_icons_unreadable' === Loader::save( array( 'bootstrap' => array( 'source' => 'cdn' ) ), array() )->code );
+$GLOBALS['o'][ Detector::OPTION ] = array( 'pages' => array( array( 'url' => 'x', 'ok' => true ) ), 'found' => array( 'font-awesome' => array() ), 'fingerprint' => 'f1' );
 check( 'no source, no load', 'uxstudio_icons_choice' === Loader::save( array( 'bootstrap' => array() ), array() )->code );
 check( 'a second copy needs confirmation', 'uxstudio_icons_duplicate' === Loader::save( array( 'font-awesome' => array( 'source' => 'cdn' ) ), array() )->code );
 check( 'confirmed second copy is stored', true === Loader::save( array( 'font-awesome' => array( 'source' => 'cdn' ) ), array( 'font-awesome' ) ) && 'cdn' === Loader::choices()['libs']['font-awesome']['source'] );
