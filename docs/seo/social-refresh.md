@@ -34,6 +34,9 @@ plugin are told about posts only. The calls were **not tested against the instal
 - Keys: `facebook_app_id` and the encrypted secret of this module, else the own keys of Indexing & Sharing.
 - Its manual "Refresh social preview" action is unchanged.
 
+The share panel also shows the picture the network reported (http(s) only, without a referrer). The settings tab has
+a short guide to creating the Facebook app.
+
 ## Options and REST
 
 `social.refresh_enabled`, `social.refresh_indexnow`. `GET status?ref=`, `POST refresh` (now), `GET overview`,

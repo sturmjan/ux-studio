@@ -293,3 +293,27 @@ export function unverifiedValues( flags: unknown ): string[] {
 		.filter( ( f ): f is { type: string; value: string } => !! f && FACT_FLAGS.includes( ( f as { type?: string } ).type ?? '' ) && !! ( f as { value?: string } ).value )
 		.map( ( f ) => f.value );
 }
+
+/** The fields that offer suggestions. */
+export type SuggestField = 'title' | 'description' | 'og.title' | 'og.description' | 'x.title' | 'x.description';
+
+export const suggestKind = ( field: SuggestField ): 'title' | 'description' => ( field.endsWith( 'title' ) ? 'title' : 'description' );
+
+/** What to ask the AI for: sharing fields have their own prompt, which answers with title and description pairs. */
+export function aiKind( field: SuggestField ): 'titles' | 'descriptions' | 'og' {
+	return field.includes( '.' ) ? 'og' : 'title' === field ? 'titles' : 'descriptions';
+}
+
+/** The texts of an AI answer that belong to the field, each once, with the unverified values it contains. */
+export function aiTexts( items: unknown, field: SuggestField ): { text: string; missing: string[] }[] {
+	const pair = 'og' === aiKind( field );
+	const out = new Map< string, { text: string; missing: string[] } >();
+	for ( const item of list( items ) ) {
+		const text = str( item[ pair ? suggestKind( field ) : 'text' ] );
+		if ( text && ! out.has( text ) ) {
+			// A pair is checked as a whole: keep what is in this half.
+			out.set( text, { text, missing: unverifiedValues( item.flags ).filter( ( value ) => ! pair || text.includes( value ) ) } );
+		}
+	}
+	return [ ...out.values() ];
+}

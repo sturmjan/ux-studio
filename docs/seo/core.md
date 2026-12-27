@@ -29,3 +29,11 @@ Known limits:
   row. MCP `SeoTools` still reads the legacy keys, which `Meta::update()` keeps as plain resolved text.
 - Terms without a featured image and authors are not covered by the attachment cache until they are indexed.
 - Users are not part of the automatic reindex.
+
+## Previews of title templates
+
+The tab "Titles & meta" shows a search result and a sharing card while the templates are typed. It calls
+`POST seo/resolve` with `type` (kind of page), `subtype` and `templates` (`title`, `description`, `og_title`,
+`og_description`), which needs `manage_options` and writes nothing. Variables come from a sample: the newest post,
+the term with the most items, the current user; homepage and archive pages use themselves, and their own title or
+description still wins (the answer says so in `own`). Kinds without content leave those variables empty.

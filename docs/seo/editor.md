@@ -4,6 +4,9 @@ One React panel (webpack entry `seo-editor`, loaded only on edit screens of cont
 block editor (sidebar and a summary in the document panel), classic editor (meta box), Elementor (floating button
 and drawer), term edit screens and the user profile. Tabs: General (keywords, live analysis, title and description
 with variables, width bars, rule based and AI suggestions, history), Previews, Social, Schema, Advanced, Links.
+Suggestions are offered for the SEO title and description and, on the Social tab, for the sharing texts and those of
+X (AI asks the `og` task for them). Every variant shows its width and the same score; nothing changes until a variant
+is clicked.
 Texts update while typing; `POST seo/resolve` is called only for variables the browser cannot compute. With the part
 on, the old `AiAssistant\SeoScoreEditor` sidebar is not loaded.
 

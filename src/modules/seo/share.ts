@@ -1,6 +1,9 @@
 /**
  * Data of the sharing images and the preview refresh (uxstudio/v1/seo/social/...).
  */
+/** An address a picture may be loaded from: http(s) only, '' otherwise. */
+export const webImage = ( value: unknown ): string => ( 'string' === typeof value && /^https?:\/\/[^\s]+$/i.test( value ) ? value : '' );
+
 export interface ShareImageData {
 	url: string;
 	width: number;

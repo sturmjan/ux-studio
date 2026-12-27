@@ -47,6 +47,29 @@ function TemplatePreview( { template }: { template: Tree } ): JSX.Element {
 	);
 }
 
+function FacebookGuide(): JSX.Element {
+	const link = ( href: string, label: string ): JSX.Element => <a href={ href } target="_blank" rel="noopener noreferrer">{ label }</a>;
+	return (
+		<details className="uxs-share__guide">
+			<summary>{ __( 'How to get the App ID and App secret', 'ux-studio' ) }</summary>
+			<ol>
+				<li>
+					{ __( 'Sign in with your Facebook account. The first time, Meta asks you to register as a developer.', 'ux-studio' ) }{ ' ' }
+					{ link( 'https://developers.facebook.com/apps/', 'developers.facebook.com/apps' ) }
+				</li>
+				<li>
+					{ __( 'Start a new app and fill in its name and your contact e-mail.', 'ux-studio' ) }{ ' ' }
+					{ link( 'https://developers.facebook.com/apps/creation/', 'developers.facebook.com/apps/creation' ) }
+				</li>
+				<li>{ __( 'When asked for a use case, pick "Other" if none fits. A business portfolio can be connected later.', 'ux-studio' ) }</li>
+				<li>{ __( 'Finish the guide and open the app dashboard.', 'ux-studio' ) }</li>
+				<li>{ __( 'In the app settings, open the Basic page. Copy the App ID and reveal and copy the App secret.', 'ux-studio' ) }</li>
+				<li>{ __( 'Paste both below and use "Save and check the keys". Keep the secret to yourself.', 'ux-studio' ) }</li>
+			</ol>
+		</details>
+	);
+}
+
 function Networks(): JSX.Element | null {
 	const [ appId, setAppId ] = useState( '' );
 	const [ secret, setSecret ] = useState( '' );
@@ -83,8 +106,9 @@ function Networks(): JSX.Element | null {
 			<p className="uxs-form__help">
 				{ data.has_keys
 					? __( 'Your keys are stored. Facebook is asked to fetch changed pages again.', 'ux-studio' )
-					: __( 'Create an app at developers.facebook.com and copy its ID and secret from Settings, Basic. Without it, use the Sharing Debugger by hand.', 'ux-studio' ) }
+					: __( 'With the keys of your own Facebook app, changed pages are refreshed by themselves. Without them, use the Sharing Debugger by hand.', 'ux-studio' ) }
 			</p>
+			<FacebookGuide />
 			<div className="uxs-share__actions">
 				<input type="text" value={ appId } onChange={ ( e ) => setAppId( e.target.value ) } aria-label={ __( 'App ID', 'ux-studio' ) } placeholder={ __( 'App ID', 'ux-studio' ) } />
 				<input type="password" autoComplete="new-password" value={ secret } onChange={ ( e ) => setSecret( e.target.value ) } aria-label={ __( 'App secret', 'ux-studio' ) } placeholder={ __( 'App secret', 'ux-studio' ) } />

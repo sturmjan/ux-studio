@@ -28,6 +28,21 @@ final class Resolver {
 		return $this->context;
 	}
 
+	/**
+	 * What a template that is not saved yet would print on the given page.
+	 *
+	 * @param array $entry Template entry used instead of the saved one.
+	 * @param bool  $own   Do the texts of the page itself still win? False for a page shown only as a sample.
+	 */
+	public static function preview( Context $context, array $entry, bool $own ): self {
+		$resolver                 = new self( $context );
+		$resolver->cache['entry'] = $entry;
+		if ( ! $own ) {
+			$resolver->cache['meta'] = Meta::get( 'post', 0 );
+		}
+		return $resolver;
+	}
+
 	/** Object data, empty shape when the page has none. */
 	private function meta(): array {
 		return $this->cache['meta'] ??= ( '' !== $this->context->meta_type()

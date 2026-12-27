@@ -19,6 +19,8 @@ with the site's own provider key from AI Assistant; nothing is sent to UX1 Netwo
   small batches, review, approve or reject, put back. Nothing is saved before approval. Texts written by hand
   (source `manual` or unknown) are skipped unless included. A value changed meanwhile is neither overwritten nor
   put back. Slugs are never changed. Provider, key or usage errors and the cost limit pause the job.
+- Suggestions take an optional style (`tone`): `shorter`, `sales`, `informative` or `other`. Anything else is refused
+  (`invalid_tone`) before the paid request. The editor panel offers the first three.
 - In the review table rows with a warning start unticked. The score next to a title or description counts its
   pixel width and the focus keyword.
 

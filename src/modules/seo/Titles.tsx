@@ -7,6 +7,7 @@ import { __ } from '@wordpress/i18n';
 import { api } from '../../app/api';
 import { type SectionPayload, type Tree, isTree, useSection } from './api';
 import { Loading, SaveButton } from './Common';
+import TitlePreview from './TitlePreview';
 
 interface ContentType {
 	kind: string;
@@ -225,6 +226,14 @@ export default function TitlesTab(): JSX.Element {
 			<div>
 				<SaveButton pending={ save.isPending } saved={ saved } error={ save.error } onClick={ submit } />
 			</div>
+			{ type ? (
+				<TitlePreview
+					key={ selected }
+					kind={ type.kind }
+					name={ type.name }
+					templates={ { title: text( 'title' ), description: text( 'description' ), og_title: text( 'og_title' ), og_description: text( 'og_description' ) } }
+				/>
+			) : null }
 		</div>
 	);
 }

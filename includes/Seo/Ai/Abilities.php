@@ -178,7 +178,7 @@ final class Abilities {
 				$object + array(
 					'kind'     => array( 'type' => 'string', 'enum' => Suggester::TASKS ),
 					'count'    => array( 'type' => 'integer', 'minimum' => 5, 'maximum' => 10 ),
-					'tone'     => array( 'type' => 'string', 'enum' => array( 'shorter', 'sales', 'informative', 'other' ) ),
+					'tone'     => array( 'type' => 'string', 'enum' => Prompts::TONES ),
 					'keyword'  => array( 'type' => 'string' ),
 					'rules_id' => array( 'type' => 'string' ),
 				),

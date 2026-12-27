@@ -1,0 +1,23 @@
+{
+	"Unknown style of suggestion.": "Neznámý styl návrhu.",
+	"Style of AI suggestions": "Styl návrhů od AI",
+	"Default style": "Výchozí styl",
+	"Shorter": "Kratší",
+	"Sales": "Prodejní",
+	"Informative": "Informativní",
+	"Unknown kind of page.": "Neznámý typ stránky.",
+	"sample phrase": "ukázkový výraz",
+	"Variables are filled from: %s": "Proměnné se doplňují podle: %s",
+	"There is nothing of this kind yet, so its variables stay empty.": "Od tohoto typu zatím nic neexistuje, jeho proměnné proto zůstávají prázdné.",
+	"This page has its own title or description, which wins over the template.": "Tato stránka má vlastní titulek nebo popis, který má přednost před šablonou.",
+	"The image the network returned could not be loaded.": "Obrázek, který síť vrátila, se nepodařilo načíst.",
+	"Image returned by %s": "Obrázek vrácený sítí %s",
+	"How to get the App ID and App secret": "Jak získat App ID a App secret",
+	"Sign in with your Facebook account. The first time, Meta asks you to register as a developer.": "Přihlaste se svým účtem na Facebooku. Napoprvé po vás Meta bude chtít registraci vývojáře.",
+	"Start a new app and fill in its name and your contact e-mail.": "Založte novou aplikaci a vyplňte její název a svůj kontaktní e-mail.",
+	"When asked for a use case, pick \"Other\" if none fits. A business portfolio can be connected later.": "Na otázku po způsobu použití zvolte \"Other\", pokud se žádný nehodí. Firemní portfolio lze připojit později.",
+	"Finish the guide and open the app dashboard.": "Dokončete průvodce a otevřete nástěnku aplikace.",
+	"In the app settings, open the Basic page. Copy the App ID and reveal and copy the App secret.": "V nastavení aplikace otevřete stránku Basic. Zkopírujte App ID, nechte zobrazit App secret a zkopírujte ho.",
+	"Paste both below and use \"Save and check the keys\". Keep the secret to yourself.": "Obě hodnoty vložte níže a klikněte na \"Uložit a ověřit klíče\". App secret nikomu nesdělujte.",
+	"With the keys of your own Facebook app, changed pages are refreshed by themselves. Without them, use the Sharing Debugger by hand.": "S klíči vlastní facebookové aplikace se změněné stránky obnovují samy. Bez nich použijte Sharing Debugger ručně."
+}

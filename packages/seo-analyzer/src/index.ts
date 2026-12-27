@@ -1,5 +1,5 @@
 export { analyze, gradeOf, TESTS } from './analyze';
-export { suggestTitles, suggestDescriptions } from './suggest';
+export { suggestTitles, suggestDescriptions, scoreSuggestion } from './suggest';
 export { messages } from './messages';
 export { parseHtml, decodeEntities } from './html';
 export type { ParsedContent, ParsedImage, ParsedLink } from './html';

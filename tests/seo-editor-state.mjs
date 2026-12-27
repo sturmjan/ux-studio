@@ -276,4 +276,22 @@ test( 'Elementor: a SEO change enables saving and warns on leaving, an autosave 
 	assert.equal( requests.length, 1 );
 } );
 
+test( 'AI answers per field', () => {
+	assert.deepEqual( [ 'title', 'description', 'og.title', 'x.description' ].map( logic.aiKind ), [ 'titles', 'descriptions', 'og', 'og' ] );
+	assert.deepEqual( logic.aiTexts( [ { text: 'A', flags: [ { type: 'price', value: '9 Kč' } ] }, { text: 'A' } ], 'title' ), [ { text: 'A', missing: [ '9 Kč' ] } ] );
+	const pairs = [ { title: 'T 9 Kč', description: 'D', flags: [ { type: 'price', value: '9 Kč' } ] } ];
+	assert.deepEqual( logic.aiTexts( pairs, 'og.title' ), [ { text: 'T 9 Kč', missing: [ '9 Kč' ] } ] );
+	assert.deepEqual( logic.aiTexts( pairs, 'x.description' ), [ { text: 'D', missing: [] } ] );
+	assert.deepEqual( logic.aiTexts( undefined, 'title' ), [] );
+} );
+
+const { webImage } = await import( '../src/modules/seo/share.ts' );
+test( 'network images: http addresses only', () => {
+	assert.equal( webImage( 'https://scontent.example/a.jpg?x=1' ), 'https://scontent.example/a.jpg?x=1' );
+	assert.equal( webImage( 'HTTP://a.test/b.png' ), 'HTTP://a.test/b.png' );
+	for ( const bad of [ '', undefined, 'javascript:alert(1)', 'data:image/png;base64,AAAA', '//a.test/b.png', '/local.png', 'https://a.test/ b' ] ) {
+		assert.equal( webImage( bad ), '' );
+	}
+} );
+
 console.log( `OK ${ ran } groups` );
