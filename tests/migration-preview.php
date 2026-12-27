@@ -715,6 +715,9 @@ $assert( 'history shows the run as switched, and what was changed', ! empty( His
 $assert( 'a switch record is kept for the undo, 30 days', Switcher::has_switch( 'rsw1' ) && Switcher::can_revert( 'rsw1' ) && ! Switcher::can_revert( 'rsw1', time() + 31 * DAY_IN_SECONDS ) );
 $assert( 'the live checks to run next are returned', in_array( 'home', array_column( $out['live_plan'], 'id' ), true ) );
 $again = Switcher::plan( 'rsw1' );
+$waiting = array_merge( $again, array( 'switched' => false, 'errors' => 0, 'plugins' => array(), 'modules' => array(), 'held' => array( array( 'id' => 'x' ) ) ) );
+$waiting['staging']['activations'] = 1;
+$assert( 'a run whose every source waits for its check is not switched', in_array( 'nothing', array_column( Switcher::blockers( $waiting, $flags_ok ), 'code' ), true ) );
 $assert( 'a switched run cannot be switched again', true === $again['switched'] && array( 'switched' ) === array_column( Switcher::blockers( $again, $flags_ok ), 'code' ) );
 
 // A run history built for the UI.
