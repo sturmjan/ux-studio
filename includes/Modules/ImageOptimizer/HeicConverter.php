@@ -61,7 +61,12 @@ final class HeicConverter {
 			}
 			$imagick->setImageFormat( 'jpeg' );
 			$imagick->setImageCompressionQuality( $this->quality );
+			// iPhone photos are usually Display P3: without the profile the colours shift.
+			$profiles = $imagick->getImageProfiles( 'icc', true );
 			$imagick->stripImage();
+			if ( ! empty( $profiles['icc'] ) ) {
+				$imagick->profileImage( 'icc', $profiles['icc'] );
+			}
 			$imagick->writeImage( $new );
 			$imagick->destroy();
 		} catch ( \Throwable $e ) {

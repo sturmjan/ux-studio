@@ -22,13 +22,18 @@ final class PictureDelivery {
 	/** @var array<string, string> Copies per request: "" missing, "appended" or "replaced" naming. */
 	private array $found = array();
 
-	/** @var array<string, bool> src values already wrapped by the attachment-image filter. */
-	private array $wrapped = array();
+	/** Marks an image that already sits inside a <picture>. */
+	private const SKIP = 'data-uxs-picture';
 
 	/**
 	 * Register the filters.
 	 */
 	public function register(): void {
+		// Before wp_filter_content_tags() (12) and after shortcodes: it hands over bare <img> tags, so the
+		// surrounding <picture> has to be noted on the tag first.
+		foreach ( array( 'the_content', 'widget_text_content', 'widget_block_content', 'render_block' ) as $hook ) {
+			add_filter( $hook, array( $this, 'mark_pictures' ), 11 );
+		}
 		add_filter( 'wp_content_img_tag', array( $this, 'filter_content_img' ), 20 );
 		add_filter( 'wp_get_attachment_image', array( $this, 'filter_attachment_image' ), 20 );
 	}
@@ -61,21 +66,37 @@ final class PictureDelivery {
 			return $tag;
 		}
 
-		// Markup of wp_get_attachment_image() that runs through the content filter again: wrapped already.
-		// The mark is used up once, so a later image with the same src in the content is still wrapped.
-		$src = $this->attr( $tag, 'src' );
-		if ( '' !== $src && isset( $this->wrapped[ $src ] ) ) {
-			unset( $this->wrapped[ $src ] );
-			return $tag;
+		if ( false !== strpos( $tag, self::SKIP ) ) {
+			return str_replace( ' ' . self::SKIP, '', $tag );
 		}
 
 		return $this->wrap( $tag );
 	}
 
 	/**
+	 * Mark the images inside existing <picture> elements (hand written, or already
+	 * wrapped here), so they are not wrapped again.
+	 *
+	 * @param mixed $html Content.
+	 * @return mixed
+	 */
+	public function mark_pictures( $html ) {
+		if ( ! is_string( $html ) || false === stripos( $html, '<picture' ) || ! $this->applicable() ) {
+			return $html;
+		}
+
+		return (string) preg_replace_callback(
+			'#<picture\b.*?</picture>#is',
+			static function ( array $m ): string {
+				return (string) preg_replace( '/<img\b(?![^>]*\s' . self::SKIP . ')/i', '<img ' . self::SKIP, $m[0] );
+			},
+			$html
+		);
+	}
+
+	/**
 	 * Filter wp_get_attachment_image: wrap an image printed by themes/plugins
-	 * (featured images, galleries, ...). Remembers the src so the content filter
-	 * does not wrap the same markup a second time.
+	 * (featured images, galleries, ...).
 	 *
 	 * @param mixed $html Output of wp_get_attachment_image().
 	 * @return mixed
@@ -85,12 +106,7 @@ final class PictureDelivery {
 			return $html;
 		}
 
-		$wrapped = $this->wrap( trim( $html ) );
-		if ( $wrapped !== trim( $html ) ) {
-			$this->wrapped[ $this->attr( $html, 'src' ) ] = true;
-		}
-
-		return $wrapped;
+		return $this->wrap( trim( $html ) );
 	}
 
 	/**

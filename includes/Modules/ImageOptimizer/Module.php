@@ -621,6 +621,10 @@ final class Module extends BaseModule {
 						'key'     => Optimizer::META_THUMBS,
 						'compare' => 'NOT EXISTS',
 					),
+					array(
+						'key'     => Optimizer::META_SKIPPED,
+						'compare' => 'NOT EXISTS',
+					),
 				),
 			)
 		);

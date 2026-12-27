@@ -45,6 +45,12 @@ final class Optimizer {
 	/** md5 of the main file as this module left it; a different one means somebody replaced the image. */
 	public const META_FINGERPRINT = '_uxstudio_io_fingerprint';
 
+	/** Set as soon as a backup of this attachment exists: only then is a backup on disk believed to be its own. */
+	public const META_HAS_BACKUP = '_uxstudio_io_has_backup';
+
+	/** Thumbnail file name => md5 as this module left it (WordPress may regenerate thumbnails). */
+	public const META_THUMB_PRINTS = '_uxstudio_io_thumb_prints';
+
 	/** Why an image is left alone (bulk runs do not queue it again). */
 	public const META_SKIPPED = '_uxstudio_io_skipped';
 
@@ -211,6 +217,10 @@ final class Optimizer {
 			$this->forget( $attachment_id, $path );
 		}
 		$processed_before = $this->was_processed( $attachment_id );
+		if ( ! $processed_before ) {
+			// Left behind by an attachment of the same name that was deleted while the module was off.
+			$this->retire_strays( $path, (array) wp_get_attachment_metadata( $attachment_id ) );
+		}
 
 		// An image that another optimizer already compressed is never encoded again: only siblings are made.
 		$foreign       = ForeignOptimizers::source_of( $attachment_id );
@@ -265,6 +275,7 @@ final class Optimizer {
 				if ( null === $backup ) {
 					return new WP_Error( 'uxstudio_backup_failed', __( 'Could not create a backup of the original image.', 'ux-studio' ) );
 				}
+				update_post_meta( $attachment_id, self::META_HAS_BACKUP, 1 );
 			}
 			$main_original = null !== $backup ? (int) filesize( $backup ) : $pre_size;
 
@@ -335,6 +346,7 @@ final class Optimizer {
 		$with_thumbnail = ! isset( $opts['thumbnails'] ) || ! empty( $opts['thumbnails'] );
 		if ( $with_thumbnail ) {
 			$thumbs = $this->optimize_thumbnails(
+				$attachment_id,
 				$path,
 				$meta,
 				$qualities,
@@ -432,8 +444,9 @@ final class Optimizer {
 	 * @param bool   $locked Thumbnails were compressed before: without a backup they are left alone.
 	 * @return array{count:int,pending:bool,done:array<string, int>} done = every file name handled so far => original size.
 	 */
-	private function optimize_thumbnails( string $main, array $meta, array $qualities, bool $webp, bool $avif, array $names, float $deadline, array $skip, bool $backup_on = true, bool $siblings_only = false, bool $locked = false ): array {
+	private function optimize_thumbnails( int $attachment_id, string $main, array $meta, array $qualities, bool $webp, bool $avif, array $names, float $deadline, array $skip, bool $backup_on = true, bool $siblings_only = false, bool $locked = false ): array {
 		$done      = $skip;
+		$prints    = (array) get_post_meta( $attachment_id, self::META_THUMB_PRINTS, true );
 		$processed = 0;
 		$pending   = false;
 
@@ -472,11 +485,21 @@ final class Optimizer {
 			}
 
 			$backup = Files::find_backup( $file, true );
+			$fresh  = $this->was_replaced( $file, $prints );
+			if ( $fresh ) {
+				// Regenerated since the last run: the backup and the copies show the old picture.
+				Files::delete_copies( $file );
+				if ( null !== $backup ) {
+					Files::retire_backup( $file, $backup );
+					$backup = null;
+				}
+			}
 			// A thumbnail this module compressed earlier and has no backup of is never encoded again.
-			if ( $siblings_only || ( $locked && null === $backup ) ) {
+			if ( $siblings_only || ( $locked && ! $fresh && null === $backup ) ) {
 				$this->process_file( $file, $mime, $qualities, 0, 0, $thumb_w, $thumb_a, null, false );
 				++$processed;
 				$done[ $name ] = $pre;
+				update_post_meta( $attachment_id, self::META_THUMBS_PENDING, $done );
 				continue;
 			}
 
@@ -485,11 +508,17 @@ final class Optimizer {
 				if ( null === $backup ) {
 					continue;
 				}
+				update_post_meta( $attachment_id, self::META_HAS_BACKUP, 1 );
 			}
 
 			$this->process_file( $file, $mime, $qualities, 0, 0, $thumb_w, $thumb_a, $backup );
 			++$processed;
 			$done[ $name ] = null !== $backup ? (int) filesize( $backup ) : $pre;
+			// Saved after every file: a crash must not make the next try encode this one again.
+			clearstatcache( true, $file );
+			$prints[ $name ] = (string) md5_file( $file );
+			update_post_meta( $attachment_id, self::META_THUMB_PRINTS, $prints );
+			update_post_meta( $attachment_id, self::META_THUMBS_PENDING, $done );
 		}
 
 		return array(
@@ -637,6 +666,7 @@ final class Optimizer {
 		} else {
 			$files   = $this->thumbnail_files( $path, $meta );
 			$missing = false;
+			$prints = (array) get_post_meta( $attachment_id, self::META_THUMB_PRINTS, true );
 			foreach ( $files as $file ) {
 				if ( null === Files::find_backup( $file, true ) ) {
 					$missing = true;
@@ -655,7 +685,7 @@ final class Optimizer {
 				foreach ( $files as $file ) {
 					Files::delete_copies( $file );
 					$thumb_bak = Files::find_backup( $file, true );
-					if ( null !== $thumb_bak ) {
+					if ( null !== $thumb_bak && ! $this->was_replaced( $file, $prints ) ) {
 						Files::copy_over( $thumb_bak, $file );
 					}
 				}
@@ -671,6 +701,8 @@ final class Optimizer {
 		delete_post_meta( $attachment_id, self::META_THUMBS_PENDING );
 		delete_post_meta( $attachment_id, self::META_MAIN_ORIGINAL );
 		delete_post_meta( $attachment_id, self::META_FINGERPRINT );
+		delete_post_meta( $attachment_id, self::META_HAS_BACKUP );
+		delete_post_meta( $attachment_id, self::META_THUMB_PRINTS );
 		delete_post_meta( $attachment_id, self::META_SKIPPED );
 		delete_post_meta( $attachment_id, self::META_ORIGINAL_SIZE );
 		if ( '' !== ForeignOptimizers::source_of( $attachment_id ) ) {
@@ -805,7 +837,8 @@ final class Optimizer {
 			$path = dirname( $path ) . '/' . wp_basename( $from );
 		}
 
-		return Files::find_backup( $path, $this->was_processed( $attachment_id ) );
+		// A backup next to an image this module never touched belongs to somebody else.
+		return $this->was_processed( $attachment_id ) ? Files::find_backup( $path, true ) : null;
 	}
 
 	/**
@@ -814,13 +847,38 @@ final class Optimizer {
 	 * @param int $attachment_id Attachment post id.
 	 */
 	private function was_processed( int $attachment_id ): bool {
-		foreach ( array( self::META_OPTIMIZED_SIZE, self::META_CONVERTED_FROM, self::META_THUMBS_PENDING ) as $key ) {
+		foreach ( array( self::META_OPTIMIZED_SIZE, self::META_CONVERTED_FROM, self::META_THUMBS_PENDING, self::META_HAS_BACKUP ) as $key ) {
 			if ( ! empty( get_post_meta( $attachment_id, $key, true ) ) ) {
 				return true;
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * @param string $path Main file path.
+	 * @param array  $meta Attachment metadata.
+	 */
+	private function retire_strays( string $path, array $meta ): void {
+		foreach ( array_merge( array( $path ), $this->thumbnail_files( $path, $meta ) ) as $file ) {
+			$stray = Files::find_backup( $file, false );
+			if ( null !== $stray ) {
+				Files::retire_backup( $file, $stray );
+			}
+		}
+	}
+
+	/**
+	 * Whether a thumbnail is no longer the file this module left there.
+	 *
+	 * @param string                $file   Absolute thumbnail path.
+	 * @param array<string, string> $prints File name => md5.
+	 */
+	private function was_replaced( string $file, array $prints ): bool {
+		$name = wp_basename( $file );
+
+		return isset( $prints[ $name ] ) && md5_file( $file ) !== $prints[ $name ];
 	}
 
 	/**
@@ -855,7 +913,7 @@ final class Optimizer {
 				Files::retire_backup( $file, $backup );
 			}
 		}
-		foreach ( array( self::META_OPTIMIZED_SIZE, self::META_ORIGINAL_SIZE, self::META_MAIN_ORIGINAL, self::META_WEBP_DONE, self::META_AVIF_DONE, self::META_THUMBS, self::META_THUMBS_PENDING, self::META_CONVERTED_FROM, self::META_FINGERPRINT, ForeignOptimizers::META ) as $key ) {
+		foreach ( array( self::META_OPTIMIZED_SIZE, self::META_ORIGINAL_SIZE, self::META_MAIN_ORIGINAL, self::META_WEBP_DONE, self::META_AVIF_DONE, self::META_THUMBS, self::META_THUMBS_PENDING, self::META_CONVERTED_FROM, self::META_FINGERPRINT, self::META_HAS_BACKUP, self::META_THUMB_PRINTS, ForeignOptimizers::META ) as $key ) {
 			delete_post_meta( $attachment_id, $key );
 		}
 	}
@@ -1340,6 +1398,19 @@ final class Optimizer {
 	}
 
 	/**
+	 * GIFs are palette images, which the WebP/AVIF encoders refuse with a fatal error.
+	 *
+	 * @param \GdImage|resource $image Image (converted in place, after the main file was saved).
+	 */
+	private function gd_truecolor( $image ): void {
+		if ( ! imageistruecolor( $image ) ) {
+			imagepalettetotruecolor( $image );
+			imagealphablending( $image, false );
+			imagesavealpha( $image, true );
+		}
+	}
+
+	/**
 	 * @param \GdImage|resource $image  Image.
 	 * @param string            $mime   Target mime type.
 	 * @param array{jpeg:int,webp:int,avif:int} $quality Per-format quality.
@@ -1355,8 +1426,10 @@ final class Optimizer {
 			case 'image/gif':
 				return imagegif( $image, $target );
 			case 'image/webp':
+				$this->gd_truecolor( $image );
 				return (bool) @imagewebp( $image, $target, $quality['webp'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			case 'image/avif':
+				$this->gd_truecolor( $image );
 				return function_exists( 'imageavif' ) && @imageavif( $image, $target, $quality['avif'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		}
 

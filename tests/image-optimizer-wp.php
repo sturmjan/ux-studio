@@ -182,6 +182,46 @@ $ok( 'one transparent pixel keeps the PNG', 'image/png' === get_post_mime_type( 
 $tag = ( new PictureDelivery() )->wrap( '<img src="' . $uploads['url'] . '/uxt-photo.jpg" alt="">' );
 $ok( 'picture tag points to the new name', false !== strpos( $tag, 'uxt-photo.jpg.webp' ), $tag );
 
+// ---- review findings ------------------------------------------------------------------------------------------
+$k = $jpeg( 'uxt-stray.jpg', 600, 400, 97, 31 );
+imagejpeg( $picture( 200, 200, 32 ), $dir . '/uxt-stray.uxs-original.jpg', 90 );
+$run( $k );
+$size = getimagesize( $dir . '/uxt-stray.jpg' );
+$ok( 'a stray backup of a deleted image is not used', 600 === $size[0], $size[0] );
+
+$l = $jpeg( 'uxt-regen.jpg', 900, 600, 97, 33 );
+$run( $l );
+$thumb = $dir . '/uxt-regen-150x150.jpg';
+imagejpeg( $picture( 150, 150, 34 ), $thumb, 97 );
+$run( $l );
+clearstatcache();
+$c1 = imagecolorat( imagecreatefromjpeg( $thumb ), 75, 75 );
+$ref = $picture( 150, 150, 34 );
+$c2 = imagecolorat( $ref, 75, 75 );
+$ok( 'a regenerated thumbnail is not replaced by its old backup', abs( ( $c1 & 0xFF ) - ( $c2 & 0xFF ) ) < 30, array( $c1 & 0xFF, $c2 & 0xFF ) );
+
+$m = $jpeg( 'uxt-crash.jpg', 900, 600, 97, 35 );
+$run( $m, 0, array( 'backup' => false ) );
+$done = get_post_meta( $m, Optimizer::META_THUMB_PRINTS, true );
+$ok( 'finished thumbnails are recorded one by one', is_array( $done ) && count( $done ) >= 3, $done );
+
+$gif = imagecreate( 300, 200 );
+imagecolorallocate( $gif, 200, 30, 30 );
+imagegif( $gif, $dir . '/uxt-static.gif' );
+$n = $attach( $dir . '/uxt-static.gif', 'image/gif' );
+$ok( 'a static GIF is processed', ! is_wp_error( $run( $n ) ) );
+
+file_put_contents( $dir . '/uxt-anim.webp', 'RIFF' . pack( 'V', 100 ) . 'WEBPVP8X' . pack( 'V', 10 ) . "\x22" . str_repeat( "\0", 9 ) . 'ICCP' . str_repeat( 'x', 200 ) . 'ANIM' );
+$ok( 'animated WebP with a profile is recognised', \UxStudio\Modules\ImageOptimizer\Inspector::is_animated( $dir . '/uxt-anim.webp', 'image/webp' ) );
+unlink( $dir . '/uxt-anim.webp' );
+
+$delivery = new PictureDelivery();
+$delivery->register();
+$img      = '<img src="' . $uploads['url'] . '/uxt-photo.jpg" alt="">';
+$hand     = '<picture><source media="(max-width:600px)" srcset="m.jpg">' . $img . '</picture>';
+$html     = wp_filter_content_tags( $delivery->mark_pictures( $hand . '<p>' . $img . '</p>' ) );
+$ok( 'an existing picture is not nested, a plain image is wrapped', 2 === substr_count( $html, '<picture' ) && false === strpos( $html, 'data-uxs-picture' ), $html );
+
 // ---- unused images and custom fields ----------------------------------------------------------------------
 $acf  = $jpeg( 'uxt-acf.jpg', 100, 100, 90, 21 );
 $gal  = $jpeg( 'uxt-gallery.jpg', 100, 100, 90, 22 );

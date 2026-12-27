@@ -55,7 +55,11 @@ final class Inspector {
 	public static function is_animated( string $path, string $mime ): bool {
 		if ( 'image/webp' === $mime ) {
 			$head = (string) file_get_contents( $path, false, null, 0, 64 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			return false !== strpos( $head, 'ANIM' );
+			// Extended format: the animation bit of the VP8X flags. A colour profile can push "ANIM" far away.
+			if ( 'VP8X' === substr( $head, 12, 4 ) && strlen( $head ) > 20 ) {
+				return 0 !== ( ord( $head[20] ) & 0x02 );
+			}
+			return false;
 		}
 		if ( 'image/png' === $mime ) {
 			// The animation control chunk precedes the image data.
