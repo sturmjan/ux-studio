@@ -27,6 +27,8 @@ final class Jobs {
 	private const SCAN_BATCH    = 100;
 	private const OBJECT_BATCH  = 3;
 	private const APPLY_BATCH   = 50;
+	/** Seconds after which a claimed row counts as left behind by a request that died. */
+	private const STALE_APPLY   = 240;
 	private const TIME_BUDGET   = 15;
 	private const PROMPT_TOKENS = 700;
 	private const OUTPUT_TOKENS = 120;
@@ -345,8 +347,13 @@ final class Jobs {
 		);
 	}
 
-	private static function push( int $id ): void {
-		Queue::push( self::QUEUE_JOB, (string) $id, array( 'job_id' => $id ) );
+	private static function push( int $id, int $delay = 0 ): void {
+		Queue::push( self::QUEUE_JOB, (string) $id, array( 'job_id' => $id ), $delay );
+	}
+
+	/** Next step of writing: at once while rows wait, later when only rows claimed by another request are left. */
+	private static function push_apply( int $id ): void {
+		self::push( $id, self::items( $id, 'approved', 0, 1 ) ? 0 : 60 );
 	}
 
 	/** Queue handler: one step of one job. Failures are stored on the job, never thrown to the queue. */
@@ -366,8 +373,10 @@ final class Jobs {
 			return true;
 		}
 		$job = self::row( $id );
-		if ( $job && in_array( $job['status'], array( 'scanning', 'running', 'applying' ), true ) ) {
+		if ( $job && in_array( $job['status'], array( 'scanning', 'running' ), true ) ) {
 			self::push( $id );
+		} elseif ( $job && 'applying' === $job['status'] ) {
+			self::push_apply( $id );
 		}
 		return true;
 	}
@@ -583,8 +592,10 @@ final class Jobs {
 				$wpdb->update( self::jobs_table(), array( 'params' => (string) wp_json_encode( $params ) ), array( 'id' => $job_id ) );
 			}
 			self::set_status( $job_id, 'applying' );
+			// Queued before anything is written: should this request die, the worker finishes the job.
+			self::push( $job_id, self::STALE_APPLY + 30 );
 			if ( self::apply_batch( $job_id, self::APPLY_BATCH ) ) {
-				self::push( $job_id );
+				self::push_apply( $job_id );
 			}
 		}
 		return array(
@@ -613,29 +624,48 @@ final class Jobs {
 		return self::get( $job_id );
 	}
 
+	/**
+	 * Rows a request claimed and never finished (fatal error, time limit) go back to `approved`, once: a row whose
+	 * writing kills the request twice fails instead of being tried for ever.
+	 */
+	private static function recover( int $job_id ): void {
+		global $wpdb;
+		$table = self::items_table();
+		$limit = gmdate( 'Y-m-d H:i:s', time() - self::STALE_APPLY );
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'failed', error = %s, updated_at = %s WHERE job_id = %d AND status = 'applying' AND error = 'interrupted' AND updated_at < %s", __( 'Writing the value was interrupted twice.', 'ux-studio' ), self::now(), $job_id, $limit ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'approved', error = 'interrupted', updated_at = %s WHERE job_id = %d AND status = 'applying' AND updated_at < %s", self::now(), $job_id, $limit ) );
+		// phpcs:enable
+	}
+
 	/** Write approved rows. Returns true when some are left. */
 	public static function apply_batch( int $job_id, int $limit ): bool {
 		global $wpdb;
 		$table = self::items_table();
+		self::recover( $job_id );
 		foreach ( self::items( $job_id, 'approved', 0, $limit ) as $item ) {
 			// Claim the row, so that a parallel request cannot write it twice.
-			if ( ! $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'applying' WHERE id = %d AND status = 'approved'", $item['id'] ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( ! $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'applying', updated_at = %s WHERE id = %d AND status = 'approved'", self::now(), $item['id'] ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				continue;
 			}
 			$type = $item['object_type'];
 			try {
-				if ( Writer::read( $type, $item['object_id'], $item['field'] ) !== $item['old'] ) {
+				$current = Writer::read( $type, $item['object_id'], $item['field'] );
+				// The interrupted request may have written the value before it died.
+				$written = 'interrupted' === $item['error'] && $current === $item['new'];
+				if ( ! $written && $current !== $item['old'] ) {
 					self::update_item( $item['id'], array( 'status' => 'conflict', 'error' => __( 'The value was changed meanwhile.', 'ux-studio' ) ) );
 					continue;
 				}
-				$stored = Writer::write( $type, $item['object_id'], $item['field'], $item['new'] );
-				self::update_item( $item['id'], array( 'status' => 'applied', 'new_value' => $stored ) );
+				$stored = $written ? $current : Writer::write( $type, $item['object_id'], $item['field'], $item['new'] );
+				self::update_item( $item['id'], array( 'status' => 'applied', 'new_value' => $stored, 'error' => '' ) );
 				do_action( 'uxstudio_seo_ai_applied', $type, $item['object_id'], $item['field'] );
 			} catch ( \Throwable $e ) {
 				self::update_item( $item['id'], array( 'status' => 'failed', 'error' => mb_substr( $e->getMessage(), 0, 500 ) ) );
 			}
 		}
-		if ( self::items( $job_id, 'approved', 0, 1 ) ) {
+		// A claimed row is not done: the job stays open until it is written or recovered.
+		if ( self::items( $job_id, 'approved', 0, 1 ) || self::items( $job_id, 'applying', 0, 1 ) ) {
 			return true;
 		}
 		$job  = self::require_row( $job_id );

@@ -43,6 +43,8 @@ class UxsSqliteDb {
 		$this->db->enableExceptions( true );
 		$this->db->createFunction( 'CHAR_LENGTH', static fn( $s ) => mb_strlen( (string) $s ) );
 	}
+	/** Extra SQL function (MySQL functions a test needs). */
+	public function func( string $name, callable $fn ): void { $this->db->createFunction( $name, $fn ); }
 	public function get_charset_collate() { return ''; }
 	public function esc_like( $s ) { return addcslashes( (string) $s, '_%\\' ); }
 	public function create( string $schema ): void {

@@ -150,6 +150,29 @@ Rules::delete( $set['id'] );
 is_same( 'deleted', array(), Rules::all() );
 fails( 'unknown rule set', 'invalid_rules', static fn () => Jobs::create( array( 'rules_id' => 'nope' ), 7 ) );
 
+// A request that died between claiming a row and writing it.
+Meta::update( 'post', 10, array( 'og_description' => null ) );
+$job = $work( Jobs::create( array( 'ids' => array( 10, 11 ), 'fields' => array( 'og_description' ), 'include_manual' => true ), 7 )['id'] );
+$ids = array_column( $items( $job['id'], 'proposed' ), 'id' );
+$set_item = static function ( int $id, string $status, int $age, string $error = '' ): void {
+	$GLOBALS['wpdb']->update( 'wp_uxstudio_seo_job_items', array( 'status' => $status, 'updated_at' => gmdate( 'Y-m-d H:i:s', time() - $age ), 'error' => $error ), array( 'id' => $id ) );
+};
+$GLOBALS['wpdb']->update( 'wp_uxstudio_seo_jobs', array( 'status' => 'applying' ), array( 'id' => $job['id'] ) );
+$set_item( $ids[0], 'applying', 0 );
+$set_item( $ids[1], 'approved', 0 );
+check( 'a freshly claimed row keeps the job open', Jobs::apply_batch( $job['id'], 50 ) );
+is_same( 'job stays applying', 'applying', Jobs::get( $job['id'] )['status'] );
+$set_item( $ids[0], 'applying', 3600 );
+check( 'nothing left after recovery', ! Jobs::apply_batch( $job['id'], 50 ) );
+is_same( 'the stale row was written', array( 2, 'done' ), array( Jobs::get( $job['id'] )['counts']->applied, Jobs::get( $job['id'] )['status'] ) );
+// Interrupted after the write: applied, not a conflict. Interrupted twice: failed.
+$GLOBALS['wpdb']->update( 'wp_uxstudio_seo_jobs', array( 'status' => 'applying' ), array( 'id' => $job['id'] ) );
+$set_item( $ids[0], 'applying', 3600 );
+$set_item( $ids[1], 'applying', 3600, 'interrupted' );
+Jobs::apply_batch( $job['id'], 50 );
+is_same( 'written value counts as applied', 'applied', $items( $job['id'] )[0]['status'] );
+is_same( 'second interruption fails the row', 'failed', $items( $job['id'] )[1]['status'] );
+
 $GLOBALS['t']['options']['uxstudio_seo']['enabled'] = false;
 fails( 'SEO off', 'seo_off', static fn () => Jobs::create( array(), 7 ) );
 done();

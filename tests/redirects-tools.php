@@ -126,6 +126,24 @@ ok( 'control characters can never add a directive', ! str_contains( Exporter::ht
 $q = array( array( 'id' => 1, 'match_type' => 'exact', 'source_key' => '/a"b', 'target' => '/c', 'code' => 301, 'target_post_id' => 0, 'conditions' => '' ) );
 ok( 'quotes are escaped', str_contains( Exporter::htaccess( $q ), 'a\"b' ) && str_contains( Exporter::nginx( $q ), 'a\"b' ) );
 
+/* A foreign regex must not be able to close a quote or a line and smuggle a directive in. */
+$rx = static fn( string $key, string $target = '/c' ): array => array( array( 'id' => 5, 'match_type' => 'regex', 'source_key' => $key, 'target' => $target, 'code' => 301, 'target_post_id' => 0, 'conditions' => '' ) );
+$bs = chr( 92 );
+foreach ( array(
+	'backslash before a quote' => '^/a' . $bs . '"; return 200 x; #',
+	'backslash at the end'     => '^/a' . $bs,
+	'backslash before a space' => '^/a' . $bs . ' [P]',
+) as $name => $key ) {
+	$h = Exporter::htaccess( $rx( $key ) );
+	$n = Exporter::nginx( $rx( $key ) );
+	ok( "$name: left out with a reason", str_contains( $h, '# skipped rule #5' ) && str_contains( $n, '# skipped rule #5' ) && ! str_contains( $h, 'RewriteRule' ) && ! str_contains( $n, 'return ' ), $h . $n );
+}
+ok( 'a backslash in the target is left out', str_contains( Exporter::nginx( $rx( '^/a$', '/b' . $bs ) ), '# skipped' ) && str_contains( Exporter::htaccess( $rx( '^/a$', '/b' . $bs ) ), '# skipped' ) );
+$h = Exporter::htaccess( $rx( '^/a' . $bs . $bs . '"b$' ) );
+ok( 'an even run keeps the quote escaped', str_contains( $h, 'a' . $bs . $bs . $bs . '"b$' ), $h );
+ok( 'a leading apostrophe cannot open a quoted argument', str_contains( Exporter::htaccess( $rx( "'x" ) ), 'RewriteRule ' . $bs . "'x " ) );
+ok( 'other variables in a regex target are not interpolated by nginx', str_contains( Exporter::nginx( $rx( '^/a$', '/b?c=$http_cookie' ) ), '%24http_cookie' ) );
+
 /* ── CSV round trip ── */
 uxs_reset();
 $add( array( 'source' => '/c1', 'target' => '/d1', 'group' => 'G', 'starts_at' => '2027-01-01', 'ends_at' => '2027-02-01' ) );

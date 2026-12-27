@@ -194,4 +194,20 @@ check( 'large run resumes and finishes', 'done' === $row( $state )['status'] && 
 Revert::rows( MigrationMap::rows_of_run( $run ) );
 check( 'large run rolled back', 0 === $written( 'post' ) && 0 === $written( 'term' ) && 0 === $written( 'user' ), $written( 'post' ) . '/' . $written( 'term' ) . '/' . $written( 'user' ) );
 
+/* ── A second run over existing values: hand written flag and both rollbacks ── */
+fixtures( 2, 1, 1 );
+$original = array( 'title' => 'Hand written', 'source' => 'manual' );
+Site::$meta['post'][2] = array( '_yoast_wpseo_metadesc' => 'From Yoast', '_uxstudio_seo' => $original );
+$a = run_all();
+check( 'added description keeps the manual title protected', 'manual' === $seo( 'post', 2 )['source'] && 'From Yoast' === $seo( 'post', 2 )['description'] && 'Hand written' === $seo( 'post', 2 )['title'], json_encode( $seo( 'post', 2 ) ) );
+$after_a = $seo( 'post', 2 );
+Site::$meta['post'][2]['_yoast_wpseo_focuskw'] = 'added later';
+$b = run_all();
+$restores = static fn( string $run ) => count( array_filter( MigrationMap::rows_of_run( $run ), static fn( $r ) => 'seorestore' === $r['target_type'] ) );
+check( 'each run keeps its own restore row', 1 === $restores( $a['id'] ) && 1 === $restores( $b['id'] ), $restores( $a['id'] ) . '/' . $restores( $b['id'] ) );
+Revert::rows( MigrationMap::rows_of_run( $b['id'] ) );
+check( 'undoing the second run goes back to the first', $after_a == $seo( 'post', 2 ), json_encode( $seo( 'post', 2 ) ) );
+Revert::rows( MigrationMap::rows_of_run( $a['id'] ) );
+check( 'undoing the first run goes back to the original', $original == $seo( 'post', 2 ), json_encode( $seo( 'post', 2 ) ) );
+
 finish();

@@ -23,7 +23,10 @@ final class Repository {
 
 	public const ORIGINS = array( 'manual', 'ai', 'import', 'auto', 'rank-math', 'yoast' );
 
-	/** Cap of active non-exact rules: they are all read on every request. */
+	/**
+	 * Most active non-exact rules that can be created or switched on by saving: they are all read on every request.
+	 * More can exist (older installs, a migration switch); they all keep working and the audit warns about them.
+	 */
 	public const MAX_PATTERN_RULES = 1000;
 
 	/** A compiled state bigger than this (bytes) is not autoloaded. */
@@ -126,7 +129,8 @@ final class Repository {
 
 	/**
 	 * Engine snapshot: count of active exact rules + every active non-exact rule in matching order (key `regex`
-	 * keeps its historical name). Bounded by MAX_PATTERN_RULES, autoloaded only while it is small.
+	 * keeps its historical name). Never cut off (a rule left out would silently stop working), autoloaded only
+	 * while it is small.
 	 *
 	 * @return array{exact:int, regex:array<int, array<string, mixed>>}
 	 */
@@ -183,7 +187,7 @@ final class Repository {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table, no user input.
 		$exact   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE enabled = 1 AND match_type = 'exact' AND live = 1" );
 		$columns = implode( ', ', self::STATE_COLUMNS );
-		$regex   = $wpdb->get_results( "SELECT {$columns} FROM {$table} WHERE enabled = 1 AND live = 1 AND (match_type = 'regex' OR match_type IN ('contains','starts','ends')) ORDER BY position ASC, id ASC LIMIT " . self::MAX_PATTERN_RULES, ARRAY_A );
+		$regex   = $wpdb->get_results( "SELECT {$columns} FROM {$table} WHERE enabled = 1 AND live = 1 AND (match_type = 'regex' OR match_type IN ('contains','starts','ends')) ORDER BY position ASC, id ASC", ARRAY_A );
 		// phpcs:enable
 		$keep  = array_flip( self::STATE_COLUMNS );
 		$state = array(

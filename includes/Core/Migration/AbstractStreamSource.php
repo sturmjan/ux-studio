@@ -82,7 +82,7 @@ abstract class AbstractStreamSource extends AbstractSource {
 	 *
 	 * @param string               $stream Stream id.
 	 * @param array<string, mixed> $item   Item.
-	 * @return array{status:string,maps?:array<int, array{0:string,1:string}>,message?:string}
+	 * @return array{status:string,maps?:array<int, array{0:string,1:string,2?:string}>,message?:string}
 	 *         status: `create` (with `maps`: what the rollback has to remove), `same`, `conflict`
 	 *         (UX1 Studio has another value, kept) or `skip` (cannot be moved, `message` says why).
 	 */
@@ -97,6 +97,17 @@ abstract class AbstractStreamSource extends AbstractSource {
 	abstract protected function write_item( string $stream, array $item ): void;
 
 	/* ── Overridable ── */
+
+	/**
+	 * Called in a real run for an item nothing is written for, with what inspect_item() returned (a source may
+	 * still have to note something for its switch). `create` items do not come here.
+	 *
+	 * @param string               $stream Stream id.
+	 * @param array<string, mixed> $item   Item.
+	 * @param array<string, mixed> $result Result of inspect_item().
+	 * @param string               $run_id Run id.
+	 */
+	protected function keep_item( string $stream, array $item, array $result, string $run_id ): void {}
 
 	/**
 	 * Undo one mapping row of this source. Override for own row types (for example a merge into an
@@ -248,11 +259,20 @@ abstract class AbstractStreamSource extends AbstractSource {
 				$fail( $item, $e );
 				continue;
 			}
+			if ( ! $dry_run && 'create' !== ( $res['status'] ?? 'skip' ) ) {
+				try {
+					$this->keep_item( $stream, $item, $res, $run_id );
+				} catch ( \Throwable $e ) {
+					$fail( $item, $e );
+					continue;
+				}
+			}
 			switch ( (string) ( $res['status'] ?? 'skip' ) ) {
 				case 'create':
 					$todo[] = $item;
 					foreach ( array_values( (array) ( $res['maps'] ?? array() ) ) as $n => $map ) {
-						$maps[] = array( $stream . ':' . $item['key'] . ( $n > 0 ? '#' . $n : '' ), (string) $map[0], (string) $map[1] );
+						// A third element keeps the row of this run apart from the same object's row of another run.
+						$maps[] = array( $stream . ':' . $item['key'] . ( $n > 0 ? '#' . $n : '' ) . ( $map[2] ?? '' ), (string) $map[0], (string) $map[1] );
 					}
 					break;
 				case 'same':

@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
 final class MigrationMap {
 
 	public const MODULE  = 'core-migration';
-	public const VERSION = 1;
+	public const VERSION = 2;
 
 	/** Full table name. */
 	public static function table(): string {
@@ -49,6 +49,7 @@ final class MigrationMap {
 						target_id VARCHAR(191) NOT NULL DEFAULT '',
 						run_id VARCHAR(32) NOT NULL DEFAULT '',
 						created_at DATETIME NOT NULL,
+						after_hash CHAR(32) NULL,
 						PRIMARY KEY  (id),
 						UNIQUE KEY source_map (source_plugin, source_key, target_type),
 						KEY run_id (run_id)
@@ -156,6 +157,109 @@ final class MigrationMap {
 		$table = self::table();
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table, integer list.
 		return false !== $wpdb->query( "DELETE FROM {$table} WHERE id IN ({$list})" );
+	}
+
+	/**
+	 * Delete one mapping.
+	 *
+	 * @param string $source_plugin Plugin slug.
+	 * @param string $source_key    Source object id.
+	 * @param string $target_type   Target type.
+	 */
+	public static function delete( string $source_plugin, string $source_key, string $target_type ): void {
+		global $wpdb;
+		self::ensure_table();
+		$wpdb->delete(
+			self::table(),
+			array(
+				'source_plugin' => $source_plugin,
+				'source_key'    => $source_key,
+				'target_type'   => $target_type,
+			),
+			array( '%s', '%s', '%s' )
+		);
+	}
+
+	/** Meta key of the SEO data whose later edits a rollback would lose. */
+	private const SEO_KEY = '_uxstudio_seo';
+
+	/**
+	 * Remember how the SEO data of the run's objects looks now (one UPDATE per object type, nothing is loaded).
+	 *
+	 * @param string $run_id Run id.
+	 */
+	public static function seal_objects( string $run_id ): void {
+		global $wpdb;
+		if ( ! isset( $wpdb->postmeta ) ) {
+			return;
+		}
+		self::ensure_table();
+		$table = self::table();
+		foreach ( self::object_sets( $run_id ) as $set ) {
+			// phpcs:ignore WordPress.DB, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed tables and columns, prepared values.
+			$wpdb->query( "UPDATE {$table} SET after_hash = {$set['now']} WHERE {$set['where']}" );
+		}
+	}
+
+	/**
+	 * Objects whose SEO data a rollback of the run would overwrite or delete although it changed after the run.
+	 *
+	 * @param string $run_id Run id.
+	 * @return array{changed:int,unknown:int} `unknown`: no fingerprint was stored (the run never finished).
+	 */
+	public static function changed_objects( string $run_id ): array {
+		global $wpdb;
+		$out = array(
+			'changed' => 0,
+			'unknown' => 0,
+		);
+		if ( ! isset( $wpdb->postmeta ) ) {
+			return $out;
+		}
+		self::ensure_table();
+		$table = self::table();
+		foreach ( self::object_sets( $run_id ) as $set ) {
+			$wpdb->last_error = '';
+			// phpcs:disable WordPress.DB, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed tables and columns, prepared values.
+			$out['unknown'] += (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE {$set['where']} AND after_hash IS NULL" );
+			$out['changed'] += (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE {$set['where']} AND after_hash IS NOT NULL AND after_hash <> {$set['now']}" );
+			// phpcs:enable
+			if ( '' !== (string) $wpdb->last_error ) {
+				// A check that failed must not read as "nothing changed".
+				++$out['unknown'];
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The mapping rows of a run that stand for the SEO data of an object, per object type: the condition that picks
+	 * them and the SQL of the current fingerprint of the object ('' when it has no data).
+	 *
+	 * @param string $run_id Run id.
+	 * @return array<int, array{where:string,now:string}>
+	 */
+	private static function object_sets( string $run_id ): array {
+		global $wpdb;
+		$table = self::table();
+		$out   = array();
+		foreach ( array( 'post' => array( $wpdb->postmeta, 'post_id', 'meta_id' ), 'term' => array( $wpdb->termmeta, 'term_id', 'meta_id' ), 'user' => array( $wpdb->usermeta, 'user_id', 'umeta_id' ) ) as $type => $spec ) {
+			list( $meta, $column, $order ) = $spec;
+			// A created row is "id|key", a merged one "type|id|run".
+			$rows = array(
+				array( "SUBSTRING_INDEX({$table}.target_id, '|', 1)", $type . 'meta', '%' . $wpdb->esc_like( '|' . self::SEO_KEY ) ),
+				array( "SUBSTRING_INDEX(SUBSTRING_INDEX({$table}.target_id, '|', 2), '|', -1)", 'seorestore', $wpdb->esc_like( $type . '|' ) . '%' ),
+			);
+			foreach ( $rows as $row ) {
+				list( $object, $target_type, $like ) = $row;
+				$out[] = array(
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					'where' => $wpdb->prepare( 'run_id = %s AND target_type = %s AND target_id LIKE %s', substr( $run_id, 0, 32 ), $target_type, $like ),
+					'now'   => "COALESCE((SELECT MD5(m.meta_value) FROM {$meta} m WHERE m.{$column} = CAST({$object} AS UNSIGNED) AND m.meta_key = '" . self::SEO_KEY . "' ORDER BY m.{$order} LIMIT 1), '')",
+				);
+			}
+		}
+		return $out;
 	}
 
 	/**

@@ -164,7 +164,7 @@ $assert   = static function ( string $name, bool $ok, string $detail = '' ) use 
 
 /** Fresh world: options, filters, log. */
 $world = static function ( array $options = array() ): void {
-	$GLOBALS['uxs_options'] = $options + array( 'uxstudio_module_db_versions' => array( 'core_migration' => 1 ) );
+	$GLOBALS['uxs_options'] = $options + array( 'uxstudio_module_db_versions' => array( 'core_migration' => 2 ) );
 	$GLOBALS['uxs_filters'] = array();
 	$GLOBALS['uxs_log']     = array();
 	PreviewBoot::reset();

@@ -36,7 +36,8 @@ final class Importer {
 	 * Options: dry_run (bool, false), on_conflict (skip|update|error|newer, default skip; "newer" replaces an
 	 * existing rule only when the row's `updated` is later), flatten (bool, false: targets stay as given),
 	 * enabled (bool|null: false creates every rule switched off and lists the ids that should be on in
-	 * `activate_ids`).
+	 * `activate_ids`). With `enabled` false, `skipped_ids` lists the existing rules of skipped rows that are on in
+	 * the source.
 	 *
 	 * Duplicates inside the rows themselves (same source and match type) are reported as "duplicate"; the row with
 	 * the later `updated` wins, otherwise the first one. A row that would close a loop with an earlier row or an
@@ -45,7 +46,7 @@ final class Importer {
 	 * @param array<int, mixed>    $rows   Rows.
 	 * @param string               $origin rank-math|yoast|import|...
 	 * @param array<string, mixed> $opts   Options.
-	 * @return array{summary:array<string, int>, results:array<int, array<string, mixed>>, created_ids:int[], activate_ids:int[], truncated:int}
+	 * @return array{summary:array<string, int>, results:array<int, array<string, mixed>>, created_ids:int[], activate_ids:int[], skipped_ids:int[], truncated:int}
 	 */
 	public static function import_rows( array $rows, string $origin, array $opts = array() ): array {
 		$dry      = ! empty( $opts['dry_run'] );
@@ -57,6 +58,7 @@ final class Importer {
 		$results  = array();
 		$created  = array();
 		$activate = array();
+		$existed  = array();
 		$count    = static function ( string $status ) use ( &$summary ): void {
 			$summary[ $status ] = ( $summary[ $status ] ?? 0 ) + 1;
 		};
@@ -150,6 +152,9 @@ final class Importer {
 			if ( $result['errors'] || $result['warnings'] ) {
 				$report( $index, $item['source'], $result['status'], $result['errors'], $result['warnings'] );
 			}
+			if ( 'skipped' === $result['status'] && $result['id'] && $item['enabled'] && empty( $input['enabled'] ) ) {
+				$existed[] = (int) $result['id'];
+			}
 			if ( 'error' === $result['status'] || 'skipped' === $result['status'] ) {
 				continue;
 			}
@@ -168,6 +173,7 @@ final class Importer {
 			'results'      => $results,
 			'created_ids'  => $created,
 			'activate_ids' => $activate,
+			'skipped_ids'  => $existed,
 			'truncated'    => $truncated,
 		);
 	}

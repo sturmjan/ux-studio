@@ -30,7 +30,7 @@ const TERMS = 20000;
 const USERS = 10000;
 const ROWS  = 10000;
 
-$GLOBALS['uxs_options'] = array( 'uxstudio_module_db_versions' => array( 'core_migration' => 1 ) );
+$GLOBALS['uxs_options'] = array( 'uxstudio_module_db_versions' => array( 'core_migration' => 2 ) );
 
 class WP_Error {
 	public function __construct( public $code = '', public $message = '', public $data = '' ) {}

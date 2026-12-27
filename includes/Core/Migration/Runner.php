@@ -591,14 +591,27 @@ final class Runner {
 		foreach ( $drift['options'] as $name ) {
 			$changed_settings[ $by_option[ $name ] ?? $name ] = true;
 		}
+		// SEO fields edited by hand after the run are not in any option or table of the snapshot.
+		$objects = MigrationMap::changed_objects( $run_id );
+		if ( $objects['changed'] ) {
+			/* translators: %d: number of pages, terms and authors. */
+			$changed_settings[ sprintf( __( 'SEO (items edited since then: %d)', 'ux-studio' ), $objects['changed'] ) ] = true;
+		}
+		if ( $objects['unknown'] ) {
+			/* translators: %d: number of pages, terms and authors. */
+			$changed_settings[ sprintf( __( 'SEO (items where later edits cannot be checked: %d)', 'ux-studio' ), $objects['unknown'] ) ] = true;
+		}
+		$edited = $objects['changed'] > 0 || $objects['unknown'] > 0;
 		return array(
 			'run_id'           => $run_id,
 			'modules'          => array_values( $modules ),
 			'tables'           => $drift['all_tables'],
 			'sealed'           => $drift['sealed'],
-			'changed'          => $drift['changed'],
+			'changed'          => $drift['changed'] || $objects['changed'] > 0,
+			'changed_objects'  => $objects['changed'],
+			'unknown_objects'  => $objects['unknown'],
 			// Unknown (no fingerprint stored) is treated as possibly changed: the stronger warning applies.
-			'needs_ack'        => ! $drift['sealed'] || $drift['changed'],
+			'needs_ack'        => ! $drift['sealed'] || $drift['changed'] || $edited,
 			'changed_settings' => array_keys( $changed_settings ),
 			'changed_tables'   => $drift['tables'],
 		);
