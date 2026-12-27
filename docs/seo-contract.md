@@ -11,7 +11,7 @@ names and shapes so parts can be written in parallel. Change it only together wi
    A site that only uses AI Markdown must render byte-identical pages after an update.
 3. While Rank Math, Yoast, AIOSEO or SEOPress is active, no SEO part prints anything on the public site.
 4. Everything is native. No SEO feature may call UX1 Network app (`SeoAiClient`, `Broker`, `CentralApp`).
-5. Performance budget (public page): max 1 extra SQL by primary key (names of the terms in the breadcrumbs), 0 on pages without terms, no JS, no HTTP, no DB writes on
+5. Performance budget (public page): max 1 extra SQL by primary key (names of the terms in the breadcrumbs), 2 on a subcategory (labels of the categories above) and on a parent category without posts of its own, 0 on pages without terms, no JS, no HTTP, no DB writes on
    anonymous GET, autoloaded options of the module up to 10 KB in total, head built in up to 2 ms.
 6. No `posts_per_page => -1`. Batches use keyset paging (`ID > %d ORDER BY ID LIMIT %d`).
 7. Input validation on the server, prepared statements, escaped output, `current_user_can` on every route,

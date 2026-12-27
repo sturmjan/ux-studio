@@ -188,14 +188,21 @@ final class Trail {
 
 	/** The term and, when switched on, the terms above it. */
 	private static function term_chain( object $term ): array {
+		$terms = array();
+		while ( $term && count( $terms ) < 20 ) {
+			$terms[] = $term;
+			$term    = self::option( 'ancestors' ) && $term->parent ? get_term( (int) $term->parent ) : null;
+			$term    = $term instanceof \WP_Term ? $term : null;
+		}
+		if ( count( $terms ) > 1 && function_exists( 'update_termmeta_cache' ) ) {
+			update_termmeta_cache( array_map( 'intval', array_column( $terms, 'term_id' ) ) ); // The labels, in one query.
+		}
 		$chain = array();
-		for ( $depth = 0; $term && $depth < 20; $depth++ ) {
+		foreach ( $terms as $term ) {
 			$url = get_term_link( $term );
 			if ( is_string( $url ) ) {
 				array_unshift( $chain, self::item( self::label( 'term', (int) $term->term_id, (string) $term->name ), $url ) );
 			}
-			$term = self::option( 'ancestors' ) && $term->parent ? get_term( (int) $term->parent ) : null;
-			$term = $term instanceof \WP_Term ? $term : null;
 		}
 		return $chain;
 	}

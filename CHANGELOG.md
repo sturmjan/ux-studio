@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Added: SEO module. AI Markdown is now part of a full SEO module: titles, descriptions, robots and canonical addresses with templates and variables, Open Graph and X cards, structured data (61 types, templates with conditions, import from a page), XML and HTML sitemaps including news and video, robots.txt and .htaccess editors, breadcrumbs, IndexNow, internal links and broken link check, local SEO with branches, WooCommerce and Easy Digital Downloads data, Search Console statistics. Its output stays off until you switch it on, and it steps aside while another SEO plugin is active.
+- Added: SEO - analysis of the content with a score and live previews of search results and social networks in the block editor, the classic editor and Elementor, and a bulk editor.
+- Added: SEO - suggestions of titles, descriptions and keywords by rules or by AI with your own key. The AI assistant can prepare bulk changes; nothing is written until you approve it on a card, and it can be taken back.
+- Added: SEO - sharing images made from a template, and automatic refresh of the previews kept by Facebook and other networks after a title or an image changes.
+- Added: Migration wizard - Rank Math and Yoast SEO: texts, settings, redirects, structured data and blocks, with a comparison before the switch and a way back.
+- Added: Redirects - 451, "contains / starts with / ends with", categories, schedule and export to Apache and nginx.
+- Changed: the Czech translation is also shipped as a PHP file that WordPress 6.5+ keeps in opcache, so public pages no longer parse the 1.4 MB .mo file.
+
 ## 0.37.3 - 2026-12-26
 
 - Fixed: Content-Security-Policy audit flooded the site with violation reports. The audit policy allowed only the site's own domain and never learned, so every sampled page view reported the same analytics, font and pixel hosts again (about 16 000 requests a day on one site, each loading WordPress). A source reported in the last 24 hours is now allowed by the audit policy: a new source is still reported straight away, a known one about once a day. The hit count of a source therefore grows much more slowly than before.

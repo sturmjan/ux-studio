@@ -57,6 +57,7 @@ jobs:
       #   wp i18n make-pot . languages/ux-studio.pot --include=includes,build,ux-studio.php --exclude=node_modules,vendor,src
       #   wp i18n update-po languages/ux-studio.pot languages/ux-studio-cs_CZ.po   # then translate new strings
       #   wp i18n make-mo languages/ux-studio-cs_CZ.po languages/
+      #   wp i18n make-php languages/ux-studio-cs_CZ.po languages/   # kept in opcache; WordPress prefers it to the .mo
       #   wp i18n make-json languages/ --no-purge && php bin/merge-json-translations.php
       # (CI can't run make-pot over the minified build/ JS: Xdebug + the JS parser
       # abort on deep recursion.)

@@ -64,6 +64,9 @@ final class Registry {
 	/** @var array<string, array>|null */
 	private static ?array $cache = null;
 
+	/** @var array<string, array|null> Single types built for a public page. */
+	private static array $built = array();
+
 	/**
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -82,6 +85,7 @@ final class Registry {
 	/** Forget the built list (tests, language switch). */
 	public static function reset(): void {
 		self::$cache = null;
+		self::$built = array();
 	}
 
 	/**
@@ -89,7 +93,15 @@ final class Registry {
 	 * @return array<string, mixed>|null
 	 */
 	public static function get( string $type ): ?array {
-		return self::all()[ $type ] ?? null;
+		if ( null !== self::$cache || has_filter( 'uxstudio_seo_schema_types' ) ) {
+			return self::all()[ $type ] ?? null;
+		}
+		// A public page needs one or two types; the whole list with its labels would cost it milliseconds.
+		if ( ! array_key_exists( $type, self::$built ) ) {
+			$build                = self::builders()[ $type ] ?? null;
+			self::$built[ $type ] = $build ? $build() : null;
+		}
+		return self::$built[ $type ];
 	}
 
 	/** Default type of a post type when nothing is chosen ('' = none). */
@@ -222,7 +234,12 @@ final class Registry {
 	}
 
 	private static function build(): array {
-		$article = array(
+		return array_map( static fn ( callable $build ): array => $build(), self::builders() );
+	}
+
+	/** @return array<string, callable(): array> Functions that build the types. */
+	private static function builders(): array {
+		$article = static fn (): array => array(
 			self::f( 'headline', __( 'Headline', 'ux-studio' ), 'text', 'r', array( 'default' => '%title%' ) ),
 			self::description_field(),
 			self::image_field(),
@@ -233,11 +250,11 @@ final class Registry {
 		);
 
 		$types = array(
-			'Article'       => self::type( __( 'Article', 'ux-studio' ), $article ),
-			'BlogPosting'   => self::type( __( 'Blog post', 'ux-studio' ), $article ),
-			'NewsArticle'   => self::type( __( 'News article', 'ux-studio' ), $article ),
+			'Article'       => static fn (): array => self::type( __( 'Article', 'ux-studio' ), $article() ),
+			'BlogPosting'   => static fn (): array => self::type( __( 'Blog post', 'ux-studio' ), $article() ),
+			'NewsArticle'   => static fn (): array => self::type( __( 'News article', 'ux-studio' ), $article() ),
 
-			'Product'       => self::type(
+			'Product'       => static fn (): array => self::type(
 				__( 'Product', 'ux-studio' ),
 				array_merge(
 					array(
@@ -262,7 +279,7 @@ final class Registry {
 				array( 'any_of' => array( array( 'price', 'ratingValue', 'reviewRating', 'pros', 'cons' ) ) )
 			),
 
-			'Recipe'        => self::type(
+			'Recipe'        => static fn (): array => self::type(
 				__( 'Recipe', 'ux-studio' ),
 				array_merge(
 					array(
@@ -301,7 +318,7 @@ final class Registry {
 				array( 'objects' => self::objects() + array( 'nutrition' => array( 'NutritionInformation', array( 'calories' ) ) ) )
 			),
 
-			'Event'         => self::type(
+			'Event'         => static fn (): array => self::type(
 				__( 'Event', 'ux-studio' ),
 				array_merge(
 					array(
@@ -350,7 +367,7 @@ final class Registry {
 				)
 			),
 
-			'Course'        => self::type(
+			'Course'        => static fn (): array => self::type(
 				__( 'Course', 'ux-studio' ),
 				array_merge(
 					array(
@@ -364,7 +381,7 @@ final class Registry {
 				)
 			),
 
-			'Book'          => self::type(
+			'Book'          => static fn (): array => self::type(
 				__( 'Book', 'ux-studio' ),
 				array_merge(
 					array(
@@ -394,7 +411,7 @@ final class Registry {
 				)
 			),
 
-			'JobPosting'    => self::type(
+			'JobPosting'    => static fn (): array => self::type(
 				__( 'Job posting', 'ux-studio' ),
 				array_merge(
 					array(
@@ -416,7 +433,7 @@ final class Registry {
 				)
 			),
 
-			'MusicGroup'    => self::type(
+			'MusicGroup'    => static fn (): array => self::type(
 				__( 'Music group', 'ux-studio' ),
 				array(
 					self::name_field( '%title%' ),
@@ -427,7 +444,7 @@ final class Registry {
 					self::f( 'sameAs', __( 'Profiles (one address per line)', 'ux-studio' ), 'list' ),
 				)
 			),
-			'MusicAlbum'    => self::type(
+			'MusicAlbum'    => static fn (): array => self::type(
 				__( 'Music album', 'ux-studio' ),
 				array(
 					self::name_field( '%title%' ),
@@ -452,7 +469,7 @@ final class Registry {
 				)
 			),
 
-			'VideoObject'   => self::type(
+			'VideoObject'   => static fn (): array => self::type(
 				__( 'Video', 'ux-studio' ),
 				array(
 					self::name_field( '%title%' ),
@@ -465,7 +482,7 @@ final class Registry {
 				)
 			),
 
-			'Person'        => self::type(
+			'Person'        => static fn (): array => self::type(
 				__( 'Person', 'ux-studio' ),
 				array_merge(
 					array(
@@ -483,7 +500,7 @@ final class Registry {
 				)
 			),
 
-			'Service'       => self::type(
+			'Service'       => static fn (): array => self::type(
 				__( 'Service', 'ux-studio' ),
 				array_merge(
 					array(
@@ -499,7 +516,7 @@ final class Registry {
 				)
 			),
 
-			'SoftwareApplication' => self::type(
+			'SoftwareApplication' => static fn (): array => self::type(
 				__( 'Software application', 'ux-studio' ),
 				array_merge(
 					array(
@@ -514,7 +531,7 @@ final class Registry {
 				)
 			),
 
-			'Review'        => self::type(
+			'Review'        => static fn (): array => self::type(
 				__( 'Review', 'ux-studio' ),
 				array(
 					self::f( 'itemName', __( 'Reviewed item', 'ux-studio' ), 'text', 'r', array( 'to' => 'itemReviewed.name', 'default' => '%title%' ) ),
@@ -529,7 +546,7 @@ final class Registry {
 				)
 			),
 
-			'FAQPage'       => self::type(
+			'FAQPage'       => static fn (): array => self::type(
 				__( 'Questions and answers', 'ux-studio' ),
 				array(
 					self::f(
@@ -550,7 +567,7 @@ final class Registry {
 				array( 'objects' => array( 'acceptedAnswer' => array( 'Answer', array( 'text' ) ) ) )
 			),
 
-			'HowTo'         => self::type(
+			'HowTo'         => static fn (): array => self::type(
 				__( 'How-to guide', 'ux-studio' ),
 				array(
 					self::name_field( '%title%' ),
@@ -576,7 +593,7 @@ final class Registry {
 				)
 			),
 
-			'Dataset'       => self::type(
+			'Dataset'       => static fn (): array => self::type(
 				__( 'Dataset', 'ux-studio' ),
 				array(
 					self::name_field( '%title%' ),
@@ -601,7 +618,7 @@ final class Registry {
 				)
 			),
 
-			'ClaimReview'   => self::type(
+			'ClaimReview'   => static fn (): array => self::type(
 				__( 'Fact check', 'ux-studio' ),
 				array(
 					self::f( 'claimReviewed', __( 'Claim being checked', 'ux-studio' ), 'text', 'r' ),
@@ -626,7 +643,7 @@ final class Registry {
 				)
 			),
 
-			'Movie'         => self::type(
+			'Movie'         => static fn (): array => self::type(
 				__( 'Movie', 'ux-studio' ),
 				array_merge(
 					array(
@@ -639,7 +656,7 @@ final class Registry {
 				)
 			),
 
-			'PodcastEpisode' => self::type(
+			'PodcastEpisode' => static fn (): array => self::type(
 				__( 'Podcast episode', 'ux-studio' ),
 				array(
 					self::name_field( '%title%' ),
@@ -653,7 +670,7 @@ final class Registry {
 			),
 		);
 
-		$local_fields = array_merge(
+		$local_fields = static fn (): array => array_merge(
 			array(
 				self::name_field( '%org_name%' ),
 				self::description_field( 'o' ),
@@ -671,22 +688,19 @@ final class Registry {
 			),
 			self::rating_fields()
 		);
-		foreach ( self::LOCAL_TYPES as $name ) {
-			$fields = $local_fields;
-			if ( in_array( $name, array( 'FoodEstablishment', 'Bakery', 'BarOrPub', 'CafeOrCoffeeShop' ), true ) ) {
-				$fields = array_merge( $fields, self::food_fields() );
-			}
-			$types[ $name ] = self::type( self::local_label( $name ), $fields, array( 'group' => 'local' ) );
+		foreach ( array_merge( self::LOCAL_TYPES, array( 'Restaurant' ) ) as $name ) {
+			$food           = in_array( $name, array( 'FoodEstablishment', 'Bakery', 'BarOrPub', 'CafeOrCoffeeShop', 'Restaurant' ), true );
+			$label          = 'Restaurant' === $name ? static fn (): string => __( 'Restaurant', 'ux-studio' ) : static fn (): string => self::local_label( $name );
+			$types[ $name ] = static fn (): array => self::type( $label(), array_merge( $local_fields(), $food ? self::food_fields() : array() ), array( 'group' => 'local' ) );
 		}
-		$types['Restaurant'] = self::type( __( 'Restaurant', 'ux-studio' ), array_merge( $local_fields, self::food_fields() ), array( 'group' => 'local' ) );
 
 		foreach ( array(
-			'AboutPage'      => __( 'About page', 'ux-studio' ),
-			'ContactPage'    => __( 'Contact page', 'ux-studio' ),
-			'CollectionPage' => __( 'Collection page', 'ux-studio' ),
-			'ProfilePage'    => __( 'Profile page', 'ux-studio' ),
+			'AboutPage'      => static fn (): string => __( 'About page', 'ux-studio' ),
+			'ContactPage'    => static fn (): string => __( 'Contact page', 'ux-studio' ),
+			'CollectionPage' => static fn (): string => __( 'Collection page', 'ux-studio' ),
+			'ProfilePage'    => static fn (): string => __( 'Profile page', 'ux-studio' ),
 		) as $name => $label ) {
-			$types[ $name ] = self::type( $label, array(), array( 'page' => true ) );
+			$types[ $name ] = static fn (): array => self::type( $label(), array(), array( 'page' => true ) );
 		}
 
 		return $types;
