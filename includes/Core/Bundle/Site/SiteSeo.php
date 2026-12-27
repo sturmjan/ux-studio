@@ -182,6 +182,11 @@ final class SiteSeo {
 				unset( $data[ $key ]['image_id'] );
 			}
 		}
+		// Addresses of this site move with the entries.
+		$home = rtrim( home_url(), '/' );
+		if ( str_starts_with( (string) ( $data['canonical'] ?? '' ), $home . '/' ) ) {
+			$data['canonical'] = substr( $data['canonical'], strlen( $home ) );
+		}
 		// EmDash has no switch for a whole type, so what the template hides is said by each entry.
 		$template = $this->settings['titles'][ 'post' === $type ? 'pt' : 'tax' ][ $subtype ]['robots']['index'] ?? null;
 		if ( false === $template && ! isset( $data['robots']['index'] ) ) {
