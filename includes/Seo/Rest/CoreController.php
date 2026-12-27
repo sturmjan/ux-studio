@@ -12,6 +12,7 @@ use UxStudio\Rest\Controller;
 use UxStudio\Seo\Coexist;
 use UxStudio\Seo\Config;
 use UxStudio\Seo\Context;
+use UxStudio\Seo\Editor\Access;
 use UxStudio\Seo\Meta;
 use UxStudio\Seo\Parts;
 use UxStudio\Seo\Resolver;
@@ -23,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * GET|POST uxstudio/v1/seo/settings/<section>   manage_options
- * GET|POST uxstudio/v1/seo/meta/<type>/<id>     edit_post / edit_term / edit_user of that object
+ * GET|POST uxstudio/v1/seo/meta/<type>/<id>     Meta::can_edit() of that object
  * POST     uxstudio/v1/seo/resolve              same object check; writes nothing
  * GET      uxstudio/v1/seo/variables            edit_posts
  */
@@ -79,10 +80,7 @@ final class CoreController extends Controller {
 		if ( in_array( $type, array( 'home', 'archive' ), true ) ) {
 			return current_user_can( 'manage_options' );
 		}
-		if ( $id <= 0 || ! in_array( $type, Meta::TYPES, true ) ) {
-			return false;
-		}
-		return current_user_can( 'edit_' . $type, $id );
+		return Meta::can_edit( $type, $id );
 	}
 
 	public function get_settings( WP_REST_Request $request ) {
@@ -176,8 +174,8 @@ final class CoreController extends Controller {
 		$patch = (array) $request->get_json_params();
 		// The object comes from the address only, never from the body.
 		unset( $patch['type'], $patch['id'], $patch['source'] );
-		// The editor part narrows this to what the user's role may change.
-		$patch = (array) apply_filters( 'uxstudio_seo_rest_patch', $patch );
+		// What the user's role may change, also with the editor part switched off.
+		$patch = Access::filter_patch( (array) apply_filters( 'uxstudio_seo_rest_patch', $patch ) );
 		return $this->ok( Meta::update( (string) $this->param( $request, 'type' ), (int) $this->param( $request, 'id' ), $patch ) );
 	}
 

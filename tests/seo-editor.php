@@ -49,7 +49,23 @@ is_same(
 	array( 'title' => 'A', 'og' => array( 'title' => 'B' ) ),
 	Access::filter_patch( array( 'title' => 'A', 'robots' => array( 'index' => false ), 'canonical' => 'https://evil.test/', 'og' => array( 'title' => 'B' ), 'schema' => array(), 'source' => 'import', 'video' => array( 'x' ) ) )
 );
-is_same( 'REST filter is the same', array(), Saving::filter_rest_patch( array( 'robots' => array( 'index' => false ) ) ) );
+// Role limits of POST seo/meta without the editor part being booted.
+$core = new \UxStudio\Seo\Rest\CoreController();
+$core->save_meta( new WP_REST_Request( array( 'type' => 'post', 'id' => 10 ), array( 'title' => 'Via REST', 'canonical' => 'https://evil.test/' ) ) );
+check( 'REST save applies the role sections', 'Via REST' === $row()['title'] && ! isset( $row()['canonical'] ) );
+unset( $GLOBALS['t']['meta']['post'][10] );
+
+// Own account: WordPress grants edit_user to everybody, the author page needs edit_posts too.
+$GLOBALS['t']['caps'] = array( array( 'edit_user', 8 ) );
+$self = new WP_REST_Request( array( 'type' => 'user', 'id' => 8 ) );
+check( 'subscriber: no access to own SEO fields', ! Meta::can_edit( 'user', 8 ) && ! $core->can_edit_object( $self ) && ! \UxStudio\Seo\Ai\Writer::can( 'user', 8 ) && ! ( new \UxStudio\Seo\Rest\SocialController() )->can( new WP_REST_Request( array(), array( 'ref' => 'user:8' ) ) ) );
+$post( array( 'title' => 'Mine' ), 8 );
+Saving::save_user( 8 );
+is_same( 'subscriber cannot save them from the profile', '', Meta::get( 'user', 8 )['title'] );
+$GLOBALS['t']['caps'][] = array( 'edit_posts' );
+check( 'somebody who writes can', Meta::can_edit( 'user', 8 ) && $core->can_edit_object( $self ) && \UxStudio\Seo\Ai\Writer::can( 'user', 8 ) );
+$GLOBALS['t']['caps'] = array();
+$_POST = array();
 check( 'nothing allowed means nothing written', false === Saving::apply( 'post', 10, array( 'robots' => array( 'index' => false ) ) ) && array() === $row() );
 
 Config::update( 'editor', array( 'roles' => array( 'editor' => array( 'advanced' => true, 'general' => false ) ) ) );
@@ -63,7 +79,7 @@ Config::update( 'editor', array( 'roles' => array( 'editor' => array( 'advanced'
 $post( array( 'title' => 'From the form', 'score' => 64 ) );
 Saving::save_post( 10 );
 is_same( 'no edit right, nothing saved', array(), $row() );
-$GLOBALS['t']['caps'] = array( array( 'edit_post', 10 ), array( 'edit_term', 5 ), array( 'edit_user', 3 ) );
+$GLOBALS['t']['caps'] = array( array( 'edit_post', 10 ), array( 'edit_term', 5 ), array( 'edit_user', 3 ), array( 'edit_posts' ) );
 $post( array( 'title' => 'x' ), 10, 'bad' );
 Saving::save_post( 10 );
 is_same( 'bad nonce', array(), $row() );

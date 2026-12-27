@@ -78,7 +78,7 @@ final class Assets {
 		} elseif ( 'profile.php' === $hook || 'user-edit.php' === $hook ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which user is on screen.
 			$user_id = isset( $_GET['user_id'] ) ? (int) $_GET['user_id'] : get_current_user_id();
-			if ( self::has_archive( $user_id ) && current_user_can( 'edit_user', $user_id ) ) {
+			if ( self::has_archive( $user_id ) && Meta::can_edit( 'user', $user_id ) ) {
 				self::enqueue( 'user', 'user', $user_id );
 			}
 		}
@@ -310,7 +310,7 @@ final class Assets {
 
 	/** @param \WP_User $user User. */
 	public static function user_fields( $user ): void {
-		if ( ! self::allowed() || ! self::has_archive( (int) $user->ID ) || ! current_user_can( 'edit_user', $user->ID ) ) {
+		if ( ! self::allowed() || ! self::has_archive( (int) $user->ID ) || ! Meta::can_edit( 'user', (int) $user->ID ) ) {
 			return;
 		}
 		echo '<h2>' . esc_html__( 'SEO of the author page', 'ux-studio' ) . '</h2>';

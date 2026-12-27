@@ -82,7 +82,7 @@ final class CsvData {
 		}
 		$rows = 0;
 		foreach ( $ids as $id ) {
-			if ( ! current_user_can( 'edit_' . $type, $id ) && ! self::cli() ) {
+			if ( ! Meta::can_edit( $type, $id ) && ! self::cli() ) {
 				continue;
 			}
 			if ( 'post' === $type ) {
@@ -214,7 +214,7 @@ final class CsvData {
 		if ( is_wp_error( $rows ) ) {
 			return $rows;
 		}
-		$can     = $can ?? static fn ( string $t, int $id ): bool => current_user_can( 'edit_' . $t, $id );
+		$can     = $can ?? static fn ( string $t, int $id ): bool => Meta::can_edit( $t, $id );
 		$changed = 0;
 		$skipped = array();
 		$offset  = max( 0, $offset );

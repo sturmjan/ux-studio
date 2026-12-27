@@ -39,6 +39,20 @@ final class Meta {
 	private static bool $writing = false;
 
 	/**
+	 * May the current user read and change the SEO data of this object? The only rule for it. Everybody may
+	 * `edit_user` their own account, so an author page also needs somebody who writes content.
+	 *
+	 * @param string $type post|term|user.
+	 * @param int    $id   Object id.
+	 */
+	public static function can_edit( string $type, int $id ): bool {
+		if ( $id <= 0 || ! in_array( $type, self::TYPES, true ) ) {
+			return false;
+		}
+		return current_user_can( 'edit_' . $type, $id ) && ( 'user' !== $type || current_user_can( 'edit_posts' ) );
+	}
+
+	/**
 	 * Follow writes to the legacy keys (the old editor panel saves them directly).
 	 */
 	public static function init(): void {

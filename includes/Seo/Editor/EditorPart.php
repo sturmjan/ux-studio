@@ -21,7 +21,6 @@ final class EditorPart implements Part {
 
 	public static function boot(): void {
 		add_filter( 'uxstudio_seo_settings_schema', array( self::class, 'settings_schema' ), 10, 2 );
-		add_filter( 'uxstudio_seo_rest_patch', array( Saving::class, 'filter_rest_patch' ) );
 		add_action( 'rest_api_init', array( self::class, 'rest' ) );
 
 		if ( ! Config::enabled() ) {

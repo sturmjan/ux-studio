@@ -115,11 +115,19 @@ final class Catalog {
 			throw new AiError( 'invalid_kind', __( 'Unknown kind of suggestion.', 'ux-studio' ) );
 		}
 		$source = Source::for_object( $type, $id );
-		if ( ! empty( $opts['keyword'] ) ) {
-			$source['keyword'] = sanitize_text_field( (string) $opts['keyword'] );
+		// The caller's text ends up in a paid request: only the known options, each bounded. Own rule lines
+		// come from a saved rule set, never from the request.
+		$text = static fn ( string $key ): string => is_string( $opts[ $key ] ?? null ) ? mb_substr( sanitize_text_field( $opts[ $key ] ), 0, 200 ) : '';
+		if ( '' !== $text( 'keyword' ) ) {
+			$source['keyword'] = $text( 'keyword' );
 		}
-		if ( ! empty( $opts['rules_id'] ) ) {
-			$opts['rule_set'] = Rules::find( sanitize_key( (string) $opts['rules_id'] ) ) ?? array();
+		$rules_id = sanitize_key( $text( 'rules_id' ) );
+		$opts     = array(
+			'count' => (int) ( $opts['count'] ?? 0 ),
+			'tone'  => sanitize_key( $text( 'tone' ) ),
+		);
+		if ( '' !== $rules_id ) {
+			$opts['rule_set'] = Rules::find( $rules_id ) ?? array();
 		}
 		$suggester = Jobs::suggester();
 		switch ( $kind ) {

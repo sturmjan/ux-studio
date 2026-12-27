@@ -78,11 +78,6 @@ final class Saving {
 		return true;
 	}
 
-	/** Role limits also apply to POST seo/meta. */
-	public static function filter_rest_patch( $patch ): array {
-		return Access::filter_patch( (array) $patch );
-	}
-
 	/** The patch of the submitted form when it belongs to this object and the nonce is good. */
 	private static function submitted( int $id ): ?array {
 		if ( ! isset( $_POST[ self::INPUT ], $_POST[ self::NONCE ], $_POST[ self::OBJECT ] ) || (int) $_POST[ self::OBJECT ] !== $id ) {
@@ -116,7 +111,7 @@ final class Saving {
 
 	public static function save_user( $user_id ): void {
 		$patch = self::submitted( (int) $user_id );
-		if ( null !== $patch && current_user_can( 'edit_user', (int) $user_id ) ) {
+		if ( null !== $patch && Meta::can_edit( 'user', (int) $user_id ) ) {
 			self::apply( 'user', (int) $user_id, $patch );
 		}
 	}

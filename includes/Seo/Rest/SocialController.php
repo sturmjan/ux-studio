@@ -13,6 +13,7 @@ use UxStudio\Modules\IndexingNotice\FacebookScraper;
 use UxStudio\Plugin;
 use UxStudio\Rest\Controller;
 use UxStudio\Seo\Config;
+use UxStudio\Seo\Editor\Access;
 use UxStudio\Seo\Meta;
 use UxStudio\Seo\Social\Derivative;
 use UxStudio\Seo\Social\Fonts;
@@ -62,8 +63,7 @@ final class SocialController extends Controller {
 			array(
 				'methods'             => $method,
 				'callback'            => function ( WP_REST_Request $request ) use ( $callback, $method, $path ) {
-					// A preview writes nothing and is called while the user edits.
-					if ( 'POST' === $method && 'preview' !== $path && ! Security::check_write_rate_limit() ) {
+					if ( 'POST' === $method && ! self::within_limit( $path ) ) {
 						return new WP_Error( 'uxstudio_rate_limited', __( 'Too many requests, slow down.', 'ux-studio' ), array( 'status' => 429 ) );
 					}
 					return $this->$callback( $request );
@@ -80,6 +80,31 @@ final class SocialController extends Controller {
 		);
 	}
 
+	/**
+	 * A preview writes nothing and is called while the user types, so it has a budget of its own and never uses
+	 * up the one of saving. Rebuilding renders and sends an image, so it gets a tighter one.
+	 */
+	private static function within_limit( string $path ): bool {
+		if ( 'preview' === $path ) {
+			return self::hit( 'preview', 30 );
+		}
+		if ( ( 'refresh' === $path || 'generate' === $path ) && ! self::hit( 'rebuild', 10 ) ) {
+			return false;
+		}
+		return Security::check_write_rate_limit();
+	}
+
+	/** Count one request in the current minute of this user. */
+	private static function hit( string $bucket, int $max ): bool {
+		$key   = 'uxstudio_seo_rl_' . $bucket . '_' . get_current_user_id() . '_' . intdiv( time(), MINUTE_IN_SECONDS );
+		$count = (int) get_transient( $key );
+		if ( $count >= $max ) {
+			return false;
+		}
+		set_transient( $key, $count + 1, 2 * MINUTE_IN_SECONDS );
+		return true;
+	}
+
 	public static function valid_ref( $ref ): bool {
 		return is_string( $ref ) && 1 === preg_match( '/^((post|term|user):\d+|home:0|archive:[a-z0-9_\-]+)$/', $ref );
 	}
@@ -93,7 +118,7 @@ final class SocialController extends Controller {
 		if ( 'home' === $type || 'archive' === $type ) {
 			return current_user_can( 'manage_options' );
 		}
-		return (int) $id > 0 && current_user_can( 'edit_' . $type, (int) $id );
+		return Meta::can_edit( $type, (int) $id );
 	}
 
 	public function image( WP_REST_Request $request ) {
@@ -159,6 +184,9 @@ final class SocialController extends Controller {
 	}
 
 	public function ai( WP_REST_Request $request ) {
+		if ( ! Access::can( 'social' ) ) {
+			return new WP_Error( 'uxstudio_forbidden', __( 'Your role may not change the sharing settings.', 'ux-studio' ), array( 'status' => 403 ) );
+		}
 		$ref    = (string) $request['ref'];
 		$prompt = trim( sanitize_textarea_field( (string) $request->get_param( 'prompt' ) ) );
 		list( $type, $id ) = Store::split( $ref );
