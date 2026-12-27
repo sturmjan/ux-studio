@@ -5041,7 +5041,7 @@ Pravidla: nová funkce přidá test, opravená chyba dostane regresní test. Tes
 **První běh `fast` na `main` v0.36.0 (18.12.):** 90 OK, 0 FAIL, 1 známý nález, 1 přeskočený, 100 s. Třídění červených: `consent-js.mjs` (logo UX1 je od 0.18.3 inline SVG blesk, test čekal prázdný odkaz) a `admin-customiser-layout.php` (`show_if` smí být i jedna podmínka, ne jen seznam) byly zastaralé testy; `ai-limits-prompt-characterization.php` má v řetězci doslovný zalomený řádek, který na Windows po checkoutu (autocrlf) dostane CRLF, opraveno na `"\n"`. Ruční nástroj `consent-legal-similarity.php` (chce argument) je ve `skip`. Po opravě `show_if` se ukázal skutečný nález výše (pole mimo karty), proto `known`.
 
 
-## 49. Modul Ikony - knihovny ikon pro WordPress, Joomlu a EmDash (2026-12-27, NÁVRH)
+## 49. Modul Ikony - knihovny ikon pro WordPress, Joomlu a EmDash (2026-12-27, F1-F3 HOTOVO LOKÁLNĚ, větev `feature/icon-libraries`, nepushnuto, verze nezvýšena)
 
 Zadání: po aktivaci zjistit, jestli knihovny už nenačítá šablona nebo jiný plugin, a pokud ano, výslovně se zeptat, zda je načíst podruhé; zeptat se na CDN nebo lokálně; minimální dopad na výkon.
 
@@ -5050,7 +5050,8 @@ Zadání: po aktivaci zjistit, jestli knihovny už nenačítá šablona nebo jin
 1. Nový modul `icon-libraries` ("Ikony", skupina Obsah), ne rozšíření `menu-icons`. Je to společná služba: `menu-icons`, Megamenu, blok, shortcode i stavitele berou ikony z ní.
 2. Výchozí režim nenačítá žádnou knihovnu: použité ikony se vypíší jako inline SVG ze serveru (0 požadavků, 0 JS, 0 CSS souborů).
 3. Lokální soubory jsou výchozí, CDN je volba s upozorněním (přenos IP návštěvníka třetí straně, sdílená cache mezi weby v prohlížečích neexistuje).
-4. Dokud správce nedokončí průvodce, modul na frontendu nic nedělá.
+4. Dokud správce nedokončí průvodce, modul nenačítá žádnou knihovnu. Ikony, které někdo sám vloží (blok, shortcode, menu), se vykreslují hned.
+5. Upřesnění zadavatele (27.12.): jde hlavně o frontend, v adminu jen doplněk do editoru; musí jít načíst i jen jednotlivé ikony.
 
 ### 49.2 Knihovny
 
@@ -5139,13 +5140,32 @@ Společné: manifest knihoven (id, verze, licence, SHA-256, vzory pro detekci), 
 
 ### 49.9 Fáze
 
-- [ ] F0 potvrdit rozhodnutí 49.1 a seznam knihoven
-- [ ] F1 WP jádro: manifest, stažení s kontrolou, Lucide, vykreslení SVG, shortcode, testy
-- [ ] F2 WP detekce a průvodce
-- [ ] F3 picker, napojení `menu-icons` a Megamenu, převod značek na Simple Icons, blok
+- [x] F0 potvrdit rozhodnutí 49.1 a seznam knihoven
+- [x] F1 WP jádro: manifest, stažení s kontrolou, Lucide, vykreslení SVG, shortcode, testy
+- [x] F2 WP detekce a průvodce
+- [x] F3 picker, napojení `menu-icons` a Megamenu, převod značek na Simple Icons, blok
 - [ ] F4 ostatní knihovny, kompatibilní a celý režim, CDN + CSP, měření výkonu na `pobyty`
 - [ ] F5 Elementor, vlastní SVG sada, zpráva o duplicitách
 - [ ] F6 Joomla
 - [ ] F7 EmDash
 
 První vydatelný celek je F1 až F3.
+
+### 49.10 Stav po F1-F3 (2026-12-27)
+
+Jak se to liší od návrhu výš:
+
+- Jednotlivé ikony se stahují po jedné z připnuté verze balíčku (jsDelivr) a ověřují proti indexu v pluginu (`data/*.json`, staví `bin/build-icon-index.mjs`). Ukládají se do autoload volby `uxstudio_icon_set` (nejvýš 300), ne do souborů. Stahování nikdy nespustí návštěvník.
+- Indexováno všech 7 knihoven (11 sad, asi 25 tisíc ikon). Lucide 1.96 už loga značek nemá, ta jsou v Simple Icons. Stará volba "Lucide" v Menu Icons zůstala na přibalené sadě 0.469, nic se nepřevádí.
+- Celá knihovna (Font Awesome, Lucide, Tabler, Bootstrap; lokálně nebo CDN se SRI) je už teď, protože bez ní by se průvodce neměl na co ptát.
+
+Neuděláno:
+
+- [ ] nahradit cizí kopii naší (dequeue) a kompatibilní režim `fa-*` (malé CSS jen s použitými třídami)
+- [ ] ikony v Megamenu, záložka v Elementoru, vlastní SVG sada, zpráva o duplicitách s naměřenou velikostí
+- [ ] automatické doplnění domény do CSP a upozornění v `consent`
+- [ ] shortcode zapsaný ručně jen do widgetu nebo dat stavitele se sám nestáhne (ikonu je nutné přidat v "Moje ikony")
+- [ ] vyzkoušet na webu s reálnou šablonou a Elementorem (`pobyty`), změřit výkon
+- [ ] F6 Joomla, F7 EmDash
+
+Ověřeno: `php tests/icon-libraries.php --online`; čistý WP 7.2 `http://localhost/_icons-test` (stažení, shortcode, blok přes editor, menu, sken s podvrženým Font Awesome 6, odmítnutí druhé kopie bez potvrzení, obrazovka v adminu).

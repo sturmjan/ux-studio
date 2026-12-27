@@ -51,6 +51,18 @@
 		frame.open();
 	} );
 
+	// Icon libraries (the Icons module provides the picker).
+	$( document ).on( 'click', '.field-uxstudio-menu-icons .uxs-library-pick', function ( e ) {
+		e.preventDefault();
+		var $fieldset = $( this ).closest( '.field-uxstudio-menu-icons' );
+		if ( window.uxsIconPicker ) {
+			window.uxsIconPicker.open( function ( ref, svg ) {
+				$fieldset.find( '.uxs-library-ref' ).val( ref ).trigger( 'change' );
+				$fieldset.find( '.uxs-library-preview' ).html( svg );
+			} );
+		}
+	} );
+
 	$( function () {
 		$( '.field-uxstudio-menu-icons' ).each( function () {
 			syncIconFields( $( this ) );
