@@ -40,6 +40,9 @@ final class CspRestController extends Controller {
 	/** Site-wide reports per hour before Report-Only sampling pauses. */
 	private const HOURLY_CAP = 600;
 
+	/** Refused (rate-limited) requests per hour that pause the sampling. */
+	private const HOURLY_REFUSED_CAP = 1200;
+
 	/** URI schemes of browser extensions - their injections are not the site's. */
 	private const NOISE_SCHEMES = array( 'chrome-extension', 'moz-extension', 'safari-extension', 'safari-web-extension', 'ms-browser-extension', 'edge-extension', 'about', 'android-webview-video-poster', 'chromeinvoke', 'chromenull', 'webviewprogressproxy', 'mxaddon-pkg', 'jar', 'resource' );
 
@@ -89,6 +92,7 @@ final class CspRestController extends Controller {
 
 		$ip = $this->client_ip();
 		if ( ! $this->check_report_rate_limit( $ip ) ) {
+			$this->count_refused_report();
 			return new WP_REST_Response( null, 429 );
 		}
 		if ( ! $this->count_towards_hourly_cap() ) {
@@ -132,6 +136,9 @@ final class CspRestController extends Controller {
 				continue;
 			}
 			$result = CspLogger::record( $report, $policy, $ua, $reporter );
+			if ( null !== $result && 'a' === $policy ) {
+				CspPolicy::remember_source( (string) strtok( (string) ( $report['effective-directive'] ?? $report['violated-directive'] ?? '' ), ' ' ), (string) ( $report['blocked-uri'] ?? '' ) );
+			}
 			if ( null !== $result && $result['new'] && CspRisk::LEVEL_HIGH === $result['level'] ) {
 				$notify = true;
 			}
@@ -438,8 +445,27 @@ final class CspRestController extends Controller {
 			return true;
 		}
 		if ( self::HOURLY_CAP + 1 === $count ) {
-			CspPolicy::update_state( array( 'paused_until' => ( intdiv( time(), HOUR_IN_SECONDS ) + 1 ) * HOUR_IN_SECONDS ) );
+			$this->pause_sampling();
 		}
 		return false;
+	}
+
+	/**
+	 * Refused requests load the server too. Too many of them pause the sampling,
+	 * but they are counted apart: they never use up the quota of accepted
+	 * reports, so one noisy client does not get the others dropped.
+	 */
+	private function count_refused_report(): void {
+		$key   = 'uxstudio_csp_refused_' . gmdate( 'YmdH' );
+		$count = (int) get_transient( $key ) + 1;
+		set_transient( $key, $count, 2 * HOUR_IN_SECONDS );
+		if ( self::HOURLY_REFUSED_CAP === $count ) {
+			$this->pause_sampling();
+		}
+	}
+
+	/** No Report-Only header until the next full hour. */
+	private function pause_sampling(): void {
+		CspPolicy::update_state( array( 'paused_until' => ( intdiv( time(), HOUR_IN_SECONDS ) + 1 ) * HOUR_IN_SECONDS ) );
 	}
 }
