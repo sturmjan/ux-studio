@@ -33,6 +33,11 @@ final class LinksPart implements Part {
 		}
 
 		add_shortcode( 'uxstudio_related', array( Related::class, 'shortcode' ) );
+		if ( did_action( 'init' ) && ! doing_action( 'init' ) ) {
+			RelatedBlock::register();
+		} else {
+			add_action( 'init', array( RelatedBlock::class, 'register' ) );
+		}
 
 		if ( ! is_admin() && Coexist::output_allowed() ) {
 			add_filter( 'the_content', array( self::class, 'content' ), 13 );
