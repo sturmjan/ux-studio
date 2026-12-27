@@ -485,6 +485,8 @@ $uxs-text-fields: 'input[type="text"], input[type="url"], input[type="email"], i
 	align-items: center;
 	gap: var(--uxs-sp-3);
 }
+/* Rows of controls and value tiles that follow each other keep the usual gap. */
+.uxs-actions + :is(.uxs-actions, .uxs-cards) { margin-top: var(--uxs-sp-4); }
 /* Status rows: label, a small badge, an optional hint (Image Optimizer). */
 .uxs-status-list {
 	list-style: none;
