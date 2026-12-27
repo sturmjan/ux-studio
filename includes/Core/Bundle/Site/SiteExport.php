@@ -60,6 +60,7 @@ final class SiteExport {
 
 	private SiteWriter $out;
 	private SiteFields $fields;
+	private ?SiteSeo $seo = null;
 
 	/** @var array<string, int> */
 	private array $shortcodes = array();
@@ -112,6 +113,10 @@ final class SiteExport {
 		$wpdb->last_error = '';
 		$types            = $this->post_types();
 		$taxonomies       = $this->taxonomies( array_keys( $types ) );
+		if ( SiteSeo::available() ) {
+			$this->seo = new SiteSeo( $this->out );
+			$this->seo->export();
+		}
 		$this->terms( $taxonomies );
 		foreach ( array_keys( $types ) as $type ) {
 			$this->content( $type, array_keys( $taxonomies ), (bool) $types[ $type ]['public'] );
@@ -328,7 +333,8 @@ final class SiteExport {
 	}
 
 	/**
-	 * Title, description, canonical, noindex and sharing image of Yoast or Rank Math.
+	 * Title, description, canonical, noindex and sharing image. Variables are filled in here only without SiteSeo
+	 * (an older UX1 Studio on the site), then just for Yoast and Rank Math.
 	 *
 	 * @param array<string, string> $v     Raw values: title, description, canonical, noindex, image.
 	 * @param object|null           $about Post or term the variables of a title refer to.
@@ -358,6 +364,9 @@ final class SiteExport {
 
 	/** @param array<string, array<int, string>> $meta Post meta. */
 	private function post_seo( array $meta, \stdClass $post ): array {
+		if ( $this->seo ) {
+			return $this->seo( $this->seo->of( 'post', (int) $post->ID ), null );
+		}
 		$get    = static fn( string $key ): string => (string) ( $meta[ $key ][0] ?? '' );
 		$robots = $get( 'rank_math_robots' );
 		return $this->seo(
@@ -396,7 +405,7 @@ final class SiteExport {
 						'image'       => (int) ( $meta['thumbnail_id'][0] ?? 0 ),
 						'fields'      => (object) $this->fields->read( 'tax:' . $taxonomy, array_diff_key( $meta, array_flip( array( 'thumbnail_id', '_thumbnail_id' ) ) ) ),
 						'seo'         => (object) $this->seo(
-							array(
+							$this->seo ? $this->seo->of( 'term', $id ) : array(
 								'title'       => (string) ( $y['wpseo_title'] ?? $meta['rank_math_title'][0] ?? '' ),
 								'description' => (string) ( $y['wpseo_desc'] ?? $meta['rank_math_description'][0] ?? '' ),
 								'canonical'   => (string) ( $y['wpseo_canonical'] ?? $meta['rank_math_canonical_url'][0] ?? '' ),
@@ -937,14 +946,17 @@ final class SiteExport {
 			}
 			$this->redirect( (string) $row['url'], (string) $row['action_data'], (int) $row['action_code'], 'enabled' === ( $row['status'] ?? 'enabled' ), (bool) (int) $row['regex'], 'redirection' );
 		}
-		foreach ( $read( 'rank_math_redirections', "status <> 'trashed'" ) as $row ) {
+		if ( $this->seo ) {
+			$this->seo->redirects( \Closure::fromCallable( array( $this, 'redirect' ) ) );
+		}
+		foreach ( $this->seo ? array() : $read( 'rank_math_redirections', "status <> 'trashed'" ) as $row ) {
 			foreach ( (array) SiteFields::decode( (string) $row['sources'] ) as $source ) {
 				$source = (array) $source;
 				$exact  = 'exact' === ( $source['comparison'] ?? 'exact' );
 				$this->redirect( $exact ? '/' . ltrim( (string) ( $source['pattern'] ?? '' ), '/' ) : (string) ( $source['pattern'] ?? '' ), (string) $row['url_to'], (int) $row['header_code'], 'active' === $row['status'], ! $exact, 'rank-math' );
 			}
 		}
-		foreach ( (array) get_option( 'wpseo-premium-redirects-base', array() ) as $row ) {
+		foreach ( $this->seo ? array() : (array) get_option( 'wpseo-premium-redirects-base', array() ) as $row ) {
 			$origin = (string) ( $row['origin'] ?? '' );
 			$regex  = 'regex' === ( $row['format'] ?? '' );
 			$this->redirect( $regex ? $origin : '/' . ltrim( $origin, '/' ), '/' . ltrim( (string) ( $row['url'] ?? '' ), '/' ), (int) ( $row['type'] ?? 301 ), true, $regex, 'yoast' );
