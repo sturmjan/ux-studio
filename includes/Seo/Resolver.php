@@ -111,9 +111,18 @@ final class Resolver {
 	 * @return array{index:bool,follow:bool,noarchive:bool,noimageindex:bool,nosnippet:bool,max_snippet:int,max_video_preview:int,max_image_preview:string}
 	 */
 	public function robots(): array {
-		if ( isset( $this->cache['robots'] ) ) {
-			return $this->cache['robots'];
-		}
+		return $this->cache['robots'] ??= $this->build_robots( true );
+	}
+
+	/**
+	 * What the index stores: without the automatic noindex of empty terms. Counts change without the term being
+	 * saved, so the sitemap applies that rule itself when it is built.
+	 */
+	public function index_robots(): array {
+		return $this->build_robots( false );
+	}
+
+	private function build_robots( bool $empty_terms ): array {
 		$c      = $this->context;
 		$robots = array(
 			'index'             => true,
@@ -138,7 +147,7 @@ final class Resolver {
 			|| ( $c->page > 1 && $flag( 'noindex_paged', false ) )
 			|| ( $c->page > 1 && $c->is_listing() && $flag( 'noindex_subpages', false ) )
 			|| ( $c->object instanceof \WP_Post && '' !== (string) $c->object->post_password && $flag( 'noindex_protected', true ) )
-			|| ( $c->object instanceof \WP_Term && 0 === (int) $c->object->count && $flag( 'noindex_empty_terms', true ) )
+			|| ( $empty_terms && $c->object instanceof \WP_Term && 0 === (int) $c->object->count && $flag( 'noindex_empty_terms', true ) && TermContent::is_empty( $c->object ) )
 		) {
 			$robots['index'] = false;
 		}
@@ -147,7 +156,7 @@ final class Resolver {
 		if ( '404' === $c->kind || '0' === (string) get_option( 'blog_public', '1' ) ) {
 			$robots['index'] = false;
 		}
-		return $this->cache['robots'] = (array) apply_filters( 'uxstudio_seo_robots', $robots, $c );
+		return (array) apply_filters( 'uxstudio_seo_robots', $robots, $c );
 	}
 
 	/** Did the object itself ask to be indexed? */
@@ -160,7 +169,11 @@ final class Resolver {
 		$c = $this->context;
 		switch ( $c->kind ) {
 			case 'home':
-				return $this->paged( home_url( '/' ) );
+				// A static front page has its own address, also the translated one.
+				if ( $c->object instanceof \WP_Post ) {
+					return $this->paged( (string) get_permalink( $c->object ) );
+				}
+				return $this->paged( $this->home_address() );
 			case 'post':
 				if ( ! $c->object instanceof \WP_Post ) {
 					return '';
@@ -194,6 +207,15 @@ final class Resolver {
 		}
 	}
 
+	/** Home of the current language (latest posts on the front page). */
+	private function home_address(): string {
+		$url = function_exists( 'pll_home_url' ) ? (string) pll_home_url() : (string) apply_filters( 'wpml_home_url', home_url( '/' ) );
+		if ( '' === $url ) {
+			return home_url( '/' );
+		}
+		return str_contains( $url, '?' ) ? $url : trailingslashit( $url );
+	}
+
 	/** Address of the given page of a listing. */
 	public function paged( string $url, ?int $page = null ): string {
 		$page = $page ?? $this->context->page;
@@ -204,7 +226,12 @@ final class Resolver {
 		if ( ! $wp_rewrite || ! $wp_rewrite->using_permalinks() || str_contains( $url, '?' ) ) {
 			return add_query_arg( 'paged', $page, $url );
 		}
-		return trailingslashit( $url ) . user_trailingslashit( $wp_rewrite->pagination_base . '/' . $page, 'paged' );
+		$url = trailingslashit( $url );
+		// With "index.php" permalinks the home address is the only one that lacks it.
+		if ( method_exists( $wp_rewrite, 'using_index_permalinks' ) && $wp_rewrite->using_index_permalinks() && ! str_contains( $url, '/' . $wp_rewrite->index . '/' ) ) {
+			$url .= $wp_rewrite->index . '/';
+		}
+		return $url . user_trailingslashit( $wp_rewrite->pagination_base . '/' . $page, 'paged' );
 	}
 
 	public function canonical(): string {

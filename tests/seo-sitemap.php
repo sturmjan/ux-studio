@@ -51,7 +51,11 @@ final class Sitemap_Wpdb {
 		return array_slice( $ids, 0, $limit );
 	}
 	public function get_row( $sql, $o = null ) { $this->log[] = $sql; $ids = $this->match( $sql ); return array( 'c' => count( $ids ), 'last' => $ids ? max( $ids ) : null, 'lm' => $ids ? '2026-04-0' . ( 1 + max( $ids ) % 9 ) . ' 08:00:00' : null ); }
-	public function get_results( $sql, $o = null ) { $this->log[] = $sql; return array_map( static fn ( $id ) => array( 'id' => $id, 'm' => '2026-04-01 08:00:00' ), $this->match( $sql ) ); }
+	/** Terms with a parent. */
+	public array $tree = array();
+	public $termmeta_name = 'wp_termmeta';
+	public function get_col( $sql ) { $this->log[] = $sql; return array(); }
+	public function get_results( $sql, $o = null ) { $this->log[] = $sql; if ( str_contains( $sql, 'parent > 0' ) ) { return $this->tree; } return array_map( static fn ( $id ) => array( 'id' => $id, 'm' => '2026-04-01 08:00:00' ), $this->match( $sql ) ); }
 }
 $db              = new Sitemap_Wpdb();
 $GLOBALS['wpdb'] = $db;
@@ -137,9 +141,43 @@ Config::update( 'sitemap', array( 'excluded_types' => array( 'post' ) ) );
 check( 'excluded type', ! isset( Sources::all()['post'] ) );
 Config::update( 'sitemap', array( 'excluded_types' => array(), 'exclude_posts' => '' ) );
 
-// Changed settings drop everything.
+// Changed settings drop everything (with SEO on; off, nothing is queued).
+Config::update( 'general', array( 'enabled' => true ) );
 SitemapPart::on_settings( 'sitemap' );
 check( 'files removed', ! is_file( Store::file( 'post', 1 ) ) && array() === Store::manifest() );
+
+// Empty terms: the index does not know them, the query decides.
+$terms_of = static fn ( string $taxonomy ): array => Sources::query( array( 'kind' => 'term', 'subtype' => $taxonomy ) );
+$db->tree = array();
+check( 'empty terms left out', str_contains( $terms_of( 'post_tag' )['sql'], 'AND (tt.count > 0)' ) );
+$GLOBALS['t']['hierarchical'] = array( 'category' => true, 'product_cat' => true );
+// 20 > 21 > 22 (with posts), 23 > 24 (empty).
+$db->tree = array(
+	array( 'term_id' => 21, 'parent' => 20, 'count' => 0 ),
+	array( 'term_id' => 22, 'parent' => 21, 'count' => 3 ),
+	array( 'term_id' => 24, 'parent' => 23, 'count' => 0 ),
+);
+$q = $terms_of( 'category' );
+check( 'parents of full subcategories listed', str_contains( $q['sql'], 'tt.count > 0 OR tt.term_id IN (%d,%d)' ) && in_array( 20, $q['args'], true ) && in_array( 21, $q['args'], true ) && ! in_array( 23, $q['args'], true ) );
+$q = $terms_of( 'product_cat' );
+check( 'product categories follow the WooCommerce count', str_contains( $q['sql'], 'product_count_product_cat' ) && str_contains( $q['sql'], 'IF(tt.term_id IN (%d,%d), 1, 0)' ) );
+Config::update( 'sitemap', array( 'empty_terms' => true ) );
+$q = $terms_of( 'category' );
+check( 'listed empty terms keep only the forced ones while they are noindex', str_contains( $q['sql'], 'OR EXISTS (SELECT 1 FROM wp_termmeta' ) && substr_count( $q['sql'], '%' . 's' ) + substr_count( $q['sql'], '%d' ) === count( $q['args'] ) );
+Config::update( 'titles', array( 'noindex_empty_terms' => false ) );
+check( 'all terms when empty ones are indexed', ! str_contains( $terms_of( 'category' )['sql'], 'tt.count' ) );
+Config::update( 'titles', array( 'noindex_empty_terms' => true ) );
+Config::update( 'sitemap', array( 'empty_terms' => false ) );
+
+// The finished index rebuild drops the sitemap built meanwhile.
+$GLOBALS['t']['hooks']['uxstudio_seo_index_rebuilt'] = array();
+add_action( 'uxstudio_seo_index_rebuilt', array( SitemapPart::class, 'flush' ) );
+Generator::build( 'post', 1 );
+$db->log = array();
+\UxStudio\Seo\Bootstrap::rebuild( array( 'type' => 'post', 'cursor' => 0 ), 'all' );
+check( 'posts done: terms follow, sitemap kept', is_file( Store::file( 'post', 1 ) ) && (bool) preg_grep( '/index_rebuild.*term/', $db->log ) );
+\UxStudio\Seo\Bootstrap::rebuild( array( 'type' => 'term', 'cursor' => 0 ), 'all' );
+check( 'last batch flushes the sitemap', ! is_file( Store::file( 'post', 1 ) ) && (bool) preg_grep( '/sitemap_rebuild/', $db->log ) );
 
 // Sitemaps of other parts.
 add_filter( 'uxstudio_seo_sitemaps', static fn ( $maps ) => $maps + array( 'news' => array( 'count' => static fn () => 1, 'entries' => static fn () => array( array( 'loc' => 'https://example.test/n/', 'extra' => '<news:news/>' ) ), 'namespaces' => array( 'news' => 'http://www.google.com/schemas/sitemap-news/0.9' ) ) ) );

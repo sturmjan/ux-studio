@@ -10,6 +10,7 @@ namespace UxStudio\Seo\Sitemap;
 use UxStudio\Modules\AiMarkdown\IndexCache;
 use UxStudio\Seo\Bootstrap;
 use UxStudio\Seo\Coexist;
+use UxStudio\Seo\Config;
 use UxStudio\Seo\Part;
 use UxStudio\Seo\Queue;
 use UxStudio\Seo\Rest\SitemapController;
@@ -34,17 +35,21 @@ final class SitemapPart implements Part {
 		add_filter( 'wp_sitemaps_enabled', array( self::class, 'core_sitemaps' ) );
 		add_action( 'parse_request', array( self::class, 'serve' ), 1 );
 
-		add_action( 'wp_after_insert_post', array( self::class, 'on_post' ), 30, 4 );
-		add_action( 'deleted_post', array( self::class, 'on_post_deleted' ), 30, 2 );
-		add_action( 'created_term', array( self::class, 'on_term' ), 30, 3 );
-		add_action( 'edited_term', array( self::class, 'on_term' ), 30, 3 );
-		add_action( 'delete_term', array( self::class, 'on_term' ), 30, 3 );
-		add_action( 'profile_update', array( self::class, 'on_user' ), 30 );
-		add_action( 'uxstudio_seo_meta_updated', array( self::class, 'on_meta' ), 30, 2 );
 		add_action( 'uxstudio_seo_settings_saved', array( self::class, 'on_settings' ), 20 );
-		add_action( 'uxstudio_seo_sitemap_invalidate', array( self::class, 'invalidate' ), 10, 2 );
-		add_action( 'update_option_permalink_structure', array( self::class, 'flush' ) );
-		add_action( 'update_option_home', array( self::class, 'flush' ) );
+		if ( Config::enabled() ) {
+			add_action( 'wp_after_insert_post', array( self::class, 'on_post' ), 30, 4 );
+			add_action( 'deleted_post', array( self::class, 'on_post_deleted' ), 30, 2 );
+			add_action( 'set_object_terms', array( self::class, 'on_object_terms' ), 30, 6 );
+			add_action( 'created_term', array( self::class, 'on_term' ), 30, 3 );
+			add_action( 'edited_term', array( self::class, 'on_term' ), 30, 3 );
+			add_action( 'delete_term', array( self::class, 'on_term' ), 30, 3 );
+			add_action( 'profile_update', array( self::class, 'on_user' ), 30 );
+			add_action( 'uxstudio_seo_meta_updated', array( self::class, 'on_meta' ), 30, 2 );
+			add_action( 'uxstudio_seo_sitemap_invalidate', array( self::class, 'invalidate' ), 10, 2 );
+			add_action( 'uxstudio_seo_index_rebuilt', array( self::class, 'flush' ) );
+			add_action( 'update_option_permalink_structure', array( self::class, 'flush' ) );
+			add_action( 'update_option_home', array( self::class, 'flush' ) );
+		}
 
 		Queue::handler( self::JOB_CHUNK, array( self::class, 'job_chunk' ), 20 );
 		Queue::handler( self::JOB_REBUILD, array( self::class, 'job_rebuild' ), 20 );
@@ -246,7 +251,40 @@ final class SitemapPart implements Part {
 		foreach ( get_object_taxonomies( $post->post_type ) as $taxonomy ) {
 			$terms = get_the_terms( $post->ID, $taxonomy );
 			foreach ( is_array( $terms ) ? $terms : array() as $term ) {
-				self::invalidate( $taxonomy, (int) $term->term_id );
+				self::invalidate_term( $taxonomy, (int) $term->term_id );
+			}
+		}
+	}
+
+	/** A term and its ancestors: a category is listed also when only its subcategories have content. */
+	private static function invalidate_term( string $taxonomy, int $term_id ): void {
+		self::invalidate( $taxonomy, $term_id );
+		foreach ( is_taxonomy_hierarchical( $taxonomy ) ? get_ancestors( $term_id, $taxonomy, 'taxonomy' ) : array() as $parent ) {
+			self::invalidate( $taxonomy, (int) $parent );
+		}
+	}
+
+	/**
+	 * Terms of a published post changed without a change of its status: the counts of those terms did.
+	 *
+	 * @param int      $object_id Post id.
+	 * @param array    $terms     Given terms.
+	 * @param array    $tt_ids    New term taxonomy ids.
+	 * @param string   $taxonomy  Taxonomy.
+	 * @param bool     $append    Appended.
+	 * @param array    $old       Previous term taxonomy ids.
+	 */
+	public static function on_object_terms( $object_id, $terms, $tt_ids, $taxonomy, $append = false, $old = array() ): void {
+		$new     = array_map( 'intval', (array) $tt_ids );
+		$old     = array_map( 'intval', (array) $old );
+		$changed = array_merge( array_diff( $new, $old ), $append ? array() : array_diff( $old, $new ) );
+		if ( ! $changed || 'publish' !== get_post_status( (int) $object_id ) || ! isset( Store::manifest()[ $taxonomy ] ) ) {
+			return;
+		}
+		foreach ( $changed as $tt_id ) {
+			$term = get_term_by( 'term_taxonomy_id', $tt_id );
+			if ( $term ) {
+				self::invalidate_term( (string) $taxonomy, (int) $term->term_id );
 			}
 		}
 	}
@@ -293,7 +331,8 @@ final class SitemapPart implements Part {
 
 	/** Settings that change what is listed: drop everything, then build again in the background. */
 	public static function on_settings( string $section ): void {
-		if ( ! in_array( $section, array( 'general', 'sitemap', 'titles', 'urls' ), true ) ) {
+		// Switching SEO on flushes anyway; while it is off nothing is queued.
+		if ( ! Config::enabled() || ! in_array( $section, array( 'general', 'sitemap', 'titles', 'urls' ), true ) ) {
 			return;
 		}
 		if ( 'titles' === $section ) {

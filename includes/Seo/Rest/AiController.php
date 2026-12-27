@@ -7,6 +7,7 @@
 
 namespace UxStudio\Seo\Rest;
 
+use UxStudio\Core\Security;
 use UxStudio\Rest\Controller;
 use UxStudio\Seo\Ai\Abilities;
 use UxStudio\Seo\Ai\AiError;
@@ -40,7 +41,10 @@ final class AiController extends Controller {
 			'/seo/ai/suggest',
 			array(
 				'methods'             => 'POST',
-				'callback'            => fn ( WP_REST_Request $r ) => $this->guard( static fn () => Abilities::run( 'suggest', (array) $r->get_json_params() ) ),
+				// Costs money: counts as a write.
+				'callback'            => fn ( WP_REST_Request $r ) => Security::check_write_rate_limit()
+					? $this->guard( static fn () => Abilities::run( 'suggest', (array) $r->get_json_params() ) )
+					: new WP_Error( 'uxstudio_rate_limited', __( 'Too many requests, slow down.', 'ux-studio' ), array( 'status' => 429 ) ),
 				// The same JSON body the callback works on, so the check cannot be given other values.
 				'permission_callback' => static function ( WP_REST_Request $r ): bool {
 					$body = (array) $r->get_json_params();

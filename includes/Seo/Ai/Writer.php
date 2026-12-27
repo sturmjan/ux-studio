@@ -26,13 +26,7 @@ final class Writer {
 		if ( 'settings' === $type ) {
 			return current_user_can( 'manage_options' );
 		}
-		$cap = array(
-			'post'       => 'edit_post',
-			'attachment' => 'edit_post',
-			'term'       => 'edit_term',
-			'user'       => 'edit_user',
-		)[ $type ] ?? '';
-		return '' !== $cap && $id > 0 && current_user_can( $cap, $id );
+		return Meta::can_edit( 'attachment' === $type ? 'post' : $type, $id );
 	}
 
 	public static function valid( string $type, string $field ): bool {

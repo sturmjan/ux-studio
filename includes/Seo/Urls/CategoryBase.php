@@ -27,6 +27,9 @@ final class CategoryBase {
 		add_filter( 'term_link', array( self::class, 'term_link' ), 10, 3 );
 		add_filter( 'request', array( self::class, 'request' ) );
 		add_action( 'template_redirect', array( self::class, 'redirect' ), 1 );
+		if ( ! Config::enabled() ) {
+			return;
+		}
 		foreach ( array( 'created_category', 'edited_category', 'delete_category' ) as $hook ) {
 			add_action( $hook, array( self::class, 'on_category' ) );
 		}

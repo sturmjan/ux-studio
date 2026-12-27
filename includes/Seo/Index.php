@@ -140,7 +140,7 @@ final class Index {
 			'object_type'      => $type,
 			'object_id'        => $id,
 			'subtype'          => substr( $context->subtype, 0, 32 ),
-			'noindex'          => $resolver->robots()['index'] ? 0 : 1,
+			'noindex'          => $resolver->index_robots()['index'] ? 0 : 1,
 			'canonical_other'  => '' !== $meta['canonical'] && untrailingslashit( $meta['canonical'] ) !== untrailingslashit( $resolver->permalink() ) ? 1 : 0,
 			'score'            => (int) $meta['score'],
 			'keyword_hash'     => '' !== $keyword ? md5( $keyword ) : '',

@@ -8,6 +8,7 @@
 namespace UxStudio\Seo\Stats;
 
 use UxStudio\Seo\Part;
+use UxStudio\Seo\Config;
 use UxStudio\Seo\Parts;
 use UxStudio\Seo\Rest\AnalysisController;
 use UxStudio\Seo\Rest\StatsController;
@@ -28,8 +29,11 @@ final class StatsPart implements Part {
 		add_filter( 'uxstudio_seo_settings_schema', array( self::class, 'schema' ), 10, 2 );
 		add_action( 'uxstudio_seo_settings_saved', array( self::class, 'settings_saved' ) );
 		add_action( 'rest_api_init', array( self::class, 'rest' ) );
-		add_action( 'init', array( self::class, 'schedule' ) );
-		add_action( self::DAILY_HOOK, array( self::class, 'daily' ) );
+		// Collecting writes; the settings and reports work while SEO is off too.
+		if ( Config::enabled() ) {
+			add_action( 'init', array( self::class, 'schedule' ) );
+			add_action( self::DAILY_HOOK, array( self::class, 'daily' ) );
+		}
 	}
 
 	public static function rest(): void {

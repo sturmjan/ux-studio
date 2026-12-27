@@ -9,9 +9,11 @@ namespace UxStudio\Seo\Rest;
 
 use UxStudio\Core\Security;
 use UxStudio\Rest\Controller;
+use UxStudio\Seo\Bootstrap;
 use UxStudio\Seo\Coexist;
 use UxStudio\Seo\Config;
 use UxStudio\Seo\Context;
+use UxStudio\Seo\Editor\Access;
 use UxStudio\Seo\Meta;
 use UxStudio\Seo\Parts;
 use UxStudio\Seo\Resolver;
@@ -23,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * GET|POST uxstudio/v1/seo/settings/<section>   manage_options
- * GET|POST uxstudio/v1/seo/meta/<type>/<id>     edit_post / edit_term / edit_user of that object
+ * GET|POST uxstudio/v1/seo/meta/<type>/<id>     Meta::can_edit() of that object
  * POST     uxstudio/v1/seo/resolve              same object check; writes nothing
  * GET      uxstudio/v1/seo/variables            edit_posts
  */
@@ -79,10 +81,7 @@ final class CoreController extends Controller {
 		if ( in_array( $type, array( 'home', 'archive' ), true ) ) {
 			return current_user_can( 'manage_options' );
 		}
-		if ( $id <= 0 || ! in_array( $type, Meta::TYPES, true ) ) {
-			return false;
-		}
-		return current_user_can( 'edit_' . $type, $id );
+		return Meta::can_edit( $type, $id );
 	}
 
 	public function get_settings( WP_REST_Request $request ) {
@@ -94,9 +93,18 @@ final class CoreController extends Controller {
 		return $this->ok( $this->payload( $section, $schema ) );
 	}
 
+	/** Refuses what cannot work on this server. */
+	private function unsupported(): ?WP_Error {
+		return Bootstrap::supported() ? null : new WP_Error( 'uxstudio_seo_mbstring', Bootstrap::unsupported_message(), array( 'status' => 501 ) );
+	}
+
 	public function save_settings( WP_REST_Request $request ) {
 		$section = (string) $this->param( $request, 'section' );
-		$saved   = Config::update( $section, (array) $request->get_json_params() );
+		$values  = (array) $request->get_json_params();
+		if ( 'general' === $section && ! empty( $values['enabled'] ) && $this->unsupported() ) {
+			return $this->unsupported();
+		}
+		$saved = Config::update( $section, $values );
 		if ( is_wp_error( $saved ) ) {
 			return $saved;
 		}
@@ -170,6 +178,9 @@ final class CoreController extends Controller {
 	}
 
 	public function save_meta( WP_REST_Request $request ) {
+		if ( $this->unsupported() ) {
+			return $this->unsupported();
+		}
 		if ( ! Security::check_write_rate_limit() ) {
 			return new WP_Error( 'uxstudio_rate_limited', __( 'Too many requests, slow down.', 'ux-studio' ), array( 'status' => 429 ) );
 		}
@@ -177,8 +188,8 @@ final class CoreController extends Controller {
 		// The object comes from the address only, never from the body.
 		$source = in_array( $patch['_source'] ?? '', array( 'ai', 'rule' ), true ) ? $patch['_source'] : 'manual';
 		unset( $patch['type'], $patch['id'], $patch['source'], $patch['_source'] );
-		// The editor part narrows this to what the user's role may change.
-		$patch = (array) apply_filters( 'uxstudio_seo_rest_patch', $patch );
+		// What the user's role may change, also with the editor part switched off.
+		$patch = Access::filter_patch( (array) apply_filters( 'uxstudio_seo_rest_patch', $patch ) );
 		return $this->ok( Meta::update( (string) $this->param( $request, 'type' ), (int) $this->param( $request, 'id' ), $patch, $source ) );
 	}
 
@@ -187,6 +198,9 @@ final class CoreController extends Controller {
 		$type  = (string) $request->get_param( 'type' );
 		$id    = (int) $request->get_param( 'id' );
 		$patch = (array) $request->get_param( 'patch' );
+		if ( $this->unsupported() ) {
+			return $this->unsupported();
+		}
 
 		$context = match ( $type ) {
 			'post'    => Context::for_post( $id ),

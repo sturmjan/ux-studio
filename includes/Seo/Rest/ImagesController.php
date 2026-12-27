@@ -7,8 +7,10 @@
 
 namespace UxStudio\Seo\Rest;
 
+use UxStudio\Core\Security;
 use UxStudio\Rest\Controller;
 use UxStudio\Seo\Images\Bulk;
+use WP_Error;
 use WP_REST_Request;
 
 defined( 'ABSPATH' ) || exit;
@@ -23,7 +25,9 @@ final class ImagesController extends Controller {
 			'/seo/images/ai/(?P<id>\d+)',
 			array(
 				'methods'             => 'POST',
-				'callback'            => array( $this, 'ai' ),
+				'callback'            => fn ( WP_REST_Request $request ) => Security::check_write_rate_limit()
+					? $this->ai( $request )
+					: new WP_Error( 'uxstudio_rate_limited', __( 'Too many requests, slow down.', 'ux-studio' ), array( 'status' => 429 ) ),
 				'permission_callback' => static function ( WP_REST_Request $request ): bool {
 					$id = (int) ( $request->get_url_params()['id'] ?? 0 );
 					return $id > 0 && current_user_can( 'upload_files' ) && current_user_can( 'edit_post', $id );

@@ -27,6 +27,9 @@ final class ProductOutput {
 		}
 		add_action( 'wp_head', array( self::class, 'open_graph' ), 3 );
 
+		if ( ! Config::enabled() ) {
+			return;
+		}
 		add_action( 'woocommerce_product_options_sku', array( self::class, 'product_fields' ) );
 		add_action( 'woocommerce_process_product_meta', array( self::class, 'save_product' ) );
 		add_action( 'woocommerce_variation_options_pricing', array( self::class, 'variation_fields' ), 10, 3 );

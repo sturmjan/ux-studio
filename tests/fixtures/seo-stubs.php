@@ -84,6 +84,10 @@ function wp_schedule_single_event( $at, $h ) { $GLOBALS['t']['cron'][ $h ] = $at
 function wp_unschedule_event( $at, $h ) { unset( $GLOBALS['t']['cron'][ $h ] ); return true; }
 function register_rest_route( ...$a ) { return true; }
 
+if ( ! function_exists( 'is_taxonomy_hierarchical' ) ) { function is_taxonomy_hierarchical( $t ) { return ! empty( $GLOBALS['t']['hierarchical'][ $t ] ); } }
+if ( ! function_exists( 'get_term_children' ) ) { function get_term_children( $id, $tax ) { $out = array(); foreach ( $GLOBALS['t']['terms'] as $term ) { if ( $term->taxonomy === $tax && (int) $term->parent === (int) $id ) { $out = array_merge( $out, array( $term->term_id ), get_term_children( $term->term_id, $tax ) ); } } return $out; } }
+if ( ! function_exists( 'get_terms' ) ) { function get_terms( $args ) { ++$GLOBALS['t']['queries']; $out = array(); foreach ( $args['include'] ?? array() as $id ) { if ( ! empty( $GLOBALS['t']['terms'][ $id ]->count ) ) { $out[] = $id; } } return array_slice( $out, 0, $args['number'] ?? 100 ); } }
+
 function get_bloginfo( $k = 'name' ) { return 'description' === $k ? 'We make things' : 'Acme &amp; Co'; }
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
 function get_locale() { return 'cs_CZ'; }
