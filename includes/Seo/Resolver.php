@@ -242,12 +242,21 @@ final class Resolver {
 			'type'        => $article ? ( 'product' === $c->subtype ? 'product' : 'article' ) : 'website',
 			'locale'      => (string) get_locale(),
 			'title'       => $pick( 'title', 'og_title', $this->title() ),
-			'description' => $pick( 'description', 'og_description', $this->description() ),
+			'description' => $pick( 'description', 'og_description', $this->description() ?: $this->excerpt() ),
 			'url'         => $this->canonical(),
 			'site_name'   => trim( html_entity_decode( wp_strip_all_tags( (string) Config::runtime( 'site_name', '' ) ?: get_bloginfo( 'name' ) ), ENT_QUOTES, 'UTF-8' ) ),
 			'image'       => $this->image(),
 		);
 		return $this->cache['og'] = (array) apply_filters( 'uxstudio_seo_og', $og, $c );
+	}
+
+	/** Sharing text of a page without a description of its own or of its template; the meta tag stays empty. */
+	private function excerpt(): string {
+		$c = $this->context;
+		if ( 'other' === $c->kind || ! $c->object instanceof \WP_Post || ! empty( $c->extra['posts_page'] ) ) {
+			return '';
+		}
+		return Variables::replace( '%excerpt%', $c );
 	}
 
 	/** Card of X. */
