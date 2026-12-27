@@ -22,9 +22,14 @@ final class Detector {
 
 	private const MAX_CSS = 3145728;
 
-	/** Slow sites need long to render an uncached page; the whole scan still has to fit into one request. */
-	private const PAGE_TIMEOUT = 30;
-	private const SCAN_BUDGET  = 100;
+	/** Unfinished scan: the pages still to read and what was found so far. */
+	public const JOB = 'uxstudio_icon_scan_job';
+
+	/** One page per request, so a slow page may take long and still stay under common gateway limits. */
+	private const PAGE_TIMEOUT = 45;
+	/** The second try usually meets a warm cache. */
+	private const TRIES   = 2;
+	private const JOB_TTL = 3600;
 
 	private const CSS_SIGNATURES = array(
 		'font-awesome' => '/font-family\s*:\s*["\']?(?:Font ?Awesome ?(\d)?|FontAwesome\b)/i',
@@ -46,33 +51,73 @@ final class Detector {
 	);
 
 	/**
-	 * Scan the typical pages and store the result.
+	 * The whole scan at once (command line, tests).
 	 *
 	 * @return array{time:int,pages:array<int,array{url:string,ok:bool}>,found:array<string,array>,fingerprint:string}
 	 */
 	public static function scan(): array {
-		$pages = array();
-		$found = array();
-		if ( function_exists( 'set_time_limit' ) ) {
-			set_time_limit( self::SCAN_BUDGET + 60 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged
-		}
-		$deadline = time() + self::SCAN_BUDGET;
+		self::start();
+		do {
+			$step = self::step();
+		} while ( ! $step['done'] );
+		return $step['scan'];
+	}
+
+	/**
+	 * Begin a new scan; nothing is requested yet and the last result stays until this one is finished.
+	 */
+	public static function start(): void {
+		$queue = array();
 		foreach ( self::targets() as $url ) {
-			$html    = time() < $deadline ? self::fetch( $url ) : null;
-			$pages[] = array( 'url' => $url, 'ok' => null !== $html );
-			if ( null === $html ) {
-				continue;
+			$queue[] = array( 'url' => $url, 'tries' => 0 );
+		}
+		update_option( self::JOB, array( 'started' => time(), 'total' => count( $queue ), 'queue' => $queue, 'pages' => array(), 'found' => array() ), false );
+	}
+
+	/**
+	 * Is a scan unfinished?
+	 */
+	public static function running(): bool {
+		$job = get_option( self::JOB );
+		return is_array( $job ) && ! empty( $job['queue'] ) && time() - (int) ( $job['started'] ?? 0 ) < self::JOB_TTL;
+	}
+
+	/**
+	 * Read one page of the running scan (starts one when there is none).
+	 *
+	 * @return array{done:bool,checked:int,total:int,scan:array|null}
+	 */
+	public static function step(): array {
+		if ( ! self::running() ) {
+			self::start();
+		}
+		$job  = get_option( self::JOB );
+		$item = array_shift( $job['queue'] );
+		if ( null !== $item ) {
+			$url = (string) $item['url'];
+			// Counted before the request: a page that kills the process cannot be retried for ever.
+			++$item['tries'];
+			update_option( self::JOB, array_merge( $job, array( 'queue' => array_merge( array( $item ), $job['queue'] ) ) ), false );
+			if ( function_exists( 'set_time_limit' ) ) {
+				set_time_limit( self::PAGE_TIMEOUT + 45 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged
 			}
-			foreach ( self::analyze( $html, array( self::class, 'read_local_css' ) ) as $hit ) {
-				$entry = $found[ $hit['library'] ] ?? array( 'versions' => array(), 'sources' => array(), 'pages' => array() );
-				if ( '' !== $hit['version'] ) {
-					$entry['versions'][ $hit['version'] ] = $hit['version'];
-				}
-				$entry['sources'][ $hit['source'] ] = $hit['source'];
-				$entry['pages'][ $url ]             = $url;
-				$found[ $hit['library'] ]           = $entry;
+			$html = $item['tries'] <= self::TRIES ? self::fetch( $url ) : null;
+			if ( null !== $html ) {
+				$job['pages'][] = array( 'url' => $url, 'ok' => true );
+				$job['found']   = self::merge( $job['found'], self::analyze( $html, array( self::class, 'read_local_css' ) ), $url );
+			} elseif ( $item['tries'] < self::TRIES ) {
+				$job['queue'][] = $item;
+			} else {
+				$job['pages'][] = array( 'url' => $url, 'ok' => false );
 			}
 		}
+
+		if ( $job['queue'] ) {
+			update_option( self::JOB, $job, false );
+			return array( 'done' => false, 'checked' => count( $job['pages'] ), 'total' => (int) $job['total'], 'scan' => null );
+		}
+
+		$found = $job['found'];
 		foreach ( $found as &$entry ) {
 			$entry = array_map( 'array_values', $entry );
 		}
@@ -81,12 +126,34 @@ final class Detector {
 
 		$result = array(
 			'time'        => time(),
-			'pages'       => $pages,
+			'pages'       => $job['pages'],
 			'found'       => $found,
 			'fingerprint' => self::fingerprint( $found ),
 		);
 		update_option( self::OPTION, $result, false );
-		return $result;
+		delete_option( self::JOB );
+		return array( 'done' => true, 'checked' => count( $job['pages'] ), 'total' => (int) $job['total'], 'scan' => $result );
+	}
+
+	/**
+	 * Add the hits of one page to the findings.
+	 *
+	 * @param array<string, array> $found Findings so far.
+	 * @param array<int, array>    $hits  Result of analyze().
+	 * @param string               $url   Page address.
+	 * @return array<string, array>
+	 */
+	private static function merge( array $found, array $hits, string $url ): array {
+		foreach ( $hits as $hit ) {
+			$entry = $found[ $hit['library'] ] ?? array( 'versions' => array(), 'sources' => array(), 'pages' => array() );
+			if ( '' !== $hit['version'] ) {
+				$entry['versions'][ $hit['version'] ] = $hit['version'];
+			}
+			$entry['sources'][ $hit['source'] ] = $hit['source'];
+			$entry['pages'][ $url ]             = $url;
+			$found[ $hit['library'] ]           = $entry;
+		}
+		return $found;
 	}
 
 	/**

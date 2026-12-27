@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Module extends BaseModule {
 
-	private const CRON_ONCE   = 'uxstudio_icons_rescan';
+	public const CRON_ONCE    = 'uxstudio_icons_rescan';
 	private const CRON_WEEKLY = 'uxstudio_icons_weekly';
 
 	/** @var bool Other modules (Menu Icons) offer the icons only while this module runs. */
@@ -76,9 +76,15 @@ final class Module extends BaseModule {
 		}
 	}
 
+	/**
+	 * Background scan, one page per cron run. Also finishes a scan the administrator walked away from.
+	 */
 	public function rescan(): void {
-		if ( Loader::choices()['done'] ) {
-			Detector::scan();
+		if ( ! Detector::running() && ! Loader::choices()['done'] ) {
+			return;
+		}
+		if ( ! Detector::step()['done'] && ! wp_next_scheduled( self::CRON_ONCE ) ) {
+			wp_schedule_single_event( time() + 60, self::CRON_ONCE );
 		}
 	}
 

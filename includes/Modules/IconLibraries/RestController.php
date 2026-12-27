@@ -92,8 +92,19 @@ final class RestController extends Controller {
 		return $this->ok( true );
 	}
 
-	public function scan() {
-		return $this->ok( Detector::scan() );
+	/**
+	 * One page per call; the screen calls until "done".
+	 */
+	public function scan( WP_REST_Request $request ) {
+		if ( $request->get_param( 'restart' ) ) {
+			Detector::start();
+		}
+		$step = Detector::step();
+		// If the administrator leaves the screen, cron finishes the scan.
+		if ( ! $step['done'] && ! wp_next_scheduled( Module::CRON_ONCE ) ) {
+			wp_schedule_single_event( time() + 300, Module::CRON_ONCE );
+		}
+		return $this->ok( $step );
 	}
 
 	public function wizard( WP_REST_Request $request ) {

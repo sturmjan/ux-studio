@@ -102,10 +102,26 @@ function Setup( { state }: { state: State } ): JSX.Element {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ state.choices, state.scan?.time ] );
 
+	const [ progress, setProgress ] = useState< { checked: number; total: number } | null >( null );
 	const scan = useMutation( {
-		mutationFn: () => api< Scan >( 'icons/scan', { method: 'POST' } ),
+		// One page per request: slow sites would not fit into a single one.
+		mutationFn: async () => {
+			let restart = true;
+			for ( let i = 0; i < 20; i++ ) {
+				const step: { done: boolean; checked: number; total: number } = await api( 'icons/scan', { method: 'POST', body: JSON.stringify( { restart } ) } );
+				restart = false;
+				setProgress( { checked: step.checked, total: step.total } );
+				if ( step.done ) {
+					return;
+				}
+			}
+		},
+		onSettled: () => setProgress( null ),
 		onSuccess: () => queryClient.invalidateQueries( { queryKey: KEY } ),
 	} );
+	const progressText = progress
+		? sprintf( /* translators: 1: pages checked, 2: pages to check */ __( 'Checked %1$d of %2$d pages…', 'ux-studio' ), progress.checked, progress.total )
+		: '';
 	// The analysis runs by itself the first time the module is opened.
 	const started = useRef( false );
 	useEffect( () => {
@@ -136,6 +152,7 @@ function Setup( { state }: { state: State } ): JSX.Element {
 		return (
 			<>
 				<p>{ __( 'Looking for icon libraries your website already loads…', 'ux-studio' ) }</p>
+				<p role="status">{ progressText }</p>
 				{ scan.isError ? <ErrorText error={ scan.error } /> : <Spinner /> }
 			</>
 		);
@@ -162,6 +179,7 @@ function Setup( { state }: { state: State } ): JSX.Element {
 				</p>
 			) }
 			<ErrorText error={ scan.error } />
+			{ progressText && <p role="status">{ progressText }</p> }
 			{ failed.length === state.scan.pages.length && (
 				<p role="alert" className="uxs-badge is-danger">
 					{ __( 'No page of the website could be read, so it is not known what it already loads. Whole libraries cannot be turned on until a check succeeds.', 'ux-studio' ) }

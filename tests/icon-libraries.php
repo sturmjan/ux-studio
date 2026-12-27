@@ -18,6 +18,20 @@ $GLOBALS['o']    = array();
 $GLOBALS['http'] = array();
 function get_option( $k, $d = false ) { return $GLOBALS['o'][ $k ] ?? $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['o'][ $k ] = $v; return true; }
+function delete_option( $k ) { unset( $GLOBALS['o'][ $k ] ); return true; }
+function post_type_exists( $t ) { return 'page' === $t; }
+function get_posts( $a ) { return array( 7 ); }
+function get_permalink( $p ) { return 'https://example.test/newest/'; }
+function get_page_by_path( $s ) { return null; }
+function apply_filters( $h, $v ) { return $v; }
+function add_query_arg( $k, $v, $u ) { return $u . '?' . $k . '=' . $v; }
+function wp_remote_get( $u, $a = array() ) {
+	$GLOBALS['fetched'][] = $u;
+	$path = parse_url( $u, PHP_URL_PATH );
+	$code = $GLOBALS['answers'][ $path ] ?? array( 200 );
+	$now  = count( $code ) > 1 ? array_shift( $GLOBALS['answers'][ $path ] ) : $code[0];
+	return array( 'code' => $now, 'body' => '<style>@font-face{font-family:"bootstrap-icons"}</style>' );
+}
 function __( $s ) { return $s; }
 function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function sanitize_html_class( $s ) { return preg_replace( '/[^A-Za-z0-9_-]/', '', $s ); }
@@ -120,6 +134,24 @@ file_put_contents( __DIR__ . '/.icon-probe.css', 'x{}' );
 check( 'a stylesheet of the site is read', 'x{}' === Detector::read_local_css( 'https://example.test/wp-content/.icon-probe.css?ver=1' ) );
 check( 'no way out of the folder', '' === Detector::read_local_css( 'https://example.test/wp-content/x/../.icon-probe.css' ) && '' === Detector::read_local_css( 'https://example.test/wp-content/%2e%2e/tests/.icon-probe.css' ) && '' === Detector::read_local_css( 'https://example.test/wp-content/..%5c.icon-probe.css' ) );
 unlink( __DIR__ . '/.icon-probe.css' );
+
+// Scan in steps: the home page fails once (cold cache) and gets a second try, the other page never loads.
+$GLOBALS['answers'] = array( '/' => array( 500, 200 ), '/newest/' => array( 500 ) );
+Detector::start();
+$first = Detector::step();
+check( 'one page per step, the old result stays', ! $first['done'] && 1 === count( $GLOBALS['fetched'] ) && null === Detector::last() );
+for ( $i = 0; $i < 10 && ! ( $step = Detector::step() )['done']; $i++ );
+check( 'failed pages are tried twice', 4 === count( $GLOBALS['fetched'] ) );
+check( 'the second try counts', isset( $step['scan']['found']['bootstrap'] ) && array( true, false ) === array_column( $step['scan']['pages'], 'ok' ) && ! Detector::running() );
+Detector::start();
+$job = get_option( Detector::JOB );
+$job['queue'][0]['tries'] = 2;
+update_option( Detector::JOB, $job );
+$GLOBALS['fetched'] = array();
+Detector::step();
+check( 'a page that killed the process is not requested again', array() === $GLOBALS['fetched'] );
+delete_option( Detector::JOB );
+delete_option( Detector::OPTION );
 
 // Wizard.
 check( 'the choice needs a scan first', 'uxstudio_icons_no_scan' === Loader::save( array(), array() )->code );

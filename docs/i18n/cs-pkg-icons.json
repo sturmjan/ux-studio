@@ -64,5 +64,6 @@
 	"Libraries": "Knihovny",
 	"My icons": "Moje ikony",
 	"Loading…": "Načítání…",
-	"No page of the website could be read, so it is not known what it already loads. Whole libraries cannot be turned on until a check succeeds.": "Nepodařilo se načíst žádnou stránku webu, takže se neví, co už načítá. Celé knihovny nepůjdou zapnout, dokud kontrola neuspěje."
+	"No page of the website could be read, so it is not known what it already loads. Whole libraries cannot be turned on until a check succeeds.": "Nepodařilo se načíst žádnou stránku webu, takže se neví, co už načítá. Celé knihovny nepůjdou zapnout, dokud kontrola neuspěje.",
+	"Checked %1$d of %2$d pages…": "Zkontrolované stránky: %1$d z %2$d…"
 }

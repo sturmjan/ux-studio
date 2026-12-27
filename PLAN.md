@@ -5166,7 +5166,7 @@ Neuděláno:
 - [ ] automatické doplnění domény do CSP a upozornění v `consent`
 - [ ] shortcode zapsaný ručně jen do widgetu nebo dat stavitele se sám nestáhne (ikonu je nutné přidat v "Moje ikony")
 - [x] vyzkoušet na klonu `pobyty` (Woodmart, Elementor): sken nehlásí nic, protože Elementor tam ikony FA vkládá jako SVG; po vypnutí toho režimu hlásí FA 5 od pluginu Elementor. Našlo a opravilo to: časový limit skenu 8 s byl krátký (teď 30 s na stránku, 100 s celkem), nenačtený web se tvářil jako web bez knihoven, symlinkované pluginy se nečetly.
-- [ ] studená domovská stránka se nemusí stihnout ani za 30 s (klon: 23 s zahřátá); zvážit sken na pozadí po jedné stránce
+- [x] sken běží po jedné stránce na požadavek (limit 45 s, neúspěšná dostane druhý pokus), po odchodu z obrazovky ho dokončí cron
 - [ ] vlastní ikonový font šablony (`woodmart-font`) sken nehlásí; není to žádná z nabízených knihoven
 - [ ] změřit výkon frontendu
 - [ ] F6 Joomla, F7 EmDash
