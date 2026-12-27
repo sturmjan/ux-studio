@@ -175,10 +175,11 @@ final class CoreController extends Controller {
 		}
 		$patch = (array) $request->get_json_params();
 		// The object comes from the address only, never from the body.
-		unset( $patch['type'], $patch['id'], $patch['source'] );
+		$source = in_array( $patch['_source'] ?? '', array( 'ai', 'rule' ), true ) ? $patch['_source'] : 'manual';
+		unset( $patch['type'], $patch['id'], $patch['source'], $patch['_source'] );
 		// The editor part narrows this to what the user's role may change.
 		$patch = (array) apply_filters( 'uxstudio_seo_rest_patch', $patch );
-		return $this->ok( Meta::update( (string) $this->param( $request, 'type' ), (int) $this->param( $request, 'id' ), $patch ) );
+		return $this->ok( Meta::update( (string) $this->param( $request, 'type' ), (int) $this->param( $request, 'id' ), $patch, $source ) );
 	}
 
 	/** Resolved values for previews, with unsaved changes applied. */

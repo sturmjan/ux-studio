@@ -95,6 +95,14 @@ is_same( 'checked the object of the address', array( 'edit_post', 99 ), $GLOBALS
 check( 'own object allowed', $api->can_edit_object( new WP_REST_Request( array( 'type' => 'post', 'id' => '10' ), array( 'id' => 99 ) ) ) );
 check( 'unknown type refused', ! $api->can_edit_object( new WP_REST_Request( array(), array( 'type' => 'option', 'id' => 1 ) ) ) );
 
+// REST: who wrote the texts survives the role filter, and only own sources are believed.
+add_filter( 'uxstudio_seo_rest_patch', static fn ( array $p ) => array_diff_key( $p, array( '_source' => 1 ) ) );
+foreach ( array( 'ai' => 'ai', 'rule' => 'rule', 'import' => 'manual', '' => 'manual' ) as $sent => $stored ) {
+	$api->save_meta( new WP_REST_Request( array( 'type' => 'post', 'id' => '10' ), array( 'title' => "Title {$sent}", '_source' => $sent ) ) );
+	is_same( "REST source '{$sent}'", $stored, $row()['source'] );
+}
+$GLOBALS['t']['hooks']['uxstudio_seo_rest_patch'] = array();
+
 // SeoManager keeps its API.
 SeoManager::save_meta( 10, array( 'seo_title' => 'By AI', 'seo_keywords' => 'x, y' ) );
 is_same( 'save_meta/get_meta', array( 'seo_title' => 'By AI', 'seo_description' => 'From the old panel', 'seo_keywords' => 'x, y' ), SeoManager::get_meta( 10 ) );

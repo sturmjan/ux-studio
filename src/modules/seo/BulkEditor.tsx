@@ -16,6 +16,9 @@ import { previewLabels } from '../../seo-editor/i18n';
 import { csvCell, widthState } from '../../seo-editor/logic';
 import { widthNotes } from '../../seo-editor/ui';
 import { Loading } from './Common';
+import { updateDrafts, useDrafts } from './drafts';
+import { chunks, removeSent, type Draft, type Drafts } from './pure';
+import { hasToc } from '../../seo-editor/logic';
 
 interface Row {
 	type: 'post' | 'term';
@@ -54,12 +57,16 @@ interface Scored {
 	keywords: string[];
 	content: string;
 	score: number;
+	locale: string;
+	siteUrl: string;
+	images: { src: string; alt: string }[];
+	keywordUsedElsewhere?: boolean;
+	product?: { hasSchema?: boolean; reviewsEnabled?: boolean };
 }
 
-type Draft = { title?: string; description?: string };
-
-// The content route takes 50; each batch spends one write of the per-user rate limit.
+// The content route takes 50 and saving 100; each batch spends one write of the per-user rate limit.
 const BATCH = 50;
+const SAVE_BATCH = 100;
 
 function Width( { text, size, max }: { text: string; size: number; max: number } ): JSX.Element {
 	const width = textWidth( text, size );
@@ -77,7 +84,7 @@ export default function BulkEditor(): JSX.Element {
 	const [ filter, setFilter ] = useState( '' );
 	const [ search, setSearch ] = useState( '' );
 	const [ cursors, setCursors ] = useState< number[] >( [ 0 ] );
-	const [ drafts, setDrafts ] = useState< Record< number, Draft > >( {} );
+	const drafts = useDrafts();
 	const [ preview, setPreview ] = useState( 0 );
 	const [ progress, setProgress ] = useState( '' );
 	const [ error, setError ] = useState( '' );
@@ -94,7 +101,6 @@ export default function BulkEditor(): JSX.Element {
 
 	const reset = (): void => {
 		setCursors( [ 0 ] );
-		setDrafts( {} );
 		setPreview( 0 );
 		setTicked( [] );
 	};
@@ -111,10 +117,32 @@ export default function BulkEditor(): JSX.Element {
 	};
 
 	const save = (): Promise< void > => run( async () => {
-		const items = Object.entries( drafts ).map( ( [ id, draft ] ) => ( { type: kind, id: Number( id ), ...draft } ) );
-		await api( 'seo/editor/bulk', { method: 'POST', body: JSON.stringify( { items } ) } );
-		setDrafts( {} );
-		await queryClient.invalidateQueries( { queryKey: [ 'seo', 'editor', 'bulk' ] } );
+		const done: Drafts = {};
+		let refused = 0;
+		try {
+			for ( const batch of chunks( Object.entries( drafts ), SAVE_BATCH ) ) {
+				const items = batch.map( ( [ key, draft ] ) => {
+					const [ type, id ] = key.split( ':' );
+					return { type, id: Number( id ), ...draft };
+				} );
+				const saved = await api< { type: string; id: number }[] >( 'seo/editor/bulk', { method: 'POST', body: JSON.stringify( { items } ) } );
+				const written = new Set( saved.map( ( row ) => `${ row.type }:${ row.id }` ) );
+				batch.forEach( ( [ key, draft ] ) => {
+					if ( written.has( key ) ) {
+						done[ key ] = draft;
+					} else {
+						refused++;
+					}
+				} );
+			}
+		} finally {
+			// The fresh rows come first, so a field never falls back to the old text.
+			await queryClient.invalidateQueries( { queryKey: [ 'seo', 'editor', 'bulk' ] } );
+			updateDrafts( ( current ) => removeSent( current, done ) );
+		}
+		if ( refused ) {
+			throw new Error( sprintf( /* translators: %d: rows. */ __( 'Rows that could not be saved: %d. They stay here.', 'ux-studio' ), refused ) );
+		}
 	} );
 
 	/** Every row of the current filter, in pages. */
@@ -152,7 +180,10 @@ export default function BulkEditor(): JSX.Element {
 				id: c.id,
 				type: kind,
 				old: c.score,
-				score: analyze( { type: c.type, locale: window.uxStudioBoot.locale, title: c.title, description: c.description, url: c.url, content: c.content, keywords: c.keywords, siteUrl: c.url ? new URL( c.url ).origin : undefined } ).score,
+				score: analyze( {
+					type: c.type, locale: c.locale, title: c.title, description: c.description, url: c.url, content: c.content, keywords: c.keywords, siteUrl: c.siteUrl,
+					images: c.images, keywordUsedElsewhere: c.keywordUsedElsewhere, hasToc: hasToc( c.content ), product: c.product,
+				} ).score,
 			} ) ).filter( ( c ) => c.score !== c.old && c.score > 0 );
 			if ( items.length ) {
 				await api( 'seo/editor/bulk', { method: 'POST', body: JSON.stringify( { items: items.map( ( { id, type, score } ) => ( { id, type, score } ) ) } ) } );
@@ -218,6 +249,11 @@ export default function BulkEditor(): JSX.Element {
 				</div>
 			</div>
 			{ failure ? <p className="uxs-notice__error" role="alert">{ failure }</p> : null }
+			{ changes ? (
+				<p className="uxs-notice is-warning" role="status">
+					{ sprintf( /* translators: %d: rows. */ __( 'Rows with unsaved changes: %d. They stay here while you search, filter and turn pages.', 'ux-studio' ), changes ) }
+				</p>
+			) : null }
 			<p className="uxs-form__help">{ __( 'Filters and scores work from the index of published content. An empty field uses the template.', 'ux-studio' ) }</p>
 			{ listing.isLoading || ! listing.data ? <Loading /> : (
 				<div className="uxs-table-wrap">
@@ -232,12 +268,13 @@ export default function BulkEditor(): JSX.Element {
 						</thead>
 						<tbody>
 							{ listing.data.rows.map( ( row ) => {
-								const draft = drafts[ row.id ] ?? {};
+								const draftKey = `${ row.type }:${ row.id }`;
+								const draft = drafts[ draftKey ] ?? {};
 								const title = draft.title ?? row.title;
 								const description = draft.description ?? row.description;
 								const shownTitle = title && ! title.includes( '%' ) ? title : row.resolvedTitle;
 								const shownDescription = description && ! description.includes( '%' ) ? description : row.resolvedDescription;
-								const edit = ( patch: Draft ): void => setDrafts( { ...drafts, [ row.id ]: { ...draft, ...patch } } );
+								const edit = ( patch: Draft ): void => updateDrafts( ( current ) => ( { ...current, [ draftKey ]: { ...current[ draftKey ], ...patch } } ) );
 								return (
 									<tr key={ row.id }>
 										<td>

@@ -142,4 +142,138 @@ test( 'CSV cells cannot be formulas', () => {
 	assert.equal( logic.csvCell( -5 ), '"-5"' );
 } );
 
+test( 'term and profile variables follow the typing', () => {
+	const known = { term: 'Old', term_description: 'Old', category: 'Old', tag: '', name: 'Old', user_description: 'Old' };
+	const typed = { ...snapshot, title: 'Nová', content: '<p>Popis <b>rubriky</b></p>', terms: [] };
+	const values = { keywords: [], primary: {} };
+	const term = logic.variableValues( known, typed, values, { type: 'term', subtype: 'category' } );
+	assert.deepEqual( [ term.term, term.term_description, term.category, term.tag ], [ 'Nová', 'Popis rubriky', 'Nová', '' ] );
+	const user = logic.variableValues( known, typed, values, { type: 'user', subtype: '' } );
+	assert.deepEqual( [ user.name, user.user_description, user.term ], [ 'Nová', 'Popis rubriky', 'Old' ] );
+	// On a post these are the author and nothing, both known to the server only.
+	assert.equal( logic.variableValues( known, typed, values ).name, 'Old' );
+} );
+
+test( 'preview falls back like Seo\\Resolver', () => {
+	const empty = { title: '', description: '', og: { title: '', description: '' }, x: { title: '', description: '', use_og: true } };
+	const templates = { title: '%none%', defaultTitle: 'default title', description: '', ogTitle: '%none%', ogDescription: '%none%' };
+	const resolve = ( template, isTitle ) => ( '%none%' === template ? '' : isTitle ? logic.capitalizeWords( template ) : template );
+	const texts = logic.sharingTexts( empty, templates, resolve, 'the excerpt' );
+	assert.deepEqual( texts, { title: 'Default Title', description: '', ogTitle: 'Default Title', ogDescription: 'the excerpt', xTitle: 'Default Title', xDescription: 'the excerpt' } );
+	const own = logic.sharingTexts(
+		{ title: '%none%', description: 'own text', og: { title: 'social title', description: '' }, x: { title: 'for x', description: '', use_og: false } },
+		{ ...templates, title: 'template title', ogDescription: '' }, resolve, 'the excerpt'
+	);
+	assert.deepEqual( [ own.title, own.ogTitle, own.ogDescription, own.xTitle, own.xDescription ], [ 'Template Title', 'social title', 'own text', 'for x', 'own text' ] );
+	assert.ok( logic.textTemplates( empty, templates ).includes( 'default title' ) );
+} );
+
+const pure = await import( '../src/modules/seo/pure.ts' );
+
+test( 'bulk drafts: batches, only sent and unchanged rows are dropped', () => {
+	assert.deepEqual( pure.chunks( Array.from( { length: 250 }, ( _, i ) => i ), 100 ).map( ( c ) => c.length ), [ 100, 100, 50 ] );
+	const sent = { 'post:1': { title: 'a' }, 'post:2': { title: 'b', description: 'c' } };
+	const now = { 'post:1': { title: 'a' }, 'post:2': { title: 'b', description: 'typed meanwhile' }, 'term:1': { title: 'new' } };
+	assert.deepEqual( pure.removeSent( now, sent ), { 'post:2': { description: 'typed meanwhile' }, 'term:1': { title: 'new' } } );
+} );
+
+test( 'bulk review: unticked rows stay out, other pages keep their choices', () => {
+	const items = [ { id: 1, flags: [] }, { id: 2, flags: [] }, { id: 3, flags: [ {} ] } ];
+	assert.deepEqual( pure.cleanSelection( items, { 2: false, 3: true } ), [ 1 ] );
+	assert.deepEqual( pure.forgetDecided( { ticked: { 1: true, 60: false }, edits: { 1: 'x', 60: 'y' } }, [ 1 ] ), { ticked: { 60: false }, edits: { 60: 'y' } } );
+} );
+
+test( 'own schema properties never lose a value to an equal name', () => {
+	assert.equal( pure.fromPairs( [ [ 'price', '1' ], [ 'price', '2' ] ] ), null );
+	assert.deepEqual( pure.fromPairs( [ [ 'price', '1' ], [ 'price2', '2' ] ] ), { price: '1', price2: '2' } );
+} );
+
+// The hosts, against a stand-in for the editor and for Elementor.
+const listeners = {};
+const calls = [];
+globalThis.window = {
+	setTimeout: () => 0,
+	clearTimeout: () => {},
+	setInterval: ( run ) => {
+		listeners.tick = run;
+		return 1;
+	},
+	clearInterval: () => {},
+	addEventListener: ( name, run ) => {
+		listeners[ name ] = run;
+	},
+};
+const { blockHost, elementorHost } = await import( '../src/seo-editor/hosts.ts' );
+
+test( 'block editor: no undo step, saved means what the editor really sent', () => {
+	let edits = {};
+	let saving = false;
+	let notify = () => {};
+	window.wp = { data: {
+		select: () => ( {
+			isSavingPost: () => saving,
+			isAutosavingPost: () => false,
+			didPostSaveRequestSucceed: () => true,
+			getEditedPostAttribute: ( name ) => edits[ name ],
+		} ),
+		dispatch: () => ( { editPost: ( next, options ) => {
+			edits = { ...edits, ...next };
+			calls.push( options );
+		} } ),
+		subscribe: ( run ) => {
+			notify = run;
+		},
+	} };
+	const host = blockHost( { object: { terms: [] } } );
+	const stored = [];
+	host.watch( () => {}, ( sent ) => stored.push( sent ) );
+	host.commit( { title: 'New' } );
+	assert.deepEqual( calls, [ { undoIgnore: true } ] );
+	// The editor lost the edit: nothing may be marked as saved.
+	edits = {};
+	saving = true;
+	notify();
+	saving = false;
+	notify();
+	assert.deepEqual( stored, [ {} ] );
+} );
+
+test( 'Elementor: a SEO change enables saving and warns on leaving, an autosave does not publish it', () => {
+	const flags = [];
+	const on = {};
+	window.$e = { internal: ( command, args ) => flags.push( [ command, args.status ] ) };
+	window.elementor = { saver: { on: ( name, run ) => {
+		on[ name ] = run;
+	} } };
+	const requests = [];
+	window.uxStudioSeoEditor = { restUrl: 'x', nonce: 'n' };
+	globalThis.fetch = ( url ) => {
+		requests.push( url );
+		return Promise.resolve( { ok: true, json: () => Promise.resolve( { data: {} } ) } );
+	};
+	const host = elementorHost( { id: 5, object: {} } );
+	host.watch( () => {}, () => {} );
+	listeners.tick();
+	const leaving = () => {
+		let warned = false;
+		listeners.beforeunload( { preventDefault: () => {
+			warned = true;
+		} } );
+		return warned;
+	};
+	host.commit( { score: 50 } );
+	assert.equal( flags.length, 0 );
+	assert.equal( leaving(), false );
+	host.commit( { title: 'A', score: 50 } );
+	host.commit( { title: 'A', score: 60 } );
+	assert.deepEqual( flags, [ [ 'document/save/set-is-modified', true ] ] );
+	assert.equal( leaving(), true );
+	on[ 'before:save' ]( { status: 'autosave' } );
+	on[ 'after:save' ]();
+	assert.equal( requests.length, 0 );
+	on[ 'before:save' ]( { status: 'publish' } );
+	on[ 'after:save' ]();
+	assert.equal( requests.length, 1 );
+} );
+
 console.log( `OK ${ ran } groups` );

@@ -2,7 +2,7 @@
  * Joins the stored fields, the content being edited and what is computed from them. React only reads it.
  */
 import { api, wpRest } from './api';
-import { capitalizeWords, chooseImage, liveUrl, replaceVariables, variableValues, type ImageSource } from './logic';
+import { capitalizeWords, chooseImage, hasToc, liveUrl, replaceVariables, sharingTexts, textTemplates, variableValues, type ImageSource, type Templates } from './logic';
 import { createStore, type Store } from './store';
 import type { Boot, ImageData, Patch, Snapshot, Values } from './types';
 import type { AnalysisResult } from '../../packages/seo-analyzer/src/types';
@@ -95,34 +95,22 @@ export class Engine {
 		this.timer = window.setTimeout( () => void this.slow(), DEBOUNCE );
 	}
 
-	/** The template each shown text comes from. */
-	private templates( values: Values ): Record< 'title' | 'description' | 'ogTitle' | 'ogDescription' | 'xTitle' | 'xDescription', string > {
+	private templates(): Templates {
 		const t = this.boot.templates;
-		const title = values.title || t.title;
-		const description = values.description || t.description;
-		const ogTitle = values.og.title || t.ogTitle || title;
-		const ogDescription = values.og.description || t.ogDescription || description;
-		return {
-			title,
-			description,
-			ogTitle,
-			ogDescription,
-			xTitle: ( ! values.x.use_og && values.x.title ) || ogTitle,
-			xDescription: ( ! values.x.use_og && values.x.description ) || ogDescription,
-		};
+		return { title: t.title, defaultTitle: t.defaultTitle, description: t.description, ogTitle: t.ogTitle, ogDescription: t.ogDescription };
 	}
 
 	private variables( values: Values ): Record< string, string > {
-		return variableValues( this.boot.values, this.snapshot, values );
+		return variableValues( this.boot.values, this.snapshot, values, this.boot );
 	}
 
 	/** A text as it would be printed: computed here, or the server's answer when a variable needs it. */
 	resolve( template: string, isTitle = false ): string {
 		const local = replaceVariables( template, this.variables( this.store.values() ), this.boot.separator );
-		if ( local.unknown.length ) {
-			return this.server.get( local.text ) ?? replaceVariables( local.text, Object.fromEntries( local.unknown.map( ( n ) => [ n, '' ] ) ), this.boot.separator ).text;
-		}
-		return isTitle && this.boot.capitalize ? capitalizeWords( local.text ) : local.text;
+		const text = local.unknown.length
+			? this.server.get( local.text ) ?? replaceVariables( local.text, Object.fromEntries( local.unknown.map( ( n ) => [ n, '' ] ) ), this.boot.separator ).text
+			: local.text;
+		return isTitle && this.boot.capitalize ? capitalizeWords( text ) : text;
 	}
 
 	imageFor( id: number, url = '' ): ImageData | null {
@@ -155,7 +143,10 @@ export class Engine {
 	private compute(): State {
 		const values = this.store.values();
 		const snapshot = this.snapshot;
-		const t = this.templates( values );
+		const texts = sharingTexts(
+			values, this.templates(), ( template, isTitle ) => this.resolve( template, isTitle ),
+			'post' === this.boot.type ? this.variables( values ).excerpt ?? '' : ''
+		);
 		const own = this.imageFor( values.og.image_id, values.og.image_url );
 		const chosen = chooseImage(
 			{ own, featured: this.imageFor( snapshot.featured ), term: this.boot.images.term, template: this.boot.images.template, fallback: this.boot.images.fallback },
@@ -164,12 +155,7 @@ export class Engine {
 		return {
 			values,
 			snapshot,
-			title: this.resolve( t.title, true ),
-			description: this.resolve( t.description ),
-			ogTitle: this.resolve( t.ogTitle, true ),
-			ogDescription: this.resolve( t.ogDescription ),
-			xTitle: this.resolve( t.xTitle, true ),
-			xDescription: this.resolve( t.xDescription ),
+			...texts,
 			url: values.canonical || liveUrl( snapshot, this.boot.siteUrl ),
 			image: chosen.image,
 			imageSource: chosen.source,
@@ -195,7 +181,7 @@ export class Engine {
 
 	private async resolveOnServer( values: Values ): Promise< void > {
 		const variables = this.variables( values );
-		const pending = [ ...new Set( Object.values( this.templates( values ) ).map( ( template ) => replaceVariables( template, variables, this.boot.separator ) )
+		const pending = [ ...new Set( textTemplates( values, this.templates() ).map( ( template ) => replaceVariables( template, variables, this.boot.separator ) )
 			.filter( ( r ) => r.unknown.length && ! this.server.has( r.text ) ).map( ( r ) => r.text ) ) ];
 		for ( const template of pending ) {
 			const result = await api< { description: string } >( 'seo/resolve', { type: this.boot.type, id: this.boot.id, patch: { description: template } } );
@@ -227,7 +213,7 @@ export class Engine {
 			siteUrl: this.boot.siteUrl,
 			images: snapshot.featured && this.media.get( snapshot.featured ) ? [ { src: this.media.get( snapshot.featured )?.url, alt: this.media.get( snapshot.featured )?.alt } ] : [],
 			keywordUsedElsewhere: this.usedElsewhere.get( values.keywords[ 0 ] ?? '' ),
-			hasToc: /wp:uxstudio\/toc|table-of-contents|\[toc\b/i.test( snapshot.content ),
+			hasToc: hasToc( snapshot.content ),
 			product: 'product' === type ? { hasSchema: values.schema.some( ( s ) => 'Product' === s.type ) || undefined, reviewsEnabled: snapshot.commentsOpen } : undefined,
 		} );
 		this.emit();

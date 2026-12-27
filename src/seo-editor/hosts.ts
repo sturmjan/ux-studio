@@ -3,6 +3,7 @@
  */
 import { api } from './api';
 import type { Host } from './engine';
+import { seoChanges } from './logic';
 import type { Boot, Patch, Snapshot, TermGroup } from './types';
 
 interface Selectors {
@@ -25,8 +26,12 @@ interface ElementorWindow {
 	elementor?: {
 		settings?: { page?: { model?: { get: ( key: string ) => unknown } } };
 		$preview?: { contents: () => { find: ( selector: string ) => { html: () => string | undefined } } };
-		saver?: { on: ( event: string, callback: () => void ) => void };
+		saver?: {
+			on: ( event: string, callback: ( args?: { status?: string } ) => void ) => void;
+			setFlagEditorChange?: ( status: boolean ) => void;
+		};
 	};
+	$e?: { internal?: ( command: string, args: { status: boolean } ) => void };
 }
 
 declare global {
@@ -55,7 +60,6 @@ export function blockHost( boot: Boot ): Host {
 	const editor = (): Selectors => data.select( 'core/editor' ) as Selectors;
 	let committed = '';
 	let sent: Patch | null = null;
-	let last: Patch = {};
 
 	const terms = (): TermGroup[] => boot.object.terms.map( ( group ) => {
 		const ids = ( editor().getEditedPostAttribute( group.restBase ) as number[] | undefined ) ?? group.items.map( ( i ) => i.id );
@@ -92,7 +96,8 @@ export function blockHost( boot: Boot ): Host {
 				const select = editor();
 				const saving = select.isSavingPost() && ! select.isAutosavingPost();
 				if ( saving && ! sent ) {
-					sent = last;
+					// What the editor is about to send, which is not necessarily what the panel last handed over.
+					sent = ( select.getEditedPostAttribute( 'uxstudio_seo' ) as Patch | undefined ) ?? {};
 				} else if ( ! select.isSavingPost() && sent ) {
 					const stored = sent;
 					sent = null;
@@ -106,11 +111,12 @@ export function blockHost( boot: Boot ): Host {
 			} );
 		},
 		commit( patch ) {
-			last = patch;
 			const json = JSON.stringify( patch );
 			if ( json !== committed && ( '{}' !== json || '' !== committed ) ) {
 				committed = json;
-				( data.dispatch( 'core/editor' ) as { editPost: ( edits: Patch ) => void } ).editPost( { uxstudio_seo: patch } );
+				// No undo step: the panel has its own undo, and a score written after Ctrl+Z would destroy redo.
+				( data.dispatch( 'core/editor' ) as { editPost: ( edits: Patch, options: { undoIgnore: boolean } ) => void } )
+					.editPost( { uxstudio_seo: patch }, { undoIgnore: true } );
 			}
 		},
 		isDirty: () => editor().isEditedPostDirty(),
@@ -172,6 +178,24 @@ export function elementorHost( boot: Boot ): Host & { save: () => Promise< void 
 	let pending: Patch = {};
 	let onSaved: ( sent: Patch ) => void = () => {};
 	let dirty = false;
+	let autosaving = false;
+	let flagged = '{}';
+
+	/** Turns on the save button of the builder, which also arms its own warning on leaving. */
+	const markModified = (): void => {
+		const page = window as unknown as ElementorWindow;
+		if ( page.$e?.internal ) {
+			page.$e.internal( 'document/save/set-is-modified', { status: true } );
+		} else {
+			page.elementor?.saver?.setFlagEditorChange?.( true );
+		}
+	};
+	window.addEventListener( 'beforeunload', ( event ) => {
+		if ( '{}' !== JSON.stringify( seoChanges( pending ) ) ) {
+			event.preventDefault();
+			event.returnValue = '';
+		}
+	} );
 
 	const save = async (): Promise< void > => {
 		if ( ! Object.keys( pending ).length ) {
@@ -208,16 +232,27 @@ export function elementorHost( boot: Boot ): Host & { save: () => Promise< void 
 					window.clearInterval( listen );
 					saver.on( 'after:save', () => {
 						dirty = false;
-						void save();
+						// An autosave must not publish the SEO fields.
+						if ( ! autosaving ) {
+							void save();
+						}
 					} );
-					saver.on( 'before:save', () => {
+					saver.on( 'before:save', ( args ) => {
 						dirty = true;
+						autosaving = 'autosave' === args?.status;
 					} );
 				}
 			}, 1000 );
 		},
 		commit( patch ) {
 			pending = patch;
+			const changes = JSON.stringify( seoChanges( patch ) );
+			if ( changes !== flagged ) {
+				flagged = changes;
+				if ( '{}' !== changes ) {
+					markModified();
+				}
+			}
 		},
 		isDirty: () => dirty || JSON.stringify( read() ) !== initial,
 		save,

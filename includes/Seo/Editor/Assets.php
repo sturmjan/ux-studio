@@ -181,6 +181,7 @@ final class Assets {
 			'sections'  => $sections,
 			'templates' => array(
 				'title'         => (string) $entry['title'],
+				'defaultTitle'  => (string) Config::entry_defaults( $kind[0] )['title'],
 				'description'   => (string) $entry['description'],
 				'ogTitle'       => (string) ( $entry['og_title'] ?? '' ),
 				'ogDescription' => (string) ( $entry['og_description'] ?? '' ),
