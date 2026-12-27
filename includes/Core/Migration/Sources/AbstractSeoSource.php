@@ -12,6 +12,7 @@ use UxStudio\Core\Migration\Activatable;
 use UxStudio\Core\Migration\ComparesPages;
 use UxStudio\Core\Migration\Mapping;
 use UxStudio\Core\Migration\MigrationMap;
+use UxStudio\Core\Migration\PluginInfo;
 use UxStudio\Core\Migration\RedirectOn;
 use UxStudio\Core\Migration\ReportsReadiness;
 use UxStudio\Core\Migration\Runner;
@@ -365,6 +366,33 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 	}
 
 	/* ── Reading without a migration ── */
+
+	/** The paid edition of a plugin can live in a folder of its own. */
+	public function detect(): array {
+		$state = parent::detect();
+		foreach ( $state['active'] ? array() : $this->plugin_slugs() as $slug ) {
+			foreach ( PluginInfo::active_family( (string) $slug ) as $info ) {
+				return array_merge(
+					$state,
+					array(
+						'installed' => true,
+						'active'    => true,
+						'status'    => 'active',
+						'version'   => (string) $info['version'],
+						'basename'  => (string) $info['basename'],
+					)
+				);
+			}
+		}
+		return $state;
+	}
+
+	/** @return string[] Variables of the old plugin left in a converted text because UX1 Studio has no equivalent. */
+	public function leftovers( string $text ): array {
+		$unknown = array();
+		VariableConverter::convert( $text, $this->flavor(), $unknown );
+		return array_map( 'strval', array_keys( $unknown ) );
+	}
 
 	/**
 	 * Data of the old plugin in our shape, nothing is written (export of a site to EmDash).

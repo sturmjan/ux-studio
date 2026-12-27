@@ -7,6 +7,7 @@
 - Added: SEO - suggestions of titles, descriptions and keywords by rules or by AI with your own key. The AI assistant can prepare bulk changes; nothing is written until you approve it on a card, and it can be taken back.
 - Added: SEO - sharing images made from a template, and automatic refresh of the previews kept by Facebook and other networks after a title or an image changes.
 - Added: Migration wizard - Rank Math and Yoast SEO: texts, settings, redirects, structured data and blocks, with a comparison before the switch and a way back.
+- Added: Migration wizard - All in One SEO, SEOPress, The SEO Framework, Slim SEO, SmartCrawl and Squirrly SEO: texts, templates, robots, canonical addresses, social data, organization, sitemap settings and redirects. The wizard lists what cannot move, such as tracking codes or link building.
 - Added: Redirects - 451, "contains / starts with / ends with", categories, schedule and export to Apache and nginx.
 - Changed: the Czech translation is also shipped as a PHP file that WordPress 6.5+ keeps in opcache, so public pages no longer parse the 1.4 MB .mo file.
 - Added: `wp uxstudio bundle site` exports a whole site (`ux1-site`) for UX1 Studio on EmDash, with the SEO data of eight SEO plugins; only public content types, without form submissions, protected files and secrets.
