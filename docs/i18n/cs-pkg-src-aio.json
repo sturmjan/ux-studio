@@ -8,5 +8,14 @@
 	"Attachment pages were redirected to the file": "Stránky příloh se přesměrovávaly na soubor",
 	"UX1 Studio redirects them to the parent content, or to the home page.": "UX1 Studio je přesměrovává na nadřazený obsah, případně na úvodní stránku.",
 	"Small differences after the switch": "Drobné rozdíly po přepnutí",
-	"The page number is written differently, further pages keep following their links, the social site name is the site title, and priorities of the sitemap are not used.": "Číslo stránky se píše jinak, na dalších stránkách se dál sledují odkazy, název webu pro sociální sítě je název webu a priority mapy webu se nepoužívají."
+	"The page number is written differently, further pages keep following their links, the social site name is the site title, and priorities of the sitemap are not used.": "Číslo stránky se píše jinak, na dalších stránkách se dál sledují odkazy, název webu pro sociální sítě je název webu a priority mapy webu se nepoužívají.",
+	"Data of SEOPress PRO": "Data SEOPress PRO",
+	"Breadcrumbs, feed texts, robots.txt and standalone redirects were read without a real installation to compare, check them.": "Drobečkovou navigaci, texty kanálu, robots.txt a samostatná přesměrování jsme načetli bez možnosti porovnání se skutečnou instalací, zkontrolujte je.",
+	"Structured data of SEOPress PRO is not taken over.": "Strukturovaná data z SEOPress PRO se nepřebírají.",
+	"Modification dates, AI preferences and videos of single contents": "Data úprav, předvolby pro AI a videa jednotlivých obsahů",
+	"UX1 Studio has no counterpart for them.": "UX1 Studio pro ně nemá obdobu.",
+	"One social image replaced all others": "Jeden obrázek pro sítě nahrazoval všechny ostatní",
+	"UX1 Studio uses it only when a content has no image of its own.": "UX1 Studio ho použije, jen když obsah nemá vlastní obrázek.",
+	"The sitemap gets a new address, the page number is written differently, and old FAQ blocks show all answers open.": "Mapa webu dostane novou adresu, číslo stránky se píše jinak a staré bloky FAQ zobrazují všechny odpovědi rozbalené.",
+	"Add as a preferred source": "Přidat jako preferovaný zdroj"
 }
