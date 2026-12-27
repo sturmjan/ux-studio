@@ -110,6 +110,7 @@ export interface Boot {
 	sections: Record< 'general' | 'social' | 'schema' | 'advanced' | 'links', boolean >;
 	templates: {
 		title: string;
+		defaultTitle: string;
 		description: string;
 		ogTitle: string;
 		ogDescription: string;

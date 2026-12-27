@@ -86,7 +86,12 @@ export function liveUrl( snapshot: Snapshot, fallback: string ): string {
 }
 
 /** Values of the variables that follow the typing; the rest comes from the server. */
-export function variableValues( known: Record< string, string >, snapshot: Snapshot, values: Pick< Values, 'keywords' | 'primary' > ): Record< string, string > {
+export function variableValues(
+	known: Record< string, string >,
+	snapshot: Snapshot,
+	values: Pick< Values, 'keywords' | 'primary' >,
+	object: { type: 'post' | 'term' | 'user'; subtype: string } = { type: 'post', subtype: '' }
+): Record< string, string > {
 	const excerpt = shorten( plainText( snapshot.excerpt ) );
 	const out: Record< string, string > = {
 		...known,
@@ -96,6 +101,19 @@ export function variableValues( known: Record< string, string >, snapshot: Snaps
 		focuskw: values.keywords[ 0 ] ?? '',
 		keywords: values.keywords.join( ', ' ),
 	};
+	// On a term or a profile the snapshot holds the name and the description being typed.
+	if ( 'term' === object.type ) {
+		out.term = out.title ?? '';
+		out.term_description = shorten( plainText( snapshot.content ) );
+		if ( 'category' === object.subtype ) {
+			out.category = out.term;
+		} else if ( 'post_tag' === object.subtype ) {
+			out.tag = out.term;
+		}
+	} else if ( 'user' === object.type ) {
+		out.name = out.title ?? '';
+		out.user_description = shorten( plainText( snapshot.content ) );
+	}
 	for ( const [ taxonomy, single, list ] of [ [ 'category', 'category', 'categories' ], [ 'post_tag', 'tag', 'tags' ] ] as const ) {
 		const group = snapshot.terms.find( ( t ) => t.taxonomy === taxonomy );
 		// Names of freshly ticked terms may not be loaded yet; then the server value stays.
@@ -106,6 +124,61 @@ export function variableValues( known: Record< string, string >, snapshot: Snaps
 		}
 	}
 	return out;
+}
+
+/** The part of a patch a person made: the score and the origin of a text follow from other changes. */
+export function seoChanges( patch: Record< string, unknown > ): Record< string, unknown > {
+	const { score: _score, _source: _origin, ...rest } = patch;
+	return rest;
+}
+
+/** The content adds its own table of contents. */
+export const hasToc = ( content: string ): boolean => /wp:uxstudio\/toc|table-of-contents|\[toc\b/i.test( content );
+
+export interface Templates {
+	title: string;
+	/** Built-in title template, used when the set one comes out empty. */
+	defaultTitle: string;
+	description: string;
+	ogTitle: string;
+	ogDescription: string;
+}
+
+export interface Texts {
+	title: string;
+	description: string;
+	ogTitle: string;
+	ogDescription: string;
+	xTitle: string;
+	xDescription: string;
+}
+
+/** Every template the texts below may need. */
+export function textTemplates( values: Pick< Values, 'title' | 'description' | 'og' | 'x' >, templates: Templates ): string[] {
+	return [
+		values.title, templates.title, templates.defaultTitle, values.description || templates.description,
+		values.og.title || templates.ogTitle, values.og.description || templates.ogDescription,
+		values.x.use_og ? '' : values.x.title, values.x.use_og ? '' : values.x.description,
+	].filter( Boolean );
+}
+
+/**
+ * The fallbacks of Seo\Resolver: title(), description(), og() and x(). Only the SEO title is capitalized.
+ * `excerpt` is empty for objects that are not a post.
+ */
+export function sharingTexts(
+	values: Pick< Values, 'title' | 'description' | 'og' | 'x' >,
+	templates: Templates,
+	resolve: ( template: string, isTitle?: boolean ) => string,
+	excerpt: string
+): Texts {
+	const run = ( template: string, isTitle = false ): string => ( template ? resolve( template, isTitle ) : '' );
+	const title = run( values.title, true ) || run( templates.title, true ) || run( templates.defaultTitle, true );
+	const description = run( values.description || templates.description );
+	const ogTitle = run( values.og.title || templates.ogTitle ) || title;
+	const ogDescription = run( values.og.description || templates.ogDescription ) || description || excerpt;
+	const own = ( text: string, inherited: string ): string => ( ! values.x.use_og && text ? resolve( text ) : inherited );
+	return { title, description, ogTitle, ogDescription, xTitle: own( values.x.title, ogTitle ), xDescription: own( values.x.description, ogDescription ) };
 }
 
 export function primaryTermName( snapshot: Snapshot, primary: Record< string, number > ): string {
