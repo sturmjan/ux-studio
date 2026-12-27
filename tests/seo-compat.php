@@ -184,6 +184,11 @@ foreach ( array( 40, 41 ) as $id ) { Site::$posts[ $id ] = new WP_Post( array( '
 $counted = BlockConverter::convert_post( 40, true );
 check( 'counting reports the blocks and writes nothing', 3 === $counted['converted'] && $content === Site::$posts[40]->post_content, json_encode( $counted ) );
 check( 'counting already says what cannot be converted', BlockConverter::convert_post( 41, true ) instanceof WP_Error );
+if ( ! class_exists( 'WP_REST_Request', false ) ) { class WP_REST_Request { public function get_param( $key ) { return null; } } }
+if ( ! function_exists( 'rest_sanitize_boolean' ) ) { function rest_sanitize_boolean( $value ) { return (bool) $value; } }
+if ( ! function_exists( 'rest_ensure_response' ) ) { function rest_ensure_response( $value ) { return $value; } }
+$batch = BlockConverter::rest_batch( new WP_REST_Request() );
+check( 'the answer has the envelope the screens expect', isset( $batch['data']['items'], $batch['data']['cursor'], $batch['data']['done'] ), json_encode( $batch ) );
 unset( Site::$posts[40], Site::$posts[41] );
 
 /* ── Switch state ── */

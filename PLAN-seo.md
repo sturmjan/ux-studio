@@ -549,13 +549,15 @@ na začátku F8), veřejný repozitář (žádný cizí kód ani klíče).
 
 ## 12. Co chybí (kontrola proti kódu 27. 12. 2026)
 
-- [ ] Migrace z Rank Math přenese základ adres WooCommerce (produkt i kategorie), jinak se po přepnutí změní adresy.
-- [ ] Návrhy v editoru: volba kratší / prodejní / informativní, skóre u AI variant, návrhy pro sociální titulek a popis.
-- [ ] Živé náhledy pro nastavení domovské stránky a archivů.
-- [ ] Panel sdílení ukáže i obrázek, který síť vrátila; průvodce založením Facebook klíčů.
-- [ ] Tlačítko pro převod bloků Rank Math a Yoast v rozhraní (dnes jen REST).
-- [ ] Drobečky přes `theme_support` Rank Math a Yoast.
-- [ ] Porovnání před přepnutím: typy strukturovaných dat.
+- [x] Migrace z Rank Math přenese základ adres WooCommerce (produkt i kategorie), jinak se po přepnutí změní adresy.
+- [x] Návrhy v editoru: volba kratší / prodejní / informativní, skóre u AI variant, návrhy pro sociální titulek a popis.
+- [x] Živé náhledy pro nastavení domovské stránky a archivů.
+- [x] Panel sdílení ukáže i obrázek, který síť vrátila; průvodce založením Facebook klíčů.
+- [x] Tlačítko pro převod bloků Rank Math a Yoast v rozhraní (dnes jen REST).
+- [x] Drobečky přes `theme_support` Rank Math a Yoast.
+- [x] Porovnání před přepnutím: typy strukturovaných dat.
+- [ ] Základ adresy produktu s `%product_cat%` (Rank Math nechá kategorii, náš modul to neumí; průvodce to hlásí předem).
+- [ ] Zopakovat `tests/seo-perf.php` na nezatíženém počítači (27. 12. dotazy a paměť v limitu, čas neprůkazný).
 - [ ] Více zdrojů na jedno pravidlo přesměrování.
 - [ ] Přepis titulku u šablony bez `title-tag` (volba).
 - [ ] Test výkonu v CI (dnes se pouští ručně, potřebuje běžící WordPress).

@@ -170,9 +170,11 @@ final class BlockConverter {
 		}
 		return rest_ensure_response(
 			array(
-				'items'  => $rows,
-				'cursor' => $ids ? end( $ids ) : 0,
-				'done'   => count( $ids ) < $limit,
+				'data' => array(
+					'items'  => $rows,
+					'cursor' => $ids ? end( $ids ) : 0,
+					'done'   => count( $ids ) < $limit,
+				),
 			)
 		);
 	}
