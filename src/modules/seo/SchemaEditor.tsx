@@ -7,6 +7,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
 import { Plus, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import { fromPairs } from './pure';
 import SchemaImport from './SchemaImport';
 
 export interface SchemaEntry {
@@ -121,8 +122,21 @@ function FieldRow( { field, value, onChange }: { field: SchemaFieldDef; value: u
 
 /** Free properties: name and value pairs. Nested objects written by an import are kept untouched. */
 function Properties( { value, onChange }: { value: Record< string, unknown >; onChange: ( v: Record< string, unknown > ) => void } ): JSX.Element {
-	const rows = Object.entries( value );
-	const rebuild = ( next: [ string, unknown ][] ): void => onChange( Object.fromEntries( next ) );
+	// A list of pairs: two equal names (typing "price2" next to "price") must not swallow a value.
+	const [ state, setState ] = useState( () => ( { seen: JSON.stringify( value ), rows: Object.entries( value ) } ) );
+	if ( state.seen !== JSON.stringify( value ) ) {
+		// Changed from outside: undo or an import.
+		setState( { seen: JSON.stringify( value ), rows: Object.entries( value ) } );
+	}
+	const rows = state.rows;
+	const duplicate = null === fromPairs( rows );
+	const rebuild = ( next: [ string, unknown ][] ): void => {
+		const out = fromPairs( next );
+		setState( { seen: out ? JSON.stringify( out ) : state.seen, rows: next } );
+		if ( out ) {
+			onChange( out );
+		}
+	};
 	return (
 		<fieldset className="uxs-form__row uxs-form__row--stack">
 			<legend>{ __( 'Own properties', 'ux-studio' ) }</legend>
@@ -141,7 +155,8 @@ function Properties( { value, onChange }: { value: Record< string, unknown >; on
 					</button>
 				</div>
 			) ) }
-			<button type="button" className="button" disabled={ '' in value } onClick={ () => onChange( { ...value, '': '' } ) }>
+			{ duplicate ? <p className="uxs-notice__error" role="alert">{ __( 'Two properties have the same name. Rename one of them, until then changes in this list are not kept.', 'ux-studio' ) }</p> : null }
+			<button type="button" className="button" disabled={ rows.some( ( [ name ] ) => '' === name ) } onClick={ () => rebuild( [ ...rows, [ '', '' ] ] ) }>
 				<Plus size={ 14 } /> { __( 'Add property', 'ux-studio' ) }
 			</button>
 		</fieldset>
@@ -151,6 +166,12 @@ function Properties( { value, onChange }: { value: Record< string, unknown >; on
 export function SchemaEntryForm( { entry, registry, context, onChange }: { entry: SchemaEntry; registry: SchemaRegistry; context?: SchemaContext; onChange: ( entry: SchemaEntry ) => void } ): JSX.Element {
 	const definition = registry.types.find( ( t ) => t.id === entry.type );
 	const [ custom, setCustom ] = useState( ! definition && '' !== entry.type );
+	// A type that changed elsewhere (undo) decides again whether the custom field shows.
+	const [ seen, setSeen ] = useState( entry.type );
+	if ( seen !== entry.type ) {
+		setSeen( entry.type );
+		setCustom( ! definition && '' !== entry.type );
+	}
 	const validate = useMutation(
 		{
 			mutationFn: () => api< Validation >( 'seo/schema/validate', { method: 'POST', body: JSON.stringify( { type: entry.type, data: entry.data, post_id: context?.postId ?? 0 } ) } ),
@@ -171,6 +192,7 @@ export function SchemaEntryForm( { entry, registry, context, onChange }: { entry
 					value={ custom ? CUSTOM : entry.type }
 					onChange={ ( e ) => {
 						setCustom( CUSTOM === e.target.value );
+						setSeen( CUSTOM === e.target.value ? '' : e.target.value );
 						validate.reset();
 						onChange( { ...entry, type: CUSTOM === e.target.value ? '' : e.target.value } );
 					} }
@@ -182,7 +204,11 @@ export function SchemaEntryForm( { entry, registry, context, onChange }: { entry
 					<option value={ CUSTOM }>{ __( 'Custom type', 'ux-studio' ) }</option>
 				</select>
 				{ custom ? (
-					<input type="text" aria-label={ __( 'Name of the custom type', 'ux-studio' ) } placeholder="Vehicle" value={ entry.type } onChange={ ( e ) => onChange( { ...entry, type: e.target.value.replace( /[^A-Za-z0-9]/g, '' ) } ) } />
+					<input type="text" aria-label={ __( 'Name of the custom type', 'ux-studio' ) } placeholder="Vehicle" value={ entry.type } onChange={ ( e ) => {
+						const type = e.target.value.replace( /[^A-Za-z0-9]/g, '' );
+						setSeen( type );
+						onChange( { ...entry, type } );
+					} } />
 				) : null }
 			</div>
 			{ ( definition?.fields ?? [] ).map( ( field ) => (

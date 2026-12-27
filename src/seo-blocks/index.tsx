@@ -2,7 +2,7 @@
  * Editor side of the blocks uxstudio/faq, howto, toc and schema. save() writes plain markup, so the content stays
  * readable without the plugin; on the site PHP renders the same markup from the attributes.
  */
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { registerBlockType, type BlockEditProps } from '@wordpress/blocks';
 import { InspectorControls, RichText, useBlockProps } from '@wordpress/block-editor';
 import { Button, PanelBody, TextControl, ToggleControl } from '@wordpress/components';
@@ -253,8 +253,8 @@ function previewOf( registry: SchemaRegistry, type: string, data: Record< string
 
 function SchemaEdit( { attributes, setAttributes, isSelected }: BlockEditProps< SchemaAttributes > ): JSX.Element {
 	const { data: registry } = useSchemaRegistry();
-	// The form works on its own copy, so typing does not wait for the block store.
-	const [ entry, setEntry ] = useState( { id: 'block', type: attributes.schemaType, data: attributes.data } );
+	// No copy of its own: after undo the form has to show the attributes.
+	const entry = { id: 'block', type: attributes.schemaType, data: attributes.data };
 	return (
 		<div { ...useBlockProps( { className: 'uxs-schema' } ) }>
 			{ isSelected && registry ? (
@@ -262,7 +262,6 @@ function SchemaEdit( { attributes, setAttributes, isSelected }: BlockEditProps< 
 					entry={ entry }
 					registry={ registry }
 					onChange={ ( next ) => {
-						setEntry( { ...entry, type: next.type, data: next.data } );
 						setAttributes( { schemaType: next.type, data: next.data, preview: previewOf( registry, next.type, next.data ) } );
 					} }
 				/>
