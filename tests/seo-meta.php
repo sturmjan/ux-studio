@@ -90,6 +90,8 @@ check( 'empty row is deleted', ! isset( $GLOBALS['t']['meta']['term'][5][ Meta::
 $GLOBALS['t']['caps'] = array( array( 'edit_post', 10 ) );
 $api     = new \UxStudio\Seo\Rest\CoreController();
 $foreign = new WP_REST_Request( array( 'type' => 'post', 'id' => '99' ), array( 'id' => 10, 'title' => 'hijack' ) );
+function wp_get_current_user() { return (object) array( 'ID' => 7, 'roles' => array( 'administrator' ) ); }
+function user_can( $user, $cap ) { return 'manage_options' === $cap; }
 check( 'body id cannot borrow a permission', ! $api->can_edit_object( $foreign ) );
 is_same( 'checked the object of the address', array( 'edit_post', 99 ), $GLOBALS['t']['checked'] );
 check( 'own object allowed', $api->can_edit_object( new WP_REST_Request( array( 'type' => 'post', 'id' => '10' ), array( 'id' => 99 ) ) ) );
