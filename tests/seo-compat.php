@@ -98,6 +98,12 @@ check( 'registering runs no query', 0 === Site::$queries, (string) Site::$querie
 /* Scan of the site narrows it down. */
 Site::$options[ Usage::OPTION ] = array( 'origin' => 'yoast', 'hooks' => array(), 'unsupported' => array() );
 check( 'the stored scan decides which plugin is stood in for', array( 'yoast' ) === CompatPart::origins() );
+function current_theme_supports( $feature ) { return in_array( $feature, $GLOBALS['uxs_supports'] ?? array(), true ); }
+$GLOBALS['uxs_supports'] = array( 'rank-math-breadcrumbs' );
+check( 'theme support of the other plugin adds it', CompatPart::theme_breadcrumbs( 'rank-math' ) && ! CompatPart::theme_breadcrumbs( 'yoast' ) && array( 'yoast', 'rank-math' ) === CompatPart::origins(), json_encode( CompatPart::origins() ) );
+$GLOBALS['uxs_supports'] = array();
+add_filter( 'uxstudio_seo_html_sitemap', array( \UxStudio\Seo\Sitemap\Html::class, 'stand_in' ) );
+check( 'an HTML sitemap somebody else made is kept', '<ul></ul>' === apply_filters( 'uxstudio_seo_html_sitemap', '<ul></ul>' ) );
 
 /* A block somebody else registered is left alone. */
 WP_Block_Type_Registry::$blocks = array( 'rank-math/faq-block' => array( 'mine' => true ) );
@@ -173,6 +179,12 @@ foreach ( array( '/wp-sitemap.xml', '/wp-sitemap-posts-post-1.xml', '/about/', '
 $res = BlockConverter::convert_content( $content );
 check( 'three blocks converted, structured data kept', 3 === $res['converted'] && ! str_contains( $res['content'], 'rank-math/' ) && ! str_contains( $res['content'], 'yoast/' ) && str_contains( $res['content'], 'wp:details' ) && str_contains( $res['content'], '<h3 class="wp-block-heading">One</h3>' ) && ! str_contains( $res['content'], '<script' ) && 3 === count( $res['schema'] ), $res['content'] );
 check( 'content without such blocks is unchanged', 'x' === BlockConverter::convert_content( 'x' )['content'] );
+function wp_revisions_enabled( $post ) { return 41 !== (int) $post->ID; }
+foreach ( array( 40, 41 ) as $id ) { Site::$posts[ $id ] = new WP_Post( array( 'ID' => $id, 'post_content' => $content ) ); }
+$counted = BlockConverter::convert_post( 40, true );
+check( 'counting reports the blocks and writes nothing', 3 === $counted['converted'] && $content === Site::$posts[40]->post_content, json_encode( $counted ) );
+check( 'counting already says what cannot be converted', BlockConverter::convert_post( 41, true ) instanceof WP_Error );
+unset( Site::$posts[40], Site::$posts[41] );
 
 /* ── Switch state ── */
 Site::$options = array( 'uxstudio_seo_deferred' => array( 'nothing_yet' => array( 'a' => 1 ) ) );

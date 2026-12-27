@@ -111,10 +111,11 @@ final class BlockConverter {
 			return new WP_Error( 'uxstudio_seo_no_post', __( 'The content does not exist.', 'ux-studio' ), array( 'status' => 404 ) );
 		}
 		$result = self::convert_content( (string) $post->post_content );
+		// Also in the dry run, so that counting does not promise what cannot be done.
+		if ( $result['converted'] && ! wp_revisions_enabled( $post ) ) {
+			return new WP_Error( 'uxstudio_seo_no_revisions', __( 'Revisions are switched off for this content, it is not converted.', 'ux-studio' ), array( 'status' => 409 ) );
+		}
 		if ( $result['converted'] && ! $dry_run ) {
-			if ( ! wp_revisions_enabled( $post ) ) {
-				return new WP_Error( 'uxstudio_seo_no_revisions', __( 'Revisions are switched off for this content, it is not converted.', 'ux-studio' ), array( 'status' => 409 ) );
-			}
 			wp_save_post_revision( $id );
 			$saved = wp_update_post( wp_slash( array( 'ID' => $id, 'post_content' => $result['content'] ) ), true );
 			if ( $saved instanceof WP_Error ) {
