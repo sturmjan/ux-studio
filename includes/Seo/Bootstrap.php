@@ -59,6 +59,7 @@ final class Bootstrap {
 			Parts::boot();
 		}
 		( new CoreController() )->register_routes();
+		( new Rest\ChoicesController() )->register_routes();
 	}
 
 	public static function settings_saved( string $section ): void {

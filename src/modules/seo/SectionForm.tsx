@@ -57,9 +57,11 @@ interface Props {
 	intro?: ReactNode;
 	/** Called with the unsaved values as a tree (live previews). */
 	onDraft?: ( values: Tree ) => void;
+	/** Own controls by field key (selects with names); they get the stored value as it is, lists included. */
+	pickers?: Record< string, ( id: string, label: string, value: Value, onChange: ( value: Value ) => void ) => ReactNode >;
 }
 
-export default function SectionForm( { section, intro, onDraft }: Props ): JSX.Element {
+export default function SectionForm( { section, intro, onDraft, pickers = {} }: Props ): JSX.Element {
 	const { data, isLoading, error, save, saved } = useSection( section );
 	const [ draft, setDraft ] = useState< Record< string, Value > >( {} );
 
@@ -69,11 +71,13 @@ export default function SectionForm( { section, intro, onDraft }: Props ): JSX.E
 				Object.fromEntries(
 					flatten( data.schema ).map( ( { field, path, list } ) => {
 						const value = read( data.values, path );
-						return [ field.key, ( list && Array.isArray( value ) ? value.join( '\n' ) : value ?? '' ) as Value ];
+						return [ field.key, ( list && ! ( field.key in pickers ) && Array.isArray( value ) ? value.join( '\n' ) : value ?? '' ) as Value ];
 					} )
 				)
 			);
 		}
+		// The pickers are new objects on every render; only new data resets the form.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ data ] );
 
 	useEffect( () => {
@@ -102,7 +106,15 @@ export default function SectionForm( { section, intro, onDraft }: Props ): JSX.E
 	return (
 		<div className="uxs-topic-settings">
 			{ intro }
-			<SettingsFields schema={ flat.map( ( f ) => f.field ) } draft={ draft } setDraft={ setDraft } />
+			<SettingsFields
+				schema={ flat.map( ( f ) => f.field ) }
+				draft={ draft }
+				setDraft={ setDraft }
+				controls={ Object.fromEntries( flat.filter( ( { field } ) => field.key in pickers ).map( ( { field } ) => [
+					field.key,
+					pickers[ field.key ]?.( `uxs-${ field.key }`, field.label, draft[ field.key ] ?? null, ( v ) => setDraft( ( d ) => ( { ...d, [ field.key ]: v } ) ) ),
+				] ) ) }
+			/>
 			<SaveButton pending={ save.isPending } saved={ saved } error={ save.error } onClick={ submit } />
 		</div>
 	);

@@ -8,6 +8,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
 import { type SectionPayload, isTree, useSection } from './api';
 import { Loading, SaveButton } from './Common';
+import { MenuPicker, PagePicker } from './Pickers';
 import SectionForm from './SectionForm';
 import { SchemaEntryForm, type SchemaRegistry, useSchemaRegistry } from './SchemaEditor';
 
@@ -220,7 +221,14 @@ export default function SchemaTab(): JSX.Element {
 			<p className="uxs-form__help">{ __( 'A template adds structured data to every page that meets its conditions.', 'ux-studio' ) }</p>
 			<Templates registry={ registry } />
 			<h2>{ __( 'General', 'ux-studio' ) }</h2>
-			<SectionForm section="schema" />
+			<SectionForm
+				section="schema"
+				pickers={ {
+					about_page: ( id, label, value, onChange ) => <PagePicker id={ id } label={ label } value={ value } onChange={ onChange } />,
+					contact_page: ( id, label, value, onChange ) => <PagePicker id={ id } label={ label } value={ value } onChange={ onChange } />,
+					navigation_menu: ( id, label, value, onChange ) => <MenuPicker id={ id } label={ label } value={ value } onChange={ onChange } />,
+				} }
+			/>
 		</div>
 	);
 }
