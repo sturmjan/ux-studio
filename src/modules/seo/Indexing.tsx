@@ -8,6 +8,7 @@ import { api } from '../../app/api';
 import { type Field, SettingsFields } from '../../app/SettingsForm';
 import { useSection } from './api';
 import { Loading, SaveButton } from './Common';
+import Htaccess from './Htaccess';
 import { type Draft, draftOf, PartFields, PartGate } from './parts';
 
 interface Status {
@@ -180,6 +181,10 @@ export default function Indexing(): JSX.Element {
 			<h2 className="uxs-form__section">robots.txt</h2>
 			<PartGate parts={ [ 'sitemap', 'urls' ] } label={ __( 'XML sitemap', 'ux-studio' ) }>
 				<Robots />
+			</PartGate>
+			<h2 className="uxs-form__section">.htaccess</h2>
+			<PartGate parts={ [ 'sitemap', 'urls' ] } label={ __( 'XML sitemap', 'ux-studio' ) }>
+				<Htaccess />
 			</PartGate>
 		</>
 	);

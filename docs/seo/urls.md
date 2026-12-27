@@ -20,3 +20,15 @@ deleted or unpublished. With SEO output on, noindex is judged by `Seo\Resolver` 
 
 **Known limits.** WooCommerce product and category bases are not covered. A changed slug of a published post submits
 only the new address. Very large numbers of categories make the rewrite rules long.
+
+## .htaccess editor
+
+Indexing tab, `GET|POST uxstudio/v1/seo/htaccess`, `POST .../htaccess/restore` (registered with the robots.txt
+routes, so with part `sitemap` or `urls`). `manage_options`; offered only on Apache and LiteSpeed, not under
+`DISALLOW_FILE_EDIT` / `DISALLOW_FILE_MODS` / `wp_is_file_mod_allowed( 'uxstudio_htaccess' ) === false`, and on a
+network only to a super administrator. The last 5 versions are stored in the option
+`uxstudio_seo_htaccess_history` (not autoloaded, base64), nothing is put under the web root. A save needs the hash of
+the content the editor loaded, writes through a temporary `.htaccess.uxs-*` file and then requests the home page; a
+5xx or a failed request restores the previous file. When the site cannot request itself before the change, nothing is
+written. Limits: the check sees only the home page (a rule that breaks other addresses passes), and a page cache in
+front of the server could hide an error (the request carries a random query argument).
