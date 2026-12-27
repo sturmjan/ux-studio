@@ -23,7 +23,7 @@ $GLOBALS['t']['updated']    = array();
 
 function sanitize_title( $s ) { $s = strtr( mb_strtolower( $s ), array( 'č' => 'c', 'ř' => 'r', 'ž' => 'z', 'š' => 's', 'á' => 'a', 'í' => 'i', 'é' => 'e', 'ě' => 'e', 'ů' => 'u', 'ú' => 'u', 'ý' => 'y' ) ); return trim( (string) preg_replace( '/[^a-z0-9]+/', '-', $s ), '-' ); }
 function parse_blocks( $content ) {
-	preg_match_all( '#<!-- wp:([a-z]+/[a-z]+) (?:(\{.*?\}) )?/?-->#s', (string) $content, $m, PREG_SET_ORDER );
+	preg_match_all( '#<!-- wp:([a-z-]+/[a-z-]+) (?:(\{.*?\}) )?/?-->#s', (string) $content, $m, PREG_SET_ORDER );
 	return array_map( static fn ( $b ) => array( 'blockName' => $b[1], 'attrs' => json_decode( $b[2] ?? '{}', true ) ?: array(), 'innerBlocks' => array() ), $m );
 }
 function has_block( $name, $post ) { return str_contains( (string) $post->post_content, '<!-- wp:' . $name . ' ' ); }

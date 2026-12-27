@@ -11,6 +11,7 @@ use UxStudio\Core\Migration\MigrationMap;
 use UxStudio\Modules\Redirects\Module as RedirectsModule;
 use UxStudio\Modules\Redirects\NotFoundLog;
 use UxStudio\Seo\Clean;
+use UxStudio\Seo\Compat\CompatPart;
 use UxStudio\Seo\Compat\SchemaData;
 use UxStudio\Seo\Compat\VariableConverter;
 
@@ -382,7 +383,35 @@ final class RankMathSource extends AbstractSeoSource {
 				$pick( $general, array( 'add_img_alt' => 'alt', 'img_alt_format' => 'alt_format', 'add_img_title' => 'title', 'img_title_format' => 'title_format' ) )
 			),
 			'robots'      => $pick( $general, array( 'robots_txt_content' => 'content' ) ),
+			'woo'         => $this->shop_bases_used() ? $pick( $general, $this->shop_base_map() ) : array(),
 		);
+	}
+
+	/** Are addresses of the shop shortened, so that they have to stay short after the switch? */
+	private function shop_bases_used(): bool {
+		$general = $this->rm( 'rank-math-options-general' );
+		// Without its WooCommerce module Rank Math does not touch the addresses.
+		return $this->has_module( 'woocommerce' )
+			&& (bool) array_filter( array_keys( $this->shop_base_map() ), static fn ( string $key ): bool => self::on( $general[ $key ] ?? '' ) );
+	}
+
+	/** @return array<string, string> Their setting => ours. */
+	private function shop_base_map(): array {
+		$map = array(
+			'wc_remove_product_base'          => 'remove_product_base',
+			'wc_remove_category_base'         => 'remove_category_base',
+			'wc_remove_category_parent_slugs' => 'remove_parent_slugs',
+		);
+		if ( $this->category_in_product_address() ) {
+			unset( $map['wc_remove_product_base'] );
+		}
+		return $map;
+	}
+
+	/** Rank Math keeps the category in such an address and drops only the base word, ours would drop both. */
+	private function category_in_product_address(): bool {
+		$saved = (array) get_option( 'woocommerce_permalinks', array() );
+		return str_contains( (string) ( $saved['product_base'] ?? '' ), '%product_cat%' );
 	}
 
 	protected function indexnow_key(): string {
@@ -401,7 +430,8 @@ final class RankMathSource extends AbstractSeoSource {
 			'social'      => true,
 			'sitemap'     => $this->has_module( 'sitemap' ),
 			'schema'      => $this->has_module( 'rich-snippet' ),
-			'breadcrumbs' => $on( 'breadcrumbs' ),
+			// A theme that declares support shows them even with the setting off.
+			'breadcrumbs' => $on( 'breadcrumbs' ) || CompatPart::theme_breadcrumbs( VariableConverter::RANK_MATH ),
 			'urls'        => $on( 'strip_category_base', 'attachment_redirect_urls', 'wc_remove_product_base', 'wc_remove_category_base' ),
 			'links'       => $on( 'nofollow_external_links', 'nofollow_image_links', 'new_window_external_links' ),
 			'images'      => $this->has_module( 'image-seo' ) || $on( 'add_img_alt', 'add_img_title' ),
@@ -743,14 +773,17 @@ final class RankMathSource extends AbstractSeoSource {
 		$general = $this->rm( 'rank-math-options-general' );
 		$dropped = array_values(
 			array_filter(
-				array( 'breadcrumbs_prefix', 'breadcrumbs_home_link', 'wc_remove_product_base', 'wc_remove_category_base', 'wc_remove_category_parent_slugs' ),
+				array( 'breadcrumbs_prefix', 'breadcrumbs_home_link' ),
 				static fn ( string $key ): bool => ! empty( $general[ $key ] ) && 'off' !== $general[ $key ]
 			)
 		);
-		foreach ( array( 'include_featured_image', 'html_sitemap' ) as $key ) {
-			if ( self::on( $this->rm( 'rank-math-options-sitemap' )[ $key ] ?? '' ) ) {
-				$dropped[] = $key;
-			}
+		// The shortcode is replaced, a list Rank Math appends to a chosen page is not. Featured images are always listed.
+		$sitemap = $this->rm( 'rank-math-options-sitemap' );
+		if ( self::on( $sitemap['html_sitemap'] ?? '' ) && ( 'page' === ( $sitemap['html_sitemap_display'] ?? '' ) || ! $this->has_module( 'sitemap' ) ) ) {
+			$dropped[] = 'html_sitemap';
+		}
+		if ( $this->has_module( 'woocommerce' ) && self::on( $general['wc_remove_product_base'] ?? '' ) && $this->category_in_product_address() ) {
+			$rows[] = self::finding( 'product-base', 'cannot', __( 'Product addresses with the category in them', 'ux-studio' ), __( 'Rank Math leaves out only the base word of these addresses, UX1 Studio cannot do that. Product addresses change after the switch, add redirects for them.', 'ux-studio' ) );
 		}
 		if ( $dropped ) {
 			$rows[] = self::finding( 'unmapped', 'cannot', __( 'Settings without a counterpart', 'ux-studio' ), '', count( $dropped ), $dropped );

@@ -159,6 +159,25 @@ $report = array_column( SourceRegistry::get( SLUG )->readiness(), null, 'id' );
 check( 'readiness: premium redirects flagged as unverified', isset( $report['premium-redirects'] ) && str_contains( $report['premium-redirects']['detail'], 'not verified' ) );
 check( 'readiness: settings without a counterpart', array( 'remove_feed_global' ) === ( $report['unmapped']['examples'] ?? null ) );
 check( 'readiness: deleted terms', 1 === ( $report['stale-terms']['count'] ?? 0 ), json_encode( $report['stale-terms'] ?? null ) );
+function current_theme_supports( $feature ) { return in_array( $feature, $GLOBALS['uxs_supports'] ?? array(), true ); }
+Site::$options['wpseo_titles']['breadcrumbs-prefix'] = 'You are here';
+Site::$options['wpseo_titles']['post_types-post-maintax'] = 'category';
+Site::$options['wpseo_titles']['post_types-page-maintax'] = 0;
+Site::$options['wpseo_titles']['breadcrumbs-enable'] = false;
+SourceRegistry::get( SLUG )->forget();
+$report = array_column( SourceRegistry::get( SLUG )->readiness(), null, 'id' );
+check( 'readiness: dropped Yoast settings', array( 'breadcrumbs-prefix' ) === ( $report['settings-dropped']['examples'] ?? null ), json_encode( $report['settings-dropped'] ?? null ) );
+$source   = SourceRegistry::get( SLUG );
+$sections = new ReflectionMethod( $source, 'build_sections' );
+$sections->setAccessible( true );
+$parts = new ReflectionMethod( $source, 'parts' );
+$parts->setAccessible( true );
+$titles = $sections->invoke( $source )['titles'];
+check( 'primary taxonomy of the breadcrumbs moves', 'category' === ( $titles['pt']['post']['primary_taxonomy'] ?? '' ) && ! isset( $titles['pt']['page']['primary_taxonomy'] ), json_encode( $titles['pt'] ) );
+check( 'breadcrumbs off without theme support', false === $parts->invoke( $source )['breadcrumbs'] );
+$GLOBALS['uxs_supports'] = array( 'yoast-seo-breadcrumbs' );
+check( 'a theme with support keeps them', true === $parts->invoke( $source )['breadcrumbs'] );
+$GLOBALS['uxs_supports'] = array();
 
 /* ── Social templates: the free plugin never prints them ── */
 $social = static function ( bool $premium ): array {

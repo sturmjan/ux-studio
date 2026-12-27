@@ -2,8 +2,9 @@
 
 `Seo\Compat\CompatPart` keeps content and theme code of Rank Math and Yoast working. It registers **nothing while
 one of them is active**. The migration stores a scan of the theme and mu-plugins (`Compat\Usage`, option
-`uxstudio_seo_compat`); it decides which plugin is stood in for. Without a scan both are covered. Registration runs
-no query.
+`uxstudio_seo_compat`); it decides which plugin is stood in for. Without a scan both are covered. A theme that declares
+`rank-math-breadcrumbs` or `yoast-seo-breadcrumbs` support is covered for that plugin whatever the scan says.
+Registration runs no query.
 
 | What | Behaviour |
 |---|---|
@@ -22,9 +23,9 @@ listed in the readiness report.
 ## Converting blocks (optional)
 
 `POST /wp-json/uxstudio/v1/seo/compat/convert` (`manage_options`, each post also `edit_post`), parameters
-`cursor`, `limit` (max 20), `dry_run` (default true). FAQ and HowTo blocks become core blocks, the structured data
+`cursor`, `limit` (max 20), `dry_run` (default true, it reports the posts that cannot be converted too). FAQ and HowTo blocks become core blocks, the structured data
 moves into the SEO data of the post, the previous content stays as a revision; content without revisions is left as
-it is. There is no button in the admin yet.
+it is. In the admin: SEO, tab Tools, "Blocks of Rank Math and Yoast SEO" (count, confirm, convert in batches).
 
 ## WPML / Polylang
 

@@ -6,6 +6,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
 import { Download, Upload } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
+import ConvertBlocks from './ConvertBlocks';
+import PartGate from './PartGate';
 
 interface Status {
 	enabled: boolean;
@@ -188,6 +190,10 @@ export default function Tools(): JSX.Element {
 			<SettingsTransfer />
 			<CsvTransfer />
 			<Maintenance />
+			<h2 className="uxs-form__section">{ __( 'Blocks of Rank Math and Yoast SEO', 'ux-studio' ) }</h2>
+			<PartGate part="compat">
+				<ConvertBlocks />
+			</PartGate>
 		</>
 	);
 }

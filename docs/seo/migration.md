@@ -30,6 +30,8 @@ by the same source.
 | Breadcrumbs: separator, home label, prefixes, 404 label, blog page, parent categories | `breadcrumbs` |
 | Items per file, images, authors, excluded ids, content types and taxonomies left out (Rank Math) | `sitemap` |
 | Category base, date and author archives, author base, attachment redirect, texts before / after feed items | `urls` |
+| WooCommerce addresses without product base, category base and parent categories (Rank Math, only with its WooCommerce module) | `woo` |
+| Primary taxonomy of the breadcrumbs (Yoast) | `titles.pt.<type>.primary_taxonomy` |
 | Content of robots.txt (Rank Math) | `robots` |
 | nofollow and new window of external and image links, domain lists (Rank Math) | `links` |
 | Automatic alt and title of images and their formats (Rank Math) | `images` |
@@ -48,9 +50,18 @@ the address wins; the robots of a type count only when its own robots are switch
 ## What is not moved
 
 Search Console / Analytics history, Content AI, role permissions, indexables and link counts (calculated again),
-planned dates of redirects, post types submitted by instant indexing, breadcrumb prefix and home link, product and category base removal of WooCommerce,
-featured image and HTML sitemap switches, the head and feed cleanup switches of Yoast, custom display conditions of
-schema templates. The readiness report lists those that are in use.
+planned dates of redirects, post types submitted by instant indexing, breadcrumb prefix and home link, product base
+removal when the product address contains the category (`%product_cat%`), an HTML sitemap appended to a chosen page
+(the shortcodes are replaced), the head and feed cleanup switches of Yoast, its breadcrumb prefix, bold last item,
+forced title rewrite and switched off post format archives, custom display conditions of schema templates. The
+readiness report lists those that are in use. Featured images need no setting: the image sitemap always lists them.
+
+## Addresses and theme support
+
+The switch and its undo drop the stored rewrite rules (again at the end of the request, because the old plugin
+flushes them while it is being (de)activated), and at the switch the addresses of products and categories that
+would hide each other are noted. A theme with `add_theme_support( 'rank-math-breadcrumbs' )` or
+`'yoast-seo-breadcrumbs'` gets the breadcrumbs part switched on even when the setting of the old plugin is off.
 
 ## Variables
 
@@ -66,8 +77,10 @@ Likewise the JSON attribute names of the Yoast How-to steps used for structured 
 
 ## Page comparison
 
-Before the switch the new output is computed from the settings (without schema types), after the switch the real
-HTML is read. Title, description, canonical, robots, Open Graph and schema types are compared.
+Before the switch the new output is computed from the settings, after the switch the real HTML is read. Title,
+description, canonical, robots, Open Graph and the `@type` list of the JSON-LD are compared. The computed list holds
+only what UX1 Studio prints: types added by the theme or other plugins (also through the bridged filters of the old
+plugin) appear only in the page read before the switch.
 
 ## Tests
 

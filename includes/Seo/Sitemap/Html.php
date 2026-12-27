@@ -21,11 +21,17 @@ final class Html {
 
 	public static function boot(): void {
 		add_shortcode( 'uxstudio_sitemap', array( self::class, 'render' ) );
+		// The sitemap shortcodes of the old plugins (Compat).
+		add_filter( 'uxstudio_seo_html_sitemap', array( self::class, 'stand_in' ) );
 		add_action( 'init', array( self::class, 'block' ) );
 	}
 
 	public static function block(): void {
 		ServerBlock::register( 'uxstudio/sitemap', __( 'HTML sitemap', 'ux-studio' ), __( 'List of the content of the site.', 'ux-studio' ), 'list-view', array( self::class, 'render' ) );
+	}
+
+	public static function stand_in( string $html ): string {
+		return '' !== $html ? $html : self::render();
 	}
 
 	/**

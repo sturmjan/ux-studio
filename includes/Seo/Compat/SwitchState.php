@@ -10,6 +10,8 @@ namespace UxStudio\Seo\Compat;
 use UxStudio\Seo\Bootstrap;
 use UxStudio\Seo\Config;
 use UxStudio\Seo\Queue;
+use UxStudio\Seo\Woo\Permalinks;
+use UxStudio\Seo\Woo\WooPart;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -30,6 +32,7 @@ final class SwitchState {
 		'breadcrumbs' => 'UxStudio\Seo\Breadcrumbs\BreadcrumbsPart',
 		'links'       => 'UxStudio\Seo\Links\LinksPart',
 		'images'      => 'UxStudio\Seo\Images\ImagesPart',
+		'woo'         => 'UxStudio\Seo\Woo\WooPart',
 	);
 
 	/** Can a waiting section be saved at the switch? */
@@ -51,7 +54,12 @@ final class SwitchState {
 			false
 		);
 		self::apply_deferred();
+		// Values saved by an earlier switch must reach the runtime even while their part is not booted.
+		foreach ( array_keys( array_intersect_key( $stored, self::SECTIONS ) ) as $section ) {
+			self::register_section( (string) $section );
+		}
 		self::check( Config::update( 'general', array( 'enabled' => true, 'parts' => $parts ) ) );
+		self::addresses_changed();
 		// The SEO module may not be booted in this request (it was just switched on), so the index is queued here.
 		if ( class_exists( Queue::class ) && class_exists( Bootstrap::class ) && function_exists( 'wp_next_scheduled' ) ) {
 			try {
@@ -75,6 +83,36 @@ final class SwitchState {
 		}
 		self::check( Config::update( 'general', $back ) );
 		delete_option( self::STATE );
+		self::addresses_changed();
+	}
+
+	/**
+	 * Category and shop bases come and go with the switch, so WordPress has to write its rewrite rules again. Once
+	 * more at the end of the request: the old plugin flushes them while it is being (de)activated.
+	 */
+	private static function addresses_changed(): void {
+		if ( Config::enabled() && class_exists( WooPart::class ) && WooPart::active() && ( WooPart::option( 'remove_product_base' ) || WooPart::option( 'remove_category_base' ) ) ) {
+			// Also notes which addresses would hide each other.
+			Permalinks::settings_saved( 'woo' );
+		}
+		self::flush_rules();
+		add_action( 'shutdown', array( self::class, 'flush_rules' ) );
+	}
+
+	public static function flush_rules(): void {
+		delete_option( 'rewrite_rules' );
+	}
+
+	/** Take the definition of a section whose part is not booted (it is off, or the output has just been switched on). */
+	private static function register_section( string $section ): void {
+		if ( Config::schema( $section ) || ! self::knows( $section ) ) {
+			return;
+		}
+		$class = self::SECTIONS[ $section ];
+		add_filter( 'uxstudio_seo_settings_schema', array( $class, method_exists( $class, 'schema' ) ? 'schema' : 'settings_schema' ), 10, 2 );
+		if ( method_exists( $class, 'runtime' ) ) {
+			add_filter( 'uxstudio_seo_runtime', array( $class, 'runtime' ), 10, 2 );
+		}
 	}
 
 	/**
@@ -85,14 +123,7 @@ final class SwitchState {
 	public static function apply_deferred(): array {
 		$waiting = (array) get_option( self::DEFERRED, array() );
 		foreach ( $waiting as $section => $values ) {
-			if ( ! Config::schema( (string) $section ) && self::knows( (string) $section ) ) {
-				// The part is not booted (it is off, or the output has just been switched on): take its definition.
-				$class = self::SECTIONS[ $section ];
-				add_filter( 'uxstudio_seo_settings_schema', array( $class, 'schema' ), 10, 2 );
-				if ( method_exists( $class, 'runtime' ) ) {
-					add_filter( 'uxstudio_seo_runtime', array( $class, 'runtime' ), 10, 2 );
-				}
-			}
+			self::register_section( (string) $section );
 			if ( ! Config::schema( (string) $section ) ) {
 				continue;
 			}
