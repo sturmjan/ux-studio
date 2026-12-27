@@ -277,7 +277,7 @@ final class RestController extends Controller {
 
 	/** Removed posts waiting for a decision. */
 	public function offers() {
-		return $this->ok( array_values( array_reverse( Offers::all() ) ) );
+		return $this->ok( array_values( Offers::open() ) );
 	}
 
 	/**

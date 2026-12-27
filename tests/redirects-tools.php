@@ -179,6 +179,18 @@ ok( 'a removed published post is offered, nothing is redirected', isset( Offers:
 ok( 'offer can be answered with 410', Offers::resolve( 7, 'gone' ) && array() === Offers::all() && 410 === Repository::list( array() )['items'][0]['code'] );
 Offers::remember( 7 );
 ok( 'an address already covered is not offered again', array() === Offers::all() );
+uxs_reset();
+Offers::remember( 7 );
+Offers::remember( 8 );
+$GLOBALS['uxs_posts'][9] = (object) array( 'ID' => 9, 'post_status' => 'draft', 'post_type' => 'page', 'post_name' => 'clanek', 'post_title' => 'Again' );
+$GLOBALS['uxs_url_ids'] = array( home_url( '/clanek' ) => 9 );
+ok( 'a draft at the address keeps the offer', array( 8, 7 ) === array_keys( Offers::open() ) );
+ok( 'the limit is kept', array( 8 ) === array_keys( Offers::open( 1 ) ) );
+$GLOBALS['uxs_posts'][9]->post_status = 'publish';
+ok( 'published content at the same address drops the offer for good', array( 8 ) === array_keys( Offers::open() ) && array( 8 ) === array_keys( Offers::all() ) );
+$GLOBALS['uxs_url_ids'] = array( home_url( '/jiny' ) => 9 );
+ok( 'a guess that lives at another address does not count', array( 8 ) === array_keys( Offers::open() ) );
+$GLOBALS['uxs_url_ids'] = array();
 $r = Api::create( array( 'source' => '/stare', 'to_post' => 8 ) );
 ok( 'API: redirect to a post', 'created' === $r['status'] && 8 === (int) Repository::get( $r['id'] )['target_post_id'], $r );
 $to = Api::rules_for_post( 8 )['to'];
