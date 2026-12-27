@@ -285,4 +285,13 @@ test( 'AI answers per field', () => {
 	assert.deepEqual( logic.aiTexts( undefined, 'title' ), [] );
 } );
 
+const { webImage } = await import( '../src/modules/seo/share.ts' );
+test( 'network images: http addresses only', () => {
+	assert.equal( webImage( 'https://scontent.example/a.jpg?x=1' ), 'https://scontent.example/a.jpg?x=1' );
+	assert.equal( webImage( 'HTTP://a.test/b.png' ), 'HTTP://a.test/b.png' );
+	for ( const bad of [ '', undefined, 'javascript:alert(1)', 'data:image/png;base64,AAAA', '//a.test/b.png', '/local.png', 'https://a.test/ b' ] ) {
+		assert.equal( webImage( bad ), '' );
+	}
+} );
+
 console.log( `OK ${ ran } groups` );

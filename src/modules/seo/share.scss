@@ -61,4 +61,18 @@
 	}
 
 	&__state { margin-left: auto; color: var(--uxs-text-soft); }
+
+	&__network-image {
+		box-sizing: border-box;
+		max-width: min(240px, 100%);
+		height: auto;
+		border: 1px solid var(--uxs-border);
+		border-radius: var(--uxs-radius);
+	}
+
+	&__guide {
+		summary { cursor: pointer; }
+		ol { margin: var(--uxs-sp-2) 0 0 1.5em; padding: 0; }
+		li { margin-bottom: var(--uxs-sp-1); }
+	}
 }

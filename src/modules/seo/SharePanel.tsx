@@ -8,7 +8,7 @@ import { ExternalLink, ImagePlus, RefreshCw, Sparkles } from 'lucide-react';
 import { __, sprintf } from '@wordpress/i18n';
 import { api, queryClient } from '../../app/api';
 import { Loading } from './Common';
-import type { ShareImageInfo, ShareStatus } from './share';
+import { webImage, type ShareImageInfo, type ShareStatus } from './share';
 import './share.scss';
 
 const STATUS: Record< string, () => string > = {
@@ -26,6 +26,23 @@ const STATUS: Record< string, () => string > = {
 };
 
 const statusText = ( value: string ): string => STATUS[ value ]?.() ?? value;
+
+/** The picture the network says it took; it lives on somebody else's server and may be gone. */
+function NetworkImage( { url, network }: { url: string; network: string } ): JSX.Element {
+	const [ failed, setFailed ] = useState( false );
+	return failed ? (
+		<span className="uxs-form__help">{ __( 'The image the network returned could not be loaded.', 'ux-studio' ) }</span>
+	) : (
+		<img
+			className="uxs-share__network-image"
+			alt={ sprintf( /* translators: %s: name of a network. */ __( 'Image returned by %s', 'ux-studio' ), network ) }
+			referrerPolicy="no-referrer"
+			loading="lazy"
+			onError={ () => setFailed( true ) }
+			src={ url }
+		/>
+	);
+}
 
 function Panel( { shareRef }: { shareRef: string } ): JSX.Element {
 	const [ prompt, setPrompt ] = useState( '' );
@@ -105,6 +122,7 @@ function Panel( { shareRef }: { shareRef: string } ): JSX.Element {
 									</a>
 								) : null }
 								{ n.title ? <span className="uxs-form__help">{ n.title }</span> : null }
+								{ webImage( n.image ) ? <NetworkImage key={ n.image } url={ webImage( n.image ) } network={ n.label } /> : null }
 								{ n.error ? <span className="uxs-share__check is-error">{ n.error }</span> : null }
 								{ n.note ? <span className="uxs-form__help">{ n.note }</span> : null }
 							</li>
