@@ -118,6 +118,8 @@ final class Index {
 			self::delete( $type, $id );
 			return;
 		}
+		// Parts keep their own per-object caches current here (also when the whole index is rebuilt).
+		do_action( 'uxstudio_seo_indexed', $type, $id, $context->object );
 		$meta = Meta::get( $type, $id );
 		Social\Image::refresh_cache( $context, (int) $meta['og']['image_id'] );
 

@@ -75,8 +75,11 @@ final class Image {
 			$type = $context->meta_type();
 			if ( '' !== $type ) {
 				$cache = get_metadata( $type, $context->id, self::CACHE_KEY, true );
-				if ( is_array( $cache ) && (int) ( $cache['id'] ?? 0 ) === $attachment_id && ! empty( $cache['url'] ) ) {
-					return $cache;
+				foreach ( is_array( $cache ) ? array( $cache, $cache['featured'] ?? null ) : array() as $hit ) {
+					if ( is_array( $hit ) && (int) ( $hit['id'] ?? 0 ) === $attachment_id && ! empty( $hit['url'] ) ) {
+						unset( $hit['featured'] );
+						return $hit;
+					}
 				}
 			}
 			$image = self::from_attachment( $attachment_id );
@@ -114,7 +117,12 @@ final class Image {
 		if ( '' === $type ) {
 			return;
 		}
-		$image = self::from_attachment( $chosen_id > 0 ? $chosen_id : self::own_attachment( $context ) );
+		$featured = self::own_attachment( $context );
+		$image    = self::from_attachment( $chosen_id > 0 ? $chosen_id : $featured );
+		if ( $image && $chosen_id > 0 && $featured > 0 && $featured !== $chosen_id ) {
+			// The structured data shows the featured image: keep it too, so a page view reads no attachment.
+			$image['featured'] = self::from_attachment( $featured );
+		}
 		if ( $image ) {
 			update_metadata( $type, $context->id, self::CACHE_KEY, wp_slash( $image ) );
 		} else {
