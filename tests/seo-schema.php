@@ -120,7 +120,20 @@ is_same( 'author node printed', 1, count( of_type( $nodes, 'Person' ) ) );
 $images = implode( ' ', array_column( of_type( $nodes, 'ImageObject' ), 'url' ) );
 check( 'page image is the featured image', str_contains( $images, '/img/150.jpg' ) && ! str_contains( $images, '/img/160.jpg' ), $images );
 
-// Job expiry.
+// Easy Digital Downloads: the price of the shop, a range for variants.
+function edd_get_download_price( $id ) { return 12.5; }
+function edd_get_currency() { return 'EUR'; }
+function edd_has_variable_prices( $id ) { return ! empty( $GLOBALS['variable'] ); }
+function edd_get_variable_prices( $id ) { return array( array( 'amount' => '5' ), array( 'amount' => '9' ) ); }
+function edd_get_download_sku( $id ) { return '-'; }
+$GLOBALS['t']['posts'][13] = new WP_Post( array( 'ID' => 13, 'post_type' => 'download', 'post_title' => 'Plugin', 'post_author' => 3 ) );
+$product = of_type( Graph::build( Context::for_post( 13 ) ), 'Product' )[0] ?? array();
+check( 'download is a product with a price', 12.5 === ( $product['offers']['price'] ?? null ) && 'EUR' === $product['offers']['priceCurrency'] && ! isset( $product['sku'] ), $product );
+$GLOBALS['variable'] = true;
+$offers = of_type( Graph::build( Context::for_post( 13 ) ), 'Product' )[0]['offers'] ?? array();
+is_same( 'variants as a range', array( 'AggregateOffer', 5.0, 9.0 ), array( $offers['@type'] ?? '', $offers['lowPrice'] ?? 0, $offers['highPrice'] ?? 0 ) );
+
+
 Meta::update( 'post', 10, array( 'schema' => array( array( 'id' => 'j', 'type' => 'JobPosting', 'data' => array( 'validThrough' => '2000-01-01' ) ) ) ) );
 is_same( 'expired job removed', 0, count( of_type( Graph::build( $c ), 'JobPosting' ) ) );
 check( 'today is still valid', ! Graph::expired( array( 'validThrough' => gmdate( 'Y-m-d', time() + 86400 ) ) ) );

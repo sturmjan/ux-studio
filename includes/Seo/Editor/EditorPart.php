@@ -28,6 +28,7 @@ final class EditorPart implements Part {
 			return;
 		}
 		AdminBar::register();
+		ScoreShortcode::register();
 		// Hooks of saving fire on writes only. A REST save boots the part before REST_REQUEST is defined.
 		Saving::register();
 		if ( ! is_admin() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) && ! wp_doing_cron() && ! ( defined( 'WP_CLI' ) && WP_CLI ) ) {

@@ -40,6 +40,8 @@ final class SchemaPart implements Part {
 			add_action( 'init', array( Blocks::class, 'register' ) );
 		}
 
+		Edd::boot();
+
 		add_action( 'save_post', array( self::class, 'cache_author' ), 20, 2 );
 		add_action( 'uxstudio_seo_indexed', array( self::class, 'indexed' ), 10, 3 );
 		// Deactivating the plugin unschedules the daily check of job offers.

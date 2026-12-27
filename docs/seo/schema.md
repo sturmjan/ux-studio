@@ -41,3 +41,11 @@ redirect checked), at most 1 MB, 20 attempts per user in 10 minutes, one common 
 only fields whose values pass the registry checks, the rest is listed as left out; an unknown type becomes a custom
 schema. Parts of the page the plugin builds itself (WebSite, WebPage, breadcrumbs, images) are ignored, at most 10
 schemas are returned.
+
+**Easy Digital Downloads.** `Schema\Edd`: a download page gets a Product node from the registry builder (price,
+currency, InStock, SKU; variable prices as AggregateOffer), unless a Product schema was chosen for it or the content
+type says `none`; the plugin's own download data is switched off through `edd_generate_download_structured_data`.
+Tested with stubs only, not against a real Easy Digital Downloads install.
+
+**Not covered (reduced phase F9).** Podcast feeds, AMP, Web Stories, bbPress QAPage (forum topics are not questions
+with accepted answers, and the replies would cost extra queries) and BuddyPress titles and robots.
