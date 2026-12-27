@@ -426,19 +426,24 @@ abstract class AbstractSeoSource extends AbstractStreamSource implements Activat
 		}
 		$schema = Config::schema( $section );
 		$values = (array) $item['values'];
-		if ( $schema ) {
-			$values = Config::clean( $values, $schema );
-			$all    = (array) get_option( Config::OPTION, array() );
-			$stored = (array) ( $all[ $section ] ?? array() );
-		} else {
-			$stored = (array) ( get_option( SwitchState::DEFERRED, array() )[ $section ] ?? array() );
+		$all    = (array) get_option( Config::OPTION, array() );
+		$stored = (array) ( $all[ $section ] ?? array() );
+		$fields = $schema ? $schema : SwitchState::definition( $section );
+		if ( $fields ) {
+			$values = Config::clean( $values, $fields );
 		}
-		$missing = array();
-		$differs = array();
+		if ( ! $schema ) {
+			// The part is off: its values wait for the switch, or an earlier switch (since reverted) has saved them.
+			$stored = array_replace_recursive( $stored, (array) ( get_option( SwitchState::DEFERRED, array() )[ $section ] ?? array() ) );
+		}
+		// Values equal to the default are not stored, so a missing one may still be right.
+		$defaults = $schema ? array() : Config::defaults_of( $fields );
+		$missing  = array();
+		$differs  = array();
 		foreach ( self::leaves( $values ) as $path => $value ) {
 			$current = self::dig( $stored, $path );
 			if ( null === $current ) {
-				$default = $schema ? Config::get( $section . '.' . $path ) : null;
+				$default = $schema ? Config::get( $section . '.' . $path ) : self::dig( $defaults, $path );
 				if ( null === $default || ! Mapping::same_deep( $default, $value ) ) {
 					$missing[ $path ] = $value;
 				}

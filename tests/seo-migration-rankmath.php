@@ -156,7 +156,7 @@ check( 'literal percent in a template survives', str_starts_with( (string) ( $t[
 check( 'verification, social, entity', 'abc123' === ( $o['verification']['google'] ?? '' ) && 'Acme s.r.o.' === ( $o['entity']['name'] ?? '' ) && array( 'https://x.example/acme' ) === ( $o['entity']['profiles'] ?? array() ), json_encode( $o ) );
 check( 'IndexNow key stored', 'abcdef0123456789abcdef0123456789' === get_option( 'uxstudio_indexnow_key' ) );
 $d = (array) get_option( 'uxstudio_seo_deferred', array() );
-check( 'sections of missing parts wait', '/' === ( $d['breadcrumbs']['separator'] ?? '' ) && array( 'page' ) === ( $d['sitemap']['excluded_types'] ?? null ) && 'Source' === ( $d['urls']['rss_after'] ?? '' ) && str_contains( $d['robots']['content'] ?? '', 'Disallow: /x' ) && true === ( $d['links']['nofollow_external'] ?? null ), json_encode( $d ) );
+check( 'sections of missing parts wait, values equal to the default do not', ! isset( $d['breadcrumbs']['separator'] ) && array( 'page' ) === ( $d['sitemap']['excluded_types'] ?? null ) && 'Source' === ( $d['urls']['rss_after'] ?? '' ) && str_contains( $d['robots']['content'] ?? '', 'Disallow: /x' ) && true === ( $d['links']['nofollow_external'] ?? null ), json_encode( $d ) );
 
 $m = $seo( 'post', 1 );
 check( 'post: title, description, robots, limits, canonical', '%title% %sep% %sitename%' === $m['title'] && 'Desc with %name% and 50 %' === $m['description'] && false === $m['robots']['index'] && false === $m['robots']['follow'] && 120 === $m['robots']['max_snippet'] && 'https://example.test/canonical/' === $m['canonical'], json_encode( $m ) );
@@ -191,6 +191,14 @@ sort( $left );
 check( 'deferred sections are accepted by the parts', array() === $left, json_encode( $left ) );
 check( 'values arrive', 200 === (int) ( $o['sitemap']['per_page'] ?? 0 ) && array( 'page' ) === ( $o['sitemap']['excluded_types'] ?? null ) && true === ( $o['urls']['disable_author'] ?? null ) && 'Source' === ( $o['urls']['rss_after'] ?? '' ) && str_contains( $o['robots']['content'] ?? '', 'Disallow: /x' ) && ! isset( $o['breadcrumbs']['separator'] ) && true === ( $o['links']['nofollow_external'] ?? null ) && array( 'a.example', 'b.example' ) === ( $o['links']['exclude_domains'] ?? null ) && '%title% %filename%' === ( $o['images']['alt_format'] ?? '' ) && true === ( $o['images']['title'] ?? null ), json_encode( $o ) );
 Site::$hooks = array();
+// After a revert the parts are off and nothing waits any more: the saved values must be found, or the next switch
+// would keep the old plugin active.
+Runner::verify( array( 'seo-by-rank-math' ) );
+for ( $i = 0; $i < 20 && empty( Runner::verify_progress()['done'] ); $i++ ) {
+	Runner::verify( array( 'seo-by-rank-math' ), true );
+}
+$checks = Runner::verify( array( 'seo-by-rank-math' ) );
+check( 'settings applied by an earlier switch are found while the parts are off', ! str_contains( (string) json_encode( $checks ), 'is not in UX1 Studio' ), json_encode( $checks ) );
 update_option( 'uxstudio_seo_deferred', $waiting );
 update_option( 'uxstudio_seo', $stored );
 

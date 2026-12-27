@@ -135,7 +135,7 @@ final class Config {
 	 * @param array $fields Schema fields.
 	 * @return array<string, mixed>
 	 */
-	private static function defaults_of( array $fields ): array {
+	public static function defaults_of( array $fields ): array {
 		$out = array();
 		foreach ( $fields as $field ) {
 			if ( 'group' === $field['type'] ) {

@@ -103,13 +103,23 @@ final class SwitchState {
 		delete_option( 'rewrite_rules' );
 	}
 
+	/** Fields of a section whose part is not booted, without registering it. */
+	public static function definition( string $section ): array {
+		$callback = self::knows( $section ) ? self::schema_callback( self::SECTIONS[ $section ] ) : null;
+		return $callback ? (array) $callback( array(), $section ) : array();
+	}
+
+	private static function schema_callback( string $class ): callable {
+		return array( $class, method_exists( $class, 'schema' ) ? 'schema' : 'settings_schema' );
+	}
+
 	/** Take the definition of a section whose part is not booted (it is off, or the output has just been switched on). */
 	private static function register_section( string $section ): void {
 		if ( Config::schema( $section ) || ! self::knows( $section ) ) {
 			return;
 		}
 		$class = self::SECTIONS[ $section ];
-		add_filter( 'uxstudio_seo_settings_schema', array( $class, method_exists( $class, 'schema' ) ? 'schema' : 'settings_schema' ), 10, 2 );
+		add_filter( 'uxstudio_seo_settings_schema', self::schema_callback( $class ), 10, 2 );
 		if ( method_exists( $class, 'runtime' ) ) {
 			add_filter( 'uxstudio_seo_runtime', array( $class, 'runtime' ), 10, 2 );
 		}
