@@ -3,12 +3,22 @@
  */
 import { registerBlockType, type BlockEditProps } from '@wordpress/blocks';
 import { useBlockProps } from '@wordpress/block-editor';
-import { TextControl } from '@wordpress/components';
+import { SelectControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Clock, Map, MapPin, Search } from 'lucide-react';
 
 interface Attributes {
 	id: number;
+}
+
+/** Handed over by PHP with the script. */
+const branches = (): { id: number; name: string }[] => ( window as unknown as { uxStudioBranches?: { id: number; name: string }[] } ).uxStudioBranches ?? [];
+
+/** A stored branch that is gone stays visible as its number. */
+function options( current: number ): { value: string; label: string }[] {
+	const list = branches().map( ( b ) => ( { value: String( b.id ), label: b.name || `ID ${ b.id }` } ) );
+	const missing = current && ! list.some( ( o ) => o.value === String( current ) );
+	return [ { value: '0', label: __( 'The first branch', 'ux-studio' ) }, ...( missing ? [ { value: String( current ), label: `ID ${ current }` } ] : [] ), ...list ];
 }
 
 function register( name: string, title: string, icon: JSX.Element, choose: boolean ): void {
@@ -25,11 +35,11 @@ function register( name: string, title: string, icon: JSX.Element, choose: boole
 						<strong>{ title }</strong>
 					</p>
 					{ choose ? (
-						<TextControl
-							label={ __( 'Branch ID (empty = the first branch)', 'ux-studio' ) }
-							type="number"
-							value={ attributes.id ? String( attributes.id ) : '' }
-							onChange={ ( value: string ) => setAttributes( { id: Math.max( 0, Number( value ) || 0 ) } ) }
+						<SelectControl
+							label={ __( 'Branch', 'ux-studio' ) }
+							value={ String( attributes.id || 0 ) }
+							options={ options( attributes.id ) }
+							onChange={ ( value: string ) => setAttributes( { id: Number( value ) || 0 } ) }
 						/>
 					) : null }
 				</div>

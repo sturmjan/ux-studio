@@ -42,6 +42,10 @@ export default function Advanced( { engine }: TabProps ): JSX.Element {
 					) ) }
 					<Check label={ __( 'Pillar content (the main page of its topic)', 'ux-studio' ) } checked={ values.pillar } onChange={ ( v ) => store.set( 'pillar', v ) } />
 					<Check label={ __( 'Keep the date of the last change when saving', 'ux-studio' ) } checked={ values.lock_modified } onChange={ ( v ) => store.set( 'lock_modified', v ) } />
+					{ boot.features.news ? (
+						// Unchecked removes the value instead of storing "false".
+						<Check label={ __( 'Leave out of the news sitemap', 'ux-studio' ) } checked={ !! values.news?.exclude } onChange={ ( v ) => store.set( 'news.exclude', v ? true : null ) } />
+					) : null }
 				</>
 			) : null }
 		</>

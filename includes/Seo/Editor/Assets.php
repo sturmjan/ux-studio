@@ -196,7 +196,7 @@ final class Assets {
 				'fallback' => Image::from_attachment( (int) Config::get( 'social.default_image_id', 0 ) ),
 			),
 			'twitterCard' => (string) Config::get( 'social.twitter_card', 'summary_large_image' ),
-			'features'  => self::features( $type, $sections ),
+			'features'  => self::features( $type, $sections ) + array( 'news' => 'post' === $type && self::news( $context->subtype ) ),
 			'refresh'   => 'post' === $type && ! empty( $sections['social'] ) ? apply_filters( 'uxstudio_seo_social_refresh', null, get_post( $id ) ) : null,
 		);
 		return $data;
@@ -210,6 +210,11 @@ final class Assets {
 			'redirects' => 'post' === $type && ! empty( $sections['links'] ) && in_array( 'redirects', $modules, true ) && RedirectsApi::can_manage(),
 			'share'     => class_exists( 'UxStudio\\Seo\\Rest\\SocialController' ),
 		);
+	}
+
+	/** Does the news sitemap list this content type? */
+	private static function news( string $post_type ): bool {
+		return Parts::available( 'news' ) && Parts::enabled( 'news' ) && in_array( $post_type, (array) Config::get( 'news.post_types', array( 'post' ) ), true );
 	}
 
 	/** Stored content of the object, the starting point of the live values. */
