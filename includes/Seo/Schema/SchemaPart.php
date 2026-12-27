@@ -25,6 +25,10 @@ final class SchemaPart implements Part {
 
 	public const CRON       = 'uxstudio_seo_schema_expiry';
 	public const EXPIRY_JOB = 'schema_job_expiry';
+	public const AUTHOR_JOB = 'schema_author_cache';
+
+	/** Posts whose stored author is rewritten in one step. */
+	private const AUTHOR_BATCH = 50;
 
 	public static function boot(): void {
 		add_filter( 'uxstudio_seo_settings_schema', array( self::class, 'settings_schema' ), 10, 2 );
@@ -42,19 +46,24 @@ final class SchemaPart implements Part {
 
 		Edd::boot();
 
+		add_action( 'uxstudio_seo_settings_saved', array( self::class, 'settings_saved' ) );
+		add_action( 'rest_api_init', array( self::class, 'rest' ) );
+		Queue::handler( self::EXPIRY_JOB, array( self::class, 'expire_jobs' ), 1 );
+		Queue::handler( self::AUTHOR_JOB, array( self::class, 'refresh_author' ), 4 );
+
+		// Nothing about the content is written while SEO is off.
+		if ( ! Config::enabled() ) {
+			return;
+		}
 		add_action( 'save_post', array( self::class, 'cache_author' ), 20, 2 );
 		add_action( 'uxstudio_seo_indexed', array( self::class, 'indexed' ), 10, 3 );
+		add_action( 'profile_update', array( self::class, 'profile_updated' ), 10, 2 );
+		add_action( 'wp_update_nav_menu', array( self::class, 'compile_navigation' ) );
+		add_action( self::CRON, array( self::class, 'schedule_expiry_job' ) );
 		// Deactivating the plugin unschedules the daily check of job offers.
 		if ( is_admin() && ! wp_next_scheduled( self::CRON ) && 'unpublish' === Config::get( 'schema.job_expired' ) ) {
 			wp_schedule_event( time() + 300, 'daily', self::CRON );
 		}
-		add_action( 'profile_update', array( self::class, 'forget_authors' ) );
-		add_action( 'wp_update_nav_menu', array( self::class, 'compile_navigation' ) );
-		add_action( 'uxstudio_seo_settings_saved', array( self::class, 'settings_saved' ) );
-		add_action( 'rest_api_init', array( self::class, 'rest' ) );
-
-		add_action( self::CRON, array( self::class, 'schedule_expiry_job' ) );
-		Queue::handler( self::EXPIRY_JOB, array( self::class, 'expire_jobs' ), 1 );
 	}
 
 	public static function rest(): void {
@@ -185,8 +194,58 @@ final class SchemaPart implements Part {
 		}
 	}
 
-	public static function forget_authors(): void {
-		delete_metadata( 'post', 0, Graph::AUTHOR_CACHE, '', true );
+	/**
+	 * A saved profile (also of a shop customer) matters only when what is stored for the posts changed: the
+	 * name, or the address of the author page (nicename; url as the shown website).
+	 *
+	 * @param int         $user_id User id.
+	 * @param object|null $old     User before the change.
+	 */
+	public static function profile_updated( $user_id, $old = null ): void {
+		$user = get_userdata( (int) $user_id );
+		if ( ! $user ) {
+			return;
+		}
+		if ( $old ) {
+			$changed = false;
+			foreach ( array( 'display_name', 'user_nicename', 'user_url' ) as $field ) {
+				$changed = $changed || (string) ( $old->$field ?? '' ) !== (string) ( $user->$field ?? '' );
+			}
+			if ( ! $changed ) {
+				return;
+			}
+		}
+		self::refresh_author( array( 'id' => (int) $user_id ) );
+	}
+
+	/**
+	 * Store the author again on their posts, so that public pages never have to look the user up. The first
+	 * batch runs at once, the rest through the queue.
+	 *
+	 * @param array $payload id, cursor.
+	 */
+	public static function refresh_author( array $payload ): void {
+		$user_id = (int) ( $payload['id'] ?? 0 );
+		$data    = $user_id > 0 ? Graph::author_data( $user_id ) : null;
+		if ( ! $data ) {
+			return;
+		}
+		global $wpdb;
+		$ids = (array) $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = %s WHERE p.post_author = %d AND p.ID > %d ORDER BY p.ID LIMIT %d",
+				Graph::AUTHOR_CACHE,
+				$user_id,
+				(int) ( $payload['cursor'] ?? 0 ),
+				self::AUTHOR_BATCH
+			)
+		);
+		foreach ( $ids as $id ) {
+			update_metadata( 'post', (int) $id, Graph::AUTHOR_CACHE, wp_slash( $data ) );
+		}
+		if ( self::AUTHOR_BATCH === count( $ids ) ) {
+			Queue::push( self::AUTHOR_JOB, (string) $user_id, array( 'id' => $user_id, 'cursor' => (int) end( $ids ) ) );
+		}
 	}
 
 	public static function schedule_expiry_job(): void {

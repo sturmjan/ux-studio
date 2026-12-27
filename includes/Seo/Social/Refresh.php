@@ -43,6 +43,18 @@ final class Refresh {
 	private const BUDGET = 15;
 
 	public static function init(): void {
+		add_action( 'uxstudio_seo_settings_saved', array( self::class, 'on_settings' ), 20 );
+		add_filter( 'uxstudio_indexing_auto_steps', array( self::class, 'legacy_steps' ) );
+
+		Queue::handler( 'social_object', array( self::class, 'handle_object' ), 10 );
+		Queue::handler( 'social_send', array( self::class, 'handle_send' ), 1 );
+		Queue::handler( 'social_sweep', array( self::class, 'handle_sweep' ), 2 );
+		Queue::handler( 'og_cleanup', array( self::class, 'handle_cleanup' ), 1 );
+
+		// Changes of content are followed only while SEO is on.
+		if ( ! Config::enabled() ) {
+			return;
+		}
 		add_action( 'wp_after_insert_post', array( self::class, 'on_post' ), 30, 1 );
 		add_action( 'added_post_meta', array( self::class, 'on_thumbnail' ), 20, 3 );
 		add_action( 'updated_post_meta', array( self::class, 'on_thumbnail' ), 20, 3 );
@@ -55,14 +67,7 @@ final class Refresh {
 		foreach ( array( 'blogname', 'blogdescription', 'show_on_front', 'page_on_front' ) as $option ) {
 			add_action( 'update_option_' . $option, array( self::class, 'on_home' ) );
 		}
-		add_action( 'uxstudio_seo_settings_saved', array( self::class, 'on_settings' ), 20 );
 		add_action( 'uxstudio_media_replaced', array( self::class, 'on_media' ) );
-		add_filter( 'uxstudio_indexing_auto_steps', array( self::class, 'legacy_steps' ) );
-
-		Queue::handler( 'social_object', array( self::class, 'handle_object' ), 10 );
-		Queue::handler( 'social_send', array( self::class, 'handle_send' ), 1 );
-		Queue::handler( 'social_sweep', array( self::class, 'handle_sweep' ), 2 );
-		Queue::handler( 'og_cleanup', array( self::class, 'handle_cleanup' ), 1 );
 	}
 
 	/** Is the automatic refresh on? */

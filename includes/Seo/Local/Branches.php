@@ -51,10 +51,10 @@ final class Branches {
 		add_filter( 'uxstudio_seo_runtime', array( self::class, 'runtime' ), 10, 2 );
 		add_filter( 'uxstudio_seo_schema_local_business', array( self::class, 'schema' ), 20 );
 		add_action( 'rest_api_init', array( self::class, 'rest' ) );
-		foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
+		foreach ( Config::enabled() ? array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) : array() as $hook ) {
 			add_action( $hook, array( self::class, 'on_meta' ), 10, 3 );
 		}
-		foreach ( array( 'save_post', 'deleted_post', 'trashed_post' ) as $hook ) {
+		foreach ( Config::enabled() ? array( 'save_post', 'deleted_post', 'trashed_post' ) : array() as $hook ) {
 			add_action( $hook, array( self::class, 'on_post' ) );
 		}
 		add_action( 'uxstudio_seo_settings_saved', array( self::class, 'on_settings' ), 20 );
@@ -78,7 +78,7 @@ final class Branches {
 	}
 
 	public static function on_settings( string $section ): void {
-		if ( 'general' === $section ) {
+		if ( 'general' === $section && Config::enabled() ) {
 			self::compile();
 		}
 	}

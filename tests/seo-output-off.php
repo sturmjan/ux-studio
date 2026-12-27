@@ -27,6 +27,26 @@ $_SERVER['REQUEST_URI'] = '/';
 do_action( 'rest_api_init' ); // Outside REST and admin: boots no part.
 is_same( 'nothing from an internal rest_api_init on a public page', array(), $registered() );
 
+// Parts booted for the admin screen while SEO is off register no hook that writes content data.
+$writes = array( 'save_post', 'save_post_page', 'wp_after_insert_post', 'deleted_post', 'trashed_post', 'set_object_terms', 'created_term', 'edited_term', 'delete_term', 'created_category', 'edited_category', 'delete_category', 'profile_update', 'transition_post_status', 'added_post_meta', 'updated_post_meta', 'deleted_post_meta', 'wp_update_nav_menu', 'uxstudio_seo_indexed', 'uxstudio_seo_meta_updated', 'comment_post', 'woocommerce_process_product_meta' );
+$kept   = $GLOBALS['t']['hooks'];
+$GLOBALS['t']['hooks'] = array();
+foreach ( Parts::all() as $id => $part ) {
+	if ( Parts::available( $id ) && ! in_array( $id, array( 'breadcrumbs', 'editor', 'local' ), true ) ) {
+		$part['class']::boot();
+	}
+}
+\UxStudio\Seo\Local\Branches::boot();
+is_same( 'no write hook while off', array(), array_values( array_intersect( $writes, array_keys( $GLOBALS['t']['hooks'] ) ) ) );
+check( 'settings screens keep working', ! empty( $GLOBALS['t']['hooks']['uxstudio_seo_settings_schema'] ) );
+$GLOBALS['t']['hooks'] = $kept;
+
+// Without mbstring nothing but the settings screen is booted (checked before Bootstrap runs again).
+add_filter( 'uxstudio_seo_supported', static fn () => false );
+check( 'missing mbstring is reported', ! Bootstrap::supported() );
+$GLOBALS['t']['hooks']['uxstudio_seo_supported'] = array();
+check( 'mbstring here', Bootstrap::supported() );
+
 // Switched on: the public site gets the output hooks.
 Config::update( 'general', array( 'enabled' => true ) );
 Bootstrap::boot_parts();

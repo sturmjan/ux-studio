@@ -186,4 +186,29 @@ is_same( 'one closing script', 1, substr_count( $html, '</script>' ) );
 $json = trim( (string) preg_replace( '#^<script[^>]*>|</script>\s*$#', '', $html ) );
 check( 'valid JSON', null !== json_decode( $json, true ) );
 
+// Saved profiles: only a change of what is stored rewrites the posts of that author, in batches.
+$db = new class() extends stdClass {
+	public $posts = 'wp_posts', $postmeta = 'wp_postmeta', $prefix = 'wp_', $options = 'wp_options';
+	public array $ids = array(), $args = array(), $log = array();
+	public function prepare( $sql, ...$a ) { $this->args = $a; return $sql; }
+	public function get_col( $sql ) { $this->log[] = $sql; return array_slice( array_values( array_filter( $this->ids, fn ( $id ) => $id > $this->args[2] ) ), 0, $this->args[3] ); }
+	public function query( $sql ) { $this->log[] = $sql; return 1; }
+};
+$GLOBALS['wpdb'] = $db;
+$db->ids = array( 10, 11 );
+$stored  = static fn ( int $id ) => $GLOBALS['t']['meta']['post'][ $id ][ Graph::AUTHOR_CACHE ]['name'] ?? null;
+$old     = clone $GLOBALS['t']['users'][3];
+SchemaPart::profile_updated( 3, $old );
+is_same( 'unchanged profile: nothing read or written', array(), $db->log );
+$GLOBALS['t']['users'][3]->display_name = 'Jane Roe';
+SchemaPart::profile_updated( 3, $old );
+is_same( 'renamed: stored again, not just removed', array( 'Jane Roe', 'Jane Roe' ), array( $stored( 10 ), $stored( 11 ) ) );
+is_same( 'only posts of that author', 3, $db->args[1] );
+$db->ids = range( 100, 159 );
+$db->log = array();
+SchemaPart::refresh_author( array( 'id' => 3 ) );
+check( 'the rest goes through the queue', 'Jane Roe' === $stored( 149 ) && null === $stored( 150 ) && (bool) preg_grep( '/uxstudio_seo_queue/', $db->log ) );
+SchemaPart::refresh_author( array( 'id' => 3, 'cursor' => 149 ) );
+is_same( 'second batch', 'Jane Roe', $stored( 159 ) );
+
 done();

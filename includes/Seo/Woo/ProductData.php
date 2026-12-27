@@ -32,6 +32,10 @@ final class ProductData {
 	private static array $dirty = array();
 
 	public static function boot(): void {
+		Queue::handler( self::JOB, array( self::class, 'job' ), 1 );
+		if ( ! Config::enabled() ) {
+			return;
+		}
 		foreach ( array( 'woocommerce_new_product', 'woocommerce_update_product', 'woocommerce_new_product_variation', 'woocommerce_update_product_variation' ) as $hook ) {
 			add_action( $hook, array( self::class, 'touch' ) );
 		}
@@ -40,7 +44,6 @@ final class ProductData {
 		add_action( 'comment_post', array( self::class, 'on_comment' ), 99 );
 		add_action( 'edit_comment', array( self::class, 'on_comment' ), 99 );
 		add_action( 'wp_set_comment_status', array( self::class, 'on_comment' ), 99 );
-		Queue::handler( self::JOB, array( self::class, 'job' ), 1 );
 	}
 
 	/** Remember a product (or the parent of a variation) for the end of the request. */

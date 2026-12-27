@@ -8,6 +8,7 @@
 namespace UxStudio\Seo\Compat;
 
 use UxStudio\Seo\Coexist;
+use UxStudio\Seo\Config;
 use UxStudio\Seo\Part;
 
 defined( 'ABSPATH' ) || exit;
@@ -28,7 +29,9 @@ final class CompatPart implements Part {
 		add_action( 'template_redirect', array( SitemapRedirects::class, 'maybe' ), 20 );
 		add_filter( 'uxstudio_seo_schema_graph', array( Blocks::class, 'schema_graph' ), 20, 2 );
 		add_action( 'rest_api_init', array( BlockConverter::class, 'register_routes' ) );
-		add_action( 'admin_init', array( SwitchState::class, 'apply_deferred' ) );
+		if ( Config::enabled() ) {
+			add_action( 'admin_init', array( SwitchState::class, 'apply_deferred' ) );
+		}
 	}
 
 	/** Declare the stand-ins when a public page is being rendered, never anywhere a plugin can be activated. */

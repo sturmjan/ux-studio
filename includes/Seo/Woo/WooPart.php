@@ -64,8 +64,10 @@ final class WooPart implements Part {
 		add_filter( 'uxstudio_seo_breadcrumbs', array( self::class, 'breadcrumbs' ), 10, 2 );
 		add_filter( 'uxstudio_seo_brand_taxonomies', array( self::class, 'brand_taxonomies' ) );
 		add_action( 'uxstudio_seo_settings_saved', array( self::class, 'settings_saved' ), 30 );
-		add_action( 'uxstudio_seo_meta_updated', array( self::class, 'shop_changed' ), 30, 2 );
-		add_action( 'save_post_page', array( self::class, 'page_saved' ), 30 );
+		if ( Config::enabled() ) {
+			add_action( 'uxstudio_seo_meta_updated', array( self::class, 'shop_changed' ), 30, 2 );
+			add_action( 'save_post_page', array( self::class, 'page_saved' ), 30 );
+		}
 	}
 
 	public static function rest(): void {

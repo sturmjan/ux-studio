@@ -31,9 +31,12 @@ final class NewsPart implements Part {
 		add_filter( 'uxstudio_seo_settings_schema', array( self::class, 'settings_schema' ), 10, 2 );
 		add_filter( 'uxstudio_seo_runtime', array( self::class, 'runtime' ), 10, 2 );
 		add_filter( 'uxstudio_seo_sitemaps', array( self::class, 'sitemaps' ) );
+		add_action( 'uxstudio_seo_settings_saved', array( self::class, 'on_settings' ), 30 );
+		if ( ! Config::enabled() ) {
+			return;
+		}
 		add_action( 'transition_post_status', array( self::class, 'on_status' ), 30, 3 );
 		add_action( 'uxstudio_seo_meta_updated', array( self::class, 'invalidate' ), 40, 0 );
-		add_action( 'uxstudio_seo_settings_saved', array( self::class, 'on_settings' ), 30 );
 		add_action( self::CRON, array( self::class, 'expire' ) );
 		if ( is_admin() && ! wp_next_scheduled( self::CRON ) ) {
 			wp_schedule_event( time() + 3600, 'hourly', self::CRON );

@@ -30,7 +30,9 @@ final class VideoPart implements Part {
 	private const PER_FILE  = 500;
 
 	public static function boot(): void {
-		add_action( 'wp_after_insert_post', array( self::class, 'on_save' ), 20, 2 );
+		if ( Config::enabled() ) {
+			add_action( 'wp_after_insert_post', array( self::class, 'on_save' ), 20, 2 );
+		}
 		add_filter( 'uxstudio_seo_schema_graph', array( self::class, 'graph' ), 20, 2 );
 		add_filter( 'uxstudio_seo_sitemaps', array( self::class, 'sitemaps' ) );
 		add_action( 'rest_api_init', array( self::class, 'rest' ) );
