@@ -105,6 +105,35 @@ foreach ( array( 'ai' => 'ai', 'rule' => 'rule', 'import' => 'manual', '' => 'ma
 }
 $GLOBALS['t']['hooks']['uxstudio_seo_rest_patch'] = array();
 
+// REST: unsaved templates filled with a real page (settings screens), for administrators only.
+function get_posts( $args ) { $out = array(); foreach ( $GLOBALS['t']['posts'] as $p ) { if ( $args['post_type'] === $p->post_type ) { $out[] = $p; } } return array_slice( $out, 0, $args['numberposts'] ); }
+function get_taxonomy( $name ) { return 'category' === $name ? (object) array( 'name' => $name, 'public' => true ) : false; }
+function get_site_icon_url( $size = 512 ) { return ''; }
+function get_month_link( $y, $m ) { return "https://example.test/{$y}/{$m}/"; }
+function get_search_link( $q ) { return 'https://example.test/?s=' . rawurlencode( $q ); }
+$GLOBALS['t']['uid'] = 3;
+$templates = static fn ( string $type, string $subtype, array $values ) => new WP_REST_Request( array(), array( 'type' => $type, 'subtype' => $subtype, 'templates' => $values ) );
+$GLOBALS['t']['caps'] = array( array( 'edit_post', 10 ) );
+check( 'templates need manage_options', ! $api->can_edit_object( $templates( 'pt', 'post', array() ) ) );
+check( 'also with an own object in the request', ! $api->can_edit_object( new WP_REST_Request( array(), array( 'type' => 'post', 'id' => 10, 'templates' => array() ) ) ) );
+$GLOBALS['t']['caps'] = array( array( 'manage_options' ) );
+check( 'administrator allowed', $api->can_edit_object( $templates( 'pt', 'post', array() ) ) );
+$before = $GLOBALS['t']['meta']['post'][10];
+$out    = $api->resolve( $templates( 'pt', 'post', array( 'title' => 'Read <b>%title%</b> %date% %sep% %sitename%', 'description' => '', 'og_title' => 'Share %title%', 'og_description' => array( 'x' ) ) ) );
+$out    = $out->data['data'];
+check( 'sample used', '' !== $out['sample'] && str_contains( $out['title'], $out['sample'] ) );
+check( 'markup stripped, variables kept', ! str_contains( $out['title'], '<' ) && ! str_contains( $out['title'], '%' ) && str_starts_with( $out['title'], 'Read ' ) );
+is_same( 'social title from its template', 'Share ' . $out['sample'], $out['og_title'] );
+is_same( 'own texts of the sample ignored', array( 'title' => false, 'description' => false ), $out['own'] );
+is_same( 'nothing written', $before, $GLOBALS['t']['meta']['post'][10] );
+foreach ( array( array( 'post', '' ), array( 'pt', 'nothing' ), array( 'tax', 'nothing' ), array( 'home', 'x' ) ) as $bad ) {
+	check( 'refused: ' . implode( ' ', $bad ), $api->resolve( $templates( $bad[0], $bad[1], array() ) ) instanceof WP_Error );
+}
+foreach ( array( 'home', 'author', 'date', 'search', 'error404' ) as $kind ) {
+	check( 'preview of ' . $kind, '' !== $api->resolve( $templates( $kind, '', array() ) )->data['data']['title'] );
+}
+$GLOBALS['t']['caps'] = array( array( 'edit_post', 10 ) );
+
 // SeoManager keeps its API.
 SeoManager::save_meta( 10, array( 'seo_title' => 'By AI', 'seo_keywords' => 'x, y' ) );
 is_same( 'save_meta/get_meta', array( 'seo_title' => 'By AI', 'seo_description' => 'From the old panel', 'seo_keywords' => 'x, y' ), SeoManager::get_meta( 10 ) );

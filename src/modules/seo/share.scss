@@ -18,6 +18,17 @@
 		border-radius: var(--uxs-radius);
 	}
 
+	&__previews {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: var(--uxs-sp-4);
+		max-width: 100%;
+		overflow-x: auto;
+
+		> * { flex: 1 1 320px; min-width: 0; margin: 0; }
+	}
+
 	&__check.is-warning { color: var(--uxs-warning); }
 	&__check.is-error { color: var(--uxs-danger, #b91c1c); }
 

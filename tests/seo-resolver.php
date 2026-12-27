@@ -80,6 +80,12 @@ is_same( 'archive', 'Books | Acme & Co', ( new Resolver( Context::for_archive( '
 is_same( 'archive canonical', 'https://example.test/books/', ( new Resolver( Context::for_archive( 'book' ) ) )->canonical() );
 is_same( 'other prints nothing', '', ( new Resolver( new Context( 'other' ) ) )->title() );
 
+// Unsaved templates.
+$entry = array( 'title' => 'Preview %title%', 'description' => 'About %title%' ) + Config::template( 'pt', 'post' );
+is_same( 'preview of a sample ignores its own texts', array( 'Preview Hello world!', 'About Hello world' ), array( Resolver::preview( Context::for_post( 10 ), $entry, false )->title(), Resolver::preview( Context::for_post( 10 ), $entry, false )->description() ) );
+is_same( 'own texts win when the page prints them', 'Own description', Resolver::preview( Context::for_post( 10 ), $entry, true )->description() );
+is_same( 'empty template: the default', 'Hello world | Acme & Co!', Resolver::preview( Context::for_post( 10 ), array( 'title' => '' ) + $entry, false )->title() );
+
 // Translated front pages and "index.php" permalinks.
 $translated = new Resolver( new Context( 'home', 10, 'page', 1, $GLOBALS['t']['posts'][10] ) );
 is_same( 'static front page: its own address', 'https://example.test/10/', $translated->permalink() );

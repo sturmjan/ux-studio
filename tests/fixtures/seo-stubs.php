@@ -110,7 +110,7 @@ function get_the_date( $f, $post ) { return gmdate( $f ?: 'j. n. Y', strtotime( 
 function get_the_modified_date( $f, $post ) { return gmdate( $f ?: 'j. n. Y', strtotime( $post->post_modified_gmt . ' UTC' ) ); }
 function get_the_author_meta( $k, $id ) { $u = get_userdata( $id ); return $u ? $u->$k : ''; }
 function get_post_thumbnail_id( $p ) { return (int) get_post_meta( $p->ID, '_thumbnail_id', true ); }
-function get_post_type_object( $t ) { return in_array( $t, array( 'post', 'page', 'book' ), true ) ? (object) array( 'name' => $t, 'labels' => (object) array( 'name' => ucfirst( $t ) . 's', 'singular_name' => ucfirst( $t ) ) ) : null; }
+function get_post_type_object( $t ) { return in_array( $t, array( 'post', 'page', 'book' ), true ) ? (object) array( 'name' => $t, 'public' => true, 'labels' => (object) array( 'name' => ucfirst( $t ) . 's', 'singular_name' => ucfirst( $t ) ) ) : null; }
 function get_post_type_archive_link( $t ) { return 'https://example.test/' . $t . 's/'; }
 function is_post_type_viewable( $t ) { return true; }
 function is_taxonomy_viewable( $t ) { return true; }
