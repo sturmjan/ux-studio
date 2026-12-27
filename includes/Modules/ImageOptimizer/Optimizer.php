@@ -191,7 +191,8 @@ final class Optimizer {
 		$qualities  = array(
 			'jpeg' => $this->clamp_quality( $opts['jpeg_quality'] ?? $quality, $quality ),
 			'webp' => $this->clamp_quality( $opts['webp_quality'] ?? $quality, $quality ),
-			'avif' => $this->clamp_quality( $opts['avif_quality'] ?? $quality, $quality ),
+			// The same number means a much finer picture in AVIF (and a bigger file than WebP).
+			'avif' => $this->clamp_quality( $opts['avif_quality'] ?? 0, max( 1, $quality - 20 ) ),
 		);
 
 		// AVIF is best-effort: only attempt when the runtime can actually encode it.
@@ -710,6 +711,18 @@ final class Optimizer {
 			update_post_meta( $attachment_id, ForeignOptimizers::META, 'none' );
 		}
 		update_post_meta( $attachment_id, MediaLibrary::META_FILESIZE, (int) filesize( $target ) );
+		if ( $own_backup ) {
+			// The backup stays on disk: remember that it is ours (so it goes away with the attachment),
+			// and what the files look like now (so a later replacement is noticed).
+			update_post_meta( $attachment_id, self::META_HAS_BACKUP, 1 );
+			update_post_meta( $attachment_id, self::META_FINGERPRINT, (string) md5_file( $target ) );
+			$fresh  = wp_get_attachment_metadata( $attachment_id );
+			$prints = array();
+			foreach ( $this->thumbnail_files( $target, is_array( $fresh ) ? $fresh : array() ) as $file ) {
+				$prints[ wp_basename( $file ) ] = (string) md5_file( $file );
+			}
+			update_post_meta( $attachment_id, self::META_THUMB_PRINTS, $prints );
+		}
 
 		return array( 'attachment_id' => $attachment_id, 'restored' => true );
 	}

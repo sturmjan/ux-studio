@@ -20839,11 +20839,11 @@ msgid "Leave 0 unless you have a reason to compress WebP differently."
 msgstr ""
 
 #: includes/Modules/ImageOptimizer/help.php:28
-msgid "Compression strength for the [[AVIF]] copies only. With 0 the general quality is used."
+msgid "Compression strength for the [[AVIF]] copies only. With 0 the general quality minus 20 is used."
 msgstr ""
 
 #: includes/Modules/ImageOptimizer/help.php:29
-msgid "AVIF looks the same as JPEG at a lower number, so a value around 60 to 70 is often enough and gives much smaller files."
+msgid "AVIF looks the same as WebP or JPEG at a lower number, so the automatic value gives smaller files without a visible loss."
 msgstr ""
 
 #: includes/Modules/ImageOptimizer/help.php:30
@@ -21190,7 +21190,7 @@ msgid "AVIF quality"
 msgstr ""
 
 #: includes/Modules/ImageOptimizer/Module.php:234
-msgid "1-100. 0 = use the general Quality. AVIF reaches the same look at a lower number than JPEG."
+msgid "1-100. 0 = general Quality minus 20, which looks about the same in AVIF."
 msgstr ""
 
 #: includes/Modules/ImageOptimizer/Module.php:240
@@ -40690,4 +40690,8 @@ msgstr ""
 
 #: includes/Modules/PostGallery/assets/js/post-gallery-admin.js:27
 msgid "Add to gallery"
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php
+msgid "This image is being processed right now. Try again in a moment."
 msgstr ""

@@ -231,7 +231,7 @@ final class Module extends BaseModule {
 				'key'     => 'avif_quality',
 				'type'    => 'number',
 				'label'   => __( 'AVIF quality', 'ux-studio' ),
-				'help'    => __( '1-100. 0 = use the general Quality. AVIF reaches the same look at a lower number than JPEG.', 'ux-studio' ),
+				'help'    => __( '1-100. 0 = general Quality minus 20, which looks about the same in AVIF.', 'ux-studio' ),
 				'default' => 0,
 			),
 			array(
@@ -452,7 +452,11 @@ final class Module extends BaseModule {
 		$general = $this->general_quality();
 		$resize  = (bool) $this->setting( 'enable_resize', 'enable_resize', true );
 
-		$result = $this->optimizer->optimize(
+		if ( ! $this->claim( $attachment_id ) ) {
+			return $this->busy_error();
+		}
+		try {
+			$result = $this->optimizer->optimize(
 			$attachment_id,
 			$general,
 			(bool) $this->setting( 'convert_to_webp', 'enable_webp', true ),
@@ -470,13 +474,41 @@ final class Module extends BaseModule {
 				'thumbs_only'     => $thumbs_only,
 				'backup'          => null === $backup ? (bool) $this->settings->get( 'backup_originals', true ) : $backup,
 			)
-		);
+			);
+		} finally {
+			$this->release( $attachment_id );
+		}
 
 		if ( ! is_wp_error( $result ) ) {
 			ActivityLog::log( 'image-optimizer', 'optimize', 'attachment', $attachment_id );
 		}
 
 		return $result;
+	}
+
+	/**
+	 * One process per image: two encoders writing the same files mix their results.
+	 * A claim older than LOCK_TIME belongs to a dead request.
+	 *
+	 * @param int $attachment_id Attachment post id.
+	 */
+	private function claim( int $attachment_id ): bool {
+		$key   = self::LOCK_OPTION . '_' . $attachment_id;
+		$since = (int) get_option( $key, 0 );
+		if ( $since > 0 && time() - $since < self::LOCK_TIME ) {
+			return false;
+		}
+		delete_option( $key );
+
+		return add_option( $key, time(), '', false );
+	}
+
+	private function release( int $attachment_id ): void {
+		delete_option( self::LOCK_OPTION . '_' . $attachment_id );
+	}
+
+	private function busy_error(): \WP_Error {
+		return new \WP_Error( 'uxstudio_busy', __( 'This image is being processed right now. Try again in a moment.', 'ux-studio' ), array( 'status' => 409 ) );
 	}
 
 	/**
@@ -533,7 +565,14 @@ final class Module extends BaseModule {
 	 * @param int $attachment_id Attachment post id.
 	 */
 	public function restore( int $attachment_id ) {
-		$result = $this->optimizer->restore( $attachment_id );
+		if ( ! $this->claim( $attachment_id ) ) {
+			return $this->busy_error();
+		}
+		try {
+			$result = $this->optimizer->restore( $attachment_id );
+		} finally {
+			$this->release( $attachment_id );
+		}
 
 		if ( ! is_wp_error( $result ) ) {
 			ActivityLog::log( 'image-optimizer', 'restore', 'attachment', $attachment_id );
@@ -763,6 +802,9 @@ final class Module extends BaseModule {
 			return false;
 		}
 		if ( is_wp_error( $result ) ) {
+			if ( 'uxstudio_busy' === $result->get_error_code() ) {
+				return true;
+			}
 			$this->record_error( $attachment_id, $result->get_error_message() );
 			return false;
 		}

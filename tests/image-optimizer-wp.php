@@ -20,6 +20,8 @@ use UxStudio\Modules\ImageOptimizer\PictureDelivery;
 use UxStudio\Modules\ImageOptimizer\UnusedScanner;
 
 require_once ABSPATH . 'wp-admin/includes/image.php';
+// The test drives the optimizer itself, whatever the site has set for new uploads.
+remove_all_filters( 'wp_generate_attachment_metadata', 20 );
 
 $failed = 0;
 $ok     = static function ( string $name, $condition, $info = '' ) use ( &$failed ) {
@@ -114,6 +116,22 @@ $meta = wp_get_attachment_metadata( $c );
 $ok( 'restore brings the original back', md5_file( $dir . '/uxt-restore.jpg' ) === $original );
 $ok( 'restore updates the metadata', 900 === (int) $meta['width'], $meta['width'] );
 $ok( 'restore removes the copies', null === Files::find_copy( $dir . '/uxt-restore.jpg', 'webp' ) );
+
+// ---- backups made by the previous version ("-original") -----------------------------------------------------
+$z = $jpeg( 'uxt-legacy.jpg', 900, 600, 97, 41 );
+copy( $dir . '/uxt-legacy.jpg', $dir . '/uxt-legacy-original.jpg' );
+update_post_meta( $z, Optimizer::META_OPTIMIZED_SIZE, 1 );
+$optimizer->restore( $z );
+wp_delete_attachment( $z, true );
+$ok( 'an old backup goes away with the attachment, also after restore', ! is_file( $dir . '/uxt-legacy-original.jpg' ) );
+
+$y = $jpeg( 'uxt-again.jpg', 900, 600, 97, 42 );
+$run( $y );
+$optimizer->restore( $y );
+imagejpeg( $picture( 500, 500, 43 ), $dir . '/uxt-again.jpg', 97 );
+$run( $y );
+$size = getimagesize( $dir . '/uxt-again.jpg' );
+$ok( 'replaced after restore: the new image wins', 500 === $size[0], $size[0] );
 
 // ---- a real "-original" upload is not a backup ------------------------------------------------------
 $real = $jpeg( 'uxt-own-original.jpg', 300, 200, 90, 11 );

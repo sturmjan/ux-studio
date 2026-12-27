@@ -15210,8 +15210,8 @@ msgid "AVIF quality"
 msgstr "Kvalita AVIF"
 
 #: includes/Modules/ImageOptimizer/Module.php:131
-msgid "1-100. 0 = use the general Quality. AVIF reaches the same look at a lower number than JPEG."
-msgstr "1-100. 0 = použít obecnou kvalitu. AVIF dosáhne stejného vzhledu s nižším číslem než JPEG."
+msgid "1-100. 0 = general Quality minus 20, which looks about the same in AVIF."
+msgstr "1-100. 0 = obecná Kvalita minus 20, což v AVIF vypadá přibližně stejně."
 
 #: includes/Modules/ImageOptimizer/Module.php:144
 msgid "Max height (px)"
@@ -34478,12 +34478,12 @@ msgid "Leave 0 unless you have a reason to compress WebP differently."
 msgstr "Nech 0, pokud nemáš důvod komprimovat WebP jinak."
 
 #: includes/Modules/ImageOptimizer/help.php:28
-msgid "Compression strength for the [[AVIF]] copies only. With 0 the general quality is used."
-msgstr "Síla komprese jen pro kopie [[AVIF]]. S hodnotou 0 se použije obecná kvalita."
+msgid "Compression strength for the [[AVIF]] copies only. With 0 the general quality minus 20 is used."
+msgstr "Síla komprese jen pro kopie [[AVIF]]. Při 0 se použije obecná kvalita minus 20."
 
 #: includes/Modules/ImageOptimizer/help.php:29
-msgid "AVIF looks the same as JPEG at a lower number, so a value around 60 to 70 is often enough and gives much smaller files."
-msgstr "AVIF vypadá stejně jako JPEG při nižším čísle, takže často stačí hodnota kolem 60 až 70 a soubory jsou mnohem menší."
+msgid "AVIF looks the same as WebP or JPEG at a lower number, so the automatic value gives smaller files without a visible loss."
+msgstr "AVIF vypadá stejně jako WebP nebo JPEG při nižším čísle, takže automatická hodnota dává menší soubory bez viditelné ztráty."
 
 #: includes/Modules/ImageOptimizer/help.php:30
 msgid "Leave 0 unless you have a reason to compress AVIF differently."
@@ -42053,3 +42053,7 @@ msgstr "Spustit"
 #: build/78.6791247720460955e29a.js:1
 msgid "Not processed:"
 msgstr "Nezpracováno:"
+
+#: includes/Modules/ImageOptimizer/Module.php
+msgid "This image is being processed right now. Try again in a moment."
+msgstr "Tento obrázek se právě zpracovává. Zkuste to za chvíli."

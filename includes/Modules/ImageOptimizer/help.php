@@ -25,8 +25,8 @@ return array(
 		'off'    => __( 'Leave 0 unless you have a reason to compress WebP differently.', 'ux-studio' ),
 	),
 	'avif_quality'       => array(
-		'does'   => __( 'Compression strength for the [[AVIF]] copies only. With 0 the general quality is used.', 'ux-studio' ),
-		'effect' => __( 'AVIF looks the same as JPEG at a lower number, so a value around 60 to 70 is often enough and gives much smaller files.', 'ux-studio' ),
+		'does'   => __( 'Compression strength for the [[AVIF]] copies only. With 0 the general quality minus 20 is used.', 'ux-studio' ),
+		'effect' => __( 'AVIF looks the same as WebP or JPEG at a lower number, so the automatic value gives smaller files without a visible loss.', 'ux-studio' ),
 		'off'    => __( 'Leave 0 unless you have a reason to compress AVIF differently.', 'ux-studio' ),
 	),
 	'max_width'          => array(
