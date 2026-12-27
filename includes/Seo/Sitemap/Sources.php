@@ -8,6 +8,7 @@
 namespace UxStudio\Seo\Sitemap;
 
 use UxStudio\Seo\Config;
+use UxStudio\Seo\Meta;
 use UxStudio\Seo\Parts;
 
 defined( 'ABSPATH' ) || exit;
@@ -33,23 +34,39 @@ final class Sources {
 		$out      = array();
 		$excluded = (array) Config::get( 'sitemap.excluded_types', array() );
 		foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $type ) {
-			if ( 'attachment' !== $type->name && ! in_array( $type->name, $excluded, true ) && ! self::type_hidden( 'pt', $type->name ) ) {
-				$out[ $type->name ] = array(
-					'kind'    => 'post',
-					'subtype' => $type->name,
-					'label'   => (string) $type->labels->name,
-				);
+			if ( 'attachment' === $type->name || in_array( $type->name, $excluded, true ) ) {
+				continue;
 			}
+			$source = array(
+				'kind'    => 'post',
+				'subtype' => $type->name,
+				'label'   => (string) $type->labels->name,
+			);
+			if ( self::type_hidden( 'pt', $type->name ) ) {
+				$source['forced_only'] = true;
+				if ( ! self::has_forced( $source ) ) {
+					continue;
+				}
+			}
+			$out[ $type->name ] = $source;
 		}
 		$excluded = (array) Config::get( 'sitemap.excluded_taxonomies', array() );
 		foreach ( get_taxonomies( array( 'public' => true ), 'objects' ) as $taxonomy ) {
-			if ( 'post_format' !== $taxonomy->name && ! isset( $out[ $taxonomy->name ] ) && ! in_array( $taxonomy->name, $excluded, true ) && ! self::type_hidden( 'tax', $taxonomy->name ) ) {
-				$out[ $taxonomy->name ] = array(
-					'kind'    => 'term',
-					'subtype' => $taxonomy->name,
-					'label'   => (string) $taxonomy->labels->name,
-				);
+			if ( 'post_format' === $taxonomy->name || isset( $out[ $taxonomy->name ] ) || in_array( $taxonomy->name, $excluded, true ) ) {
+				continue;
 			}
+			$source = array(
+				'kind'    => 'term',
+				'subtype' => $taxonomy->name,
+				'label'   => (string) $taxonomy->labels->name,
+			);
+			if ( self::type_hidden( 'tax', $taxonomy->name ) ) {
+				$source['forced_only'] = true;
+				if ( ! self::has_forced( $source ) ) {
+					continue;
+				}
+			}
+			$out[ $taxonomy->name ] = $source;
 		}
 		if ( self::authors_on() ) {
 			$out['author'] = array(
@@ -62,7 +79,8 @@ final class Sources {
 		/**
 		 * Other parts add their sitemaps: name => { count: callable(): int, entries: callable( int $page, int
 		 * $per_page ): array, per_page?: int, lastmod?: callable( int $page ): string, namespaces?: array,
-		 * document?: callable( int $page ): string (whole XML instead of entries) }.
+		 * document?: callable( int $page ): string (whole XML instead of entries), ids?: callable( int $after, int
+		 * $limit ): int[] (keyset paging: `entries` then gets the ID to start after instead of the page number) }.
 		 *
 		 * @param array $sitemaps name => definition.
 		 */
@@ -89,6 +107,25 @@ final class Sources {
 		return false === ( $own ?? Config::get( 'titles.robots_default', array() )['index'] ?? null );
 	}
 
+	/** Is at least one item of a hidden type set to be indexed? */
+	private static function has_forced( array $source ): bool {
+		global $wpdb;
+		$query = self::query( $source );
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- built by query() from literals.
+		return null !== $wpdb->get_var( $wpdb->prepare( "SELECT {$query['id']} FROM {$query['sql']} LIMIT %d", array_merge( $query['args'], array( 1 ) ) ) );
+	}
+
+	/**
+	 * Items of a type whose template says noindex are listed only when set to "index" one by one. The object's own
+	 * data decides: the index may still hold the flags of the previous template.
+	 */
+	private static function forced( string $table, string $key, string $column, array &$args ): string {
+		global $wpdb;
+		$args[] = Meta::KEY;
+		$args[] = '%' . $wpdb->esc_like( 's:5:"index";b:1;' ) . '%';
+		return " AND EXISTS (SELECT 1 FROM {$table} f WHERE f.{$key} = {$column} AND f.meta_key = %s AND f.meta_value LIKE %s)";
+	}
+
 	/**
 	 * Ids written by the user as "3, 7, 12".
 	 *
@@ -113,16 +150,22 @@ final class Sources {
 		if ( 'post' === $source['kind'] ) {
 			$sql    = "{$wpdb->posts} p LEFT JOIN {$index} i ON i.object_type = 'post' AND i.object_id = p.ID"
 				. " WHERE p.post_type = %s AND p.post_status = 'publish' AND p.post_password = ''"
-				. ' AND COALESCE(i.noindex, 0) = 0 AND COALESCE(i.canonical_other, 0) = 0';
+				. ( empty( $source['forced_only'] ) ? ' AND COALESCE(i.noindex, 0) = 0' : '' ) . ' AND COALESCE(i.canonical_other, 0) = 0';
 			$args[] = $source['subtype'];
+			if ( ! empty( $source['forced_only'] ) ) {
+				$sql .= self::forced( $wpdb->postmeta, 'post_id', 'p.ID', $args );
+			}
 			$sql   .= self::not_in( 'p.ID', self::ids( (string) Config::get( 'sitemap.exclude_posts', '' ) ), $args );
 			return array( 'sql' => $sql, 'args' => $args, 'id' => 'p.ID', 'modified' => 'p.post_modified_gmt' );
 		}
 
 		if ( 'term' === $source['kind'] ) {
 			$sql    = "{$wpdb->term_taxonomy} tt LEFT JOIN {$index} i ON i.object_type = 'term' AND i.object_id = tt.term_id"
-				. ' WHERE tt.taxonomy = %s AND COALESCE(i.noindex, 0) = 0 AND COALESCE(i.canonical_other, 0) = 0';
+				. ' WHERE tt.taxonomy = %s' . ( empty( $source['forced_only'] ) ? ' AND COALESCE(i.noindex, 0) = 0' : '' ) . ' AND COALESCE(i.canonical_other, 0) = 0';
 			$args[] = $source['subtype'];
+			if ( ! empty( $source['forced_only'] ) ) {
+				$sql .= self::forced( $wpdb->termmeta, 'term_id', 'tt.term_id', $args );
+			}
 			if ( ! Config::get( 'sitemap.empty_terms', false ) ) {
 				$sql .= ' AND tt.count > 0';
 			}

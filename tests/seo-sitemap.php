@@ -29,13 +29,16 @@ function get_object_taxonomies( $t ) { return array(); }
 
 /** Answers the two sitemap queries from a list of published IDs. */
 final class Sitemap_Wpdb {
-	public $prefix = 'wp_', $options = 'wp_options', $posts = 'wp_posts', $users = 'wp_users', $usermeta = 'wp_usermeta', $term_taxonomy = 'wp_term_taxonomy', $terms = 'wp_terms', $last_error = '';
+	public $prefix = 'wp_', $options = 'wp_options', $posts = 'wp_posts', $users = 'wp_users', $usermeta = 'wp_usermeta', $term_taxonomy = 'wp_term_taxonomy', $terms = 'wp_terms', $postmeta = 'wp_postmeta', $termmeta = 'wp_termmeta', $last_error = '';
+	/** IDs set to "index" one by one. */
+	public array $forced = array();
 	public array $ids = array( 'post' => array(), 'page' => array() );
 	public array $log = array();
 	public function prepare( $sql, ...$args ) { $args = 1 === count( $args ) && is_array( $args[0] ) ? $args[0] : $args; return $sql . ' -- ' . json_encode( $args ); }
 	public function query( $sql ) { $this->log[] = $sql; return 1; }
 	public function delete( $t, $w, $f = null ) { return 1; }
 	public function esc_like( $s ) { return addcslashes( $s, '_%\\' ); }
+	public function get_var( $sql ) { $this->log[] = $sql; return $this->forced ? $this->forced[0] : null; }
 	private function match( string $sql ): array {
 		list( $text, $json ) = explode( ' -- ', $sql );
 		$args  = json_decode( $json, true );
@@ -123,6 +126,13 @@ Config::update( 'sitemap', array( 'exclude_roles' => array( 'subscriber' ) ) );
 check( 'excluded roles', in_array( '%"subscriber"%', Sources::query( array( 'kind' => 'author' ) )['args'], true ) );
 Config::update( 'titles', array( 'pt' => array( 'page' => array( 'robots' => array( 'index' => false ) ) ) ) );
 check( 'a noindex type has no sitemap', ! isset( Sources::all()['page'] ) );
+$db->forced = array( 9 );
+$forced     = Sources::all()['page'] ?? array();
+check( 'an item forced to index brings its type back', ! empty( $forced['forced_only'] ) );
+$q = Sources::query( $forced );
+check( 'only forced items are listed', str_contains( $q['sql'], 'EXISTS (SELECT 1 FROM wp_postmeta' ) && ! str_contains( $q['sql'], 'i.noindex' ) && in_array( '%s:5:"index";b:1;%', $q['args'], true ) );
+is_same( 'no extra addresses of a hidden type', array(), Generator::extras( $forced ) );
+$db->forced = array();
 Config::update( 'sitemap', array( 'excluded_types' => array( 'post' ) ) );
 check( 'excluded type', ! isset( Sources::all()['post'] ) );
 Config::update( 'sitemap', array( 'excluded_types' => array(), 'exclude_posts' => '' ) );

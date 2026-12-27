@@ -262,6 +262,7 @@ final class SitemapPart implements Part {
 	}
 
 	public static function on_meta( string $type, int $id ): void {
+		self::track_forced( $type, $id );
 		if ( 'post' === $type ) {
 			$post = get_post( $id );
 			if ( $post ) {
@@ -275,6 +276,19 @@ final class SitemapPart implements Part {
 		} else {
 			self::invalidate( 'author', $id );
 		}
+	}
+
+	/** A type hidden by its template appears or disappears with its first or last item set to "index". */
+	private static function track_forced( string $type, int $id ): void {
+		$object = 'post' === $type ? get_post( $id ) : ( 'term' === $type ? get_term( $id ) : null );
+		$name   = $object instanceof \WP_Term ? $object->taxonomy : (string) ( $object->post_type ?? '' );
+		if ( '' === $name || ! Sources::type_hidden( $object instanceof \WP_Term ? 'tax' : 'pt', $name ) ) {
+			return;
+		}
+		if ( isset( Store::manifest()[ $name ] ) !== isset( Sources::all()[ $name ] ) ) {
+			Store::remember( $name, null );
+		}
+		Store::delete( Store::file( 'index' ) );
 	}
 
 	/** Settings that change what is listed: drop everything, then build again in the background. */
