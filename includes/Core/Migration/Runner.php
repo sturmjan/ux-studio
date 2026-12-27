@@ -587,6 +587,10 @@ final class Runner {
 		foreach ( \UxStudio\Core\Modules::module_ids() as $module_id ) {
 			$by_option[ 'uxstudio_' . str_replace( '-', '_', $module_id ) ] = ActivationGuard::module_name( $module_id );
 		}
+		foreach ( array( 'uxstudio_seo', 'uxstudio_seo_runtime', 'uxstudio_seo_deferred', 'uxstudio_seo_compat' ) as $name ) {
+			$by_option[ $name ] = ActivationGuard::module_name( 'ai-markdown' );
+		}
+		$by_option['uxstudio_redirects_state'] = ActivationGuard::module_name( 'redirects' );
 		$changed_settings = array();
 		foreach ( $drift['options'] as $name ) {
 			$changed_settings[ $by_option[ $name ] ?? $name ] = true;
