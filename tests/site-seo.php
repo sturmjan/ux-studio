@@ -46,7 +46,7 @@ Site::$options['wpseo-premium-redirects-base'] = array(
 	array( 'origin' => 'old', 'url' => 'new', 'type' => 301, 'format' => 'plain' ),
 	array( 'origin' => '^a/(.*)', 'url' => 'b', 'type' => 302, 'format' => 'regex' ),
 );
-foreach ( array( 1 => 'post', 2 => 'post', 3 => 'page', 4 => 'post' ) as $id => $type ) {
+foreach ( array( 1 => 'post', 2 => 'post', 3 => 'page', 4 => 'post', 5 => 'page', 6 => 'post' ) as $id => $type ) {
 	Site::$posts[ $id ] = new WP_Post( array( 'ID' => $id, 'post_type' => $type, 'post_title' => 'Entry ' . $id ) );
 }
 Site::$meta['post'][1] = array( '_yoast_wpseo_title' => '%%title%% %%sep%% akce 50 %', '_yoast_wpseo_metadesc' => 'Popis', '_yoast_wpseo_meta-robots-noindex' => '1', '_yoast_wpseo_linkdex' => '70' );
@@ -59,6 +59,7 @@ check( 'variables are filled in with the separator of the old plugin', 'Entry 1 
 check( 'no score, no source', ! isset( $x['rows']['post1']['score'], $x['rows']['post1']['source'] ) && ! isset( $x['rows']['post2']['source'] ) );
 check( 'own value wins', 'Own' === $x['rows']['post2']['title'] );
 check( 'a type hidden by its template hides its entries', false === ( $x['rows']['post3']['robots']['index'] ?? null ) );
+check( 'also those without any SEO data', array( 'robots' => array( 'index' => false ) ) === ( $x['rows']['post5'] ?? null ) && ! isset( $x['rows']['post6'] ), json_encode( $x['rows'] ) );
 check( 'data of UX1 Studio alone are exported', 'Only here' === ( $x['rows']['post4']['description'] ?? '' ) );
 check( 'values for the entry', array( 'title' => 'Entry 1 | akce 50 %', 'description' => 'Popis', 'noindex' => '1' ) === $x['seo']->of( 'post', 1 ), json_encode( $x['seo']->of( 'post', 1 ) ) );
 check( 'templates keep their variables', '%title% %sep% %sitename%' === ( $x['settings']['options']['uxstudio_seo']['titles']['pt']['post']['title'] ?? '' ) );

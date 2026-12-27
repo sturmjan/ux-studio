@@ -131,11 +131,42 @@ final class SiteSeo {
 			foreach ( $ids as $id ) {
 				$last = $id;
 				if ( ! isset( $seen[ $id ] ) ) {
+					$seen[ $id ] = true;
 					$this->object( $type, $id, array() );
 				}
 			}
 			$this->forget();
 		} while ( count( $ids ) === self::BATCH );
+		$this->hidden( $type, $seen );
+	}
+
+	/**
+	 * Entries without SEO data whose whole type is hidden from search engines: on the new site only the entry can say so.
+	 *
+	 * @param array<int, true> $seen Ids already written.
+	 */
+	private function hidden( string $type, array $seen ): void {
+		global $wpdb;
+		foreach ( (array) ( $this->settings['titles'][ 'post' === $type ? 'pt' : 'tax' ] ?? array() ) as $subtype => $template ) {
+			if ( false !== ( $template['robots']['index'] ?? null ) || 'attachment' === $subtype ) {
+				continue;
+			}
+			$last = 0;
+			do {
+				$sql = 'post' === $type
+					? "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status NOT IN ('trash','auto-draft','inherit') AND ID > %d ORDER BY ID LIMIT %d"
+					: "SELECT term_id FROM {$wpdb->term_taxonomy} WHERE taxonomy = %s AND term_id > %d ORDER BY term_id LIMIT %d";
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- one of the two fixed queries above.
+				$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( $sql, (string) $subtype, $last, self::BATCH ) ) );
+				foreach ( $ids as $id ) {
+					$last = $id;
+					if ( ! isset( $seen[ $id ] ) ) {
+						$this->object( $type, $id, array() );
+					}
+				}
+				$this->forget();
+			} while ( count( $ids ) === self::BATCH );
+		}
 	}
 
 	private function forget(): void {
