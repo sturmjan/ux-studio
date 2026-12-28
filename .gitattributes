@@ -1,0 +1,2 @@
+# Line ends inside the translated texts matter.
+/languages/*.l10n.php text eol=lf

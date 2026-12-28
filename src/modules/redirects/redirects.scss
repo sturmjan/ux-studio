@@ -1,0 +1,48 @@
+/* Redirects: bulk bar, offers, configuration export. Tokens only, so light and dark follow the theme. */
+#ux-studio-root {
+	.uxs-rd-bulk {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--uxs-sp-3);
+		margin-bottom: var(--uxs-sp-3);
+	}
+
+	.uxs-rd-note { color: var(--uxs-text-soft); }
+
+	.uxs-rd-offers {
+		margin-bottom: var(--uxs-sp-4);
+
+		ul { margin: var(--uxs-sp-3) 0 0; }
+
+		li {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--uxs-sp-3);
+		}
+	}
+
+	.uxs-rd-config {
+		width: 100%;
+		font-family: monospace;
+		font-size: var(--uxs-fs-s);
+		background: var(--uxs-surface);
+		color: var(--uxs-text);
+		border: 1px solid var(--uxs-border);
+		border-radius: var(--uxs-radius-s);
+		white-space: pre;
+	}
+
+	.uxs-rd-options input[type="text"],
+	.uxs-rd-options input[type="datetime-local"],
+	.uxs-rd-bulk input[type="text"] {
+		background: var(--uxs-surface);
+		color: var(--uxs-text);
+		border: 1px solid var(--uxs-border);
+		border-radius: var(--uxs-radius-s);
+		padding: var(--uxs-sp-2) var(--uxs-sp-3);
+		font-family: var(--uxs-font);
+		font-size: var(--uxs-fs);
+	}
+}

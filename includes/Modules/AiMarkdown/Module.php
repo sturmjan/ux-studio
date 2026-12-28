@@ -11,6 +11,7 @@ use UxStudio\Core\ClientIp;
 use UxStudio\Core\DB;
 use UxStudio\Core\Retention;
 use UxStudio\Modules\BaseModule;
+use UxStudio\Modules\IndexingNotice\Eligibility;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -27,8 +28,14 @@ final class Module extends BaseModule {
 	/** Periodic full regeneration (setting `auto_regenerate_interval`). */
 	private const AUTO_REGEN_HOOK = 'uxstudio_ai_markdown_auto_regenerate';
 
-	/** Cached /ai-sitemap.md body. */
-	private const SITEMAP_TRANSIENT = 'uxstudio_ai_markdown_sitemap';
+	/** Post meta of other SEO plugins that decides about noindex. */
+	private const NOINDEX_KEYS = array( 'rank_math_robots', '_yoast_wpseo_meta-robots-noindex' );
+
+	/** Newest posts in llms.txt when no per-type limit is set. */
+	private const LLMS_DEFAULT_LIMIT = 200;
+
+	/** Posts per type in the AI sitemap. */
+	private const SITEMAP_LIMIT = 500;
 
 	/**
 	 * Register hooks.
@@ -73,19 +80,17 @@ final class Module extends BaseModule {
 			}
 		);
 
+		\UxStudio\Seo\Bootstrap::boot( $this->settings );
+
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		add_action( 'template_redirect', array( $this, 'maybe_serve_markdown' ) );
 		add_action( 'parse_request', array( $this, 'maybe_serve_llms_txt' ) );
 		add_action( 'parse_request', array( $this, 'maybe_serve_ai_sitemap' ) );
-		add_action( 'save_post', array( $this, 'maybe_invalidate_cache' ), 10, 2 );
-
-		// Any content/term change makes the cached /ai-sitemap.md stale.
-		foreach ( array( 'save_post', 'deleted_post', 'created_term', 'edited_term', 'delete_term' ) as $hook ) {
-			add_action( $hook, array( $this, 'flush_sitemap' ) );
-		}
+		$this->register_freshness_hooks();
 
 		add_action( self::RETENTION_HOOK, array( $this, 'purge_log' ) );
 		add_action( self::RETENTION_HOOK, array( $this, 'warm_sitemap' ) );
+		add_action( self::RETENTION_HOOK, array( $this, 'warm_llms' ) );
 		Retention::ensure_scheduled( self::RETENTION_HOOK );
 
 		// Periodic full regeneration (setting `auto_regenerate_interval`, hours; 0 = off).
@@ -96,12 +101,36 @@ final class Module extends BaseModule {
 	}
 
 	/**
+	 * Keep the stored copies fresh: saves only mark them stale (nothing is generated in the saving request).
+	 */
+	private function register_freshness_hooks(): void {
+		add_action( 'save_post', array( $this, 'maybe_invalidate_cache' ), 10, 2 );
+		add_action( 'deleted_post', array( $this, 'on_deleted_post' ), 10, 2 );
+		foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
+			add_action( $hook, array( $this, 'on_meta_change' ), 10, 3 );
+		}
+		$flush = array( 'created_term', 'edited_term', 'delete_term', 'uxstudio_seo_meta_updated', 'uxstudio_seo_settings_saved' );
+		foreach ( array( 'uxstudio_ai_markdown', 'blogname', 'blogdescription', 'permalink_structure', 'home' ) as $option ) {
+			$flush[] = 'add_option_' . $option;
+			$flush[] = 'update_option_' . $option;
+		}
+		foreach ( $flush as $hook ) {
+			add_action( $hook, array( $this, 'flush_index' ) );
+		}
+		$regenerator = new Regenerator( $this );
+		add_action( Regenerator::BATCH_HOOK, array( $regenerator, 'cron_batch' ) );
+		add_action( Regenerator::STALE_HOOK, array( $regenerator, 'cron_stale' ) );
+	}
+
+	/**
 	 * Unschedule the log purge and auto-regeneration when the module is switched off.
 	 */
 	public function on_disable(): void {
 		Retention::unschedule( self::RETENTION_HOOK );
 		wp_clear_scheduled_hook( self::AUTO_REGEN_HOOK );
-		delete_transient( self::SITEMAP_TRANSIENT );
+		Regenerator::clear();
+		IndexCache::flush();
+		\UxStudio\Seo\Cron::unschedule();
 	}
 
 	/**
@@ -120,7 +149,7 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Cron callback: regenerate the whole site's markdown, then re-arm.
+	 * Cron callback: start (or continue) the regeneration of the whole site, then re-arm.
 	 */
 	public function cron_auto_regenerate(): void {
 		if ( $this->auto_interval() <= 0 ) {
@@ -201,6 +230,35 @@ final class Module extends BaseModule {
 				'label'   => __( 'Serve /llms.txt', 'ux-studio' ),
 				'help'    => __( 'Structured overview of the site for AI crawlers (llmstxt.org).', 'ux-studio' ),
 				'default' => true,
+			),
+			array(
+				'key'     => 'llms_post_types',
+				'type'    => 'multiselect',
+				'label'   => __( 'Post types in llms.txt', 'ux-studio' ),
+				'help'    => __( 'Nothing selected = every type that has a markdown version.', 'ux-studio' ),
+				'options' => $this->post_type_options(),
+				'default' => array(),
+			),
+			array(
+				'key'     => 'llms_limit',
+				'type'    => 'number',
+				'label'   => __( 'Items per post type in llms.txt', 'ux-studio' ),
+				'help'    => __( '0 = the 200 newest items of all types together.', 'ux-studio' ),
+				'default' => 0,
+			),
+			array(
+				'key'     => 'llms_text_before',
+				'type'    => 'textarea',
+				'label'   => __( 'llms.txt: text before the list', 'ux-studio' ),
+				'help'    => __( 'Markdown placed under the description.', 'ux-studio' ),
+				'default' => '',
+			),
+			array(
+				'key'     => 'llms_text_after',
+				'type'    => 'textarea',
+				'label'   => __( 'llms.txt: text after the list', 'ux-studio' ),
+				'help'    => __( 'Markdown placed at the end of the file.', 'ux-studio' ),
+				'default' => '',
 			),
 			array(
 				'key'     => 'enable_ai_sitemap',
@@ -335,11 +393,15 @@ final class Module extends BaseModule {
 			$input['exclude_ids'] = implode( ', ', array_filter( array_map( 'absint', explode( ',', (string) $input['exclude_ids'] ) ) ) );
 		}
 
+		if ( array_key_exists( 'llms_limit', $input ) ) {
+			$input['llms_limit'] = min( 2000, max( 0, (int) $input['llms_limit'] ) );
+		}
+
 		$old_interval = $this->auto_interval();
 		$values       = parent::save_settings( $input );
 
-		// Post types, taxonomies, exclusions... all change the sitemap.
-		$this->flush_sitemap();
+		// Post types, taxonomies, exclusions... all change llms.txt and the sitemap.
+		$this->flush_index();
 
 		if ( $this->auto_interval() !== $old_interval ) {
 			wp_clear_scheduled_hook( self::AUTO_REGEN_HOOK );
@@ -370,7 +432,7 @@ final class Module extends BaseModule {
 	 */
 	private function output_signature(): string {
 		$keys = array( 'include_meta_header', 'enable_woocommerce', 'show_price', 'show_currency', 'show_stock_status', 'show_product_categories', 'show_product_attributes' );
-		$sig  = '';
+		$sig  = '2'; // Version of the converter: a change regenerates the stored copies.
 		foreach ( $keys as $key ) {
 			$sig .= $this->flag( $key, true ) ? '1' : '0';
 		}
@@ -408,13 +470,14 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Post types that get a markdown version (public minus `excluded_post_types`).
+	 * Post types that get a markdown version (public and viewable, minus `excluded_post_types`).
 	 *
 	 * @return array<int, string>
 	 */
-	private function enabled_post_types(): array {
+	public function enabled_post_types(): array {
 		$excluded = (array) $this->settings->get( 'excluded_post_types', array( 'attachment' ) );
-		return array_values( array_diff( array_keys( $this->post_type_options() ), $excluded ) );
+		$types    = array_diff( array_keys( $this->post_type_options() ), $excluded );
+		return array_values( array_filter( $types, 'is_post_type_viewable' ) );
 	}
 
 	/**
@@ -479,20 +542,35 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Whether a post is eligible for markdown generation: published, not
-	 * password-protected (the markdown would bypass the password form) and
-	 * not an excluded post type.
+	 * Published, without password, of an enabled viewable type and not excluded by ID.
+	 * The markdown of anything else must never exist (it would bypass the password form).
 	 */
-	private function is_eligible( int $post_id ): bool {
+	private function is_publishable( \WP_Post $post ): bool {
+		return 'publish' === $post->post_status
+			&& '' === (string) $post->post_password
+			&& ! in_array( (int) $post->ID, $this->exclude_ids(), true )
+			&& in_array( $post->post_type, $this->enabled_post_types(), true );
+	}
+
+	/**
+	 * Whether a post gets a markdown version: publishable and not noindex.
+	 */
+	public function is_eligible( int $post_id ): bool {
 		$post = get_post( $post_id );
-		if ( ! $post || 'publish' !== $post->post_status || '' !== (string) $post->post_password ) {
+		if ( ! $post || ! $this->is_publishable( $post ) ) {
 			return false;
 		}
-		if ( in_array( $post_id, $this->exclude_ids(), true ) ) {
-			return false;
-		}
-		$excluded = (array) $this->settings->get( 'excluded_post_types', array( 'attachment' ) );
-		return ! in_array( $post->post_type, $excluded, true );
+		$noindex = Eligibility::meta_says_noindex(
+			get_post_meta( $post->ID, self::NOINDEX_KEYS[0], true ),
+			get_post_meta( $post->ID, self::NOINDEX_KEYS[1], true )
+		);
+		/**
+		 * Whether a published post may appear in llms.txt, the AI sitemap and as markdown.
+		 *
+		 * @param bool     $eligible False when the post is noindex.
+		 * @param \WP_Post $post     Post.
+		 */
+		return (bool) apply_filters( 'uxstudio_ai_markdown_eligible', ! $noindex, $post );
 	}
 
 	/**
@@ -503,7 +581,7 @@ final class Module extends BaseModule {
 	 */
 	public function get_cached( int $post_id ): ?array {
 		$post = get_post( $post_id );
-		if ( ! $post ) {
+		if ( ! $post || ! $this->is_eligible( $post_id ) ) {
 			return null;
 		}
 
@@ -668,13 +746,14 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Force-regenerate and store the markdown for one post.
+	 * Force-regenerate and store the markdown for one post. A post that is not eligible loses its copy.
 	 *
 	 * @return array{post_id:int,markdown:string,generated_at:string}|null
 	 */
 	public function regenerate( int $post_id ): ?array {
 		$post = get_post( $post_id );
-		if ( ! $post ) {
+		if ( ! $post || ! $this->is_eligible( $post_id ) ) {
+			$this->delete_cache( $post_id );
 			return null;
 		}
 
@@ -699,45 +778,22 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Regenerate markdown for every eligible published post.
+	 * Start or continue the regeneration of every eligible post; works for a few seconds, cron does the rest.
+	 *
+	 * @return array{running:bool,processed:int,regenerated:int,total:int}
 	 */
-	public function regenerate_all(): int {
-		$this->flush_sitemap();
-		$this->warm_sitemap();
-
-		$post_types = $this->enabled_post_types();
-		if ( empty( $post_types ) ) {
-			return 0;
-		}
-
-		$ids = get_posts(
-			array(
-				'post_type'      => array_values( $post_types ),
-				'post_status'    => 'publish',
-				'has_password'   => false,
-				'post__not_in'   => $this->exclude_ids(),
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-			)
-		);
-
-		$this->purge_ineligible_cache();
-
-		foreach ( $ids as $id ) {
-			$this->regenerate( (int) $id );
-		}
-
-		return count( $ids );
+	public function regenerate_all(): array {
+		return ( new Regenerator( $this ) )->run();
 	}
 
 	/**
 	 * Cache + log stats for the admin screen.
 	 *
-	 * @return array{cached_posts:int,log_entries_24h:int,llms_txt_url:string,ai_sitemap_url:string}
+	 * @return array{cached_posts:int,log_entries_24h:int,llms_txt_url:string,ai_sitemap_url:string,regeneration:array}
 	 */
 	public function get_stats(): array {
 		global $wpdb;
-		$cached = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}uxstudio_ai_markdown_cache" );
+		$cached = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}uxstudio_ai_markdown_cache WHERE markdown_content IS NOT NULL" );
 		$since  = gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS );
 		$log_24h = (int) $wpdb->get_var(
 			$wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}uxstudio_ai_markdown_log WHERE created_at >= %s", $since )
@@ -748,6 +804,7 @@ final class Module extends BaseModule {
 			// Empty = endpoint switched off.
 			'llms_txt_url'    => $this->flag( 'enable_llms_txt', true ) ? home_url( '/llms.txt' ) : '',
 			'ai_sitemap_url'  => $this->flag( 'enable_ai_sitemap', true ) ? home_url( '/ai-sitemap.md' ) : '',
+			'regeneration'    => Regenerator::progress(),
 		);
 	}
 
@@ -765,10 +822,10 @@ final class Module extends BaseModule {
 		$offset = max( 0, $offset );
 		$table  = $wpdb->prefix . 'uxstudio_ai_markdown_cache';
 
-		$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} c INNER JOIN {$wpdb->posts} p ON p.ID = c.post_id" );
+		$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} c INNER JOIN {$wpdb->posts} p ON p.ID = c.post_id WHERE c.markdown_content IS NOT NULL" );
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT c.post_id, c.generated_at, p.post_title FROM {$table} c INNER JOIN {$wpdb->posts} p ON p.ID = c.post_id ORDER BY c.generated_at DESC LIMIT %d OFFSET %d",
+				"SELECT c.post_id, c.generated_at, p.post_title FROM {$table} c INNER JOIN {$wpdb->posts} p ON p.ID = c.post_id WHERE c.markdown_content IS NOT NULL ORDER BY c.generated_at DESC LIMIT %d OFFSET %d",
 				$limit,
 				$offset
 			),
@@ -790,23 +847,47 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Invalidate/regenerate the cache when a post is saved (if enabled).
+	 * A post was saved: drop llms.txt / the sitemap and mark its copy stale. Nothing is generated here.
 	 *
 	 * @param int      $post_id Post id.
 	 * @param \WP_Post $post    Post object.
 	 */
 	public function maybe_invalidate_cache( int $post_id, \WP_Post $post ): void {
-		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
+		if ( 'auto-draft' === $post->post_status || wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) || ! is_post_type_viewable( $post->post_type ) ) {
 			return;
 		}
-		if ( ! (bool) $this->settings->get( 'auto_regenerate', true ) ) {
-			return;
-		}
-		if ( $this->is_eligible( $post_id ) ) {
-			$this->regenerate( $post_id );
+		$this->flush_index();
+		if ( $this->is_publishable( $post ) ) {
+			// Eligibility (noindex) is judged by the cron run: SEO meta is saved after this hook.
+			Regenerator::mark_stale( $post_id, $this->flag( 'auto_regenerate', true ) );
 		} else {
 			// E.g. the post just got a password or was unpublished - never keep a stale copy.
 			$this->delete_cache( $post_id );
+		}
+	}
+
+	/**
+	 * @param int           $post_id Deleted post id.
+	 * @param \WP_Post|null $post    Deleted post.
+	 */
+	public function on_deleted_post( int $post_id, $post = null ): void {
+		if ( $post instanceof \WP_Post && ! is_post_type_viewable( $post->post_type ) ) {
+			return;
+		}
+		$this->delete_cache( $post_id );
+		$this->flush_index();
+	}
+
+	/**
+	 * A noindex switch of Rank Math or Yoast changes what is listed.
+	 *
+	 * @param mixed  $meta_id   Unused (an array of ids when deleting).
+	 * @param int    $object_id Post id.
+	 * @param string $meta_key  Meta key.
+	 */
+	public function on_meta_change( $meta_id, $object_id, $meta_key ): void {
+		if ( in_array( $meta_key, self::NOINDEX_KEYS, true ) ) {
+			$this->flush_index();
 		}
 	}
 
@@ -816,19 +897,6 @@ final class Module extends BaseModule {
 	private function delete_cache( int $post_id ): void {
 		global $wpdb;
 		$wpdb->delete( "{$wpdb->prefix}uxstudio_ai_markdown_cache", array( 'post_id' => $post_id ), array( '%d' ) );
-	}
-
-	/**
-	 * Remove cached markdown of posts that are gone, unpublished or
-	 * password-protected (cached before protected posts were excluded).
-	 */
-	private function purge_ineligible_cache(): void {
-		global $wpdb;
-		$wpdb->query(
-			"DELETE c FROM {$wpdb->prefix}uxstudio_ai_markdown_cache c
-			 LEFT JOIN {$wpdb->posts} p ON p.ID = c.post_id
-			 WHERE p.ID IS NULL OR p.post_status <> 'publish' OR p.post_password <> ''"
-		);
 	}
 
 	/**
@@ -851,8 +919,27 @@ final class Module extends BaseModule {
 
 		nocache_headers();
 		header( 'Content-Type: text/markdown; charset=utf-8' );
+		header( 'X-Robots-Tag: noindex' );
+		$canonical = $this->canonical_url( $post_id );
+		if ( '' !== $canonical ) {
+			header( 'Link: <' . $canonical . '>; rel="canonical"', false );
+		}
 		echo $cached ? $cached['markdown'] : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		exit;
+	}
+
+	/**
+	 * Address of the HTML page the markdown is a copy of.
+	 */
+	private function canonical_url( int $post_id ): string {
+		$url = '';
+		foreach ( array( 'rank_math_canonical_url', '_yoast_wpseo_canonical' ) as $key ) {
+			$url = '' !== $url ? $url : trim( (string) get_post_meta( $post_id, $key, true ) );
+		}
+		if ( '' === $url ) {
+			$url = (string) ( wp_get_canonical_url( $post_id ) ?: get_permalink( $post_id ) );
+		}
+		return str_replace( array( '<', '>', "\r", "\n" ), '', esc_url_raw( (string) apply_filters( 'uxstudio_ai_markdown_canonical', $url, $post_id ) ) );
 	}
 
 	/**
@@ -865,42 +952,8 @@ final class Module extends BaseModule {
 		if ( 'llms.txt' !== trim( (string) $wp->request, '/' ) || ! $this->flag( 'enable_llms_txt', true ) ) {
 			return;
 		}
-
-		$ids = get_posts(
-			array(
-				'post_type'      => $this->enabled_post_types(),
-				'post_status'    => 'publish',
-				'has_password'   => false,
-				'post__not_in'   => $this->exclude_ids(),
-				'posts_per_page' => 200,
-				'fields'         => 'ids',
-			)
-		);
-
-		$lines     = array( '# ' . $this->site_name(), '' );
-		$site_desc = $this->site_description();
-		if ( '' !== $site_desc ) {
-			$lines[] = '> ' . $site_desc;
-			$lines[] = '';
-		}
-		foreach ( $ids as $id ) {
-			$lines[] = '- [' . self::plain_title( (int) $id ) . '](' . add_query_arg( 'format', 'markdown', get_permalink( $id ) ) . ')';
-		}
-
-		$taxonomies = $this->enabled_taxonomies();
-		if ( $taxonomies ) {
-			$lines[] = '';
-		}
-		foreach ( $taxonomies as $taxonomy ) {
-			$lines = array_merge( $lines, $this->term_lines( $taxonomy, 50, false ) );
-		}
-
 		$this->log_access( null, 'llms_txt', home_url( '/llms.txt' ) );
-
-		nocache_headers();
-		header( 'Content-Type: text/plain; charset=utf-8' );
-		header( 'X-Robots-Tag: noindex' );
-		echo rtrim( implode( "\n", $lines ) ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- plain text, not HTML.
+		IndexCache::send( $this->llms_entry(), 'text/plain; charset=utf-8' );
 		exit;
 	}
 
@@ -913,43 +966,137 @@ final class Module extends BaseModule {
 		if ( 'ai-sitemap.md' !== trim( (string) $wp->request, '/' ) || ! $this->flag( 'enable_ai_sitemap', true ) ) {
 			return;
 		}
-
-		$body = $this->warm_sitemap();
-
 		$this->log_access( null, 'sitemap', home_url( '/ai-sitemap.md' ) );
-
-		status_header( 200 );
-		nocache_headers();
-		header( 'Content-Type: text/markdown; charset=utf-8' );
-		header( 'X-Robots-Tag: noindex' );
-		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- plain markdown, not HTML.
+		IndexCache::send( $this->sitemap_entry(), 'text/markdown; charset=utf-8' );
 		exit;
 	}
 
-	/**
-	 * Cached sitemap body, (re)building it when missing. Also a daily-cron
-	 * callback, so the cache is complete before the first bot of the day.
-	 */
-	public function warm_sitemap(): string {
-		if ( ! $this->flag( 'enable_ai_sitemap', true ) ) {
-			return '';
-		}
-		$body = get_transient( self::SITEMAP_TRANSIENT );
-		if ( is_string( $body ) && '' !== $body ) {
-			return $body;
-		}
-		$body = $this->build_sitemap();
-		// Never 0 (= autoloaded, no expiry): the cache TTL setting, else a week. Content changes flush it anyway.
+	/** Lifetime of llms.txt and the sitemap: the cache TTL setting, else a week. Content changes flush them anyway. */
+	private function index_ttl(): int {
 		$ttl = (int) $this->settings->get( 'cache_ttl', 0 );
-		set_transient( self::SITEMAP_TRANSIENT, $body, $ttl > 0 ? $ttl * HOUR_IN_SECONDS : WEEK_IN_SECONDS );
-		return $body;
+		return $ttl > 0 ? $ttl * HOUR_IN_SECONDS : WEEK_IN_SECONDS;
+	}
+
+	/** @return array{body:string,etag:string,modified:int} */
+	private function llms_entry(): array {
+		return IndexCache::get( IndexCache::LLMS, $this->index_ttl(), fn (): string => $this->build_llms() );
+	}
+
+	/** @return array{body:string,etag:string,modified:int} */
+	private function sitemap_entry(): array {
+		return IndexCache::get( IndexCache::SITEMAP, $this->index_ttl(), fn (): string => $this->build_sitemap() );
+	}
+
+	/** Cached llms.txt body, built when missing (also a daily cron callback). */
+	public function warm_llms(): string {
+		return $this->flag( 'enable_llms_txt', true ) ? $this->llms_entry()['body'] : '';
+	}
+
+	/** Cached sitemap body, built when missing (also a daily cron callback). */
+	public function warm_sitemap(): string {
+		return $this->flag( 'enable_ai_sitemap', true ) ? $this->sitemap_entry()['body'] : '';
+	}
+
+	/** Drop the cached llms.txt and sitemap (content, terms or settings changed). */
+	public function flush_index(): void {
+		IndexCache::flush();
 	}
 
 	/**
-	 * Drop the cached sitemap (content, terms or settings changed).
+	 * Newest eligible posts, read in bounded batches.
+	 *
+	 * @param array<int, string> $types Post types.
+	 * @param int                $limit Max items.
+	 * @return array<int, int>
 	 */
-	public function flush_sitemap(): void {
-		delete_transient( self::SITEMAP_TRANSIENT );
+	private function eligible_ids( array $types, int $limit ): array {
+		$out = array();
+		if ( ! $types ) {
+			return $out; // get_posts() would fall back to "post".
+		}
+		$size = min( 500, max( 50, $limit ) );
+		// At most 20 batches, so a site that is almost entirely noindex cannot run for ever.
+		for ( $round = 0; $round < 20; $round++ ) {
+			$ids = get_posts(
+				array(
+					'post_type'      => $types,
+					'post_status'    => 'publish',
+					'has_password'   => false,
+					'post__not_in'   => $this->exclude_ids(),
+					'posts_per_page' => $size,
+					'offset'         => $round * $size,
+					'orderby'        => 'date',
+					'order'          => 'DESC',
+					'fields'         => 'ids',
+				)
+			);
+			if ( function_exists( '_prime_post_caches' ) && $ids ) {
+				_prime_post_caches( $ids, false, true );
+			}
+			foreach ( $ids as $id ) {
+				if ( $this->is_eligible( (int) $id ) ) {
+					$out[] = (int) $id;
+					if ( count( $out ) >= $limit ) {
+						return $out;
+					}
+				}
+			}
+			if ( count( $ids ) < $size ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * llms.txt body.
+	 */
+	private function build_llms(): string {
+		$types    = $this->enabled_post_types();
+		$selected = array_map( 'strval', (array) $this->settings->get( 'llms_post_types', array() ) );
+		if ( $selected ) {
+			$types = array_values( array_intersect( $types, $selected ) );
+		}
+
+		$limit = (int) $this->settings->get( 'llms_limit', 0 );
+		if ( $limit > 0 ) {
+			$ids = array();
+			foreach ( $types as $type ) {
+				$ids = array_merge( $ids, $this->eligible_ids( array( $type ), $limit ) );
+			}
+		} else {
+			$ids = $this->eligible_ids( $types, self::LLMS_DEFAULT_LIMIT );
+		}
+
+		$lines     = array( '# ' . $this->site_name(), '' );
+		$site_desc = $this->site_description();
+		if ( '' !== $site_desc ) {
+			$lines[] = '> ' . $site_desc;
+			$lines[] = '';
+		}
+		$before = trim( str_replace( "\r", '', (string) $this->settings->get( 'llms_text_before', '' ) ) );
+		if ( '' !== $before ) {
+			$lines[] = $before;
+			$lines[] = '';
+		}
+		foreach ( $ids as $id ) {
+			$lines[] = '- [' . self::plain_title( $id ) . '](' . add_query_arg( 'format', 'markdown', get_permalink( $id ) ) . ')';
+		}
+
+		$taxonomies = $this->enabled_taxonomies();
+		if ( $taxonomies ) {
+			$lines[] = '';
+		}
+		foreach ( $taxonomies as $taxonomy ) {
+			$lines = array_merge( $lines, $this->term_lines( $taxonomy, 50, false ) );
+		}
+
+		$after = trim( str_replace( "\r", '', (string) $this->settings->get( 'llms_text_after', '' ) ) );
+		if ( '' !== $after ) {
+			$lines = array( rtrim( implode( "\n", $lines ) ), '', $after );
+		}
+
+		return rtrim( implode( "\n", $lines ) ) . "\n";
 	}
 
 	/**
@@ -972,18 +1119,7 @@ final class Module extends BaseModule {
 			if ( ! $type_obj ) {
 				continue;
 			}
-			$ids = get_posts(
-				array(
-					'post_type'      => $type,
-					'post_status'    => 'publish',
-					'has_password'   => false,
-					'post__not_in'   => $this->exclude_ids(),
-					'posts_per_page' => 500,
-					'orderby'        => 'date',
-					'order'          => 'DESC',
-					'fields'         => 'ids',
-				)
-			);
+			$ids = $this->eligible_ids( array( $type ), self::SITEMAP_LIMIT );
 			if ( empty( $ids ) ) {
 				continue;
 			}
@@ -1064,27 +1200,11 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Minimal local (non-AI) HTML -> markdown conversion. Deliberately simple:
-	 * headings, bold/italic, list items and paragraph breaks; everything else
-	 * is stripped to plain text. No external service is called.
+	 * Local (non-AI) HTML -> markdown conversion under a title heading, see HtmlToMarkdown.
 	 */
 	public static function html_to_markdown( string $title, string $html ): string {
-		$content = $html;
-		$content = preg_replace( '/<h([1-6])[^>]*>(.*?)<\/h\1>/is', "\n" . '$1_HASH$2' . "\n", $content ) ?? $content;
-		$content = preg_replace_callback(
-			'/(\d)_HASH(.*)/',
-			static fn ( array $m ): string => str_repeat( '#', (int) $m[1] ) . ' ' . trim( $m[2] ),
-			$content
-		);
-		$content = preg_replace( '/<(strong|b)[^>]*>(.*?)<\/\1>/is', '**$2**', $content ) ?? $content;
-		$content = preg_replace( '/<(em|i)[^>]*>(.*?)<\/\1>/is', '*$2*', $content ) ?? $content;
-		$content = preg_replace( '/<li[^>]*>(.*?)<\/li>/is', "- $1\n", $content ) ?? $content;
-		$content = preg_replace( '/<br\s*\/?>/i', "\n", $content ) ?? $content;
-		$content = preg_replace( '/<\/p>/i', "\n\n", $content ) ?? $content;
-		$content = wp_strip_all_tags( $content );
-		$content = html_entity_decode( $content, ENT_QUOTES, 'UTF-8' );
-		$content = preg_replace( "/\n{3,}/", "\n\n", trim( $content ) ) ?? $content;
+		$title = trim( html_entity_decode( wp_strip_all_tags( $title ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 
-		return "# {$title}\n\n{$content}\n";
+		return "# {$title}\n\n" . HtmlToMarkdown::convert( $html ) . "\n";
 	}
 }

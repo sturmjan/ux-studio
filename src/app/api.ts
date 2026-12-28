@@ -78,7 +78,10 @@ export async function api< T >( path: string, init?: RequestInit ): Promise< T >
 
 async function request< T >( path: string, init?: RequestInit ): Promise< T > {
 	const boot = window.uxStudioBoot;
-	const res = await fetch( `${ boot.restUrl }/${ path.replace( /^\//, '' ) }`, {
+	// With plain permalinks the REST address is "?rest_route=...", so a query of the path continues it with "&".
+	const route = path.replace( /^\//, '' );
+	const url = `${ boot.restUrl }/${ boot.restUrl.includes( '?' ) ? route.replace( '?', '&' ) : route }`;
+	const res = await fetch( url, {
 		...init,
 		headers: {
 			'Content-Type': 'application/json',

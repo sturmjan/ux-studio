@@ -3,12 +3,12 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Check, CircleX, TriangleAlert, Info, X } from 'lucide-react';
+import { Check, CircleCheck, CircleX, TriangleAlert, Info, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type ModuleInfo } from '../api';
 import { ModuleIcon } from '../moduleIcons';
 import type { SmokeRun } from './flows';
-import type { DataRow, DetailRow, MenuRoleRow, PlanItem, ScanSource, SmokeCounts, SmokeResult, SourcePlan } from './types';
+import type { DataRow, DetailRow, Finding, MenuRoleRow, PlanItem, ScanSource, SmokeCounts, SmokeResult, SourcePlan } from './types';
 
 /** True when the user asked the system for less motion. */
 export function reducedMotion(): boolean {
@@ -181,7 +181,45 @@ export function PlanDetails( { plan }: { plan: SourcePlan } ): JSX.Element {
 					<Info size={ 14 } aria-hidden /> { plan.notes.join( ' ' ) }
 				</p>
 			) }
+			<ReadinessReport findings={ plan.readiness } />
 			<Warnings warnings={ plan.warnings } />
+		</div>
+	);
+}
+
+/** What the source found out about the site before the run: moved, works differently, cannot be moved. */
+export function ReadinessReport( { findings }: { findings?: Finding[] } ): JSX.Element | null {
+	if ( ! findings || 0 === findings.length ) {
+		return null;
+	}
+	const groups = [
+		{ status: 'cannot', title: __( 'Cannot be moved', 'ux-studio' ), icon: <CircleX size={ 15 } aria-hidden /> },
+		{ status: 'differs', title: __( 'Behaves differently', 'ux-studio' ), icon: <TriangleAlert size={ 15 } aria-hidden /> },
+		{ status: 'moved', title: __( 'Will be moved', 'ux-studio' ), icon: <CircleCheck size={ 15 } aria-hidden /> },
+	] as const;
+	return (
+		<div className="uxs-wiz-readiness">
+			<h4 className="uxs-wiz-plan__title">{ __( 'Readiness report', 'ux-studio' ) }</h4>
+			{ groups.map( ( group ) => {
+				const rows = findings.filter( ( f ) => f.status === group.status );
+				return rows.length > 0 ? (
+					<div key={ group.status } className={ `uxs-wiz-readiness__group is-${ group.status }` }>
+						<h5>
+							{ group.icon } { group.title }
+						</h5>
+						<ul>
+							{ rows.map( ( f ) => (
+								<li key={ f.id }>
+									<span>{ f.label }</span>
+									{ f.count > 0 && <code>{ f.count }</code> }
+									{ f.detail && <span className="uxs-wiz-muted">{ f.detail }</span> }
+									{ f.examples.length > 0 && <span className="uxs-wiz-muted">{ f.examples.join( ', ' ) }</span> }
+								</li>
+							) ) }
+						</ul>
+					</div>
+				) : null;
+			} ) }
 		</div>
 	);
 }
@@ -524,6 +562,9 @@ export interface RollbackImpact {
 	changed: boolean;
 	needs_ack: boolean;
 	changed_settings: string[];
+	/** SEO fields of pages, terms and authors edited after the run, and those where it cannot be told. */
+	changed_objects?: number;
+	unknown_objects?: number;
 	changed_tables: { name: string; rows_then: number; rows_now: number }[];
 }
 
@@ -622,6 +663,14 @@ export function UndoMigrationModal( {
 								) }
 							</p>
 						) }
+						{ impact?.changed_objects ? (
+							/* translators: %d: number of pages, categories and authors. */
+							<p>{ sprintf( __( 'SEO texts edited since the migration: %d.', 'ux-studio' ), impact.changed_objects ) }</p>
+						) : null }
+						{ impact?.unknown_objects ? (
+							/* translators: %d: number of pages, categories and authors. */
+							<p>{ sprintf( __( 'SEO texts where later edits cannot be checked: %d.', 'ux-studio' ), impact.unknown_objects ) }</p>
+						) : null }
 						{ impact &&
 							impact.changed_tables.map( ( t ) => (
 								<p key={ t.name }>

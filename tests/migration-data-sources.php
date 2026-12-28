@@ -53,6 +53,7 @@ class FakeWpdb {
 	public $options = 'wp_options';
 	public $posts = 'wp_posts';
 	public $postmeta = 'wp_postmeta';
+	public $termmeta = 'wp_termmeta';
 	public $usermeta = 'wp_usermeta';
 	public $terms = 'wp_terms';
 	public $term_taxonomy = 'wp_term_taxonomy';
@@ -257,7 +258,7 @@ $site = static function ( array $plugins = array(), array $active = array(), arr
 		array(
 			'active_plugins'              => array_map( static fn( $s ) => "$s/$s.php", $active ),
 			'uxstudio_active_modules'     => $modules,
-			'uxstudio_module_db_versions' => array( 'core_migration' => 1 ),
+			'uxstudio_module_db_versions' => array( 'core_migration' => 2 ),
 		),
 		$options
 	);

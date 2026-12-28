@@ -30,6 +30,9 @@ final class Module extends BaseModule {
 
 	private ?Dispatcher $dispatcher = null;
 
+	/** @var array<int, string> Addresses of published posts before they change (the trash renames them). */
+	private array $addresses = array();
+
 	/**
 	 * Register hooks.
 	 */
@@ -40,6 +43,9 @@ final class Module extends BaseModule {
 
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		add_action( 'wp_after_insert_post', array( $this, 'on_post_saved' ), 20, 3 );
+		add_action( 'pre_post_update', array( $this, 'remember_address' ) );
+		add_action( 'transition_post_status', array( $this, 'on_status_change' ), 10, 3 );
+		add_action( 'before_delete_post', array( $this, 'on_post_delete' ) );
 		add_action( Dispatcher::CRON_HOOK, array( $this->dispatcher(), 'run' ) );
 		add_action( 'template_redirect', array( $this, 'serve_indexnow_key' ), 1 );
 
@@ -98,6 +104,47 @@ final class Module extends BaseModule {
 			return;
 		}
 		$this->dispatcher()->enqueue( $post );
+	}
+
+	/**
+	 * Before a published post is changed: keep its address, it cannot be told afterwards.
+	 *
+	 * @param int $post_id Post id.
+	 */
+	public function remember_address( $post_id ): void {
+		$post = get_post( $post_id );
+		if ( $post instanceof WP_Post && 'publish' === $post->post_status && ! wp_is_post_revision( $post ) ) {
+			$this->addresses[ (int) $post->ID ] = (string) get_permalink( $post );
+		}
+	}
+
+	/**
+	 * A published post was unpublished or trashed: tell IndexNow that its address is gone.
+	 *
+	 * @param string  $new  New status.
+	 * @param string  $old  Old status.
+	 * @param WP_Post $post Post.
+	 */
+	public function on_status_change( $new, $old, $post = null ): void {
+		if ( 'publish' !== $old || 'publish' === $new || ! $post instanceof WP_Post ) {
+			return;
+		}
+		$url = $this->addresses[ (int) $post->ID ] ?? '';
+		if ( '' !== $url ) {
+			$this->dispatcher()->enqueue_gone( $post, $url );
+		}
+	}
+
+	/**
+	 * A published post is deleted without going through the trash (a trashed one was reported then).
+	 *
+	 * @param int $post_id Post id.
+	 */
+	public function on_post_delete( $post_id ): void {
+		$post = get_post( $post_id );
+		if ( $post instanceof WP_Post && 'publish' === $post->post_status && ! wp_is_post_revision( $post ) ) {
+			$this->dispatcher()->enqueue_gone( $post, (string) get_permalink( $post ) );
+		}
 	}
 
 	/**

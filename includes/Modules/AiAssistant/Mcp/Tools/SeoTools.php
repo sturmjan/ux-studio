@@ -1,18 +1,21 @@
 <?php
 /**
- * MCP tools nad SEO mostem do UX1 Network app (RankMath Content AI
- * parita, PLAN.md §17.5, F5 "RankBot"). Díky nim může AI agent pracovat se
- * skóre, topic researchem, schema markupem i návrhy odkazů stejně jako
- * člověk v editorovém panelu.
+ * Older MCP tools of the SEO score panel (names kept). Score is computed locally, the rest asks the site's own AI
+ * provider. The full set of SEO operations is Seo\Ai\Abilities.
  *
  * @package UxStudio
  */
 
 namespace UxStudio\Modules\AiAssistant\Mcp\Tools;
 
-use UxStudio\Modules\AiAssistant\SeoAiClient;
-use UxStudio\Modules\AiAssistant\SeoManager;
-use UxStudio\Modules\AiAssistant\SeoScoreEditor;
+use UxStudio\Seo\Context;
+use UxStudio\Seo\Meta;
+use UxStudio\Seo\Variables;
+use UxStudio\Seo\Ai\AiError;
+use UxStudio\Seo\Ai\Catalog;
+use UxStudio\Seo\Ai\LocalScore;
+use UxStudio\Seo\Ai\Source;
+use UxStudio\Seo\Ai\Suggester;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -36,7 +39,7 @@ class SeoTools extends RestEndpointTool {
 		$this->register_ability(
 			'seo-score',
 			__( 'Get SEO Score', 'ux-studio' ),
-			__( 'Analyse a post (or raw content) against UX1 Network app SEO checks and return the score, grade and per-check findings.', 'ux-studio' ),
+			__( 'Analyse a post (or raw content) with the local SEO checks and return the score, grade and per-check findings.', 'ux-studio' ),
 			array(
 				'post_id'       => array(
 					'type'        => 'integer',
@@ -85,7 +88,7 @@ class SeoTools extends RestEndpointTool {
 		$this->register_ability(
 			'seo-link-suggestions',
 			__( 'Suggest Internal Links', 'ux-studio' ),
-			__( 'Suggest internal links for a post from the client portfolio index in UX1 Network app. Empty when the site has no portfolio key there.', 'ux-studio' ),
+			__( 'Suggest internal links for a post among the other published pages of this site.', 'ux-studio' ),
 			array(
 				'post_id' => array(
 					'type'        => 'integer',
@@ -146,7 +149,7 @@ class SeoTools extends RestEndpointTool {
 			return $this->text_result( array( 'error' => __( 'No content to analyse - pass post_id or content.', 'ux-studio' ) ) );
 		}
 
-		return $this->text_result( ( new SeoAiClient() )->analyze( $fields ) );
+		return $this->text_result( LocalScore::analyze( $fields ) );
 	}
 
 	public function seo_topic_research( array $input = array() ): array {
@@ -155,7 +158,14 @@ class SeoTools extends RestEndpointTool {
 			return $this->text_result( array( 'error' => __( 'seed_keyword is required.', 'ux-studio' ) ) );
 		}
 
-		return $this->text_result( ( new SeoAiClient() )->topic_research( $seed ) );
+		return $this->ai(
+			static function () use ( $seed ): array {
+				$source            = Source::blank();
+				$source['title']   = $seed;
+				$source['keyword'] = $seed;
+				return ( new Suggester() )->keywords( $source );
+			}
+		);
 	}
 
 	public function seo_schema( array $input = array() ): array {
@@ -167,7 +177,7 @@ class SeoTools extends RestEndpointTool {
 			return $this->forbidden();
 		}
 
-		return $this->text_result( ( new SeoAiClient() )->schema( $this->fields_from_post( $post_id ) ) );
+		return $this->ai( static fn (): array => Catalog::suggest( 'post', $post_id, 'schema' ) );
 	}
 
 	public function seo_link_suggestions( array $input = array() ): array {
@@ -179,14 +189,18 @@ class SeoTools extends RestEndpointTool {
 			return $this->forbidden();
 		}
 
-		$post = get_post( $post_id );
-		if ( ! $post ) {
-			return $this->text_result( array( 'error' => __( 'Post not found.', 'ux-studio' ) ) );
-		}
+		return $this->ai( static fn (): array => Catalog::suggest( 'post', $post_id, 'links' ) );
+	}
 
-		return $this->text_result(
-			( new SeoAiClient() )->link_suggestions( (string) $post->post_content, (string) get_permalink( $post_id ) )
-		);
+	/**
+	 * @return array<int, array<string, string>>
+	 */
+	private function ai( callable $work ): array {
+		try {
+			return $this->text_result( $work() );
+		} catch ( AiError $e ) {
+			return $this->text_result( array( 'error' => $e->getMessage() ) );
+		}
 	}
 
 	/**
@@ -208,12 +222,17 @@ class SeoTools extends RestEndpointTool {
 			);
 		}
 
+		// Meta falls back to the old keys for content saved before the SEO module.
+		$meta    = Meta::get( 'post', $post_id );
+		$context = Context::for_post( $post_id );
+		$text    = static fn ( string $value ): string => str_contains( $value, '%' ) ? Variables::replace( $value, $context ) : $value;
+
 		return array(
 			'title'         => (string) $post->post_title,
 			'content'       => (string) $post->post_content,
-			'meta_title'    => (string) get_post_meta( $post_id, SeoManager::META_TITLE, true ),
-			'meta_desc'     => (string) get_post_meta( $post_id, SeoManager::META_DESCRIPTION, true ),
-			'focus_keyword' => (string) get_post_meta( $post_id, SeoScoreEditor::META_FOCUS_KEYWORD, true ),
+			'meta_title'    => $text( (string) $meta['title'] ),
+			'meta_desc'     => $text( (string) $meta['description'] ),
+			'focus_keyword' => (string) ( $meta['keywords'][0] ?? '' ),
 			'slug'          => (string) $post->post_name,
 		);
 	}

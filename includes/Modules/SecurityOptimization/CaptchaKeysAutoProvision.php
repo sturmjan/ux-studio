@@ -8,6 +8,7 @@
 namespace UxStudio\Modules\SecurityOptimization;
 
 use UxStudio\Core\ActivityLog;
+use UxStudio\Core\Onboarding\CentralApp;
 use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
@@ -23,6 +24,7 @@ defined( 'ABSPATH' ) || exit;
  *  - The admin's own keys are never touched (see should_try()).
  *  - A failure is remembered (option ERROR), shown as an admin notice with a retry button, written to the activity
  *    log and retried at most once an hour. Meanwhile the CAPTCHA resolves to the Shield, so nobody is locked out.
+ *  - Connecting the site again (from the wizard or Content Sync) after a failure ends that hour at once.
  *  - Saving the Security settings clears the failure and the wait (the save path tries the keys itself).
  */
 final class CaptchaKeysAutoProvision {
@@ -78,12 +80,25 @@ final class CaptchaKeysAutoProvision {
 		return ! $own_half;
 	}
 
+	/**
+	 * Pure decision: has the administrator connected the site again since the failure? Then the reason for it
+	 * (typically "the site is not registered") is probably gone and the hour of waiting must not apply.
+	 *
+	 * @param mixed $error    Value of the ERROR option.
+	 * @param int   $prepared Unix time the connection was last prepared (CentralApp::PREPARED_OPTION).
+	 */
+	public static function connected_since_failure( $error, int $prepared ): bool {
+		return is_array( $error ) && isset( $error['time'] ) && $prepared > (int) $error['time'];
+	}
+
 	/** admin_init: try once when the site qualifies. */
 	public function maybe_run(): void {
 		if ( wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		if ( ! self::should_try( $this->module->captcha_state(), $this->module->captcha_auto_context(), false !== get_transient( self::WAIT ) ) ) {
+		$waiting = false !== get_transient( self::WAIT )
+			&& ! self::connected_since_failure( get_option( self::ERROR, null ), (int) get_option( CentralApp::PREPARED_OPTION, 0 ) );
+		if ( ! self::should_try( $this->module->captcha_state(), $this->module->captcha_auto_context(), $waiting ) ) {
 			return;
 		}
 		$this->attempt( 'automatic' );
@@ -97,6 +112,8 @@ final class CaptchaKeysAutoProvision {
 	 */
 	private function attempt( string $trigger ) {
 		set_transient( self::WAIT, time(), self::LOCK_FOR );
+		// The old failure must not let a parallel request past the lock.
+		delete_option( self::ERROR );
 		$keys = TurnstileCaProvisioner::provision( $this->module );
 		if ( is_wp_error( $keys ) ) {
 			$message = $keys->get_error_message();

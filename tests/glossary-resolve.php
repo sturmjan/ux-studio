@@ -20,6 +20,10 @@ $files = array();
 $it    = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $root, FilesystemIterator::SKIP_DOTS ) );
 foreach ( $it as $f ) {
 	$p = str_replace( chr( 92 ), '/', $f->getPathname() );
+	// Patterns for shortcodes of other plugins look like markers.
+	if ( str_contains( $p, '/includes/Core/Migration/Sources/' ) ) {
+		continue;
+	}
 	if ( preg_match( '#/(node_modules|vendor|build|languages|tests|\.git|docs)/#', $p ) ) {
 		continue;
 	}

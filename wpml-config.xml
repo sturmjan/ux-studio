@@ -1,0 +1,74 @@
+<wpml-config>
+	<custom-fields>
+		<custom-field action="copy-once">_uxstudio_seo</custom-field>
+	</custom-fields>
+	<custom-term-fields>
+		<custom-term-field action="copy-once">_uxstudio_seo</custom-term-field>
+	</custom-term-fields>
+	<admin-texts>
+		<key name="uxstudio_seo_runtime">
+			<key name="titles">
+				<key name="home">
+					<key name="title"/>
+					<key name="description"/>
+					<key name="og_title"/>
+					<key name="og_description"/>
+				</key>
+				<key name="search">
+					<key name="title"/>
+					<key name="description"/>
+					<key name="og_title"/>
+					<key name="og_description"/>
+				</key>
+				<key name="error404">
+					<key name="title"/>
+					<key name="description"/>
+					<key name="og_title"/>
+					<key name="og_description"/>
+				</key>
+				<key name="author">
+					<key name="title"/>
+					<key name="description"/>
+					<key name="og_title"/>
+					<key name="og_description"/>
+				</key>
+				<key name="date">
+					<key name="title"/>
+					<key name="description"/>
+					<key name="og_title"/>
+					<key name="og_description"/>
+				</key>
+				<key name="pt">
+					<key name="*">
+						<key name="title"/>
+						<key name="description"/>
+						<key name="og_title"/>
+						<key name="og_description"/>
+					</key>
+				</key>
+				<key name="archive">
+					<key name="*">
+						<key name="title"/>
+						<key name="description"/>
+						<key name="og_title"/>
+						<key name="og_description"/>
+					</key>
+				</key>
+				<key name="tax">
+					<key name="*">
+						<key name="title"/>
+						<key name="description"/>
+						<key name="og_title"/>
+						<key name="og_description"/>
+					</key>
+				</key>
+			</key>
+			<key name="breadcrumbs">
+				<key name="home_label"/>
+				<key name="prefix_archive"/>
+				<key name="prefix_search"/>
+				<key name="label_404"/>
+			</key>
+		</key>
+	</admin-texts>
+</wpml-config>

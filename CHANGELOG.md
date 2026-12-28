@@ -2,14 +2,37 @@
 
 ## Unreleased
 
-- Added: `wp uxstudio bundle site` exports a whole site (`ux1-site`) for UX1 Studio on EmDash; only public content types, without form submissions, protected files and secrets.
+- Added: SEO module. AI Markdown is now part of a full SEO module: titles, descriptions, robots and canonical addresses with templates and variables, Open Graph and X cards, structured data (61 types, templates with conditions, import from a page), XML and HTML sitemaps including news and video, robots.txt and .htaccess editors, breadcrumbs, IndexNow, internal links and broken link check, local SEO with branches, WooCommerce and Easy Digital Downloads data, Search Console statistics. Its output stays off until you switch it on, and it steps aside while another SEO plugin is active.
+- Added: SEO - analysis of the content with a score and live previews of search results and social networks in the block editor, the classic editor and Elementor, and a bulk editor.
+- Added: SEO - suggestions of titles, descriptions and keywords by rules or by AI with your own key. The AI assistant can prepare bulk changes; nothing is written until you approve it on a card, and it can be taken back.
+- Added: SEO - sharing images made from a template, and automatic refresh of the previews kept by Facebook and other networks after a title or an image changes.
+- Added: Migration wizard - Rank Math and Yoast SEO: texts, settings, redirects, structured data and blocks, with a comparison before the switch and a way back.
+- Added: Migration wizard - All in One SEO, SEOPress, The SEO Framework, Slim SEO, SmartCrawl and Squirrly SEO: texts, templates, robots, canonical addresses, social data, organization, sitemap settings and redirects. The wizard lists what cannot move, such as tracking codes or link building.
+- Added: Redirects - 451, "contains / starts with / ends with", categories, schedule and export to Apache and nginx.
+- Changed: the Czech translation is also shipped as a PHP file that WordPress 6.5+ keeps in opcache, so public pages no longer parse the 1.4 MB .mo file.
+- Added: `wp uxstudio bundle site` exports a whole site (`ux1-site`) for UX1 Studio on EmDash, with the SEO data of eight SEO plugins; only public content types, without form submissions, protected files and secrets.
 - Added: product reviews of WooCommerce are part of the EmDash bundle (module `reviews`): rating, sub-ratings, author name as shown, text, date, status and replies, without e-mail or IP address. The readiness report no longer calls them lost, and the bundle report counts comments that belong to no existing content.
 - Fixed: EmDash readiness report now names what the WordPress importer of EmDash silently drops or leaves unfinished: product reviews and other comment types, product prices, SKU, stock and galleries, custom post types without addresses, redirect rules still only in another plugin. Modules that ux1-marketing offers are no longer reported as having no counterpart.
 - Added: signed node routes `migration/scan` and `migration/export`, so UX1 Network app can run the move to EmDash. Both only read the site.
 - Added: migration wizard - Contact Form 7 (with the Flamingo submissions), WPForms and Fluent Forms move into the UX1 Studio forms module as drafts; stored submissions only when ticked. The old plugin is only read and is never deactivated, its shortcodes stay in the pages.
-- Added: migration wizard - redirects of Rank Math (only read, Rank Math stays active).
 - Added: EmDash readiness report: `wp uxstudio bundle readiness`, and `readiness` in report.json of the bundle. Forms are not part of the bundle, they are listed there.
 - Fixed: Forms - creating a form without layout settings stored null values and raised PHP warnings.
+
+## 0.38.0 - 2026-12-28
+
+- Added: module Icons - single icons from 11 open icon sets (block, shortcode, menu icon) stored on your site and printed as inline SVG, and whole libraries (Font Awesome, Lucide, Tabler, Bootstrap) served locally or from a CDN. The wizard first scans the site for libraries a plugin or theme already loads and asks before loading one a second time.
+- Added: Image Optimizer - thumbnails are converted too, `<picture>` delivery, HEIC uploads, exclusions, optional backups of the originals, bulk run with per-image state, error list and Stop button, HTTP delivery test.
+- Changed: Image Optimizer - a result bigger than the original is discarded, animated and CMYK images are skipped. New copies are named `photo.jpg.webp` (old `photo.webp` copies are still served), backups `photo.uxs-original.jpg`. The .htaccess block is rewritten on the next admin visit.
+- Changed: unused image scan also sees ACF fields, WooCommerce galleries and Elementor.
+
+## 0.37.3 - 2026-12-26
+
+- Fixed: Content-Security-Policy audit flooded the site with violation reports. The audit policy allowed only the site's own domain and never learned, so every sampled page view reported the same analytics, font and pixel hosts again (about 16 000 requests a day on one site, each loading WordPress). A source reported in the last 24 hours is now allowed by the audit policy: a new source is still reported straight away, a known one about once a day. The hit count of a source therefore grows much more slowly than before.
+- Fixed: the hourly report cap never paused the sampling when most requests were already refused by the per-visitor limit. Refused requests are now counted too (separately), and 1200 of them in an hour pause the sampling.
+
+## 0.37.2 - 2026-12-23
+
+- Fixed: CAPTCHA - after a failed attempt to fetch the keys (for example a connection that did not finish), connecting the site to UX1 Network app again now fetches them on the next admin page instead of up to an hour later.
 
 ## 0.37.1 - 2026-12-23
 
