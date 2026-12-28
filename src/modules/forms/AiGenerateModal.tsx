@@ -5,7 +5,8 @@
  * by itself.
  *
  * Layout: one prompt card (auto-growing textarea, option pill, counter, round submit), suggestion chips below it.
- * It stays a modal so the builder canvas under it does not jump.
+ * It stays a modal so the builder canvas under it does not jump. With `inline` the same prompt is part of the
+ * "New form" panel, where the result becomes a whole new form.
  */
 import { useEffect, useRef, useState } from 'react';
 import { __, sprintf } from '@wordpress/i18n';
@@ -40,10 +41,14 @@ export default function AiGenerateModal( {
 	formId,
 	onClose,
 	onGenerated,
+	inline = false,
 }: {
+	/** 0 = there is no form yet. */
 	formId: number;
 	onClose: () => void;
-	onGenerated: ( fields: FormField[] ) => void;
+	/** `suggestedTitle`: name of the used example, otherwise the start of the description. A rejection is shown here. */
+	onGenerated: ( fields: FormField[], suggestedTitle: string ) => void | Promise< void >;
+	inline?: boolean;
 } ): JSX.Element {
 	const [ description, setDescription ] = useState( '' );
 	const [ multistep, setMultistep ] = useState( false );
@@ -57,15 +62,19 @@ export default function AiGenerateModal( {
 	} );
 
 	const generate = useMutation( {
-		mutationFn: () =>
-			api< { fields: FormField[] } >( `forms/${ formId }/ai-generate`, {
+		mutationFn: async () => {
+			const text = description.trim();
+			const result = await api< { fields: FormField[] } >( `forms/${ formId }/ai-generate`, {
 				method: 'POST',
-				body: JSON.stringify( { description: description.trim(), multistep } ),
-			} ),
-		onSuccess: ( result ) => {
-			onGenerated( result.fields );
-			onClose();
+				body: JSON.stringify( { description: text, multistep } ),
+			} );
+			if ( result.fields.length === 0 ) {
+				throw new Error( __( 'AI returned no fields. Try to describe the form in more detail.', 'ux-studio' ) );
+			}
+			const example = suggestions().find( ( [ , sample ] ) => sample === text );
+			await onGenerated( result.fields, example ? example[ 0 ] : text.slice( 0, 60 ) );
 		},
+		onSuccess: () => onClose(),
 	} );
 
 	// The box grows with the text (the CSS caps it at about ten lines, then it scrolls).
@@ -79,13 +88,13 @@ export default function AiGenerateModal( {
 
 	useEffect( () => {
 		const onKey = ( e: KeyboardEvent ): void => {
-			if ( 'Escape' === e.key && ! generate.isPending ) {
+			if ( 'Escape' === e.key && ! inline && ! generate.isPending ) {
 				onClose();
 			}
 		};
 		window.addEventListener( 'keydown', onKey );
 		return () => window.removeEventListener( 'keydown', onKey );
-	}, [ generate.isPending, onClose ] );
+	}, [ inline, generate.isPending, onClose ] );
 
 	const length = description.length;
 	const ready = length >= 10 && ! generate.isPending;
@@ -100,18 +109,8 @@ export default function AiGenerateModal( {
 	const unavailable = status.data && ! status.data.available ? status.data.reason : serverReason;
 	const errorText = generate.isError && '' === serverReason ? ( generate.error as Error ).message : '';
 
-	return (
-		<div className="uxs-overlay" onClick={ () => ! generate.isPending && onClose() }>
-			<div className="uxs-modal uxs-aigen" role="dialog" aria-modal="true" aria-labelledby="uxs-aigen-title" onClick={ ( e ) => e.stopPropagation() }>
-				<div className="uxs-aigen__head">
-					<h2 id="uxs-aigen-title">
-						<Sparkles size={ 18 } aria-hidden /> { __( 'Generate fields with AI', 'ux-studio' ) }
-					</h2>
-					<button type="button" className="button-link" aria-label={ __( 'Close', 'ux-studio' ) } onClick={ onClose }>
-						<X size={ 18 } />
-					</button>
-				</div>
-
+	const body = (
+		<>
 				{ status.isLoading && (
 					<p className="uxs-form__help">
 						<LoaderCircle size={ 14 } aria-hidden /> { __( 'Loading…', 'ux-studio' ) }
@@ -210,11 +209,32 @@ export default function AiGenerateModal( {
 							) }
 
 							<p className="uxs-form__help">
-								{ __( 'Generated fields are appended to the canvas below for you to review, edit or remove - nothing is saved until you click "Save changes".', 'ux-studio' ) }
+								{ inline
+									? __( 'AI creates a draft form. Check it in the editor before you activate it.', 'ux-studio' )
+									: __( 'Generated fields are appended to the canvas below for you to review, edit or remove - nothing is saved until you click "Save changes".', 'ux-studio' ) }
 							</p>
 						</>
 					)
 				) }
+			</>
+	);
+
+	if ( inline ) {
+		return <div className="uxs-aigen">{ body }</div>;
+	}
+
+	return (
+		<div className="uxs-overlay" onClick={ () => ! generate.isPending && onClose() }>
+			<div className="uxs-modal uxs-aigen" role="dialog" aria-modal="true" aria-labelledby="uxs-aigen-title" onClick={ ( e ) => e.stopPropagation() }>
+				<div className="uxs-aigen__head">
+					<h2 id="uxs-aigen-title">
+						<Sparkles size={ 18 } aria-hidden /> { __( 'Generate fields with AI', 'ux-studio' ) }
+					</h2>
+					<button type="button" className="button-link" aria-label={ __( 'Close', 'ux-studio' ) } onClick={ onClose }>
+						<X size={ 18 } />
+					</button>
+				</div>
+				{ body }
 			</div>
 		</div>
 	);

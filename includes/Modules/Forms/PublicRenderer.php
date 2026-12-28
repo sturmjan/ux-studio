@@ -40,15 +40,20 @@ final class PublicRenderer {
 	/** Form being drawn (the CAPTCHA field names its answer after it). */
 	private int $form_id = 0;
 
+	/** Drawing for the builder's live preview (see Preview): no trackers, no custom script, no CAPTCHA. */
+	private bool $preview = false;
+
 	/** Types that may sit side by side when the form uses the "two columns" setting. */
 	private const NARROW_TYPES = array( 'text', 'email', 'tel', 'number', 'url', 'password', 'date', 'time', 'select' );
 
 	/**
 	 * @param array $form Full form array (id, title, fields, settings).
+	 * @param bool  $preview True = markup and styles only; the caller adds the runtime.
 	 */
-	public function render( array $form ): string {
+	public function render( array $form, bool $preview = false ): string {
 		static $styles_printed = false;
 		$this->form_id = (int) $form['id'];
+		$this->preview = $preview;
 
 		$fields   = (array) $form['fields'];
 		$settings = (array) $form['settings'];
@@ -77,9 +82,9 @@ final class PublicRenderer {
 
 		ob_start();
 
-		if ( ! $styles_printed ) {
+		if ( $preview || ! $styles_printed ) {
 			$this->print_styles();
-			$styles_printed = true;
+			$styles_printed = $styles_printed || ! $preview;
 		}
 		?>
 		<form
@@ -124,11 +129,11 @@ final class PublicRenderer {
 		<?php
 		static $hooks_printed = array();
 		$tracking = (array) ( $settings['tracking'] ?? array() );
-		if ( empty( $hooks_printed[ (int) $form['id'] ] ) && '' !== trim( (string) ( $tracking['custom_js'] ?? '' ) ) ) {
+		if ( ! $preview && empty( $hooks_printed[ (int) $form['id'] ] ) && '' !== trim( (string) ( $tracking['custom_js'] ?? '' ) ) ) {
 			$hooks_printed[ (int) $form['id'] ] = true;
 			echo AfterSubmit::hook_script( (int) $form['id'], (string) $tracking['custom_js'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- code of a user with unfiltered_html, script-escaped.
 		}
-		if ( ! wp_script_is( 'uxstudio-forms-public', 'done' ) ) {
+		if ( ! $preview && ! wp_script_is( 'uxstudio-forms-public', 'done' ) ) {
 			$this->print_runtime();
 		}
 
@@ -159,7 +164,7 @@ final class PublicRenderer {
 	private function client_config( array $form, array $steps ): array {
 		$settings = (array) $form['settings'];
 		return array(
-			'restUrl'       => esc_url_raw( rest_url( 'uxstudio/v1/forms/submit' ) ),
+			'restUrl'       => $this->preview ? '' : esc_url_raw( rest_url( 'uxstudio/v1/forms/submit' ) ),
 			'fields'        => array_map(
 				static function ( array $f ): array {
 					return array(
@@ -551,6 +556,10 @@ final class PublicRenderer {
 	 * Shield (FormsCaptcha::render()). The token it produces is checked in RestController::submit().
 	 */
 	private function render_captcha(): string {
+		if ( $this->preview ) {
+			// The real widget needs outside scripts and the site's REST API, both unreachable from the preview.
+			return '<p class="uxs-fp-captcha-placeholder">' . esc_html__( 'Spam protection appears here.', 'ux-studio' ) . '</p>';
+		}
 		return FormsCaptcha::render( $this->form_id );
 	}
 
@@ -1415,7 +1424,8 @@ final class PublicRenderer {
 				} );
 			}
 
-			var api = { init: init, scan: scan };
+			// `show` lets the builder preview return to the step that was on screen.
+			var api = { init: init, scan: scan, show: goToStep };
 			if ( window.UxStudioFormsQueue ) {
 				window.UxStudioFormsQueue.forEach( function ( pair ) {
 					var el = document.getElementById( pair[ 0 ] );

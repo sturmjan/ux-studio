@@ -17,6 +17,7 @@ import SettingsTab from './SettingsTab';
 import ArchiveTab from './ArchiveTab';
 import RevisionsTab from './RevisionsTab';
 import type { FormDefinition } from './types';
+import { useFieldHistory, useLeaveGuard } from './useFieldHistory';
 import { TabsNav } from '../../app/SubNav';
 
 type BuilderTab = 'fields' | 'actions' | 'appearance' | 'archive' | 'revisions' | 'settings';
@@ -31,8 +32,6 @@ const TABS: { id: BuilderTab; label: () => string }[] = [
 ];
 
 function Builder( { id }: { id: number } ): JSX.Element {
-	const [ tab, setTab ] = useState< BuilderTab >( ( hashParam( 'tab' ) as BuilderTab ) || 'fields' );
-
 	const query = useQuery( {
 		queryKey: [ 'forms', 'form', id ],
 		queryFn: () => api< FormDefinition >( `forms/${ id }` ),
@@ -46,7 +45,13 @@ function Builder( { id }: { id: number } ): JSX.Element {
 		);
 	}
 
-	const form = query.data;
+	return <BuilderScreen key={ query.data.id } form={ query.data } />;
+}
+
+function BuilderScreen( { form }: { form: FormDefinition } ): JSX.Element {
+	const [ tab, setTab ] = useState< BuilderTab >( ( hashParam( 'tab' ) as BuilderTab ) || 'fields' );
+	const editor = useFieldHistory( form.fields );
+	useLeaveGuard( editor.dirty, form.id );
 
 	return (
 		<>
@@ -72,7 +77,7 @@ function Builder( { id }: { id: number } ): JSX.Element {
 				) ) }
 			</TabsNav>
 
-			{ tab === 'fields' && <FieldsTab form={ form } /> }
+			{ tab === 'fields' && <FieldsTab form={ form } editor={ editor } /> }
 			{ tab === 'actions' && <ActionsTab form={ form } /> }
 			{ tab === 'appearance' && <AppearanceTab form={ form } /> }
 			{ tab === 'settings' && <SettingsTab form={ form } /> }
