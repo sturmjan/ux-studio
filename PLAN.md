@@ -5207,5 +5207,6 @@ Ověřeno: `php tests/icon-libraries.php --online`; čistý WP 7.2 `http://local
 - [x] Test prošel: podmínky `CspGate`; zpráva popisuje dopad, rizika a pojistku, odkaz otevře potvrzovací okno (`uxs_csp_next`).
 - [x] Enforce: nově zablokovaný skript/spojení/rámec od aspoň 2 návštěvníků, s radou schválit, nebo řešit jako hack.
 - [x] `tests/csp-guidance.php`, ověřeno na `http://localhost/_cspguide-test`.
-- [ ] `/code-review`, PR a vydání.
+- [x] `/code-review medium` a PR.
+- [ ] Sloučit a vydat.
 - [ ] Po vydání ověřit na pivovartrautenberk.cz, že přijde zpráva o hotové inventuře.
