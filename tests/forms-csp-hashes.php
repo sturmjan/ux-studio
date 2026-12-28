@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 
 $dir = dirname( __DIR__ ) . '/includes/Modules/';
 require_once $dir . 'SecurityOptimization/CspInlineScripts.php';
-foreach ( array( 'EmailTemplateRenderer', 'AfterSubmit', 'Fields', 'Templates', 'Revisions', 'Submissions', 'PublicRenderer', 'InlineScripts', 'Module' ) as $class ) {
+foreach ( array( 'EmailTemplateRenderer', 'AfterSubmit', 'Fields', 'Templates', 'Revisions', 'Submissions', 'Stats', 'PublicRenderer', 'InlineScripts', 'Module' ) as $class ) {
 	require_once $dir . 'Forms/' . $class . '.php';
 }
 

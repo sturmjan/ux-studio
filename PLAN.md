@@ -5237,7 +5237,7 @@ import z jiných nástrojů, statistiky, uzavření formuláře.
 - [ ] Undo/redo v editoru (historie v prohlížeči, Ctrl+Z / Ctrl+Y, varování při odchodu s neuloženými změnami)
 - [ ] Vzhled: barva zvýraznění, velikost polí, zaoblení, světlý/tmavý režim, písmo z webu, logo, obrázek na pozadí
 - [ ] Průvodce "Nový formulář": prázdný / šablona / AI popis celého formuláře na jednom místě
-- [ ] Statistiky: zobrazení, rozpracování, odeslání, krok, kde lidé končí (bez osobních údajů a cookies)
+- [x] Statistiky: zobrazení, rozpracování, odeslání, krok, kde lidé končí (bez osobních údajů a cookies)
 - [ ] Režim jedné otázky na obrazovku (volitelně s obrázkem, šipkami a automatickým posunem)
 - [ ] Samostatná stránka formuláře s odkazem
 

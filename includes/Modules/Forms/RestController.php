@@ -423,6 +423,7 @@ final class RestController extends Controller {
 
 		$redirect = '';
 		if ( empty( $result['discarded'] ) ) {
+			Stats::record_submission( (int) $form['id'] );
 			Actions::run( $form, $result );
 			$redirect = AfterSubmit::redirect_url( $form );
 		} else {
