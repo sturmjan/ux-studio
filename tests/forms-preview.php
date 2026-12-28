@@ -30,6 +30,9 @@ function wp_kses_post( $html ) { return wp_kses( $html ); }
 function wp_json_encode( $data, $flags = 0 ) { return json_encode( $data, $flags ); }
 function wp_generate_password( $length = 12 ) { return substr( str_repeat( 'abcdefgh', 4 ), 0, $length ); }
 function rest_url( $path = '' ) { return 'https://site.test/wp-json/' . $path; }
+function is_admin() { return false; }
+function wp_doing_ajax() { return false; }
+function apply_filters( $hook, $value ) { return $value; }
 function current_time() { return '2026-01-01'; }
 function wp_register_script() {}
 function wp_enqueue_script() {}
@@ -52,7 +55,7 @@ final class AfterSubmit {
 	public static function hook_script( $id, $code ) { return "<script>" . $code . "</script>"; }
 }
 final class Submissions { const HONEYPOT_FIELD = "hp"; }' );
-foreach ( array( 'ScaleFields', 'Fields', 'FileStorage', 'PublicRenderer', 'Preview' ) as $class ) {
+foreach ( array( 'ScaleFields', 'Fields', 'FileStorage', 'Stats', 'PublicRenderer', 'Preview' ) as $class ) {
 	require_once $dir . $class . '.php';
 }
 

@@ -189,7 +189,7 @@ final class PublicRenderer {
 			'progressStyle' => (string) ( $settings['progress_style'] ?? 'steps' ),
 			'successText'   => (string) ( $settings['success_text'] ?? '' ) !== '' ? (string) $settings['success_text'] : AfterSubmit::default_message(),
 			'formId'        => (int) $form['id'],
-			'statsUrl'      => Stats::beacon_url( $form ),
+			'statsUrl'      => $this->preview ? '' : Stats::beacon_url( $form ),
 			'formTitle'     => (string) ( $form['title'] ?? '' ),
 			'iconSvg'       => AfterSubmit::ICON_SVG,
 			'tracking'      => AfterSubmit::client_tracking( (array) ( $settings['tracking'] ?? array() ) ),
