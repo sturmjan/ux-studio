@@ -25,25 +25,43 @@ final class Trail {
 		if ( null !== $value ) {
 			return $value;
 		}
-		return self::defaults()[ $key ] ?? null;
+		return self::default_value( $key );
 	}
 
 	/** @return array<string, mixed> */
 	public static function defaults(): array {
-		return array(
-			'separator'      => '/',
-			'show_home'      => true,
-			'home_label'     => __( 'Home', 'ux-studio' ),
-			/* translators: %s: name of the archive (keep it). */
-			'prefix_archive' => __( 'Archive: %s', 'ux-studio' ),
-			/* translators: %s: the searched phrase (keep it). */
-			'prefix_search'  => __( 'Search results for %s', 'ux-studio' ),
-			'label_404'      => __( 'Page not found', 'ux-studio' ),
-			'blog_page'      => true,
-			'ancestors'      => true,
-			'primary_term'   => true,
-			'hide_current'   => false,
-		);
+		$defaults = array();
+		foreach ( array( 'separator', 'show_home', 'home_label', 'prefix_archive', 'prefix_search', 'label_404', 'blog_page', 'ancestors', 'primary_term', 'hide_current' ) as $key ) {
+			$defaults[ $key ] = self::default_value( $key );
+		}
+		return $defaults;
+	}
+
+	/** One default: a page reads several of them, so only the text it needs is translated. */
+	private static function default_value( string $key ): mixed {
+		switch ( $key ) {
+			case 'separator':
+				return '/';
+			case 'home_label':
+				return __( 'Home', 'ux-studio' );
+			case 'prefix_archive':
+				/* translators: %s: name of the archive (keep it). */
+				return __( 'Archive: %s', 'ux-studio' );
+			case 'prefix_search':
+				/* translators: %s: the searched phrase (keep it). */
+				return __( 'Search results for %s', 'ux-studio' );
+			case 'label_404':
+				return __( 'Page not found', 'ux-studio' );
+			case 'show_home':
+			case 'blog_page':
+			case 'ancestors':
+			case 'primary_term':
+				return true;
+			case 'hide_current':
+				return false;
+			default:
+				return null;
+		}
 	}
 
 	/**
