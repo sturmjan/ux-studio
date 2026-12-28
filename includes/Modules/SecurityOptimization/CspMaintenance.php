@@ -23,6 +23,9 @@ final class CspMaintenance {
 	private const DAILY_OPTION    = 'uxstudio_csp_daily_run';
 	private const NOTIFIED_OPTION = 'uxstudio_csp_notified_at';
 
+	/** Sources listed in one e-mail. */
+	public const MAIL_ROWS = 20;
+
 	/** RDAP lookups per run - a slow registry must not hold the cron long. */
 	private const AGE_BATCH = 8;
 
@@ -221,7 +224,7 @@ final class CspMaintenance {
 		}
 
 		$list = '';
-		foreach ( array_slice( $rows, 0, 20 ) as $row ) {
+		foreach ( array_slice( $rows, 0, self::MAIL_ROWS ) as $row ) {
 			$list .= sprintf(
 				'<tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>%s</strong><br><span style="color:#646970;">%s</span></td><td style="padding:6px 10px;border:1px solid #ddd;">%s</td></tr>',
 				esc_html( (string) $row['blocked_host'] ),

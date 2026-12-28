@@ -1561,6 +1561,9 @@ final class Module extends BaseModule {
 			return;
 		}
 		CspPolicy::record_mode( $mode );
+		if ( 'enforce' === $mode ) {
+			CspLogger::reset_reporters();
+		}
 		if ( 'off' === $mode ) {
 			CspMaintenance::unschedule();
 		}

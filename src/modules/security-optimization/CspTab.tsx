@@ -534,7 +534,8 @@ export function CspTab(): JSX.Element {
 
 	// Both the button in the status panel and the link in the e-mail only open the dialog - a person confirms.
 	const openNext = ( mode: Mode ): void => {
-		if ( mode !== savedMode ) {
+		// An old e-mail must never offer to leave Enforce or to skip a step.
+		if ( ( savedMode === 'audit' && mode === 'report-only' ) || ( savedMode === 'report-only' && mode === 'enforce' ) ) {
 			settings.setDraft( ( d ) => ( { ...d, csp_mode: mode } ) );
 			setPendingMode( mode );
 		}

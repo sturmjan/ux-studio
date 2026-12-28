@@ -25,9 +25,6 @@ final class CspGuidance {
 	/** A busy site may never go quiet - ask for a review after this long anyway. */
 	public const MAX_DAYS = 30;
 
-	/** One-off reports (an injection in a single visitor's browser) don't count as a new source. */
-	private const MIN_HITS = 3;
-
 	/** A blocked source needs this many distinct visitors before it is reported. */
 	private const MIN_REPORTERS = 2;
 
@@ -51,24 +48,19 @@ final class CspGuidance {
 	 */
 	public static function inventory_progress( array $rows, int $since, int $now ): array {
 		$first = array();
-		$hits  = array();
 		foreach ( $rows as $row ) {
 			$service = (string) ( $row['service'] ?? '' );
 			$key     = (string) $row['directive'] . ' ' . ( '' !== $service ? $service : CspRisk::registrable_domain( (string) $row['blocked_host'] ) );
 			$seen    = (int) strtotime( (string) $row['first_seen'] . ' UTC' );
 
 			$first[ $key ] = isset( $first[ $key ] ) ? min( $first[ $key ], $seen ) : $seen;
-			$hits[ $key ]  = ( $hits[ $key ] ?? 0 ) + (int) $row['hit_count'];
 		}
 
-		$newest = $since;
-		$groups = 0;
-		foreach ( $first as $key => $seen ) {
-			if ( $hits[ $key ] >= self::MIN_HITS ) {
-				++$groups;
-				$newest = max( $newest, $seen );
-			}
-		}
+		// Even a source seen once counts: the audit allows a reported source for a
+		// day, so hits say little, and a rarely used payment gateway must not be
+		// called "nothing new". A noisy site is covered by MAX_DAYS.
+		$groups = count( $first );
+		$newest = max( array_merge( array( $since ), array_values( $first ) ) );
 
 		$days       = $since > 0 ? (int) floor( ( $now - $since ) / DAY_IN_SECONDS ) : 0;
 		$quiet_days = $since > 0 ? (int) floor( ( $now - $newest ) / DAY_IN_SECONDS ) : 0;
@@ -103,7 +95,7 @@ final class CspGuidance {
 					&& in_array( $row['directive'], self::BLOCKED_DIRECTIVES, true )
 					&& '' !== (string) $row['source']
 					&& (int) $row['reporters'] >= self::MIN_REPORTERS
-					&& ! $allowed( (string) $row['directive'], (string) $row['blocked_host'] )
+					&& ( 1 === preg_match( '#^wss?:#i', (string) $row['source'] ) || ! $allowed( (string) $row['directive'], (string) $row['blocked_host'] ) )
 			)
 		);
 	}
@@ -177,6 +169,7 @@ final class CspGuidance {
 		$rows = array();
 		if ( 'blocked' === $current['stage'] ) {
 			$rows = array_values( array_filter( $current['blocked'], static fn( array $row ): bool => ! in_array( $row['id'], (array) $sent['blocked'], true ) ) );
+			$rows = array_slice( $rows, 0, CspMaintenance::MAIL_ROWS );
 			if ( empty( $rows ) || time() - (int) $sent['blocked_at'] < self::BLOCKED_WINDOW ) {
 				return;
 			}

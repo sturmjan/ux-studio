@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added: CSP - the module now says when to take the next step. When the list of sources looks complete (at least 14 days and 7 days without a new one) and when the test passed, the dashboard widget, the CSP tab and an e-mail explain what turning it on does and what the risks are, with a link that opens the confirmation. Nothing is switched automatically.
+- Added: CSP - the module now says when to take the next step. When the list of sources looks complete (at least 14 days and 7 days without a new one, at the latest after 30 days) and when the test passed, the dashboard widget, the CSP tab and an e-mail explain what turning it on does and what the risks are, with a link that opens the confirmation. Nothing is switched automatically.
 - Added: CSP - in Enforce mode an e-mail when a new script, connection or frame is blocked for visitors, with the advice to approve it or to treat it as a possible hack.
 - Added: SEO module. AI Markdown is now part of a full SEO module: titles, descriptions, robots and canonical addresses with templates and variables, Open Graph and X cards, structured data (61 types, templates with conditions, import from a page), XML and HTML sitemaps including news and video, robots.txt and .htaccess editors, breadcrumbs, IndexNow, internal links and broken link check, local SEO with branches, WooCommerce and Easy Digital Downloads data, Search Console statistics. Its output stays off until you switch it on, and it steps aside while another SEO plugin is active.
 - Added: SEO - analysis of the content with a score and live previews of search results and social networks in the block editor, the classic editor and Elementor, and a bulk editor.

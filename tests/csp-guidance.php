@@ -48,7 +48,7 @@ check( 'quiet for a week after two weeks', $progress( array( $src( 'a.example.co
 check( 'a new source resets the quiet period', ! $progress( array( $src( 'a.example.com', 19 ), $src( 'b.other.net', 2 ) ), 20 )['ready'] );
 check( 'another subdomain is not new', $progress( array( $src( 'a.clarity.ms', 19 ), $src( 'b.clarity.ms', 1 ) ), 20 )['ready'] );
 check( 'another country domain of a service is not new', $progress( array( $src( 'www.google.cz', 19, 10, 'Google' ), $src( 'www.google.pl', 1, 10, 'Google' ) ), 20 )['ready'] );
-check( 'a one-off report does not count', $progress( array( $src( 'a.example.com', 19 ), $src( 'injected.bad', 1, 1 ) ), 20 )['ready'] );
+check( 'a source seen once is still new', ! $progress( array( $src( 'a.example.com', 19 ), $src( 'gateway.test', 1, 1 ) ), 20 )['ready'] );
 $busy = $progress( array( $src( 'a.example.com', 29 ), $src( 'b.other.net', 1 ) ), 30 );
 check( 'a busy site is asked after 30 days anyway', $busy['ready'] && ! $busy['quiet'] );
 
@@ -75,6 +75,7 @@ check( 'resolved is silent', 0 === $blocked( $row( array( 'status' => 'resolved'
 check( 'before Enforce is silent', 0 === $blocked( $row( array( 'candidate_seen' => $ago( 3 ) ) ) ) );
 check( 'images are not reported', 0 === $blocked( $row( array( 'directive' => 'img-src' ) ) ) );
 check( 'inline code has no source', 0 === $blocked( $row( array( 'source' => '' ) ) ) );
+check( 'websocket is not covered by an https host', 1 === $blocked( $row( array( 'directive' => 'connect-src', 'source' => 'wss://evil.test' ) ), static fn(): bool => true ) );
 check( 'allowed by now is silent', 0 === $blocked( $row(), static fn(): bool => true ) );
 
 echo $failed ? "\n$failed FAILED\n" : "\nall passed\n";
