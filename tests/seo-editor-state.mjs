@@ -290,10 +290,19 @@ test( 'Elementor: a SEO change enables saving and warns on leaving, an autosave 
 	await host.save();
 	ok = true;
 	await host.save();
+	const until = reports.length;
+	const running = host.save();
+	host.commit( { title: 'AB' } );
+	await running;
+	const typing = reports.slice( until );
+	host.commit( {} );
+	const undone = reports.at( -1 );
 	test( 'Elementor: a failed save is not silent', () => {
-		assert.deepEqual( reports, [ 'edited', 'saving', { error: 'Down' }, 'saving', 'saved' ] );
-		assert.deepEqual( flags, [ true, true ] );
-		assert.deepEqual( stored, [ { title: 'A' } ] );
+		assert.deepEqual( reports.slice( 0, until ), [ 'edited', 'saving', { error: 'Down' }, 'saving', 'saved' ] );
+		assert.deepEqual( typing, [ 'saving', 'edited', 'edited' ] );
+		assert.equal( undone, 'edited' );
+		assert.deepEqual( flags, [ true, true, true ] );
+		assert.deepEqual( stored, [ { title: 'A' }, { title: 'A' } ] );
 	} );
 }
 
