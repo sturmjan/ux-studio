@@ -17054,6 +17054,7 @@ msgid "Saving…"
 msgstr ""
 
 #: includes/Modules/DashboardWidgets/ExtraWidgets.php:273
+#: src/seo-editor/index.tsx:71
 msgid "Saving failed."
 msgstr ""
 
