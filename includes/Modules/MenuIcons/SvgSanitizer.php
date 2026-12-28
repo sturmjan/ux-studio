@@ -24,8 +24,8 @@ final class SvgSanitizer {
 	 * @var array<string, string[]>
 	 */
 	private const ALLOWED = array(
-		'svg'      => array( 'viewbox', 'width', 'height', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'xmlns' ),
-		'path'     => array( 'd', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin' ),
+		'svg'      => array( 'viewbox', 'width', 'height', 'fill', 'fill-rule', 'clip-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'xmlns' ),
+		'path'     => array( 'd', 'fill', 'fill-rule', 'clip-rule', 'opacity', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin' ),
 		'g'        => array( 'fill', 'stroke', 'transform' ),
 		'circle'   => array( 'cx', 'cy', 'r', 'fill', 'stroke', 'stroke-width' ),
 		'ellipse'  => array( 'cx', 'cy', 'rx', 'ry', 'fill', 'stroke', 'stroke-width' ),
@@ -48,10 +48,10 @@ final class SvgSanitizer {
 	 *                empty, oversized, not well-formed XML, has no root `<svg>`
 	 *                element, or contains anything outside the allowlist.
 	 */
-	public static function sanitize( string $raw ): string {
+	public static function sanitize( string $raw, int $max_length = self::MAX_LENGTH ): string {
 		$raw = trim( $raw );
 
-		if ( '' === $raw || strlen( $raw ) > self::MAX_LENGTH ) {
+		if ( '' === $raw || strlen( $raw ) > $max_length ) {
 			return '';
 		}
 
