@@ -29,7 +29,8 @@ it is. In the admin: SEO, tab Tools, "Blocks of Rank Math and Yoast SEO" (count,
 
 ## WPML / Polylang
 
-`wpml-config.xml` marks `_uxstudio_seo` as "copy once".
+`wpml-config.xml` marks `_uxstudio_seo` as "copy once". It also lists the title and description templates and the breadcrumb texts of
+`uxstudio_seo_runtime`, so both plugins offer them for translation (Polylang: Languages, Translations).
 
 ## Where the stand-ins are declared
 

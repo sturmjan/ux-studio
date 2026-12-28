@@ -202,6 +202,11 @@ check( 'disable restores the previous state', ! Config::enabled() && ! isset( Si
 /* wpml-config */
 $xml = simplexml_load_file( UXSTUDIO_PATH . 'wpml-config.xml' );
 check( 'wpml-config.xml is valid and names the meta key', $xml && '_uxstudio_seo' === (string) $xml->{'custom-fields'}->{'custom-field'} );
+$texts = array();
+foreach ( $xml->xpath( 'admin-texts/key[@name="uxstudio_seo_runtime"]/key[@name="titles"]/key' ) as $key ) {
+	$texts[] = (string) $key['name'];
+}
+check( 'every group of templates can be translated', array( 'home', 'search', 'error404', 'author', 'date', 'pt', 'archive', 'tax' ) === $texts );
 
 /* Nothing while the old plugin runs (its constant cannot be taken back, so this goes last). */
 Site::$hooks = Site::$shortcodes = array();
