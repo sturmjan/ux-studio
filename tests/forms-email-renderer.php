@@ -19,6 +19,8 @@ defined( 'ABSPATH' ) || exit;
 $dir = dirname( __DIR__ ) . '/includes/Modules/Forms/';
 require_once $dir . 'EmailTemplateRenderer.php';
 require_once $dir . 'Fields.php';
+require_once $dir . 'Availability.php';
+require_once $dir . 'ScaleFields.php';
 require_once $dir . 'Module.php';
 
 use UxStudio\Modules\Forms\EmailTemplateRenderer as R;

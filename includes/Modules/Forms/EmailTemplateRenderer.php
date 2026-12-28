@@ -592,6 +592,7 @@ final class EmailTemplateRenderer {
 			$label = is_array( $meta ) ? (string) ( $meta['label'] ?? $key ) : (string) $key;
 			$value = $values[ $key ] ?? '';
 			$text  = self::format_display_value( $type, $value );
+			$text  = ScaleFields::display( is_array( $meta ) ? $meta : array(), $text );
 			if ( '' === $text ) {
 				continue;
 			}

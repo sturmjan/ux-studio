@@ -164,7 +164,7 @@ final class ElementorWidget extends \Elementor\Widget_Base {
 	}
 
 	private function register_input_style_controls(): void {
-		$input_selector = '{{WRAPPER}} .uxs-form-public input:not([type=checkbox]):not([type=radio]):not([type=hidden]),'
+		$input_selector = '{{WRAPPER}} .uxs-form-public input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]),'
 			. ' {{WRAPPER}} .uxs-form-public select, {{WRAPPER}} .uxs-form-public textarea';
 		$focus_selector = '{{WRAPPER}} .uxs-form-public input:focus, {{WRAPPER}} .uxs-form-public select:focus, {{WRAPPER}} .uxs-form-public textarea:focus';
 

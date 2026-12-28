@@ -23,7 +23,10 @@ import {
 	Phone,
 	Shield,
 	Signature,
+	SlidersHorizontal,
 	SquareStack,
+	Star,
+	Gauge,
 	Type as TypeIcon,
 	Upload,
 	type LucideIcon,
@@ -56,6 +59,10 @@ export function fieldCatalog(): FieldCatalogEntry[] {
 		{ type: 'checkbox_group', label: __( 'Checkbox group', 'ux-studio' ), icon: CheckSquare, category: 'choice' },
 		{ type: 'multiselect', label: __( 'Multi-select', 'ux-studio' ), icon: SquareStack, category: 'choice' },
 		{ type: 'acceptance', label: __( 'Acceptance (GDPR)', 'ux-studio' ), icon: Shield, category: 'choice' },
+
+		{ type: 'rating', label: __( 'Star rating', 'ux-studio' ), icon: Star, category: 'choice' },
+		{ type: 'nps', label: __( 'NPS score (0 to 10)', 'ux-studio' ), icon: Gauge, category: 'choice' },
+		{ type: 'slider', label: __( 'Slider', 'ux-studio' ), icon: SlidersHorizontal, category: 'choice' },
 
 		{ type: 'file', label: __( 'File upload', 'ux-studio' ), icon: Upload, category: 'advanced' },
 		{ type: 'signature', label: __( 'Signature', 'ux-studio' ), icon: Signature, category: 'advanced' },
