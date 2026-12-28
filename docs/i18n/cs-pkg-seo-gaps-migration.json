@@ -1,0 +1,17 @@
+{
+	"Product addresses with the category in them": "Adresy produktů s kategorií",
+	"Rank Math leaves out only the base word of these addresses, UX1 Studio cannot do that. Product addresses change after the switch, add redirects for them.": "Rank Math z těchto adres vypouští jen základ, to UX1 Studio neumí. Po přepnutí se adresy produktů změní, doplňte pro ně přesměrování.",
+	"Blocks of Rank Math and Yoast SEO": "Bloky Rank Math a Yoast SEO",
+	"FAQ and How-to blocks of Rank Math and Yoast SEO keep working as they are. You can turn them into standard WordPress blocks, their structured data is kept and the previous content stays as a revision.": "Bloky FAQ a How-to z Rank Math a Yoast SEO fungují dál tak, jak jsou. Můžete je převést na běžné bloky WordPressu, jejich strukturovaná data zůstanou a původní obsah se uloží jako revize.",
+	"Count the blocks": "Spočítat bloky",
+	"Convert": "Převést",
+	"Counting…": "Počítám…",
+	"Blocks to convert: %1$d, in this many posts and pages: %2$d.": "Bloků k převodu: %1$d, počet příspěvků a stránek s nimi: %2$d.",
+	"There are no blocks to convert.": "Žádné bloky k převodu tu nejsou.",
+	"Confirm the conversion": "Potvrzení převodu",
+	"The content of these posts and pages will be rewritten. To go back, restore the previous revision of each of them.": "Obsah těchto příspěvků a stránek se přepíše. Zpět se dostanete obnovením předchozí revize u každého z nich.",
+	"Rewrite the content": "Přepsat obsah",
+	"%1$d of %2$d done.": "Hotovo %1$d z %2$d.",
+	"Converted blocks: %1$d, in this many posts and pages: %2$d.": "Převedených bloků: %1$d, počet upravených příspěvků a stránek: %2$d.",
+	"The conversion is available once Rank Math and Yoast SEO are deactivated.": "Převod bude dostupný po deaktivaci Rank Math a Yoast SEO."
+}

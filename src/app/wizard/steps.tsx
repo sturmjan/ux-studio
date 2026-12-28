@@ -8,7 +8,8 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { ArrowRight, Camera, ChevronDown, CircleCheck, Eye, History as HistoryIcon, Power, Radar, ShieldCheck, Sparkles, Undo2, Wand2 } from 'lucide-react';
 import { navigate } from '../route';
 import type { WizardCtx } from './context';
-import { ChangeTable, DataCounts, DetailRows, DrawnCheck, ErrorLine, Marks, MatchBadge, MenuRoleTable, PartialNote, PlanDetails, SourceIcon, StateIcon, StatusBadge, StepHead, UndoMigrationModal, Warnings, reducedMotion, sourceSummary } from './parts';
+import { ComparePanel, WorkProgress } from './large';
+import { ChangeTable, DataCounts, DetailRows, DrawnCheck, ErrorLine, Marks, MatchBadge, MenuRoleTable, PartialNote, PlanDetails, ReadinessReport, SourceIcon, StateIcon, StatusBadge, StepHead, UndoMigrationModal, Warnings, reducedMotion, sourceSummary } from './parts';
 import { PreviewStep, RevertedDone, SwitchStep, SwitchedDone } from './steps-preview';
 import type { RunSource, ScanSource } from './types';
 
@@ -328,6 +329,7 @@ function CheckStep( { ctx }: { ctx: WizardCtx } ): JSX.Element {
 							<StateIcon state={ ! result ? 'pending' : 'error' === result.status ? 'error' : 'done' === result.status ? 'ok' : 'running' } />
 						</header>
 						{ plan && <DataCounts rows={ plan.data } /> }
+						<ReadinessReport findings={ plan?.readiness } />
 						{ plan && plan.options.map( ( option ) => (
 							<p key={ option.key } className="uxs-wiz-muted">
 								{ option.label }: <strong>{ ( ctx.options[ id ]?.[ option.key ] ?? option.default ) ? __( 'yes', 'ux-studio' ) : __( 'no', 'ux-studio' ) }</strong>
@@ -514,6 +516,8 @@ function VerifyStep( { ctx }: { ctx: WizardCtx } ): JSX.Element {
 			</StepHead>
 			<ErrorLine text={ ctx.verifyError } />
 			{ ctx.verifyBusy && ! verify && <p className="uxs-wiz-muted">{ __( 'Comparing…', 'ux-studio' ) }</p> }
+			<WorkProgress label={ __( 'Checking the moved data…', 'ux-studio' ) } state={ ctx.verifyWork } />
+			<WorkProgress label={ __( 'Undoing…', 'ux-studio' ) } state={ ctx.rollbackWork } />
 
 			{ verify && (
 				<p className={ `uxs-wiz-banner ${ 0 === failed ? 'is-ok' : 'is-bad' }` } role="status">
@@ -567,6 +571,8 @@ function VerifyStep( { ctx }: { ctx: WizardCtx } ): JSX.Element {
 						</article>
 					) ) }
 			</div>
+
+			{ verify && ctx.run && ! ctx.rolledBack && <ComparePanel runId={ ctx.run.id } /> }
 
 			<div className="uxs-wiz-actions">
 				<button type="button" className="button" disabled={ ctx.rollbackBusy || ! ctx.run?.snapshot || ctx.rolledBack } onClick={ () => setConfirm( true ) }>

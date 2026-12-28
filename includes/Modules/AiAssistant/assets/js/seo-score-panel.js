@@ -1,7 +1,6 @@
 /**
  * SEO score - block editor sidebar. Debounced live analysis via
- * uxstudio/v1/ai-assistant/seo/score (SeoScorePanel -> SeoAiClient ->
- * centrani-app SeoAnalyzer).
+ * uxstudio/v1/ai-assistant/seo/score (SeoScorePanel, local rules).
  */
 ( function () {
 	'use strict';

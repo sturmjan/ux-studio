@@ -23,6 +23,14 @@ it is named in `report.json`.
 Load plugins and theme (no `--skip-plugins`, `--skip-themes`): without them post types and
 taxonomies are unknown, so addresses and field definitions are missing.
 
+## SEO
+
+SEO data are read through the sources of the migration wizard: Rank Math, Yoast SEO, All in One SEO, SEOPress,
+The SEO Framework, Slim SEO, SmartCrawl and Squirrly SEO, active or not. The active plugin is used; when none is
+active, the first one that left data behind. What UX1 Studio itself has wins, and once its
+SEO output is on, only its own data count. Variables in texts are filled in,
+image numbers become addresses, and a type hidden from search engines is written to each of its entries.
+
 ## Files
 
 | File | Content |
@@ -35,5 +43,6 @@ taxonomies are unknown, so addresses and field definitions are missing.
 | `users.ndjson` | authors and accounts without logins and hashes |
 | `comments.ndjson` | comments and product reviews |
 | `menus.json`, `redirects.ndjson`, `options.json` | menus, redirects, ACF option pages |
+| `seo.ndjson`, `seo.json` | SEO data of entries and terms, and the templates and organization of the site, in the shape of UX1 Studio (for `scripts/import-seo.mjs`) |
 | `modules.json` | settings and data of the modules that exist on EmDash |
 | `report.json` | everything that does not move, with the reason |

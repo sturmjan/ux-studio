@@ -4107,6 +4107,28 @@ proti CA z worktree `_ca-wt-identity` s čerstvou DB `ca_e2e` (všech 116 migrac
   zvážit hlášení „Facebook nenašel titulek ani obrázek"), IndexNow 200/202 u veřejného webu, nginx, názvy voleb
   IndexNow v Rank Math / Yoast.
 
+## 41. Image Optimizer: miniatury, doručování a ochrana obrázků (2026-12-27, hotovo lokálně, větev `feature/image-optimizer-v2`)
+
+Část optimalizátoru z PR #38 (`feature/maps-module`) přenesená do `main` bez map, tabulek a kroků průvodce migrací, plus opravy po porovnání s pluginem JakSar WebP & AVIF Converter.
+
+- [x] Miniatury, `<picture>`, HEIC, výjimky, volitelné zálohy, úklid po smazání přílohy (z PR #38)
+- [x] Kopie `foto.jpg.webp` místo `foto.webp`, staré názvy se dál servírují, jen když nemůžou patřit jinému obrázku
+- [x] Zálohy `foto.uxs-original.jpg`, v Apache zakázané zvenku; `-original` se uznává jen u námi zpracovaných
+- [x] Větší výstup se zahazuje, AVIF jen když porazí i WebP
+- [x] "Optimalizovat znovu" kóduje ze zálohy, bez zálohy soubor nepřekóduje
+- [x] Otočení podle EXIF, zachovaný ICC profil, animace a CMYK se přeskakují
+- [x] Zápis přes dočasný soubor, skutečný test enkodéru
+- [x] Hromadný běh: stav po obrázcích, 3 pokusy, zámek, seznam chyb, tlačítko Zastavit
+- [x] Test doručování přes HTTP
+- [x] Sken nepoužitých obrázků vidí ACF, galerie WooCommerce a Elementor
+- [x] Test `tests/image-optimizer-wp.php` na čistém WordPressu (GD, Apache)
+- [x] Ověřeno s Imagickem (samostatné php.ini): ICC, CMYK, animace, orientace, AVIF
+- [x] Prohlížeč (nastavení, nahrání, knihovna médií, picture, .htaccess, hromadný běh) a přechod z verze v main
+- [ ] Ověřit převod skutečné HEIC fotky z iPhonu
+- [x] Hromadný běh na 137 skutečných fotkách (419 souborů): 0 chyb, obnova bajt po bajtu
+- [ ] Vyzkoušet hromadný běh na celém webu s tisíci obrázky
+- [ ] PR #38: po sloučení této větve z něj vyřadit optimalizátor; kroky průvodce (Squeeze, WebP Express) zůstávají tam
+
 ## 42. Cookies, souhlas a právní stránky - modul `consent` (2026-10-21, F1-F6 hotovo lokálně 2026-11-09, pilot F6 čeká)
 
 > Číslo 42, protože 41 už má větev s mapami a 26 je obsazené migračním průvodcem. Plán se přesunul ze staré větve, kde měl číslo 26.
@@ -5039,3 +5061,140 @@ Vzor: plán testování Destimy (`obce/_scratch/destima-obec-c3/plan-testovani.m
 Pravidla: nová funkce přidá test, opravená chyba dostane regresní test. Testy si data zakládají a uklízí samy, jen na lokále, nikdy na produkci.
 
 **První běh `fast` na `main` v0.36.0 (18.12.):** 90 OK, 0 FAIL, 1 známý nález, 1 přeskočený, 100 s. Třídění červených: `consent-js.mjs` (logo UX1 je od 0.18.3 inline SVG blesk, test čekal prázdný odkaz) a `admin-customiser-layout.php` (`show_if` smí být i jedna podmínka, ne jen seznam) byly zastaralé testy; `ai-limits-prompt-characterization.php` má v řetězci doslovný zalomený řádek, který na Windows po checkoutu (autocrlf) dostane CRLF, opraveno na `"\n"`. Ruční nástroj `consent-legal-similarity.php` (chce argument) je ve `skip`. Po opravě `show_if` se ukázal skutečný nález výše (pole mimo karty), proto `known`.
+
+## 48. Modul SEO jako rozšíření AI Markdown - WordPress, Joomla, EmDash (2026-12-27, HOTOVO LOKÁLNĚ, nevydáno)
+
+Celý plán je v [PLAN-seo.md](PLAN-seo.md): parita s Rank Math Pro, migrace z Rank Math a Yoast v průvodci,
+výkonnostní rozpočet, fáze F0-F9, J1-J5, E1-E5. Ruší rozhodnutí z §39, že Studio nemá samostatný SEO modul.
+
+## 49. Modul Ikony - knihovny ikon pro WordPress, Joomlu a EmDash (2026-12-27, F1-F3 HOTOVO LOKÁLNĚ, větev `feature/icon-libraries`, nepushnuto, verze nezvýšena)
+
+Zadání: po aktivaci zjistit, jestli knihovny už nenačítá šablona nebo jiný plugin, a pokud ano, výslovně se zeptat, zda je načíst podruhé; zeptat se na CDN nebo lokálně; minimální dopad na výkon.
+
+### 49.1 Rozhodnutí v návrhu (k potvrzení)
+
+1. Nový modul `icon-libraries` ("Ikony", skupina Obsah), ne rozšíření `menu-icons`. Je to společná služba: `menu-icons`, Megamenu, blok, shortcode i stavitele berou ikony z ní.
+2. Výchozí režim nenačítá žádnou knihovnu: použité ikony se vypíší jako inline SVG ze serveru (0 požadavků, 0 JS, 0 CSS souborů).
+3. Lokální soubory jsou výchozí, CDN je volba s upozorněním (přenos IP návštěvníka třetí straně, sdílená cache mezi weby v prohlížečích neexistuje).
+4. Dokud správce nedokončí průvodce, modul nenačítá žádnou knihovnu. Ikony, které někdo sám vloží (blok, shortcode, menu), se vykreslují hned.
+5. Upřesnění zadavatele (27.12.): jde hlavně o frontend, v adminu jen doplněk do editoru; musí jít načíst i jen jednotlivé ikony.
+
+### 49.2 Knihovny
+
+| Knihovna | Licence | Proč | Výchozí |
+|---|---|---|---|
+| Lucide | ISC | tenké linky, stejná jako v adminu UX1 Studia | zapnutá |
+| Font Awesome Free | ikony CC BY 4.0, fonty OFL, kód MIT | nejčastější v šablonách a pluginech, kompatibilita `fa-*` | nabídnout |
+| Tabler Icons | MIT | největší sada linkových ikon | volitelná |
+| Bootstrap Icons | MIT | weby na Bootstrapu | volitelná |
+| Phosphor | MIT | šest řezů jedné ikony | volitelná |
+| Material Symbols | Apache 2.0 | weby v Material stylu, jen SVG (variabilní font je velký) | volitelná |
+| Simple Icons | CC0 (ochranné známky zůstávají majitelům) | loga značek | volitelná, doporučit |
+
+Simple Icons je potřeba, protože Lucide od verze 1.0 loga značek nemá. Dnešní `MenuIcons` má v allowlistu `facebook`, `instagram`, `linkedin`, `youtube`, `twitter` z `lucide-static` 0.469: před povýšením balíčku je musí převzít Simple Icons včetně převodu uložených hodnot.
+
+Nezařazeno: Remix Icon (od 2025 vlastní licence místo Apache 2.0), Dashicons (už jsou ve WP), Font Awesome Pro a Kit (placené, účet třetí strany; jen rozpoznat).
+
+### 49.3 Detekce už načtených knihoven
+
+Tři zdroje, protože samotný registr handlů nestačí (slučování a minifikace handly skryje):
+
+1. **Sken vykreslených stránek** (hlavní): loopback na domovskou, stránku, příspěvek, produkt a kontakt (`Core\PinnedHttp`, jen vlastní host). Čte `<link>`, inline `<style>`, `<script src>` a obsah lokálních CSS: `font-family` v `@font-face` ("Font Awesome 5/6 Free", "FontAwesome", "bootstrap-icons", "tabler-icons", "Phosphor", "Material Symbols"), JS `lucide.createIcons`, FA Kit.
+2. **Registr** `wp_styles` / `wp_scripts` - doplní, který plugin nebo šablona soubor přidává.
+3. **Známé zdroje**: Elementor (FA 5 a shim pro FA 4), WooCommerce šablony (Woodmart má vlastní icon font), Joomla jádro (FA Free), `package.json` v EmDash.
+
+Výsledek: knihovna, verze, styl (solid/regular/brands), kdo ji načítá, na kterých stránkách. Co sken neuvidí (přihlášený obsah, JS vkládaný po interakci), to průvodce řekne.
+
+Kdy: po aktivaci modulu, po aktivaci/aktualizaci pluginu nebo šablony (na pozadí), týdně cronem, tlačítkem. Nikdy při požadavku návštěvníka. Nově vzniklá duplicita = upozornění v adminu, nic se samo nemění.
+
+### 49.4 Průvodce po aktivaci
+
+1. **Sken** s přehledem nálezů.
+2. **Výběr knihoven.** U nalezené knihovny povinná volba bez předvybrané možnosti "načíst":
+   - použít tu, co už web má (doporučeno; naše ikony fungují, nic se nenačte podruhé),
+   - načíst i naši (ukázat odhad kB navíc a riziko střetu verzí FA 4/5/6),
+   - nahradit cizí naší (dequeue; jen ručně, s náhledem stránek a tlačítkem Vrátit).
+3. **Zdroj:** lokálně (doporučeno) nebo CDN (jsDelivr, připnutá verze, SRI, záloha na lokál nejde bez JS, proto se neslibuje).
+4. **Režim:** SVG (výchozí) / kompatibilní třídy / celá knihovna.
+5. Shrnutí s rozpočtem výkonu, teprve pak zapnutí.
+
+Volba se ukládá s otiskem nálezu; když se nález změní, průvodce se zeptá znovu. U CDN modul doplní doménu do CSP (modul CSP) a upozorní v `consent`.
+
+### 49.5 Režimy a výkon
+
+| Režim | Pro koho | Co se načte | Cena |
+|---|---|---|---|
+| SVG (výchozí) | ikony vkládané naším blokem, shortcodem, menu | nic navíc, SVG v HTML | stovky bajtů na ikonu |
+| Kompatibilní třídy | obsah a šablony s `class="fa-solid fa-house"` | jedno malé CSS jen s použitými ikonami (`mask-image`, stejná technika jako `IconReplacer`) | jednotky kB |
+| Celá knihovna | třídy skládané až v JS | oficiální CSS + woff2, jen vybrané řezy | odhadem 100 až 300 kB na knihovnu, ověřit měřením |
+
+- Kompatibilní CSS vzniká při uložení obsahu a skenem (DB, menu, widgety, data Elementoru); ruční seznam vždy přibalených ikon pro to, co sken nenajde. Barevné a animační utility FA tento režim nepokrývá celé: seznam podporovaných tříd vypsat v nápovědě.
+- Soubory do `uploads/uxstudio-icons/<knihovna>-<verze>/`, s hashem v názvu a dlouhou cache.
+- Podmíněné načtení: jen na stránkách, kde se ikona vyskytuje; volitelně vypnout po URL nebo typu obsahu.
+- Rozpočet (kontroluje test): režim SVG 0 nových požadavků a 0 kB JS; na frontendu žádný dotaz do DB navíc mimo autoload.
+
+### 49.6 Distribuce a bezpečnost
+
+- Knihovny nejsou v zipu pluginu. Stahují se po výběru z připnuté verze balíčku, kontrolní SHA-256 je v manifestu v repu. Nová verze knihovny přijde jen s vydáním pluginu.
+- V zipu zůstane Lucide (funguje i bez odchozího spojení).
+- Rozbalování archivu jen povolené přípony a cesty (ochrana proti zip slip); SVG projde `SvgSanitizer`.
+- REST `uxstudio/v1/icons/*`: `manage_options` + nonce; hledání ikon pro editory `edit_posts`, jen čtení.
+- Atribuce FA: ponechat licenční komentář v CSS i SVG.
+
+### 49.7 Návrhy funkcí
+
+- [ ] Jeden picker pro všechno: hledání napříč knihovnami, česká klíčová slova ("dům", "telefon"), oblíbené a naposledy použité
+- [ ] Blok "Ikona" a vložení ikony doprostřed textu; shortcode `[uxs_icon name="lucide:house" size="24" label="Domů"]`
+- [ ] Záložka v knihovně ikon Elementoru (`elementor/icons_manager/additional_tabs`)
+- [ ] Vlastní SVG sada (nahrání loga a firemních ikon se sanitizací)
+- [ ] "Sjednotit ikony": přehled použitých ikon a převod FA na Lucide s náhledem a vrácením
+- [ ] Zpráva o duplicitách: "FA 5 z Elementoru a FA 6 ze šablony, zbytečně N kB" s naměřenou hodnotou
+- [ ] Přístupnost: dekorativní `aria-hidden`, informativní povinný popisek
+- [ ] Přenos nastavení mezi weby a hlášení nalezených knihoven do UX1 Network app
+- [ ] MCP nástroj pro AI asistenta: najdi a vlož ikonu
+
+### 49.8 Platformy
+
+Společné: manifest knihoven (id, verze, licence, SHA-256, vzory pro detekci), názvy `knihovna:ikona`, český slovník hledání, pravidla průvodce. Manifest je jeden soubor kopírovaný buildem do všech tří repozitářů.
+
+| | WordPress | Joomla (`ux-studio-joomla`) | EmDash (`ux1-studio-emdash`) |
+|---|---|---|---|
+| Umístění | `includes/Modules/IconLibraries` | `lib_uxstudio/src/Modules/IconLibraries` | `src/marketing` + `<Icon>` komponenta |
+| Vkládání | blok, shortcode, menu, Elementor | značka `{icon lucide:house}`, tlačítko v editoru | `<Icon name="lucide:house" />` |
+| Detekce | loopback sken + handly | loopback sken; FA z jádra bude nález téměř vždy | inventura závislostí (`site/inventory.ts`, jen trusted režim) + sken HTML |
+| CDN / lokálně | obojí | obojí | jen lokálně (SVG se vkládá při renderu, CDN nedává smysl) |
+
+### 49.9 Fáze
+
+- [x] F0 potvrdit rozhodnutí 49.1 a seznam knihoven
+- [x] F1 WP jádro: manifest, stažení s kontrolou, Lucide, vykreslení SVG, shortcode, testy
+- [x] F2 WP detekce a průvodce
+- [x] F3 picker, napojení `menu-icons` a Megamenu, převod značek na Simple Icons, blok
+- [ ] F4 ostatní knihovny, kompatibilní a celý režim, CDN + CSP, měření výkonu na `pobyty`
+- [ ] F5 Elementor, vlastní SVG sada, zpráva o duplicitách
+- [ ] F6 Joomla
+- [ ] F7 EmDash
+
+První vydatelný celek je F1 až F3.
+
+### 49.10 Stav po F1-F3 (2026-12-27)
+
+Jak se to liší od návrhu výš:
+
+- Jednotlivé ikony se stahují po jedné z připnuté verze balíčku (jsDelivr) a ověřují proti indexu v pluginu (`data/*.json`, staví `bin/build-icon-index.mjs`). Ukládají se do autoload volby `uxstudio_icon_set` (nejvýš 300), ne do souborů. Stahování nikdy nespustí návštěvník.
+- Indexováno všech 7 knihoven (11 sad, asi 25 tisíc ikon). Lucide 1.96 už loga značek nemá, ta jsou v Simple Icons. Stará volba "Lucide" v Menu Icons zůstala na přibalené sadě 0.469, nic se nepřevádí.
+- Celá knihovna (Font Awesome, Lucide, Tabler, Bootstrap; lokálně nebo CDN se SRI) je už teď, protože bez ní by se průvodce neměl na co ptát.
+
+Neuděláno:
+
+- [ ] nahradit cizí kopii naší (dequeue) a kompatibilní režim `fa-*` (malé CSS jen s použitými třídami)
+- [ ] ikony v Megamenu, záložka v Elementoru, vlastní SVG sada, zpráva o duplicitách s naměřenou velikostí
+- [ ] automatické doplnění domény do CSP a upozornění v `consent`
+- [ ] shortcode zapsaný ručně jen do widgetu nebo dat stavitele se sám nestáhne (ikonu je nutné přidat v "Moje ikony")
+- [x] vyzkoušet na klonu `pobyty` (Woodmart, Elementor): sken nehlásí nic, protože Elementor tam ikony FA vkládá jako SVG; po vypnutí toho režimu hlásí FA 5 od pluginu Elementor. Našlo a opravilo to: časový limit skenu 8 s byl krátký (teď 30 s na stránku, 100 s celkem), nenačtený web se tvářil jako web bez knihoven, symlinkované pluginy se nečetly.
+- [x] sken běží po jedné stránce na požadavek (limit 45 s, neúspěšná dostane druhý pokus), po odchodu z obrazovky ho dokončí cron
+- [ ] vlastní ikonový font šablony (`woodmart-font`) sken nehlásí; není to žádná z nabízených knihoven
+- [ ] změřit výkon frontendu
+- [ ] F6 Joomla, F7 EmDash
+
+Ověřeno: `php tests/icon-libraries.php --online`; čistý WP 7.2 `http://localhost/_icons-test` (stažení, shortcode, blok přes editor, menu, sken s podvrženým Font Awesome 6, odmítnutí druhé kopie bez potvrzení, obrazovka v adminu).

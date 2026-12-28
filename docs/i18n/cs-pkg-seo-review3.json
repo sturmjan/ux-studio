@@ -1,0 +1,5 @@
+{
+  "Rows that could not be saved: %d. They stay here.": "Řádky, které se nepodařilo uložit: %d. Zůstávají tady.",
+  "Rows with unsaved changes: %d. They stay here while you search, filter and turn pages.": "Řádky s neuloženými změnami: %d. Při hledání, filtrování a listování tu zůstávají.",
+  "Two properties have the same name. Rename one of them, until then changes in this list are not kept.": "Dvě vlastnosti mají stejný název. Jednu z nich přejmenujte, do té doby se změny v tomto seznamu neukládají."
+}

@@ -273,7 +273,7 @@ final class StarterPack {
 					'image-optimizer' => array(
 						'quality'           => 82,
 						'convert_to_webp'   => true,
-						'htaccess_delivery' => false,
+						'delivery_mode'     => 'off',
 					),
 				)
 			),

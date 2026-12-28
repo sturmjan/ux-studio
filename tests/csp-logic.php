@@ -210,6 +210,27 @@ $kept = CspLogger::blocked_since( '2026-01-01 00:00:00', 3, 3 );
 $assert( 'rollback rows need >= 3 distinct reporters each', 1 === count( $kept ) && 1 === (int) $kept[0]['id'] );
 $assert( 'without a reporter minimum every row passes', 3 === count( CspLogger::blocked_since( '2026-01-01 00:00:00', 3 ) ) );
 
+/* ── Audit stops asking about known sources ── */
+
+$GLOBALS['uxs_options']['uxstudio_csp_state'] = array( 'mode' => 'audit', 'since' => 3000, 'enforce_since' => 0, 'paused_until' => 0 );
+CspPolicy::remember_source( 'connect-src', 'https://g.clarity.ms/collect' );
+CspPolicy::remember_source( 'script-src-elem', 'https://www.googletagmanager.com/gtm.js' );
+CspPolicy::remember_source( 'font-src', 'data' );
+CspPolicy::remember_source( 'script-src', 'inline' );
+CspPolicy::remember_source( 'img-src', 'https://a;script-src *' );
+$known = $policy->audit_policy();
+$assert( 'audit allows a reported origin in its directive only', str_contains( $known, "connect-src 'self' https://g.clarity.ms;" ) && 1 === substr_count( $known, 'clarity.ms' ), $known );
+$assert( 'audit maps -elem to the base directive', str_contains( $known, "blob: https://www.googletagmanager.com;" ), $known );
+$assert( 'data: is remembered, inline and junk are not', str_contains( $known, "font-src 'self' data:;" ) && ! str_contains( $known, 'script-src *' ) && 3 === count( $GLOBALS['uxs_options']['uxstudio_csp_known']['sources'] ), $known );
+$GLOBALS['uxs_options']['uxstudio_csp_known']['sources']['connect-src https://g.clarity.ms'] = time() - DAY_IN_SECONDS - 1;
+$assert( 'a source is asked about again after a day', ! str_contains( $policy->audit_policy(), 'clarity.ms' ) );
+for ( $i = 0; $i < 150; $i++ ) {
+	CspPolicy::remember_source( 'img-src', "https://very-long-subdomain-number-$i.example-cdn-host.com/x.png" );
+}
+$assert( 'known list and header stay bounded', count( $GLOBALS['uxs_options']['uxstudio_csp_known']['sources'] ) <= 100 && strlen( $policy->audit_policy() ) < 3500, (string) strlen( $policy->audit_policy() ) );
+$GLOBALS['uxs_options']['uxstudio_csp_state']['since'] = 4000;
+$assert( 'a new audit period starts from scratch', ! str_contains( $policy->audit_policy(), 'example-cdn-host' ) );
+
 /* ── Bulk approval never includes unknown hosts (finding 2) ── */
 
 CspLogger::safe_open_rows();

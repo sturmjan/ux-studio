@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * Pure logic on a plain array, so the dedupe and timing rules are tested without WordPress
  * (tests/indexing-queue.php). The state is one option without autoload:
  *
- *   items  url => { post_id, due (unix time), steps (social | indexnow), attempts }
+ *   items  url => { post_id, due (unix time), steps (social | indexnow), attempts, gone? }
  *   sent   url => unix time of the last successful run
  *
  * Rules: one entry per address (a second save before the run only merges); an address is not due before
@@ -70,7 +70,7 @@ final class SocialQueue {
 				'due'      => (int) ( $item['due'] ?? 0 ),
 				'steps'    => $steps,
 				'attempts' => (int) ( $item['attempts'] ?? 0 ),
-			);
+			) + ( empty( $item['gone'] ) ? array() : array( 'gone' => true ) );
 		}
 		foreach ( (array) ( $raw['sent'] ?? array() ) as $url => $time ) {
 			if ( is_string( $url ) && '' !== $url ) {
@@ -88,9 +88,10 @@ final class SocialQueue {
 	 * @param int                  $post_id Post the address belongs to.
 	 * @param int                  $now     Unix time.
 	 * @param string[]             $steps   Steps to run.
+	 * @param bool                 $gone    The address stopped being public (trashed, deleted, unpublished).
 	 * @return array<string, mixed> New state.
 	 */
-	public static function add( array $queue, string $url, int $post_id, int $now, array $steps ): array {
+	public static function add( array $queue, string $url, int $post_id, int $now, array $steps, bool $gone = false ): array {
 		$queue = self::normalize( $queue );
 		$steps = array_values( array_intersect( array( self::STEP_SOCIAL, self::STEP_INDEXNOW ), $steps ) );
 		if ( '' === $url || ! $steps ) {
@@ -103,6 +104,12 @@ final class SocialQueue {
 			$item['steps']          = array_values( array_unique( array_merge( $item['steps'], $steps ) ) );
 			$item['post_id']        = $post_id ?: $item['post_id'];
 			$item['due']            = min( $item['due'], $due );
+			// The latest change wins: an address published again is not gone any more.
+			unset( $item['gone'] );
+			if ( $gone ) {
+				$item['gone']  = true;
+				$item['steps'] = $steps;
+			}
 			$queue['items'][ $url ] = $item;
 			return $queue;
 		}
@@ -111,7 +118,7 @@ final class SocialQueue {
 			'due'      => $due,
 			'steps'    => $steps,
 			'attempts' => 0,
-		);
+		) + ( $gone ? array( 'gone' => true ) : array() );
 		return $queue;
 	}
 
@@ -184,7 +191,7 @@ final class SocialQueue {
 			'due'      => $now + max( 30, $retry ),
 			'steps'    => $keep,
 			'attempts' => $item['attempts'] + 1,
-		);
+		) + ( empty( $item['gone'] ) ? array() : array( 'gone' => true ) );
 		return self::prune( $queue, $now );
 	}
 

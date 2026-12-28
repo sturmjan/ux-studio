@@ -15,10 +15,10 @@ defined( 'ABSPATH' ) || exit;
 final class SiteFields {
 
 	/** Public meta keys that are bookkeeping of plugins, not content. */
-	private const NOISE = '/^(rank_math_|total_sales$|inline_featured_image$|product_count_|rs_page_bg_color$|slide_template$)/';
+	private const NOISE = '/^(rank_math_|slim_seo$|autodescription-|exclude_local_search$|exclude_from_archive$|total_sales$|inline_featured_image$|product_count_|rs_page_bg_color$|slide_template$)/';
 
 	/** Hidden keys of WordPress itself or keys the export reads elsewhere. */
-	private const KNOWN_HIDDEN = '/^_(edit_|wp_|thumbnail_id$|oembed_|pingme$|encloseme$|yoast_|yst_|menu_item_|elementor|bricks_|price$|regular_price$|sale_price$|sku$|stock|manage_stock$|product_|weight$|length$|width$|height$|visibility$|virtual$|downloadable|tax_|wc_|links_to$|uxstudio_|sale_price_dates|backorders$|sold_individually$|children$|default_attributes$|variation_description$)/';
+	private const KNOWN_HIDDEN = '/^_(edit_|wp_|thumbnail_id$|oembed_|pingme$|encloseme$|yoast_|yst_|aioseo_|seopress_|genesis_|open_graph_|twitter_|social_image_|tsf_|slim_seo_|ss_old_permalink$|wds_|sq_|menu_item_|elementor|bricks_|price$|regular_price$|sale_price$|sku$|stock|manage_stock$|product_|weight$|length$|width$|height$|visibility$|virtual$|downloadable|tax_|wc_|links_to$|uxstudio_|sale_price_dates|backorders$|sold_individually$|children$|default_attributes$|variation_description$)/';
 
 	/** Names of fields, meta keys, options and settings whose values are secrets. */
 	private const SECRET = '/secret|passw|pass_?word|heslo|pwd|(^|[_\-\s])pass($|[_\-\s])|token|api[_-]?key|apikey|access[_-]?key|private|licen[sc]e|salt|credential|webhook|nonce|(^|[_-])auth($|[_-])|(^|[_-])key($|[_-])|_key$/i';

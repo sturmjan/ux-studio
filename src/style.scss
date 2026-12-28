@@ -485,6 +485,14 @@ $uxs-text-fields: 'input[type="text"], input[type="url"], input[type="email"], i
 	align-items: center;
 	gap: var(--uxs-sp-3);
 }
+/* Rows of controls and value tiles that follow each other keep the usual gap. */
+.uxs-actions + :is(.uxs-actions, .uxs-cards) { margin-top: var(--uxs-sp-4); }
+/* A section heading after a table of the previous section. */
+:is(.uxs-table-wrap, div:has(> .uxs-table-wrap)) + .uxs-form__section.uxs-form__section,
+.uxs-table-wrap + div > .uxs-form__section.uxs-form__section,
+div:has(> details) + div > .uxs-form__section.uxs-form__section,
+details + div > .uxs-form__section.uxs-form__section,
+div:has(> .uxs-table-wrap) + div > .uxs-form__section.uxs-form__section { margin-top: var(--uxs-sp-6); }
 /* Status rows: label, a small badge, an optional hint (Image Optimizer). */
 .uxs-status-list {
 	list-style: none;
@@ -1071,6 +1079,8 @@ $uxs-text-fields: 'input[type="text"], input[type="url"], input[type="email"], i
 }
 
 /* Section heading above a settings form, underlined like in UX1. */
+/* A section heading after buttons or a note of the previous section. */
+:is(.uxs-actions, .uxs-form__help, [role="status"]) + .uxs-form__section.uxs-form__section { margin-top: var(--uxs-sp-6); }
 .uxs-form__section {
 	font-size: var(--uxs-fs-l);
 	font-weight: 600;

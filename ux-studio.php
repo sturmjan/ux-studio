@@ -3,7 +3,7 @@
  * Plugin Name:       UX1 Studio
  * Plugin URI:        https://github.com/sturmjan/ux-studio
  * Description:       Modular WordPress admin platform: one consistent SPA for all site tools.
- * Version:           0.37.1
+ * Version:           0.38.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            UX One
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'UXSTUDIO_VERSION', '0.37.1' );
+define( 'UXSTUDIO_VERSION', '0.38.0' );
 // Public Extension API version (contract for add-on plugins: `ux_studio/modules`
 // filter, BaseModule, REST namespace, window.uxStudio.registerPage). An add-on
 // declares a minimum version; on mismatch it is skipped safely.
@@ -59,6 +59,8 @@ register_deactivation_hook(
 		\UxStudio\Core\Migration\Bootstrap::deactivate();
 		\UxStudio\Core\PhpVersion\Bootstrap::deactivate();
 		\UxStudio\Core\CentralApp\Bootstrap::deactivate();
+		// Also when the SEO module itself was switched off before.
+		\UxStudio\Seo\Cron::unschedule();
 	}
 );
 

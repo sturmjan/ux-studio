@@ -398,6 +398,10 @@ final class ContentRestController extends Controller {
 			try {
 				$source = wp_strip_all_tags( $post->post_title . "\n\n" . $post->post_content );
 				$result = $generator->generate_seo_meta( '' !== trim( $source ) ? $source : $post->post_title );
+				// Only the title is known to be missing: a description somebody wrote stays.
+				if ( '' !== SeoManager::get_meta( $post_id )['seo_description'] ) {
+					unset( $result['seo_description'] );
+				}
 				SeoManager::save_meta( $post_id, $result );
 
 				$processed[] = array(

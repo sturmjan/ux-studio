@@ -14,11 +14,26 @@ defined( 'ABSPATH' ) || exit;
 
 final class Repository {
 
-	public const CODES = array( 301, 302, 307, 308, 410 );
+	public const CODES = array( 301, 302, 307, 308, 410, 451 );
 
-	public const MATCH_TYPES = array( 'exact', 'regex' );
+	/** Codes that answer with a status only, without a target. */
+	public const NO_TARGET = array( 410, 451 );
 
-	public const ORIGINS = array( 'manual', 'ai', 'import', 'auto' );
+	public const MATCH_TYPES = array( 'exact', 'contains', 'starts', 'ends', 'regex' );
+
+	public const ORIGINS = array( 'manual', 'ai', 'import', 'auto', 'rank-math', 'yoast', 'aioseo', 'seopress', 'the-seo-framework', 'slim-seo', 'smartcrawl', 'squirrly' );
+
+	/**
+	 * Most active non-exact rules that can be created or switched on by saving: they are all read on every request.
+	 * More can exist (older installs, a migration switch); they all keep working and the audit warns about them.
+	 */
+	public const MAX_PATTERN_RULES = 1000;
+
+	/** A compiled state bigger than this (bytes) is not autoloaded. */
+	public const STATE_AUTOLOAD_LIMIT = 10240;
+
+	/** Columns of a rule the engine needs in its compiled state. */
+	private const STATE_COLUMNS = array( 'id', 'match_type', 'source_key', 'target', 'target_post_id', 'code', 'case_sensitive', 'query_mode', 'conditions', 'cond_key', 'position', 'enabled' );
 
 	/**
 	 * How a rule treats the query string (B2). `default` keeps the behaviour every rule had before: a source without
@@ -90,6 +105,10 @@ final class Repository {
 			origin VARCHAR(20) NOT NULL DEFAULT 'manual',
 			note VARCHAR(255) NOT NULL DEFAULT '',
 			position INT NOT NULL DEFAULT 0,
+			group_name VARCHAR(100) NOT NULL DEFAULT '',
+			starts_at DATETIME NULL,
+			ends_at DATETIME NULL,
+			live TINYINT(1) NOT NULL DEFAULT 1,
 			created_at DATETIME NOT NULL,
 			updated_at DATETIME NOT NULL,
 			PRIMARY KEY  (id),
@@ -97,6 +116,7 @@ final class Repository {
 			KEY source_hash (source_hash),
 			KEY target_hash (target_hash),
 			KEY target_post_id (target_post_id),
+			KEY group_name (group_name),
 			KEY match_enabled (match_type, enabled)
 		) {$charset};";
 	}
@@ -108,8 +128,9 @@ final class Repository {
 	 */
 
 	/**
-	 * Engine snapshot: count of enabled exact rules + the enabled regex rules
-	 * (few, so kept in an autoloaded option instead of a query per request).
+	 * Engine snapshot: count of active exact rules + every active non-exact rule in matching order (key `regex`
+	 * keeps its historical name). Never cut off (a rule left out would silently stop working), autoloaded only
+	 * while it is small.
 	 *
 	 * @return array{exact:int, regex:array<int, array<string, mixed>>}
 	 */
@@ -145,8 +166,8 @@ final class Repository {
 		$table = self::table();
 		$in    = implode( ',', $ids );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table, ids are integers.
-		$state['exact'] += (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE enabled = 0 AND match_type = 'exact' AND id IN ({$in})" );
-		$extra           = $wpdb->get_results( "SELECT * FROM {$table} WHERE enabled = 0 AND match_type = 'regex' AND id IN ({$in})", ARRAY_A );
+		$state['exact'] += (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE enabled = 0 AND live = 1 AND match_type = 'exact' AND id IN ({$in})" );
+		$extra           = $wpdb->get_results( "SELECT * FROM {$table} WHERE enabled = 0 AND live = 1 AND match_type <> 'exact' AND id IN ({$in})", ARRAY_A );
 		// phpcs:enable
 		if ( is_array( $extra ) && $extra ) {
 			$state['regex'] = array_merge( $state['regex'], $extra );
@@ -164,14 +185,16 @@ final class Repository {
 		global $wpdb;
 		$table = self::table();
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table, no user input.
-		$exact = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE enabled = 1 AND match_type = 'exact'" );
-		$regex = $wpdb->get_results( "SELECT * FROM {$table} WHERE enabled = 1 AND match_type = 'regex' ORDER BY position ASC, id ASC", ARRAY_A );
+		$exact   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE enabled = 1 AND match_type = 'exact' AND live = 1" );
+		$columns = implode( ', ', self::STATE_COLUMNS );
+		$regex   = $wpdb->get_results( "SELECT {$columns} FROM {$table} WHERE enabled = 1 AND live = 1 AND (match_type = 'regex' OR match_type IN ('contains','starts','ends')) ORDER BY position ASC, id ASC", ARRAY_A );
 		// phpcs:enable
+		$keep  = array_flip( self::STATE_COLUMNS );
 		$state = array(
 			'exact' => $exact,
-			'regex' => is_array( $regex ) ? $regex : array(),
+			'regex' => array_map( static fn( array $row ): array => array_intersect_key( $row, $keep ), is_array( $regex ) ? $regex : array() ),
 		);
-		update_option( self::STATE_OPTION, $state, true );
+		update_option( self::STATE_OPTION, $state, strlen( serialize( $state ) ) < self::STATE_AUTOLOAD_LIMIT ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- size only.
 		return $state;
 	}
 
@@ -201,17 +224,35 @@ final class Repository {
 			}
 		}
 
-		$subject = Url::key( $path, $query );
 		foreach ( $state['regex'] as $rule ) {
 			$matches = array();
-			// A case sensitive regex rule sees the path as the visitor typed it (and has no `i` flag).
-			$sensitive = ! empty( $rule['case_sensitive'] );
-			if ( \UxStudio\Core\SafeRegex::match( self::delimit( (string) $rule['source_key'], $sensitive ), $sensitive ? Url::key( $path_cs ?? $path, $query ) : $subject, $matches ) ) { // Pattern validated on save; short subject + low backtrack limit (ReDoS), a bad one never breaks the site.
-				if ( ! self::conditions_hold( $rule, $context ) ) {
-					self::$skipped[] = (int) $rule['id'];
-					continue;
-				}
-				return array( 'rule' => $rule, 'target' => self::resolve_target( $rule, $matches ) );
+			// Patterns were validated on save; regex runs on a short subject with a low backtrack limit (ReDoS).
+			if ( ! Patterns::matches( $rule, $path, $query, $path_cs, $matches ) ) {
+				continue;
+			}
+			if ( ! self::conditions_hold( $rule, $context ) ) {
+				self::$skipped[] = (int) $rule['id'];
+				continue;
+			}
+			return array( 'rule' => $rule, 'target' => self::resolve_target( $rule, $matches ) );
+		}
+		return null;
+	}
+
+	/**
+	 * First unconditional non-exact rule that would take a URL (loop detection of save()).
+	 *
+	 * @param string $path    Normalised path.
+	 * @param string $query   Normalised query.
+	 * @param string $path_cs Path with its letter case.
+	 * @param int    $skip_id Rule being saved.
+	 * @return array{rule:array<string, mixed>, matches:array<int, string>}|null
+	 */
+	private static function pattern_hop( string $path, string $query, string $path_cs, int $skip_id ): ?array {
+		foreach ( self::state()['regex'] as $rule ) {
+			$matches = array();
+			if ( (int) $rule['id'] !== $skip_id && '' === (string) ( $rule['cond_key'] ?? '' ) && Patterns::matches( $rule, $path, $query, $path_cs, $matches ) ) {
+				return array( 'rule' => $rule, 'matches' => $matches );
 			}
 		}
 		return null;
@@ -293,11 +334,11 @@ final class Repository {
 		}
 		$table = self::table();
 		$in    = implode( ',', array_fill( 0, count( $hashes ), '%s' ) );
-		$where = ' AND enabled = 1';
+		$where = ' AND enabled = 1 AND live = 1';
 		if ( ! $enabled_only ) {
 			$where = '';
 		} elseif ( self::preview_ids() ) {
-			$where = ' AND (enabled = 1 OR id IN (' . implode( ',', self::preview_ids() ) . '))';
+			$where = ' AND (enabled = 1 OR id IN (' . implode( ',', self::preview_ids() ) . ')) AND live = 1';
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE source_hash IN ({$in}){$where} ORDER BY CHAR_LENGTH(source_key) DESC, (cond_key = '') ASC, position ASC, id ASC LIMIT 50", ...$hashes ), ARRAY_A );
@@ -339,7 +380,7 @@ final class Repository {
 	 * @param array<int, string>   $matches Regex captures for $1..$9.
 	 */
 	public static function resolve_target( array $rule, array $matches = array() ): string {
-		if ( 410 === (int) $rule['code'] ) {
+		if ( in_array( (int) $rule['code'], self::NO_TARGET, true ) ) {
 			return '';
 		}
 		$post_id = (int) $rule['target_post_id'];
@@ -524,11 +565,23 @@ final class Repository {
 			$where[]  = 'enabled = %d';
 			$params[] = rest_sanitize_boolean( $args['enabled'] ) ? 1 : 0;
 		}
+		if ( isset( $args['group'] ) && '' !== (string) $args['group'] ) {
+			$where[]  = 'group_name = %s';
+			$params[] = (string) $args['group'];
+		}
+		$schedule = (string) ( $args['schedule'] ?? '' );
+		if ( 'scheduled' === $schedule ) {
+			$where[]  = 'starts_at > %s';
+			$params[] = current_time( 'mysql' );
+		} elseif ( 'expired' === $schedule ) {
+			$where[]  = 'ends_at <= %s';
+			$params[] = current_time( 'mysql' );
+		}
 		if ( isset( $args['conditional'] ) && '' !== $args['conditional'] && null !== $args['conditional'] ) {
 			$where[] = rest_sanitize_boolean( $args['conditional'] ) ? "(conditions IS NOT NULL AND conditions <> '')" : "(conditions IS NULL OR conditions = '')";
 		}
 
-		$orderby = in_array( $args['orderby'] ?? '', array( 'id', 'source', 'hits', 'last_hit', 'created_at', 'updated_at', 'code' ), true ) ? $args['orderby'] : 'id';
+		$orderby = in_array( $args['orderby'] ?? '', array( 'id', 'source', 'hits', 'last_hit', 'created_at', 'updated_at', 'code', 'group_name' ), true ) ? $args['orderby'] : 'id';
 		$order   = 'asc' === strtolower( (string) ( $args['order'] ?? '' ) ) ? 'ASC' : 'DESC';
 		$limit   = max( 1, min( self::BULK_MAX, (int) ( $args['limit'] ?? 50 ) ) );
 		$offset  = max( 0, (int) ( $args['offset'] ?? 0 ) );
@@ -563,6 +616,10 @@ final class Repository {
 			'match_type'        => (string) $row['match_type'],
 			'target'            => (string) $row['target'],
 			'target_url'        => 'regex' === $row['match_type'] ? Url::absolute( (string) $row['target'] ) : self::resolve_target( $row ),
+			'group'             => (string) ( $row['group_name'] ?? '' ),
+			'starts_at'         => (string) ( $row['starts_at'] ?? '' ),
+			'ends_at'           => (string) ( $row['ends_at'] ?? '' ),
+			'schedule'          => Schedule::status( (string) ( $row['starts_at'] ?? '' ), (string) ( $row['ends_at'] ?? '' ), current_time( 'mysql' ) ),
 			'target_post_id'    => $post_id,
 			'target_post_title' => $post_id > 0 ? get_the_title( $post_id ) : '',
 			'code'              => (int) $row['code'],
@@ -589,8 +646,8 @@ final class Repository {
 	/**
 	 * Validate + create or update one rule.
 	 *
-	 * Input: source, match_type (exact|regex), target OR target_post_id,
-	 * code (301|302|307|308|410), enabled, note, origin, id (update by id).
+	 * Input: source, match_type (exact|contains|starts|ends|regex), target OR target_post_id,
+	 * code (301|302|307|308|410|451), enabled, note, group, starts_at, ends_at, origin, id (update by id).
 	 *
 	 * @param array<string, mixed> $input       Rule input.
 	 * @param string               $on_conflict update|skip|error when the source already has a rule.
@@ -619,6 +676,9 @@ final class Repository {
 				'conditions'     => Conditions::decode( $existing['conditions'] ?? '' ),
 				'case_sensitive' => $existing['case_sensitive'] ?? 0,
 				'query_mode'     => '' === (string) ( $existing['query_mode'] ?? '' ) ? 'default' : $existing['query_mode'],
+				'group'          => $existing['group_name'] ?? '',
+				'starts_at'      => $existing['starts_at'] ?? '',
+				'ends_at'        => $existing['ends_at'] ?? '',
 			);
 			if ( ! array_key_exists( 'target', $input ) && ! array_key_exists( 'target_post_id', $input ) ) {
 				$input['target']         = $existing['target'];
@@ -634,10 +694,10 @@ final class Repository {
 		$flatten = rest_sanitize_boolean( $input['flatten'] ?? true );
 
 		if ( ! in_array( $match_type, self::MATCH_TYPES, true ) ) {
-			$errors[] = self::issue( 'invalid_match_type', __( 'match_type must be "exact" or "regex".', 'ux-studio' ) );
+			$errors[] = self::issue( 'invalid_match_type', __( 'match_type must be "exact", "contains", "starts", "ends" or "regex".', 'ux-studio' ) );
 		}
 		if ( ! in_array( $code, self::CODES, true ) ) {
-			$errors[] = self::issue( 'invalid_code', __( 'code must be one of 301, 302, 307, 308, 410.', 'ux-studio' ) );
+			$errors[] = self::issue( 'invalid_code', __( 'code must be one of 301, 302, 307, 308, 410, 451.', 'ux-studio' ) );
 		}
 
 		// --- Conditions -------------------------------------------------
@@ -654,9 +714,9 @@ final class Repository {
 			$errors[]   = self::issue( 'invalid_query_mode', __( 'query_mode must be "default", "exact", "ignore" or "pass".', 'ux-studio' ) );
 			$query_mode = 'default';
 		}
-		if ( 'regex' === $match_type && 'default' !== $query_mode ) {
-			// A regular expression is matched against path and query as one text; there is no separate query handling.
-			$warnings[] = self::issue( 'query_mode_regex', __( 'Query string handling does not apply to regular expressions (they see path and query as one text) and was ignored.', 'ux-studio' ) );
+		if ( 'exact' !== $match_type && 'default' !== $query_mode ) {
+			// A pattern has no separate query handling.
+			$warnings[] = self::issue( 'query_mode_regex', __( 'Query string handling applies to exact URLs only and was ignored.', 'ux-studio' ) );
 			$query_mode = 'default';
 		}
 
@@ -674,6 +734,11 @@ final class Repository {
 				$errors[] = self::issue( 'unsafe_regex', __( 'Source regular expression is too slow (it backtracks catastrophically). Avoid nested repeats such as (a+)+.', 'ux-studio' ) );
 			}
 			$source_key = $source;
+		} elseif ( Patterns::is_text( $match_type ) ) {
+			$source_key = Patterns::normalize( $source, $match_type, $case_sensitive );
+			if ( Patterns::too_broad( $source_key ) ) {
+				$errors[] = self::issue( 'pattern_too_broad', __( 'The text is too short and would catch most of the site. Use at least two characters other than slashes.', 'ux-studio' ) );
+			}
 		} else {
 			$parsed      = Url::parse_source( $source );
 			$source_path = $parsed['path'];
@@ -698,7 +763,7 @@ final class Repository {
 		$target  = trim( (string) ( $input['target'] ?? '' ) );
 		$post_id = (int) ( $input['target_post_id'] ?? 0 );
 
-		if ( 410 === $code ) {
+		if ( in_array( $code, self::NO_TARGET, true ) ) {
 			$target  = '';
 			$post_id = 0;
 		} elseif ( $post_id > 0 ) {
@@ -709,7 +774,7 @@ final class Repository {
 				$target = Url::to_relative( (string) get_permalink( $post ) );
 			}
 		} elseif ( '' === $target ) {
-			$errors[] = self::issue( 'target_required', __( 'Target (URL or target_post_id) is required unless code is 410.', 'ux-studio' ) );
+			$errors[] = self::issue( 'target_required', __( 'Target (URL or target_post_id) is required unless code is 410 or 451.', 'ux-studio' ) );
 		} elseif ( str_starts_with( $target, '//' ) ) {
 			$errors[] = self::issue( 'invalid_target', __( 'Protocol-relative targets (//host) are not allowed, use https://.', 'ux-studio' ) );
 		} elseif ( ! str_starts_with( $target, '/' ) ) {
@@ -719,6 +784,18 @@ final class Repository {
 			} elseif ( Url::is_internal( $target ) ) {
 				$target = Url::to_relative( $target );
 			}
+		}
+
+		// --- Group and schedule ----------------------------------------
+		$group_name = mb_substr( trim( sanitize_text_field( (string) ( $input['group'] ?? '' ) ) ), 0, 100 );
+		$starts_at  = Schedule::parse( $input['starts_at'] ?? '' );
+		$ends_at    = Schedule::parse( $input['ends_at'] ?? '' );
+		if ( null === $starts_at || null === $ends_at ) {
+			$errors[]  = self::issue( 'invalid_date', __( 'Start and end must be dates in the form YYYY-MM-DD HH:MM.', 'ux-studio' ) );
+			$starts_at = (string) $starts_at;
+			$ends_at   = (string) $ends_at;
+		} elseif ( '' !== $starts_at && '' !== $ends_at && $ends_at <= $starts_at ) {
+			$errors[] = self::issue( 'invalid_schedule', __( 'The end must be later than the start.', 'ux-studio' ) );
 		}
 
 		// Same-host target pointing at a post: bind to the post so the rule
@@ -740,15 +817,22 @@ final class Repository {
 			$visited = array( ( $cs_mode ? $source_cs : $source_key ) => true );
 			// With `flatten` off (a migration from another plugin) the chain is only walked to detect loops: the
 			// rule keeps the target it was given and no other rule is repointed.
-			$walk = $target;
+			$walk     = $target;
+			$may_flat = $flatten;
+			$self     = array(
+				'match_type'     => $match_type,
+				'source_key'     => $source_key,
+				'case_sensitive' => $case_sensitive,
+			);
 			for ( $hop = 0; $hop < self::MAX_HOPS; $hop++ ) {
 				$tkey_lc = Url::target_key( $walk );
 				$tkey_cs = Url::target_key( $walk, true );
 				$tkey    = $cs_mode ? $tkey_cs : $tkey_lc;
 				// The rule would match its own target: a query-less source
 				// matches any query (unless its query mode is "exact"), a regex may match the target path.
-				$self_match = 'regex' === $match_type
-					? \UxStudio\Core\SafeRegex::match( self::delimit( $source_key ), $tkey )
+				$walk_parts = explode( '?', $tkey_lc, 2 );
+				$self_match = 'exact' !== $match_type
+					? Patterns::matches( $self, $walk_parts[0], $walk_parts[1] ?? '', explode( '?', $tkey_cs, 2 )[0] )
 					: ( ! str_contains( $source_key, '?' ) && ! ( 'exact' === $query_mode && str_contains( $tkey, '?' ) ) && explode( '?', $tkey, 2 )[0] === ( $cs_mode ? $source_cs : $source_key ) );
 				if ( isset( $visited[ $tkey ] ) || $self_match ) {
 					$errors[] = self::issue( 'loop', __( 'This redirect would create a loop (the target leads back to the source).', 'ux-studio' ) );
@@ -764,7 +848,15 @@ final class Repository {
 					)
 				);
 				if ( ! $nexts ) {
-					break;
+					// A pattern rule may take the target and lead back. Followed to find loops, never flattened.
+					$pattern = self::pattern_hop( $parts[0], $parts[1] ?? '', $parts_cs[0], (int) ( $existing['id'] ?? 0 ) );
+					$onward  = $pattern ? self::resolve_target( $pattern['rule'], $pattern['matches'] ) : '';
+					if ( '' === $onward || ! Url::is_internal( $onward ) ) {
+						break;
+					}
+					$walk     = Url::to_relative( $onward );
+					$may_flat = false;
+					continue;
 				}
 				// The target has several rules or one with conditions: which one applies depends on the visitor,
 				// so the chain cannot be flattened. A way back to this source is only a warning here (a pair like
@@ -781,14 +873,18 @@ final class Repository {
 					break;
 				}
 				$next = $nexts[0];
-				if ( 410 === (int) $next['code'] ) {
-					$warnings[] = self::issue( 'target_is_gone', __( 'The target itself is marked 410 Gone - pick a live page or use 410 for this source too.', 'ux-studio' ) );
+				if ( in_array( (int) $next['code'], self::NO_TARGET, true ) ) {
+					$warnings[] = self::issue( 'target_is_gone', __( 'The target itself answers 410 or 451. Pick a live page or use the same code for this source too.', 'ux-studio' ) );
 					break;
+				}
+				if ( '' !== (string) ( $next['ends_at'] ?? '' ) ) {
+					// A temporary rule must not be copied into a permanent one.
+					$may_flat = false;
 				}
 				$from     = $walk;
 				$resolved = self::resolve_target( $next );
 				$walk     = Url::is_internal( $resolved ) ? Url::to_relative( $resolved ) : $resolved;
-				if ( $flatten ) {
+				if ( $may_flat ) {
 					$target  = $walk;
 					$post_id = (int) $next['target_post_id'];
 					/* translators: 1: original target, 2: final target */
@@ -817,6 +913,8 @@ final class Repository {
 			}
 		}
 
+		$live = Schedule::is_live( $starts_at, $ends_at, current_time( 'mysql' ) );
+
 		// --- Duplicate source -------------------------------------------
 		if ( ! $errors ) {
 			$dupe = self::find_by_hash( $source_hash, $cond_key );
@@ -833,6 +931,16 @@ final class Repository {
 						$case_sensitive = (bool) (int) ( $existing['case_sensitive'] ?? 0 );
 						$source_cs      = $case_sensitive && 'exact' === $match_type ? $parsed_cs : '';
 					}
+					if ( ! array_key_exists( 'group', $input ) ) {
+						$group_name = (string) ( $existing['group_name'] ?? '' );
+					}
+					if ( ! array_key_exists( 'starts_at', $input ) ) {
+						$starts_at = (string) ( $existing['starts_at'] ?? '' );
+					}
+					if ( ! array_key_exists( 'ends_at', $input ) ) {
+						$ends_at = (string) ( $existing['ends_at'] ?? '' );
+					}
+					$live = Schedule::is_live( $starts_at, $ends_at, current_time( 'mysql' ) );
 					if ( ! array_key_exists( 'query_mode', $input ) && 'exact' === $match_type ) {
 						$query_mode = '' === (string) ( $existing['query_mode'] ?? '' ) ? 'default' : (string) $existing['query_mode'];
 					}
@@ -840,7 +948,13 @@ final class Repository {
 			}
 		}
 
-		$target_url = 410 === $code ? '' : ( $post_id > 0 ? (string) get_permalink( $post_id ) : Url::absolute( $target ) );
+		$enabled = array_key_exists( 'enabled', $input ) ? rest_sanitize_boolean( $input['enabled'] ) : true;
+		if ( ! $errors && $enabled && 'exact' !== $match_type && ( ! $existing || 'exact' === $existing['match_type'] || ! (int) $existing['enabled'] ) && count( self::state()['regex'] ) >= self::MAX_PATTERN_RULES ) {
+			/* translators: %d: maximum number of rules */
+			$errors[] = self::issue( 'pattern_limit', sprintf( __( 'There are already %d active pattern redirects, which is the limit. Use exact URLs or switch some off.', 'ux-studio' ), self::MAX_PATTERN_RULES ) );
+		}
+
+		$target_url = in_array( $code, self::NO_TARGET, true ) ? '' : ( $post_id > 0 ? (string) get_permalink( $post_id ) : Url::absolute( $target ) );
 
 		if ( $errors ) {
 			return self::result( 'error', $existing ? (int) $existing['id'] : null, $source, $target_url, $errors, $warnings );
@@ -861,10 +975,14 @@ final class Repository {
 			'target_post_id' => $post_id,
 			'target_hash'    => '' !== $tkey && ! $is_template ? Url::hash( 'target', $tkey ) : '',
 			'code'           => $code,
-			'enabled'        => array_key_exists( 'enabled', $input ) ? ( rest_sanitize_boolean( $input['enabled'] ) ? 1 : 0 ) : 1,
+			'enabled'        => $enabled ? 1 : 0,
 			'origin'         => $existing ? (string) $existing['origin'] : $origin,
 			'note'           => mb_substr( sanitize_text_field( (string) ( $input['note'] ?? '' ) ), 0, 255 ),
 			'position'       => (int) ( $input['position'] ?? ( $existing['position'] ?? 0 ) ),
+			'group_name'     => $group_name,
+			'starts_at'      => '' === $starts_at ? null : $starts_at,
+			'ends_at'        => '' === $ends_at ? null : $ends_at,
+			'live'           => $live ? 1 : 0,
 		);
 
 		if ( $existing && self::unchanged( $existing, $data ) ) {
@@ -884,6 +1002,10 @@ final class Repository {
 			$status  = 'updated';
 		} else {
 			$data['created_at'] = $now;
+			$updated            = self::clean_datetime( $input['updated_at'] ?? '' );
+			if ( '' !== $updated ) {
+				$data['updated_at'] = $updated;
+			}
 			// Counters travel with a NEW rule only (CSV re-import, migration from Redirection); an existing rule's
 			// live counters are never overwritten by an import.
 			if ( (int) ( $input['hits'] ?? 0 ) > 0 ) {
@@ -903,7 +1025,8 @@ final class Repository {
 		// at this source skip it.
 		// A case sensitive rule is not "the" way out of its source for every spelling of it, so it never re-points others.
 		// A switched-off rule is not a way out of anything, so it never re-points others either.
-		if ( $flatten && ! empty( $data['enabled'] ) && 'exact' === $match_type && '' === $cond_key && ! $case_sensitive && 1 === self::count_by_hash( $source_hash ) ) {
+		// A scheduled rule is temporary by nature and never re-points others either.
+		if ( $flatten && ! empty( $data['enabled'] ) && '' === $starts_at && '' === $ends_at && 'exact' === $match_type && '' === $cond_key && ! $case_sensitive && 1 === self::count_by_hash( $source_hash ) ) {
 			$repointed = self::repoint_upstream( $rule_id, $source_key, $data );
 			if ( $repointed > 0 ) {
 				/* translators: %d: number of rules */
@@ -912,6 +1035,9 @@ final class Repository {
 		}
 
 		self::refresh_state();
+		if ( '' !== $starts_at || '' !== $ends_at || ! empty( $existing['starts_at'] ) || ! empty( $existing['ends_at'] ) ) {
+			Schedule::plan();
+		}
 		return self::result( $status, $rule_id, $source, $target_url, array(), $warnings );
 	}
 
@@ -998,7 +1124,7 @@ final class Repository {
 	 * @param string $cond_key Condition key ('' = no conditions).
 	 * @return array<string, mixed>|null
 	 */
-	private static function find_by_hash( string $hash, string $cond_key = '' ): ?array {
+	public static function find_by_hash( string $hash, string $cond_key = '' ): ?array {
 		global $wpdb;
 		$table = self::table();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -1029,7 +1155,7 @@ final class Repository {
 	 * @return int Rules repointed.
 	 */
 	private static function repoint_upstream( int $rule_id, string $source_key, array $data ): int {
-		if ( 410 === (int) $data['code'] ) {
+		if ( in_array( (int) $data['code'], self::NO_TARGET, true ) ) {
 			return 0;
 		}
 		global $wpdb;

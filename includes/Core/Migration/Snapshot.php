@@ -293,6 +293,7 @@ final class Snapshot {
 			'tables'  => $tables,
 		);
 		update_option( self::option_name( $run_id ), $snap, false );
+		MigrationMap::seal_objects( $run_id );
 	}
 
 	/**
@@ -373,6 +374,10 @@ final class Snapshot {
 			}
 		}
 		$out['reverted'] = Revert::run( $run_id );
+		if ( isset( $snap['tables']['uxstudio_redirects'] ) || isset( $snap['options']['uxstudio_redirects_state'] ) ) {
+			// The restored engine snapshot is the one from before the run, rules may have been added since.
+			RedirectOn::refresh_engine();
+		}
 		MigrationMap::delete_run( $run_id );
 		self::delete( $run_id );
 		return $out;
@@ -420,6 +425,7 @@ final class Snapshot {
 			}
 		}
 		delete_option( self::option_name( $run_id ) );
+		Compare::delete( $run_id );
 	}
 
 	/**

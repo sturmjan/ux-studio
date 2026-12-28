@@ -9,14 +9,21 @@ import { ArrowRight, History as HistoryIcon, Undo2 } from 'lucide-react';
 import { api, queryClient } from '../api';
 import { formatDate } from '../date';
 import { refreshOverlaps } from '../Overlaps';
+import { driveRollback, WorkProgress } from './large';
 import { ConfirmModal, UndoMigrationModal } from './parts';
-import type { HistoryRun } from './types';
+import type { HistoryRun, WorkState } from './types';
 
 const KEY = [ 'migration', 'runs' ];
 
 function statusBadge( run: HistoryRun ): JSX.Element {
 	if ( run.rolled_back ) {
 		return <span className="uxs-badge is-info">{ __( 'Undone', 'ux-studio' ) }</span>;
+	}
+	if ( run.rolling_back ) {
+		return <span className="uxs-badge is-warning">{ __( 'Undo not finished', 'ux-studio' ) }</span>;
+	}
+	if ( run.unfinished ) {
+		return <span className="uxs-badge is-warning">{ __( 'Not finished', 'ux-studio' ) }</span>;
 	}
 	if ( run.switch_active ) {
 		return <span className="uxs-badge is-success">{ __( 'Switched', 'ux-studio' ) }</span>;
@@ -60,9 +67,10 @@ export function RunHistory( {
 		},
 	} );
 
+	const [ work, setWork ] = useState< WorkState | null >( null );
 	const rollback = useMutation( {
-		mutationFn: ( runId: string ) =>
-			api< { runs: HistoryRun[] } >( 'migration/rollback', { method: 'POST', body: JSON.stringify( { run_id: runId } ) } ),
+		mutationFn: ( runId: string ) => driveRollback( runId, setWork ),
+		onSettled: () => setWork( null ),
 		onSuccess: ( res, runId ) => {
 			queryClient.setQueryData( KEY, { runs: res.runs } );
 			void queryClient.invalidateQueries( { queryKey: [ 'migration' ] } );
@@ -114,7 +122,7 @@ export function RunHistory( {
 										</button>
 									</>
 								) }
-								{ onContinue && ! run.rolled_back && ! run.switch_active && ! run.snapshot_purged && 0 === run.errors && (
+								{ onContinue && ! run.rolled_back && ! run.switch_active && ! run.snapshot_purged && ! run.unfinished && ! run.rolling_back && 0 === run.errors && (
 									<button type="button" className="button button-small button-primary" onClick={ () => onContinue( run ) }>
 										{ __( 'Preview and switch', 'ux-studio' ) } <ArrowRight size={ 14 } aria-hidden />
 									</button>
@@ -163,6 +171,7 @@ export function RunHistory( {
 							formatDate( target.started_at )
 						) }
 					</p>
+					<WorkProgress label={ __( 'Undoing…', 'ux-studio' ) } state={ work } />
 					{ target.switch_active && <p>{ __( 'The run is turned on, so the switch is undone first: the old plugins are activated again and the modules it turned on go off.', 'ux-studio' ) }</p> }
 				</UndoMigrationModal>
 			) }
