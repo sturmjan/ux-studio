@@ -474,7 +474,8 @@ Jádro už umí meta panel, head výstup, sitemapy, robots.txt, hreflang a přes
 - [x] E2: další typy schema přes `page:metadata`, drobečky jako komponenta.
 - [x] E3: rozšířené sitemapy (termy, news, video) přes middleware, hromadný editor jako vlastní stránka.
 - [ ] E4: odkazy, kontrola nefunkčních, statistiky, AI.
-- [ ] E5: doplnit exportér WP to EmDash o klíčová slova, robots, OG/X, schema a globální šablony.
+- [x] E5: exportér WP -> EmDash nese klíčová slova, robots, OG/X, schéma i globální šablony, z dat osmi SEO pluginů
+      (větev `feature/seo-emdash-export`, stojí nad `feature/emdash-export`; soubory `seo.ndjson` a `seo.json`).
 
 Omezení EmDash (patří do dokumentace, ne do slibů):
 
@@ -582,7 +583,9 @@ na začátku F8), veřejný repozitář (žádný cizí kód ani klíče).
 - [ ] Přepis titulku u šablony bez `title-tag` (volba).
 - [ ] Test výkonu v CI (dnes se pouští ručně, potřebuje běžící WordPress).
 - [ ] Joomla: volba typu schématu, index a kontrola odkazů, statistiky, AI, pobočky, ověření na Joomle 6.
-- [ ] EmDash: statistiky, kontrola externích odkazů, AI titulky, ověření na běžícím webu.
+- [x] EmDash: přenos SEO z WordPressu ověřen na běžícím webu (27. 12. 2026, data Squirrly): titulky, popisy, OG, robots,
+      canonical, sitemapa a 13 přesměrování; opakovaný import nic nemění.
+- [ ] EmDash: statistiky, kontrola externích odkazů, AI titulky.
 - [x] Zkouška migrace na kopii pobytů (27. 12. 2026, Yoast 29.1, WooCommerce, Elementor, Woodmart): 906 z 906 položek za
       44 s, na 24 stránkách stejný titulek, popis, robots i titulek pro sítě. Zbylé rozdíly: typ OG, úplnější výňatek
       v OG, schéma. Návrat na Yoast: 0 rozdílů proti původnímu stavu. Vrácení smaže všechna naše data, data Yoastu
