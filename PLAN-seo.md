@@ -571,7 +571,13 @@ na začátku F8), veřejný repozitář (žádný cizí kód ani klíče).
 - [x] Drobečky přes `theme_support` Rank Math a Yoast.
 - [x] Porovnání před přepnutím: typy strukturovaných dat.
 - [ ] Základ adresy produktu s `%product_cat%` (Rank Math nechá kategorii, náš modul to neumí; průvodce to hlásí předem).
-- [ ] Zopakovat `tests/seo-perf.php` na nezatíženém počítači (27. 12. dotazy a paměť v limitu, čas neprůkazný).
+- [ ] Zopakovat `tests/seo-perf.php` na nezatíženém počítači (28. 12. přes Apache: dotazy v limitu, paměť 350 KB, čas
+      celého testu dál neprůkazný). Samotné SEO části, nejrychlejší běh: úvod 0,7 ms, stránka 1,1, rubrika 1,2,
+      článek 2,4 ms (limit 2 ms, z toho schéma 1,7 ms se studenou cache). Měřit přes Apache, bez opcache čísla neplatí.
+- [x] Uložení v Elementoru 4.0.1 (28. 12. 2026): Publikovat uloží stránku i SEO, automatické uložení SEO nezveřejní,
+      neúspěšné uložení se ohlásí a změny zůstanou (opraveno).
+- [x] Polylang 3.9.3 (28. 12. 2026): titulky, canonical, og:locale, hreflang a sitemapa v obou jazycích; šablony titulků,
+      popisů a texty drobečků jdou přeložit (opraveno). WPML neověřeno, používá stejnou deklaraci.
 - [ ] Více zdrojů na jedno pravidlo přesměrování.
 - [ ] Přepis titulku u šablony bez `title-tag` (volba).
 - [ ] Test výkonu v CI (dnes se pouští ručně, potřebuje běžící WordPress).
