@@ -48123,3 +48123,518 @@ msgstr ""
 #: includes/Modules/PostGallery/assets/js/post-gallery-admin.js:27
 msgid "Add to gallery"
 msgstr ""
+
+#: includes/Modules/IconLibraries/IconStore.php:63
+msgid "Unknown icon."
+msgstr ""
+
+#: includes/Modules/IconLibraries/IconStore.php:69
+msgid "The icon set is full. Remove icons you no longer use."
+msgstr ""
+
+#: includes/Modules/IconLibraries/IconStore.php:75
+msgid "The icon could not be downloaded."
+msgstr ""
+
+#: includes/Modules/IconLibraries/IconStore.php:79
+msgid "The downloaded file does not match its checksum."
+msgstr ""
+
+#: includes/Modules/IconLibraries/IconStore.php:83
+msgid "The icon file cannot be used."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Loader.php:59
+msgid "Scan the website first."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Loader.php:63
+#: build/590.8de29466762aff55a2f9.js:2
+msgid "No page of the website could be read, so it is not known what it already loads. Whole libraries cannot be turned on until a check succeeds."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Loader.php:70
+msgid "Choose where to load the library from."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Loader.php:75
+msgid "The website already loads this library. Confirm that you want to load it a second time."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Loader.php:143
+msgid "This library has no stylesheet."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Loader.php:149
+msgid "Unexpected file in the library."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Loader.php:158
+msgid "The library could not be downloaded or failed the checksum."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Loader.php:161
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:32
+msgid "The uploads folder is not writable."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:113
+msgid "UX1 Studio icons: check what your website already loads and choose what to use."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:114
+msgid "Finish setup"
+msgstr ""
+
+#. translators: %s: library names
+#: includes/Modules/IconLibraries/Module.php:125
+#, php-format
+msgid "UX1 Studio icons: your theme or a plugin now also loads %s, so it is loaded twice."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:217
+msgid "Choose an icon"
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:218
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "Search, for example: house, phone, facebook"
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:220
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "All libraries"
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:224
+msgid "The icon could not be added."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:225
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "Previews load from the jsDelivr CDN. Your visitors get only the icons you choose, from your own website."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:227
+msgid "This icon is no longer on the website."
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:228
+#: includes/Modules/MenuIcons/Module.php:113
+msgid "Choose icon"
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:229
+msgid "Size (px)"
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:230
+msgid "Color (hex)"
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:231
+msgid "Description for screen readers (empty = decoration)"
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:232
+msgid "Alignment"
+msgstr ""
+
+#: includes/Modules/IconLibraries/Module.php:259
+msgid "Add icon"
+msgstr ""
+
+#: includes/Modules/IconLibraries/RestController.php:85
+msgid "You can use only icons that are already on the website."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:29
+msgid "Delivery of newer formats is switched off in the settings."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:55
+msgid "Browser without support"
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:57
+msgid "Gets the original image."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:57
+msgid "Does not get the original image."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:85
+msgid "The server sends the original image: the rewrite rules are not applied (nginx, AllowOverride, or a cache in front of the site)."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:88
+msgid "The copy is sent with a wrong content type."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:91
+msgid "The copy is delivered, but without the \"Vary: Accept\" header: a cache may serve it to browsers that cannot show it."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:94
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:112
+msgid "Delivered."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/DeliveryTest.php:112
+msgid "The server does not serve this file type as an image."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:28
+msgid "Compression strength for the [[AVIF]] copies only. With 0 the general quality minus 20 is used."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:29
+msgid "AVIF looks the same as WebP or JPEG at a lower number, so the automatic value gives smaller files without a visible loss."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:63
+msgid "Before an image is compressed, the untouched file is copied next to it, and the same is done for every thumbnail. This setting is used for new uploads. The bulk run asks again before it starts."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:64
+msgid "Restore can bring the original back at any time. Without a backup the compression is final."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:65
+msgid "The backups take disk space, about as much as the images take now. With backups off, Restore is not possible, and converting PNG to JPEG is skipped because it needs the original. Images that another plugin already compressed are never compressed again and get no backup from this module."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:66
+msgid "Turn it off when disk space is tight and you already have your own backup of the uploads folder."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:75
+msgid "WordPress makes several smaller copies of every image, for example for lists, galleries and mobile screens. This setting also compresses those copies and creates their WebP and AVIF versions."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:76
+msgid "Pages use the small copies much more often than the full-size image, so this is where most of the saved data comes from. Without it browsers would still download the old, heavy small copies."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:77
+msgid "Every size is backed up next to the file before it is compressed, so the media folder grows. Optimizing many sizes of many images takes longer."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:78
+msgid "Leave it empty to process all sizes. Pick only some sizes when you want to save disk space or time and the other sizes are rarely shown."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:81
+msgid "Photos taken with an iPhone are often saved as HEIC, a format most browsers cannot show. With this on, such a file is turned into a JPEG while it is uploaded."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:82
+msgid "Editors can upload photos straight from the phone and they show up on the site. The media library only contains the JPEG."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:83
+msgid "It only works when the server can read HEIC. When it cannot, the upload stays as it was. The HEIC file is deleted after the conversion, so the original HEIC is not kept."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:84
+msgid "Leave it off when nobody uploads photos from iPhones."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:87
+msgid "Images listed here are skipped by automatic optimization and by the bulk run. Write one attachment ID or one file name per line. A star stands for any text, so logo-*.png matches every logo file."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:88
+msgid "These images stay exactly as they were uploaded. In the media library they are marked as excluded."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:89
+msgid "You can still optimize an excluded image by hand with its Optimize button. A wrong pattern can leave more images untouched than you want."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:90
+msgid "Leave it empty to optimize everything. Use it for logos, print files or images that must keep every pixel."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:93
+msgid "Decides how visitors receive the smaller AVIF and WebP copies. The .htaccess way writes a few rules into the .htaccess file in the uploads folder, so the same image address returns the smaller file. The picture tag way changes the HTML of the page so the browser chooses the best file itself."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:94
+msgid "Visitors with modern browsers download less data. The picture tag way needs no server rules, so it also works on nginx and behind a [[CDN]]. Only copies that really exist on disk are offered."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:95
+msgid "The .htaccess way changes a server file, works only on Apache and LiteSpeed, and a CDN in front of the site may cache the wrong format. The rules sit in their own marked block, other rules in that file are kept, and the block is removed when you switch it off. The picture tag way adds an extra element around images, so a theme style that targets the image directly can look different, and it does not change images in places that bypass the normal content, such as CSS backgrounds."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/help.php:96
+msgid "Choose Off when another plugin or your CDN already serves next-generation images."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Inspector.php:30
+msgid "The file cannot be read as an image."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Inspector.php:33
+msgid "Animated image: only the first frame would survive, so it was left as it is."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Inspector.php:36
+msgid "CMYK image: the colours would change, so it was left as it is."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Inspector.php:42
+msgid "The image is too large for this server to process safely."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Inspector.php:45
+msgid "The image has a colour profile that would be lost on this server (Imagick is missing), so it was left as it is."
+msgstr ""
+
+#. translators: %d: number of thumbnails
+#: includes/Modules/ImageOptimizer/MediaLibrary.php:309
+#, php-format
+msgid "incl. %d thumbnail"
+msgid_plural "incl. %d thumbnails"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: name of another image optimizer plugin.
+#: includes/Modules/ImageOptimizer/MediaLibrary.php:319
+#, php-format
+msgid "Compressed by %s, files left as they are"
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/MediaLibrary.php:323
+msgid "Excluded from automatic optimization"
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:234
+msgid "1-100. 0 = general Quality minus 20, which looks about the same in AVIF."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:274
+msgid "Thumbnail sizes to optimize"
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:275
+msgid "The smaller copies WordPress makes of every image are compressed too, and get WebP/AVIF copies. Pick the sizes to process. Nothing selected = all sizes."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:282
+msgid "Keep a backup of the original images"
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:283
+msgid "Before an image is compressed, the untouched file is copied next to it. Only with a backup can Restore bring the original back. Backups take disk space. Used for new uploads; the bulk run asks again before it starts."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:296
+msgid "Convert HEIC photos to JPEG on upload"
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:297
+msgid "iPhone photos in HEIC format are saved as JPEG while they are uploaded. Needs a server whose Imagick can read HEIC, otherwise nothing changes."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:303
+msgid "Excluded images"
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:304
+msgid "One per line: an attachment ID, or a file name with * as a wildcard (for example logo-*.png). These images are skipped by automatic and bulk optimization."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:310
+msgid "Serve next-gen images"
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:311
+msgid "How visitors get the WebP/AVIF copies. .htaccess: rewrite rules in uploads/.htaccess (Apache/LiteSpeed). Picture tag: images in pages are wrapped in a picture element, which also works on nginx and behind a CDN."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:314
+msgid ".htaccess rewrite rules"
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:315
+msgid "Picture tag in the page"
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:511
+msgid "This image is being processed right now. Try again in a moment."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Module.php:767
+msgid "Processing stopped the server three times (memory or time limit)."
+msgstr ""
+
+#: includes/Modules/ImageOptimizer/Optimizer.php:185
+msgid "Only JPEG, PNG, GIF and WebP images are supported."
+msgstr ""
+
+#. translators: %s: name of the other image optimizer plugin.
+#: includes/Modules/ImageOptimizer/Optimizer.php:754
+#, php-format
+msgid "The WebP/AVIF copies were removed. There is nothing to restore: the image was compressed by %s and its original is not kept."
+msgstr ""
+
+#: includes/Modules/MenuIcons/Module.php:92
+msgid "Icon libraries"
+msgstr ""
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Active (picture tag)"
+msgstr ""
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Images in pages are wrapped in a picture tag"
+msgstr ""
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Test delivery"
+msgstr ""
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Compresses JPEG/PNG/GIF/WebP images already in the media library and optionally generates WebP/AVIF siblings. Before it starts you choose whether the originals are backed up."
+msgstr ""
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Back up the originals before compressing"
+msgstr ""
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Every image and every thumbnail is copied next to the file before it is compressed. This takes extra disk space, about as much as the images take now. Restore can bring the originals back."
+msgstr ""
+
+#: build/78.6791247720460955e29a.js:1
+msgid "No copies are made. The compression cannot be undone and Restore will not work for these images."
+msgstr ""
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Images that another plugin (for example Squeeze) already compressed are never compressed again, whatever you choose here. Only their WebP/AVIF copies are made."
+msgstr ""
+
+#: build/78.6791247720460955e29a.js:1
+msgid "Not processed:"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:1
+msgid "plugin"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:1
+msgid "theme"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:1
+msgid "uploads folder of"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:1
+msgid "merged file of a cache plugin"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:1
+msgid "code inside the page"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:1
+msgid "this website"
+msgstr ""
+
+#. translators: 1: pages checked, 2: pages to check
+#: build/590.8de29466762aff55a2f9.js:1
+#, js-format
+msgid "Checked %1$d of %2$d pages…"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:1
+msgid "Looking for icon libraries your website already loads…"
+msgstr ""
+
+#. translators: 1: number of pages, 2: date and time
+#: build/590.8de29466762aff55a2f9.js:2
+#, js-format
+msgid "Checked %1$d pages (%2$s). Content shown only to signed-in users or added by scripts after a click cannot be seen."
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:2
+msgid "Scan again"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:2
+msgid "These pages could not be read:"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:2
+msgid "Already loaded"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:2
+msgid "Do not load it again. Use what the website has; icons I insert are drawn directly into the page. (recommended)"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:2
+msgid "Only the icons I choose, drawn directly into the page: no extra files. (recommended)"
+msgstr ""
+
+#. translators: %d: size in kB
+#: build/590.8de29466762aff55a2f9.js:3
+#, js-format
+msgid "Load it a second time anyway: the whole library, up to %d kB of files."
+msgstr ""
+
+#. translators: %d: size in kB
+#: build/590.8de29466762aff55a2f9.js:4
+#, js-format
+msgid "Load the whole library (needed for icon classes written in the theme or content), up to %d kB of files."
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "From this website (recommended: no third party sees your visitors)"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "From the jsDelivr CDN (visitor IP addresses go to a third party; mention it in your privacy policy and allow it in your Content Security Policy)"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "Save the choice"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "Answer every library marked as already loaded, and choose the source for whole libraries."
+msgstr ""
+
+#. translators: 1: used, 2: limit
+#: build/590.8de29466762aff55a2f9.js:4
+#, js-format
+msgid "Icons on this website (%1$d of %2$d)"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "No icons yet. Find one below, or use \"Add icon\" in the editor."
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "Remove icon"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "Remove this icon? Places that use it will show nothing."
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "Find an icon"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "Libraries"
+msgstr ""
+
+#: build/590.8de29466762aff55a2f9.js:4
+msgid "My icons"
+msgstr ""
