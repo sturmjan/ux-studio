@@ -3,7 +3,7 @@
  * Purely a UI concern (server-side whitelist lives in Fields.php) - drives
  * the left palette panel and the field-type badge in the canvas.
  */
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 import {
 	AlignLeft,
 	Calendar,
@@ -62,7 +62,7 @@ export function fieldCatalog(): FieldCatalogEntry[] {
 
 		{ type: 'rating', label: __( 'Star rating', 'ux-studio' ), icon: Star, category: 'choice' },
 		{ type: 'nps', label: __( 'NPS score (0 to 10)', 'ux-studio' ), icon: Gauge, category: 'choice' },
-		{ type: 'slider', label: __( 'Slider', 'ux-studio' ), icon: SlidersHorizontal, category: 'choice' },
+		{ type: 'slider', label: _x( 'Slider', 'form field type', 'ux-studio' ), icon: SlidersHorizontal, category: 'choice' },
 
 		{ type: 'file', label: __( 'File upload', 'ux-studio' ), icon: Upload, category: 'advanced' },
 		{ type: 'signature', label: __( 'Signature', 'ux-studio' ), icon: Signature, category: 'advanced' },

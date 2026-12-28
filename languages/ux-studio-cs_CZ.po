@@ -50495,3 +50495,8 @@ msgstr "Kroky se počítají podle pořadí, takže po přidání, odebrání ne
 #: build/2363.d271789a3d94a3c9d94d.js:11
 msgid "The form has unsaved changes. Leave without saving?"
 msgstr "Formulář má neuložené změny. Odejít bez uložení?"
+
+#: build/2363.c7290dfaa94ea2eac5eb.js:7
+msgctxt "form field type"
+msgid "Slider"
+msgstr "Posuvník"
