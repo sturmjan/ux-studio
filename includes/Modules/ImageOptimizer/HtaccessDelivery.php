@@ -26,6 +26,11 @@ final class HtaccessDelivery {
 	private const LOCK      = 'uxstudio_io_htaccess_lock';
 	private const LOCK_TIME = 30;
 
+	/** Changes whenever rules() does, so existing sites get the new block. */
+	private const VERSION = '# uxs-io rules 2';
+
+	private const BACKUP_MARKER = 'UX1 Studio Image Backups';
+
 	/**
 	 * Absolute path to the uploads .htaccess, or a WP_Error-free empty string if
 	 * the uploads dir cannot be resolved safely.
@@ -117,7 +122,49 @@ final class HtaccessDelivery {
 		if ( ! function_exists( 'insert_with_markers' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/misc.php';
 		}
-		return (bool) insert_with_markers( $path, self::MARKER, array() );
+		return (bool) insert_with_markers( $path, self::MARKER, array() ) && $this->purge();
+	}
+
+	/**
+	 * Whether the block in uploads/.htaccess is the one this version writes.
+	 */
+	public function is_current(): bool {
+		$path = $this->htaccess_path();
+		if ( ! $this->is_active() ) {
+			return false;
+		}
+
+		return false !== strpos( (string) file_get_contents( $path ), self::VERSION ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	}
+
+	/**
+	 * Backups are untouched originals (with GPS and other metadata), so visitors
+	 * must not fetch them. Apache/LiteSpeed only.
+	 */
+	public function protect_backups(): void {
+		static $done = false;
+		$path        = $this->htaccess_path();
+		if ( $done || \UxStudio\Core\Migration\Preview::is_active() || ! $this->is_safe_target( $path ) ) {
+			return;
+		}
+		$done = true;
+		if ( is_file( $path ) && false !== strpos( (string) file_get_contents( $path ), '# BEGIN ' . self::BACKUP_MARKER ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			return;
+		}
+		if ( ! function_exists( 'insert_with_markers' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/misc.php';
+		}
+		insert_with_markers(
+			$path,
+			self::BACKUP_MARKER,
+			array(
+				'<IfModule mod_authz_core.c>',
+				'  <FilesMatch "\.uxs-(original|previous)\.[A-Za-z0-9]+$">',
+				'    Require all denied',
+				'  </FilesMatch>',
+				'</IfModule>',
+			)
+		);
 	}
 
 	/**
@@ -186,46 +233,50 @@ final class HtaccessDelivery {
 	 * AVIF is preferred over WebP (smaller) and therefore matched first; the
 	 * [L] flag stops further rewriting once a match is served.
 	 *
+	 * "photo.jpg.webp" is the current naming. "photo.webp" (earlier versions) is
+	 * only used when no sibling with another extension could own it.
+	 *
 	 * @param bool $webp Include WebP rules.
 	 * @param bool $avif Include AVIF rules.
 	 * @return string[]
 	 */
 	private function rules( bool $webp, bool $avif ): array {
-		$lines = array();
+		$formats = array_keys( array_filter( array( 'avif' => $avif, 'webp' => $webp ) ) );
+		$legacy  = array(
+			'jpe?g' => array( 'png', 'gif' ),
+			'png'   => array( 'jpg', 'jpeg', 'gif' ),
+			'gif'   => array( 'jpg', 'jpeg', 'png' ),
+		);
+		$lines   = array( self::VERSION, '<IfModule mod_rewrite.c>', '  RewriteEngine On' );
 
-		$lines[] = '<IfModule mod_rewrite.c>';
-		$lines[] = '  RewriteEngine On';
+		foreach ( $formats as $format ) {
+			$lines[] = '  RewriteCond %{HTTP_ACCEPT} image/' . $format;
+			$lines[] = '  RewriteCond %{REQUEST_FILENAME}.' . $format . ' -f';
+			$lines[] = '  RewriteRule ^(.+\.(?:jpe?g|png|gif))$ $1.' . $format . ' [NC,T=image/' . $format . ',L]';
 
-		if ( $avif ) {
-			$lines[] = '  # Serve AVIF when the browser supports it and a sibling exists';
-			$lines[] = '  RewriteCond %{HTTP_ACCEPT} image/avif';
-			$lines[] = '  RewriteCond %{REQUEST_FILENAME} (.+)\.(jpe?g|png|gif)$ [NC]';
-			$lines[] = '  RewriteCond %1.avif -f';
-			$lines[] = '  RewriteRule (.+)\.(jpe?g|png|gif)$ $1.avif [T=image/avif,L]';
-		}
-
-		if ( $webp ) {
-			$lines[] = '  # Serve WebP when the browser supports it and a sibling exists';
-			$lines[] = '  RewriteCond %{HTTP_ACCEPT} image/webp';
-			$lines[] = '  RewriteCond %{REQUEST_FILENAME} (.+)\.(jpe?g|png|gif)$ [NC]';
-			$lines[] = '  RewriteCond %1.webp -f';
-			$lines[] = '  RewriteRule (.+)\.(jpe?g|png|gif)$ $1.webp [T=image/webp,L]';
+			foreach ( $legacy as $extension => $others ) {
+				$lines[] = '  RewriteCond %{HTTP_ACCEPT} image/' . $format;
+				$lines[] = '  RewriteCond %{REQUEST_FILENAME} ^(.+)\.' . $extension . '$ [NC]';
+				$lines[] = '  RewriteCond %1.' . $format . ' -f';
+				foreach ( $others as $other ) {
+					$lines[] = '  RewriteCond %1.' . $other . ' !-f';
+				}
+				$lines[] = '  RewriteRule ^(.+)\.' . $extension . '$ $1.' . $format . ' [NC,T=image/' . $format . ',L]';
+			}
 		}
 
 		$lines[] = '</IfModule>';
 
+		// The rewritten response matches by its new extension, so both are listed.
 		$lines[] = '<IfModule mod_headers.c>';
-		$lines[] = '  <FilesMatch "\.(jpe?g|png|gif)$">';
-		$lines[] = '    Header append Vary Accept';
+		$lines[] = '  <FilesMatch "(?i)\.(jpe?g|png|gif|webp|avif)$">';
+		$lines[] = '    Header merge Vary Accept';
 		$lines[] = '  </FilesMatch>';
 		$lines[] = '</IfModule>';
 
 		$lines[] = '<IfModule mod_mime.c>';
-		if ( $avif ) {
-			$lines[] = '  AddType image/avif .avif';
-		}
-		if ( $webp ) {
-			$lines[] = '  AddType image/webp .webp';
+		foreach ( $formats as $format ) {
+			$lines[] = '  AddType image/' . $format . ' .' . $format;
 		}
 		$lines[] = '</IfModule>';
 
