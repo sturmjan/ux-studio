@@ -17,13 +17,9 @@ use WP_Error;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Ported from the legacy ux1 instagram-feed module. The legacy module proxied
- * every Meta call through a central "broker" app (it stored no Meta
- * credentials on the site). This rewrite is deliberately STANDALONE: it talks
- * to the Instagram Graph API directly, so it has no runtime dependency on the
- * Content Sync broker or UX1 Network app. The Instagram app secret and
- * the long-lived access token are stored encrypted via UxStudio\Core\Security
- * and never leave the server (only has_* booleans are exposed over REST).
+ * Two ways to sign in. 'central' (default): the UX1 Instagram app, through UX1 Network app, which holds the
+ * app secret and hands the long-lived token over once. 'own': the admin's Meta app, talked to directly. In both
+ * the token is stored encrypted on this site, and media and token refresh go straight to Instagram.
  *
  * Feature-detected gracefully: with no token configured nothing fatals - the
  * SPA shows a "connect" state and the shortcode renders an admin-only notice.
@@ -32,6 +28,7 @@ final class Module extends BaseModule {
 
 	private const SECRET_APP_SECRET = 'uxstudio_secret_instagram_app_secret';
 	private const SECRET_TOKEN      = 'uxstudio_secret_instagram_token';
+	private const RETURN_ARG        = 'uxstudio_ig_return';
 	private const OPTION_CONNECTION = 'uxstudio_instagram_connection';
 	private const CRON_HOOK         = 'uxstudio_instagram_feed_cron';
 	private const OAUTH_ACTION      = 'uxstudio_ig_oauth_return';
@@ -60,6 +57,7 @@ final class Module extends BaseModule {
 	public function boot(): void {
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		add_action( 'admin_post_' . self::OAUTH_ACTION, array( $this, 'handle_oauth_return' ) );
+		add_action( 'init', array( $this, 'forward_broker_return' ) );
 		add_action( self::CRON_HOOK, array( $this, 'cron_run' ) );
 		add_shortcode( 'uxstudio_instagram', array( $this, 'render_shortcode' ) );
 		// Legacy alias - embedded in existing content.
@@ -225,13 +223,16 @@ final class Module extends BaseModule {
 
 	/**
 	 * How "Connect Instagram" works on this site: 'own' (the admin filled in their own Meta app), 'central'
-	 * (the UX1 app, signed in through UX1 Network app) or 'none'.
+	 * (the UX1 app, signed in through UX1 Network app), 'paused' (the link to it is paused) or 'none'.
 	 */
 	private function connect_mode(): string {
 		if ( '' !== (string) $this->settings->get( 'app_id', '' ) && '' !== Security::get_secret( self::SECRET_APP_SECRET ) ) {
 			return 'own';
 		}
-		return Gateway::is_active() ? 'central' : 'none';
+		if ( Gateway::is_active() ) {
+			return 'central';
+		}
+		return Gateway::is_paired() ? 'paused' : 'none';
 	}
 
 	/**
@@ -247,6 +248,10 @@ final class Module extends BaseModule {
 				__( 'Connect this site to UX1 Network app first, or enter your own Instagram app.', 'ux-studio' ),
 				array( 'status' => 400 )
 			);
+		}
+
+		if ( 'paused' === $mode ) {
+			return Gateway::paused_error();
 		}
 
 		$state = bin2hex( random_bytes( 16 ) );
@@ -267,7 +272,8 @@ final class Module extends BaseModule {
 		$answer = $this->broker(
 			'start',
 			array(
-				'return_url' => $this->redirect_uri(),
+				// Through the public address: that is the one UX1 Network app knows; wp-admin may live elsewhere.
+				'return_url' => add_query_arg( self::RETURN_ARG, '1', home_url( '/' ) ),
 				'state'      => $state,
 			)
 		);
@@ -307,6 +313,27 @@ final class Module extends BaseModule {
 		}
 
 		return $response['body'];
+	}
+
+	/**
+	 * The return from UX1 Network app lands on the public address; pass it on to the admin handler, which
+	 * checks the user and the one-shot state. Nothing is done with the values here.
+	 */
+	public function forward_broker_return(): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only forwarded, verified by handle_oauth_return().
+		if ( ! isset( $_GET[ self::RETURN_ARG ] ) ) {
+			return;
+		}
+		$args = array();
+		foreach ( array( 'state', 'ticket', 'error' ) as $key ) {
+			if ( isset( $_GET[ $key ] ) ) {
+				$args[ $key ] = rawurlencode( sanitize_text_field( wp_unslash( (string) $_GET[ $key ] ) ) );
+			}
+		}
+		// phpcs:enable
+		nocache_headers();
+		wp_redirect( add_query_arg( $args, $this->redirect_uri() ) ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- own admin URL.
+		exit;
 	}
 
 	/**

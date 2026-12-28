@@ -20,7 +20,7 @@ interface Status {
 	has_app_secret: boolean;
 	media_count: number;
 	redirect_uri: string;
-	mode: 'own' | 'central' | 'none';
+	mode: 'own' | 'central' | 'paused' | 'none';
 }
 
 interface MediaItem {
@@ -167,9 +167,15 @@ function ConnectionTab(): JSX.Element {
 				<div className="uxs-callout" style={ { marginBottom: 'var(--uxs-sp-4)' } }>
 					<div>
 						<p>{ __( 'Connect this site to UX1 Network app, then sign in with your Instagram account. No Meta app is needed.', 'ux-studio' ) }</p>
-						<p><a href="#/wizard">{ __( 'Connect the site', 'ux-studio' ) }</a></p>
+						<p><a href="#/wizard?mode=new&step=ca">{ __( 'Connect the site', 'ux-studio' ) }</a></p>
 					</div>
 				</div>
+			) : null }
+
+			{ data.mode === 'paused' && ! data.connected ? (
+				<p className="uxs-form__help">
+					{ __( 'The connection to UX1 Network app is paused, because this site is a copy or was moved to another address.', 'ux-studio' ) }
+				</p>
 			) : null }
 
 			{ data.connected ? (
@@ -211,7 +217,7 @@ function ConnectionTab(): JSX.Element {
 					<button
 						type="button"
 						className="button button-primary"
-						disabled={ connect.isPending || data.mode === 'none' }
+						disabled={ connect.isPending || data.mode === 'none' || data.mode === 'paused' }
 						onClick={ () => connect.mutate() }
 					>
 						{ connect.isPending ? <LoaderCircle size={ 14 } /> : <Plug size={ 14 } /> } { __( 'Connect Instagram', 'ux-studio' ) }
