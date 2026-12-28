@@ -37,6 +37,15 @@
 		} );
 	}
 
+	/** One action per image at a time: Restore during a running Optimize would mix both results. */
+	function busy( $el, state ) {
+		var $box = $el.closest( '.uxs-io' );
+		if ( undefined !== state ) {
+			$box.data( 'busy', state );
+		}
+		return !! $box.data( 'busy' );
+	}
+
 	/** Swap the status block for the freshly rendered one. */
 	function applyResult( $el, data ) {
 		var $box = $el.closest( '.uxs-io' );
@@ -54,6 +63,10 @@
 		var label = $btn.text();
 		var id = $btn.data( 'id' );
 
+		if ( busy( $btn ) ) {
+			return;
+		}
+		busy( $btn, true );
 		$btn.prop( 'disabled', true ).text( i18n.processing );
 		$status.removeClass( 'is-error is-success' ).text( '' );
 
@@ -63,6 +76,7 @@
 				refreshAttachment( id );
 			}
 		}, function ( message ) {
+			busy( $btn, false );
 			$btn.prop( 'disabled', false ).text( label );
 			$status.addClass( 'is-error' ).text( message );
 		} );
@@ -70,7 +84,7 @@
 
 	$( document ).on( 'click', '.uxs-io-restore', function ( event ) {
 		event.preventDefault();
-		if ( ! window.confirm( i18n.confirmRestore ) ) {
+		if ( busy( $( this ) ) || ! window.confirm( i18n.confirmRestore ) ) {
 			return;
 		}
 		var $link = $( this );
@@ -78,6 +92,8 @@
 		var label = $link.text();
 		var id = $link.data( 'id' );
 
+		busy( $link, true );
+		$link.closest( '.uxs-io' ).find( '.uxs-io-optimize' ).prop( 'disabled', true );
 		$link.text( i18n.restoring );
 		$status.removeClass( 'is-error is-success' ).text( '' );
 
@@ -87,6 +103,8 @@
 				refreshAttachment( id );
 			}
 		}, function ( message ) {
+			busy( $link, false );
+			$link.closest( '.uxs-io' ).find( '.uxs-io-optimize' ).prop( 'disabled', false );
 			$link.text( label );
 			$status.addClass( 'is-error' ).text( message );
 		} );

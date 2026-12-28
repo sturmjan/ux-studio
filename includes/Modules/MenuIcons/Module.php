@@ -8,6 +8,9 @@
 namespace UxStudio\Modules\MenuIcons;
 
 use UxStudio\Modules\BaseModule;
+use UxStudio\Modules\IconLibraries\IconStore;
+use UxStudio\Modules\IconLibraries\Module as Icons;
+use UxStudio\Modules\IconLibraries\Renderer;
 use WP_Post;
 
 defined( 'ABSPATH' ) || exit;
@@ -29,7 +32,7 @@ final class Module extends BaseModule {
 	private const FIELD_BASE   = 'uxstudio_menu_icons';
 
 	private const STATUSES  = array( 'visible', 'hidden', 'disabled' );
-	private const ICON_TYPES = array( 'none', 'lucide', 'dashicons', 'svg', 'media' );
+	private const ICON_TYPES = array( 'none', 'lucide', 'dashicons', 'svg', 'media', 'library' );
 	private const POSITIONS = array( 'before', 'after', 'only' );
 
 	/**
@@ -85,6 +88,9 @@ final class Module extends BaseModule {
 				<select class="widefat uxs-icon-type" name="<?php echo esc_attr( $field( 'icon_type' ) ); ?>">
 					<option value="none" <?php selected( 'none', $icon_type ); ?>><?php esc_html_e( 'None', 'ux-studio' ); ?></option>
 					<option value="lucide" <?php selected( 'lucide', $icon_type ); ?>><?php esc_html_e( 'Lucide icon', 'ux-studio' ); ?></option>
+					<?php if ( Icons::active() || 'library' === $icon_type ) : ?>
+					<option value="library" <?php selected( 'library', $icon_type ); ?>><?php esc_html_e( 'Icon libraries', 'ux-studio' ); ?></option>
+					<?php endif; ?>
 					<option value="dashicons" <?php selected( 'dashicons', $icon_type ); ?>><?php esc_html_e( 'Dashicons (WordPress)', 'ux-studio' ); ?></option>
 					<option value="svg" <?php selected( 'svg', $icon_type ); ?>><?php esc_html_e( 'Custom SVG', 'ux-studio' ); ?></option>
 					<option value="media" <?php selected( 'media', $icon_type ); ?>><?php esc_html_e( 'Media Library', 'ux-studio' ); ?></option>
@@ -101,6 +107,12 @@ final class Module extends BaseModule {
 						<?php endforeach; ?>
 					</select>
 				</label>
+			</p>
+
+			<p class="description uxs-icon-field uxs-icon-field-library">
+				<button type="button" class="button uxs-library-pick"><?php esc_html_e( 'Choose icon', 'ux-studio' ); ?></button>
+				<input type="hidden" class="uxs-library-ref" name="<?php echo esc_attr( $field( 'icon_library' ) ); ?>" value="<?php echo 'library' === $icon_type ? esc_attr( $icon_value ) : ''; ?>" />
+				<span class="uxs-library-preview"><?php echo 'library' === $icon_type ? Renderer::render( $icon_value, array( 'size' => '24' ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sanitized SVG. ?></span>
 			</p>
 
 			<p class="description uxs-icon-field uxs-icon-field-dashicons">
@@ -191,6 +203,11 @@ final class Module extends BaseModule {
 			case 'lucide':
 				$candidate = sanitize_key( $get( 'icon_lucide' ) );
 				$icon_value = IconLibrary::exists( $candidate ) ? $candidate : '';
+				break;
+			case 'library':
+				$candidate = (string) $get( 'icon_library' );
+				// A stored icon stays valid while the Icons module is off, so saving the menu never loses it.
+				$icon_value = null !== IconStore::get( $candidate ) || ( Icons::active() && true === IconStore::add( $candidate ) ) ? $candidate : '';
 				break;
 			case 'dashicons':
 				$candidate  = sanitize_html_class( $get( 'icon_dashicons' ) );
@@ -362,6 +379,10 @@ final class Module extends BaseModule {
 				}
 				return '<span class="uxs-menu-icon uxs-menu-icon-lucide">' . IconLibrary::svg_markup( $value, $size ) . '</span>';
 
+			case 'library':
+				$svg = Renderer::render( $value, array( 'size' => (string) $size ) );
+				return '' !== $svg ? '<span class="uxs-menu-icon uxs-menu-icon-library">' . $svg . '</span>' : '';
+
 			case 'dashicons':
 				// Only a class from the core list is ever printed. The stylesheet comes with WordPress and is requested
 				// here, so the front end loads it only on a page whose menu really uses a Dashicon (a logged-in visitor
@@ -416,6 +437,9 @@ final class Module extends BaseModule {
 		$version = defined( 'UXSTUDIO_VERSION' ) ? UXSTUDIO_VERSION : false;
 
 		wp_enqueue_media();
+		if ( Icons::active() ) {
+			Icons::enqueue_picker();
+		}
 
 		wp_enqueue_style(
 			'uxstudio-menu-icons-admin',

@@ -11,6 +11,13 @@
 - Added: Redirects - 451, "contains / starts with / ends with", categories, schedule and export to Apache and nginx.
 - Changed: the Czech translation is also shipped as a PHP file that WordPress 6.5+ keeps in opcache, so public pages no longer parse the 1.4 MB .mo file.
 
+## 0.38.0 - 2026-12-28
+
+- Added: module Icons - single icons from 11 open icon sets (block, shortcode, menu icon) stored on your site and printed as inline SVG, and whole libraries (Font Awesome, Lucide, Tabler, Bootstrap) served locally or from a CDN. The wizard first scans the site for libraries a plugin or theme already loads and asks before loading one a second time.
+- Added: Image Optimizer - thumbnails are converted too, `<picture>` delivery, HEIC uploads, exclusions, optional backups of the originals, bulk run with per-image state, error list and Stop button, HTTP delivery test.
+- Changed: Image Optimizer - a result bigger than the original is discarded, animated and CMYK images are skipped. New copies are named `photo.jpg.webp` (old `photo.webp` copies are still served), backups `photo.uxs-original.jpg`. The .htaccess block is rewritten on the next admin visit.
+- Changed: unused image scan also sees ACF fields, WooCommerce galleries and Elementor.
+
 ## 0.37.3 - 2026-12-26
 
 - Fixed: Content-Security-Policy audit flooded the site with violation reports. The audit policy allowed only the site's own domain and never learned, so every sampled page view reported the same analytics, font and pixel hosts again (about 16 000 requests a day on one site, each loading WordPress). A source reported in the last 24 hours is now allowed by the audit policy: a new source is still reported straight away, a known one about once a day. The hit count of a source therefore grows much more slowly than before.
