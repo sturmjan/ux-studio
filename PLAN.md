@@ -5198,3 +5198,14 @@ Neuděláno:
 - [ ] F6 Joomla, F7 EmDash
 
 Ověřeno: `php tests/icon-libraries.php --online`; čistý WP 7.2 `http://localhost/_icons-test` (stažení, shortcode, blok přes editor, menu, sken s podvrženým Font Awesome 6, odmítnutí druhé kopie bez potvrzení, obrazovka v adminu).
+
+## 50. CSP: vedení k dalšímu kroku a hlášení blokací (2026-12-28, HOTOVO LOKÁLNĚ, větev `feature/csp-guidance`, nepushnuto, verze nezvýšena)
+
+`CspGuidance.php`, běží z hodinového cronu CSP. Nic nepřepíná, jen hlásí (e-mail na admin_email, widget, záložka CSP):
+
+- [x] Inventura hotová: běží aspoň 14 dní a 7 dní bez nového zdroje (služba nebo doména, subdomény se nepočítají; po 30 dnech se ozve i tak).
+- [x] Test prošel: podmínky `CspGate`; zpráva popisuje dopad, rizika a pojistku, odkaz otevře potvrzovací okno (`uxs_csp_next`).
+- [x] Enforce: nově zablokovaný skript/spojení/rámec od aspoň 2 návštěvníků, s radou schválit, nebo řešit jako hack.
+- [x] `tests/csp-guidance.php`, ověřeno na `http://localhost/_cspguide-test`.
+- [ ] `/code-review`, PR a vydání.
+- [ ] Po vydání ověřit na pivovartrautenberk.cz, že přijde zpráva o hotové inventuře.

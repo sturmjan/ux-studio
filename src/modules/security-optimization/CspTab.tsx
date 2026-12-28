@@ -57,6 +57,7 @@ interface CspStatus {
 	probe: Probe;
 	stats: { total: number; open: number; high: number; medium: number; unknown: number; new_7d: number; candidate_open_7d: number };
 	gate: { ready: boolean; checks: GateCheck[]; test_days: number };
+	guidance: { stage: '' | 'inventory' | 'enforce' | 'blocked'; title: string; paragraphs: string[]; blocked: string[] };
 	inline: { strict: boolean; total: number; capped: boolean; max: number; entries: { label: string; hash: string }[] };
 }
 
@@ -230,6 +231,16 @@ function ModeDialog( {
 				{ enforce && (
 					<>
 						<p>{ __( 'From now on the browser really blocks every source the policy does not allow. If something stops working, switch back to Policy test - or define UXSTUDIO_CSP_DISABLE in wp-config.php to turn CSP off without logging in.', 'ux-studio' ) }</p>
+						{ gateReady && (
+							<p>
+								{ sprintf(
+									/* translators: %d: days the policy test has run */
+									__( 'The policy has been tested for %d days and in the last 7 days no visitor reported anything that would be blocked, so problems are not expected.', 'ux-studio' ),
+									daysSince( status?.since ?? 0 )
+								) }
+							</p>
+						) }
+						<p>{ __( 'Risks: something used rarely and therefore not seen yet (a payment method, a form, a seasonal widget), or a service or plugin you add later, is blocked until you approve its source. If several new scripts are blocked within the first 72 hours, CSP returns to the test mode by itself (when that setting is on). You will be told about newly blocked scripts.', 'ux-studio' ) }</p>
 						<ul className="uxs-csp-checks">
 							{ ( status?.gate.checks ?? [] ).map( ( c ) => (
 								<li key={ c.id } className={ c.ok ? 'is-ok' : 'is-fail' }>
@@ -267,7 +278,7 @@ function ModeDialog( {
 
 /* ------------------------------------------------------------------ */
 
-function StatusPanel( { status, onProbe, probing }: { status: CspStatus; onProbe: () => void; probing: boolean } ): JSX.Element {
+function StatusPanel( { status, onProbe, probing, onNext }: { status: CspStatus; onProbe: () => void; probing: boolean; onNext: ( mode: Mode ) => void } ): JSX.Element {
 	const days = daysSince( status.since );
 	const probe = status.probe;
 	const modeLabel: Record< Mode, string > = {
@@ -310,6 +321,23 @@ function StatusPanel( { status, onProbe, probing }: { status: CspStatus; onProbe
 				</span>
 			</div>
 			<p className="uxs-csp-status__soft">{ next[ status.mode ] }</p>
+
+			{ status.guidance?.stage && (
+				<div className={ status.guidance.stage === 'blocked' ? 'uxs-csp-alert' : 'uxs-csp-guidance' }>
+					<p>
+						<strong>{ status.guidance.title }</strong>
+					</p>
+					{ status.guidance.paragraphs.map( ( text ) => (
+						<p key={ text }>{ text }</p>
+					) ) }
+					{ status.guidance.blocked.length > 0 && <p>{ status.guidance.blocked.slice( 0, 10 ).join( ', ' ) }</p> }
+					{ ( status.guidance.stage === 'inventory' || status.guidance.stage === 'enforce' ) && (
+						<button type="button" className="button button-primary" onClick={ () => onNext( status.guidance.stage === 'inventory' ? 'report-only' : 'enforce' ) }>
+							{ status.guidance.stage === 'inventory' ? __( 'Start the test', 'ux-studio' ) : __( 'Turn blocking on', 'ux-studio' ) }
+						</button>
+					) }
+				</div>
+			) }
 
 			{ status.kill_switch && (
 				<p className="uxs-csp-alert">{ __( 'UXSTUDIO_CSP_DISABLE is set in wp-config.php - no CSP header is sent regardless of this setting.', 'ux-studio' ) }</p>
@@ -504,6 +532,29 @@ export function CspTab(): JSX.Element {
 		},
 	} );
 
+	// Both the button in the status panel and the link in the e-mail only open the dialog - a person confirms.
+	const openNext = ( mode: Mode ): void => {
+		if ( mode !== savedMode ) {
+			settings.setDraft( ( d ) => ( { ...d, csp_mode: mode } ) );
+			setPendingMode( mode );
+		}
+	};
+
+	const draftLoaded = settings.draft.csp_mode !== undefined;
+	useEffect( () => {
+		const url = new URL( window.location.href );
+		const next = url.searchParams.get( 'uxs_csp_next' );
+		if ( ! draftLoaded || ! next ) {
+			return;
+		}
+		url.searchParams.delete( 'uxs_csp_next' );
+		window.history.replaceState( null, '', url.toString() );
+		if ( next === 'report-only' || next === 'enforce' ) {
+			openNext( next );
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ draftLoaded ] );
+
 	const onSave = (): void => {
 		if ( draftMode !== savedMode && ( draftMode !== 'off' || savedMode === 'enforce' ) ) {
 			setPendingMode( draftMode );
@@ -534,7 +585,7 @@ export function CspTab(): JSX.Element {
 			</div>
 
 			{ status.data ? (
-				<StatusPanel status={ status.data } onProbe={ () => probe.mutate() } probing={ probe.isPending } />
+				<StatusPanel status={ status.data } onProbe={ () => probe.mutate() } probing={ probe.isPending } onNext={ openNext } />
 			) : (
 				<div className="uxs-loading">
 					<LoaderCircle size={ 24 } aria-label={ __( 'Loading…', 'ux-studio' ) } />
@@ -716,7 +767,10 @@ export function CspTab(): JSX.Element {
 					status={ status.data }
 					busy={ save.isPending }
 					onConfirm={ ( override ) => save.mutate( override ) }
-					onCancel={ () => setPendingMode( null ) }
+					onCancel={ () => {
+						settings.setDraft( ( d ) => ( { ...d, csp_mode: savedMode } ) );
+						setPendingMode( null );
+					} }
 				/>
 			) }
 		</>

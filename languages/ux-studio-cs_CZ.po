@@ -50266,3 +50266,107 @@ msgstr "Nezpracováno:"
 #: includes/Modules/ImageOptimizer/Module.php:511
 msgid "This image is being processed right now. Try again in a moment."
 msgstr "Tento obrázek se právě zpracovává. Zkuste to za chvíli."
+
+#. translators: %s: site name
+#: includes/Modules/SecurityOptimization/CspGuidance.php:213
+msgid "[%s] CSP: the list of sources is ready for your review"
+msgstr "[%s] CSP: seznam zdrojů je připravený ke kontrole"
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:214
+msgid "The list of sources is ready for review"
+msgstr "Seznam zdrojů je připravený ke kontrole"
+
+#. translators: 1: days the inventory has run, 2: days without a new source
+#: includes/Modules/SecurityOptimization/CspGuidance.php:218
+msgid "We have been watching what the website loads for %1$d days and nothing new has appeared for at least %2$d days, so the list is very likely complete."
+msgstr "Co web načítá, sledujeme %1$d dní a nejméně %2$d dní nepřibylo nic nového, takže seznam je velmi pravděpodobně kompletní."
+
+#. translators: %d: days the inventory has run
+#: includes/Modules/SecurityOptimization/CspGuidance.php:220
+msgid "We have been watching what the website loads for %d days. New sources still appear now and then, but the main ones are known, so it is time to review the list."
+msgstr "Co web načítá, sledujeme %d dní. Nové zdroje se ještě občas objeví, ale ty hlavní už známe, takže je čas seznam zkontrolovat."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:221
+msgid "Next step: review the list, approve what belongs to the website (\"Approve all safe\" helps) and switch to Policy test."
+msgstr "Další krok: projděte seznam, schvalte, co k webu patří (pomůže \"Schválit všechny bezpečné\"), a přepněte na Test politiky."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:222
+msgid "What happens then: still nothing is blocked. Browsers only report what blocking would stop. After at least 7 days without such a report you will get another message."
+msgstr "Co se potom stane: pořád se nic neblokuje. Prohlížeče jen hlásí, co by blokování zastavilo. Až nejméně 7 dní takové hlášení nepřijde, dostanete další zprávu."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:223
+msgid "Risk of this step: none for visitors."
+msgstr "Riziko tohoto kroku: pro návštěvníky žádné."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:225
+msgid "Review and start the test"
+msgstr "Zkontrolovat a spustit test"
+
+#. translators: %s: site name
+#: includes/Modules/SecurityOptimization/CspGuidance.php:231
+msgid "[%s] CSP: you can turn blocking on"
+msgstr "[%s] CSP: můžete zapnout blokování"
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:232
+msgid "The test passed - you can turn blocking on"
+msgstr "Test prošel - můžete zapnout blokování"
+
+#. translators: %d: days the policy test has run
+#: includes/Modules/SecurityOptimization/CspGuidance.php:235
+msgid "The policy has been tested for %d days. In the last 7 days no visitor reported anything that blocking would stop, so problems are not expected."
+msgstr "Politiku testujeme %d dní. Za posledních 7 dní žádný návštěvník nenahlásil nic, co by blokování zastavilo, takže potíže by nastat neměly."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:236
+msgid "What happens after turning it on: the browser loads scripts, frames and data connections only from the approved sources. A script injected by an attacker from another address is stopped."
+msgstr "Co se stane po zapnutí: prohlížeč bude skripty, rámce a datová spojení načítat jen ze schválených zdrojů. Skript, který by na web podstrčil útočník z jiné adresy, se zastaví."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:237
+msgid "Risks: something used rarely and therefore not seen yet (a payment method, a form, a seasonal widget), or a service or plugin you add later, is blocked until you approve its source."
+msgstr "Rizika: něco, co se používá zřídka, a proto jsme to ještě neviděli (platební metoda, formulář, sezónní widget), nebo služba či plugin přidané později se zablokují, dokud jejich zdroj neschválíte."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:238
+msgid "Safety net: if several new scripts are blocked within the first 72 hours, CSP returns to the test mode by itself (when that setting is on). You can switch back at any time, or add UXSTUDIO_CSP_DISABLE to wp-config.php. You will be told about newly blocked scripts."
+msgstr "Pojistka: pokud se během prvních 72 hodin zablokuje víc nových skriptů, CSP se samo vrátí do testovacího režimu (když je tato volba zapnutá). Kdykoli můžete přepnout zpět, nebo přidat UXSTUDIO_CSP_DISABLE do wp-config.php. O nově zablokovaných skriptech dostanete zprávu."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:240
+#: build/7561.765aeea459633b75261c.js:13
+msgid "Turn blocking on"
+msgstr "Zapnout blokování"
+
+#. translators: %s: site name
+#: includes/Modules/SecurityOptimization/CspGuidance.php:246
+msgid "[%s] CSP blocked a new source - please check it"
+msgstr "[%s] CSP zablokovalo nový zdroj - zkontrolujte ho"
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:247
+msgid "A new source was blocked - please check it"
+msgstr "Byl zablokován nový zdroj - zkontrolujte ho"
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:249
+msgid "Visitors' browsers tried to load a source that is not approved, and it was blocked."
+msgstr "Prohlížeče návštěvníků se pokusily načíst zdroj, který není schválený, a ten byl zablokován."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:250
+msgid "If you or your web developer added it (new plugin, chat, analytics, payment), approve it in the list and it will work again."
+msgstr "Pokud jste ho přidali vy nebo váš webař (nový plugin, chat, měření, platby), schvalte ho v seznamu a začne zase fungovat."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:251
+msgid "If nobody added it, treat it as a possible hack: do not approve it. Check recently changed plugins, theme files, tag manager and administrator accounts, remove the injected code, update everything and change passwords."
+msgstr "Pokud ho nikdo nepřidával, berte to jako možné napadení webu: neschvalujte ho. Zkontrolujte nedávno změněné pluginy, soubory šablony, správce značek a účty správců, odstraňte vložený kód, vše aktualizujte a změňte hesla."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:253
+msgid "Check the blocked source"
+msgstr "Zkontrolovat zablokovaný zdroj"
+
+#. translators: %d: days the policy test has run
+#: build/7561.765aeea459633b75261c.js:11
+msgid "The policy has been tested for %d days and in the last 7 days no visitor reported anything that would be blocked, so problems are not expected."
+msgstr "Politiku testujeme %d dní a za posledních 7 dní žádný návštěvník nenahlásil nic, co by se zablokovalo, takže potíže by nastat neměly."
+
+#: build/7561.765aeea459633b75261c.js:11
+msgid "Risks: something used rarely and therefore not seen yet (a payment method, a form, a seasonal widget), or a service or plugin you add later, is blocked until you approve its source. If several new scripts are blocked within the first 72 hours, CSP returns to the test mode by itself (when that setting is on). You will be told about newly blocked scripts."
+msgstr "Rizika: něco, co se používá zřídka, a proto jsme to ještě neviděli (platební metoda, formulář, sezónní widget), nebo služba či plugin přidané později se zablokují, dokud jejich zdroj neschválíte. Pokud se během prvních 72 hodin zablokuje víc nových skriptů, CSP se samo vrátí do testovacího režimu (když je tato volba zapnutá). O nově zablokovaných skriptech dostanete zprávu."
+
+#: build/7561.765aeea459633b75261c.js:13
+msgid "Start the test"
+msgstr "Spustit test"

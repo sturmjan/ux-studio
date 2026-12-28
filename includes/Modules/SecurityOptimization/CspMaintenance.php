@@ -89,6 +89,8 @@ final class CspMaintenance {
 			self::maybe_roll_back();
 		}
 
+		CspGuidance::run();
+
 		$last_daily = (int) get_option( self::DAILY_OPTION, 0 );
 		if ( time() - $last_daily >= DAY_IN_SECONDS ) {
 			update_option( self::DAILY_OPTION, time(), false );
@@ -206,12 +208,16 @@ final class CspMaintenance {
 	}
 
 	/**
-	 * @param array<int,array<string,mixed>> $rows Rows to list.
+	 * @param string|array<int,string>       $intro Paragraph(s) above the list.
+	 * @param array<int,array<string,mixed>> $rows  Rows to list.
+	 * @param string                         $url   Button target, CSP tab by default.
+	 * @param string                         $label Button text.
+	 * @return bool Whether the message was handed over for sending.
 	 */
-	private static function mail( string $subject, string $intro, array $rows ): void {
+	public static function mail( string $subject, $intro, array $rows, string $url = '', string $label = '' ): bool {
 		$to = (string) get_option( 'admin_email' );
 		if ( '' === $to ) {
-			return;
+			return false;
 		}
 
 		$list = '';
@@ -224,12 +230,16 @@ final class CspMaintenance {
 			);
 		}
 
-		$body  = '<html><body style="font-family:sans-serif;">';
-		$body .= '<p>' . esc_html( $intro ) . '</p>';
-		$body .= '<table style="border-collapse:collapse;width:100%;"><tbody>' . $list . '</tbody></table>';
-		$body .= '<p><a href="' . esc_url( admin_url( 'admin.php?page=ux-studio#/module?id=security-optimization&tab=csp' ) ) . '">' . esc_html__( 'Open the CSP overview', 'ux-studio' ) . '</a></p>';
+		$body = '<html><body style="font-family:sans-serif;">';
+		foreach ( (array) $intro as $paragraph ) {
+			$body .= '<p>' . esc_html( $paragraph ) . '</p>';
+		}
+		if ( '' !== $list ) {
+			$body .= '<table style="border-collapse:collapse;width:100%;"><tbody>' . $list . '</tbody></table>';
+		}
+		$body .= '<p><a href="' . esc_url( '' !== $url ? $url : CspGuidance::url() ) . '">' . esc_html( '' !== $label ? $label : __( 'Open the CSP overview', 'ux-studio' ) ) . '</a></p>';
 		$body .= '</body></html>';
 
-		wp_mail( $to, $subject, $body, array( 'Content-Type: text/html; charset=UTF-8' ) );
+		return (bool) wp_mail( $to, $subject, $body, array( 'Content-Type: text/html; charset=UTF-8' ) );
 	}
 }
