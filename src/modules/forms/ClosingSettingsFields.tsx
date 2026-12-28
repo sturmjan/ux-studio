@@ -10,18 +10,19 @@ export default function ClosingSettingsFields( { value, onChange }: { value: Clo
 	return (
 		<>
 			<div className="uxs-form__row">
-				<label>{ __( 'Open from', 'ux-studio' ) }</label>
-				<input type="date" value={ value.opens_on } onChange={ ( e ) => onChange( { ...value, opens_on: e.target.value } ) } />
+				<label htmlFor="uxs-closing-from">{ __( 'Open from', 'ux-studio' ) }</label>
+				<input id="uxs-closing-from" type="date" value={ value.opens_on } onChange={ ( e ) => onChange( { ...value, opens_on: e.target.value } ) } />
 			</div>
 			<div className="uxs-form__row">
-				<label>{ __( 'Open until', 'ux-studio' ) }</label>
-				<input type="date" value={ value.closes_on } onChange={ ( e ) => onChange( { ...value, closes_on: e.target.value } ) } />
+				<label htmlFor="uxs-closing-until">{ __( 'Open until', 'ux-studio' ) }</label>
+				<input id="uxs-closing-until" type="date" value={ value.closes_on } onChange={ ( e ) => onChange( { ...value, closes_on: e.target.value } ) } />
 				<p className="uxs-form__help">{ __( 'Both days are included and follow the time zone of the site. Leave empty for no restriction.', 'ux-studio' ) }</p>
 				{ neverOpen && <p className="uxs-form__help" style={ { color: 'var(--uxs-danger)' } }>{ __( 'The end is before the start, so the form will never be open.', 'ux-studio' ) }</p> }
 			</div>
 			<div className="uxs-form__row">
-				<label>{ __( 'Response limit', 'ux-studio' ) }</label>
+				<label htmlFor="uxs-closing-limit">{ __( 'Response limit', 'ux-studio' ) }</label>
 				<input
+					id="uxs-closing-limit"
 					type="number"
 					min={ 1 }
 					value={ value.limit ?? '' }
@@ -31,8 +32,8 @@ export default function ClosingSettingsFields( { value, onChange }: { value: Clo
 				<p className="uxs-form__help">{ __( 'The form closes after this many stored responses. Spam and trash do not count, and deleting a response (also by auto-delete) frees its place.', 'ux-studio' ) }</p>
 			</div>
 			<div className="uxs-form__row">
-				<label>{ __( 'Message when closed', 'ux-studio' ) }</label>
-				<textarea rows={ 3 } value={ value.message } placeholder={ __( 'This form is closed.', 'ux-studio' ) } onChange={ ( e ) => onChange( { ...value, message: e.target.value } ) } />
+				<label htmlFor="uxs-closing-message">{ __( 'Message when closed', 'ux-studio' ) }</label>
+				<textarea id="uxs-closing-message" rows={ 3 } value={ value.message } placeholder={ __( 'This form is closed.', 'ux-studio' ) } onChange={ ( e ) => onChange( { ...value, message: e.target.value } ) } />
 				<p className="uxs-form__help">{ __( 'Shown instead of the form before it opens, after it ends and when the limit is reached.', 'ux-studio' ) }</p>
 			</div>
 		</>
