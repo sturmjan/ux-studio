@@ -50266,3 +50266,31 @@ msgstr "Nezpracováno:"
 #: includes/Modules/ImageOptimizer/Module.php:511
 msgid "This image is being processed right now. Try again in a moment."
 msgstr "Tento obrázek se právě zpracovává. Zkuste to za chvíli."
+
+#: includes/Modules/InstagramFeed/Module.php:247
+msgid "Connect this site to UX1 Network app first, or enter your own Instagram app."
+msgstr "Nejdřív propoj web s UX1 Network app, nebo zadej vlastní instagramovou aplikaci."
+
+#: build/2149.13810d1be2ce0a779b61.js:1
+msgid "Fill in only if you do not want to use the UX1 app. In your Meta app add this address as a valid OAuth redirect URI:"
+msgstr "Vyplň jen tehdy, když nechceš použít aplikaci UX1. Do své Meta aplikace přidej tuto adresu jako platnou přesměrovací adresu OAuth:"
+
+#: build/2149.13810d1be2ce0a779b61.js:1
+msgid "The sign-in to Instagram was cancelled."
+msgstr "Přihlášení k Instagramu bylo zrušeno."
+
+#: build/2149.13810d1be2ce0a779b61.js:1
+msgid "Connecting Instagram failed. Try it again."
+msgstr "Připojení Instagramu se nepovedlo. Zkus to znovu."
+
+#: build/2149.13810d1be2ce0a779b61.js:1
+msgid "Connect this site to UX1 Network app, then sign in with your Instagram account. No Meta app is needed."
+msgstr "Propoj web s UX1 Network app a pak se přihlas svým instagramovým účtem. Žádná Meta aplikace není potřeba."
+
+#: build/2149.13810d1be2ce0a779b61.js:1
+msgid "Connect the site"
+msgstr "Propojit web"
+
+#: build/2149.13810d1be2ce0a779b61.js:1
+msgid "Own Instagram app (advanced)"
+msgstr "Vlastní instagramová aplikace (pokročilé)"

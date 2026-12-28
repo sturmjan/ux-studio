@@ -89,6 +89,8 @@ final class InstagramClient {
 		if ( $data instanceof WP_Error ) {
 			return $data;
 		}
+		// Meta answers either with a flat object or with {"data":[{...}]}.
+		$data = $data['data'][0] ?? $data;
 		if ( empty( $data['access_token'] ) ) {
 			return new WP_Error( 'uxstudio_ig_no_token', __( 'Instagram did not return an access token.', 'ux-studio' ), array( 'status' => 502 ) );
 		}
