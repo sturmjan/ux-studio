@@ -2455,7 +2455,10 @@ div:has(> .uxs-table-wrap) + div > .uxs-form__section.uxs-form__section { margin
 	min-height: 320px;
 }
 
-/* Live preview (FormPreview.tsx). Below 1400px it takes the place of the canvas, the toggle switches them. */
+/* The builder columns depend on the room left next to both sidebars, not on the window width. */
+.uxs-fb-wrap { container: uxs-fb / inline-size; }
+
+/* Live preview (FormPreview.tsx). Without room for four columns it takes the place of the canvas, the toggle switches them. */
 .uxs-fb-preview {
 	min-width: 0;
 	background: var(--uxs-surface);
@@ -2486,7 +2489,9 @@ div:has(> .uxs-table-wrap) + div > .uxs-form__section.uxs-form__section { margin
 
 .uxs-fb-layout.has-preview .uxs-fb-canvas { display: none; }
 
-@media (min-width: 1400px) {
+.uxs-fb-layout.has-preview { grid-template-columns: 180px minmax(0, 1fr) 300px; }
+
+@container uxs-fb (min-width: 1070px) {
 	.uxs-fb-layout.has-preview {
 		grid-template-columns: 180px minmax(220px, 1fr) minmax(320px, 1.3fr) 300px;
 
@@ -2494,8 +2499,18 @@ div:has(> .uxs-table-wrap) + div > .uxs-form__section.uxs-form__section { margin
 	}
 }
 
+@container uxs-fb (max-width: 779px) {
+	.uxs-fb-layout.has-preview {
+		grid-template-columns: 180px minmax(0, 1fr);
+
+		.uxs-fb-inspector { grid-column: 2; position: static; max-height: none; }
+	}
+}
+
 @media (max-width: 1100px) {
-	.uxs-fb-layout { grid-template-columns: minmax(0, 1fr); }
+	.uxs-fb-layout,
+	.uxs-fb-layout.has-preview { grid-template-columns: minmax(0, 1fr); }
+	.uxs-fb-layout.has-preview .uxs-fb-inspector { grid-column: auto; }
 	.uxs-fb-layout .uxs-fb-palette,
 	.uxs-fb-layout .uxs-fb-inspector { position: static; max-height: none; }
 	.uxs-fb-layout.has-preview .uxs-fb-palette { display: none; }

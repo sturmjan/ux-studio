@@ -541,7 +541,7 @@ export default function FieldsTab( { form, editor }: { form: FormDefinition; edi
 	const [ breakpoint, setBreakpoint ] = useState< Breakpoint >( 'width' );
 	const [ aiOpen, setAiOpen ] = useState( false );
 	// Wide screens have room for the preview next to the canvas; elsewhere it takes the canvas' place on demand.
-	const [ previewOn, setPreviewOn ] = useState( () => window.matchMedia( '(min-width: 1400px)' ).matches );
+	const [ previewOn, setPreviewOn ] = useState( () => window.matchMedia( '(min-width: 1660px)' ).matches );
 	useUndoShortcuts( editor.undo, editor.redo );
 
 	const sensors = useSensors(
@@ -643,58 +643,60 @@ export default function FieldsTab( { form, editor }: { form: FormDefinition; edi
 				/>
 			) }
 
-			<div className={ `uxs-fb-layout${ previewOn ? ' has-preview' : '' }` }>
-				<aside className="uxs-fb-palette">
-					{ ( Object.keys( categories ) as FieldCatalogEntry[ 'category' ][] ).map( ( cat ) => (
-						<div key={ cat }>
-							<h3>{ CATEGORY_LABELS[ cat ] }</h3>
-							{ categories[ cat ].map( ( entry ) => (
-								<button key={ entry.type } type="button" className="uxs-fb-palette__item" onClick={ () => addField( entry.type ) }>
-									<entry.icon size={ 14 } /> { entry.label }
-								</button>
-							) ) }
-						</div>
-					) ) }
-				</aside>
+			<div className="uxs-fb-wrap">
+				<div className={ `uxs-fb-layout${ previewOn ? ' has-preview' : '' }` }>
+					<aside className="uxs-fb-palette">
+						{ ( Object.keys( categories ) as FieldCatalogEntry[ 'category' ][] ).map( ( cat ) => (
+							<div key={ cat }>
+								<h3>{ CATEGORY_LABELS[ cat ] }</h3>
+								{ categories[ cat ].map( ( entry ) => (
+									<button key={ entry.type } type="button" className="uxs-fb-palette__item" onClick={ () => addField( entry.type ) }>
+										<entry.icon size={ 14 } /> { entry.label }
+									</button>
+								) ) }
+							</div>
+						) ) }
+					</aside>
 
-				<div className="uxs-fb-canvas">
-					{ fields.length === 0 ? (
-						<div className="uxs-fb-empty">{ __( 'No fields yet - click a field in the palette to add it.', 'ux-studio' ) }</div>
+					<div className="uxs-fb-canvas">
+						{ fields.length === 0 ? (
+							<div className="uxs-fb-empty">{ __( 'No fields yet - click a field in the palette to add it.', 'ux-studio' ) }</div>
+						) : (
+							<DndContext sensors={ sensors } collisionDetection={ closestCenter } onDragEnd={ onDragEnd }>
+								<SortableContext items={ fieldIds } strategy={ verticalListSortingStrategy }>
+									<div className="uxs-fb-row">
+										{ fields.map( ( field ) => (
+											<CanvasField
+												key={ field.key }
+												field={ field }
+												isSelected={ selectedKey === field.key }
+												breakpoint={ breakpoint }
+												onSelect={ () => setSelectedKey( field.key ) }
+												onRemove={ () => removeField( field.key ) }
+											/>
+										) ) }
+									</div>
+								</SortableContext>
+							</DndContext>
+						) }
+					</div>
+
+					{ previewOn && <FormPreview formId={ form.id } version={ form.updated_at } fields={ fields } device={ PREVIEW_DEVICE[ breakpoint ] } /> }
+
+					{ selectedField ? (
+						<Inspector
+							key={ selectedField.key }
+							field={ selectedField }
+							allFields={ fields }
+							onChange={ ( patch ) => patchField( selectedField, patch ) }
+							onClose={ () => setSelectedKey( null ) }
+						/>
 					) : (
-						<DndContext sensors={ sensors } collisionDetection={ closestCenter } onDragEnd={ onDragEnd }>
-							<SortableContext items={ fieldIds } strategy={ verticalListSortingStrategy }>
-								<div className="uxs-fb-row">
-									{ fields.map( ( field ) => (
-										<CanvasField
-											key={ field.key }
-											field={ field }
-											isSelected={ selectedKey === field.key }
-											breakpoint={ breakpoint }
-											onSelect={ () => setSelectedKey( field.key ) }
-											onRemove={ () => removeField( field.key ) }
-										/>
-									) ) }
-								</div>
-							</SortableContext>
-						</DndContext>
+						<div className="uxs-fb-inspector">
+							<p className="uxs-form__help">{ __( 'Select a field in the canvas to edit its settings.', 'ux-studio' ) }</p>
+						</div>
 					) }
 				</div>
-
-				{ previewOn && <FormPreview formId={ form.id } version={ form.updated_at } fields={ fields } device={ PREVIEW_DEVICE[ breakpoint ] } /> }
-
-				{ selectedField ? (
-					<Inspector
-						key={ selectedField.key }
-						field={ selectedField }
-						allFields={ fields }
-						onChange={ ( patch ) => patchField( selectedField, patch ) }
-						onClose={ () => setSelectedKey( null ) }
-					/>
-				) : (
-					<div className="uxs-fb-inspector">
-						<p className="uxs-form__help">{ __( 'Select a field in the canvas to edit its settings.', 'ux-studio' ) }</p>
-					</div>
-				) }
 			</div>
 		</>
 	);
