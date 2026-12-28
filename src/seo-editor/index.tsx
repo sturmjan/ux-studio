@@ -7,7 +7,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { SearchCheck, X } from 'lucide-react';
 import { boot } from './boot';
 import { Engine } from './engine';
-import { blockHost, elementorHost, formHost } from './hosts';
+import { blockHost, elementorHost, formHost, type SaveStatus } from './hosts';
 import { useEngine } from './useEngine';
 import './editor.scss';
 
@@ -70,14 +70,27 @@ function mountForm(): void {
 	}
 }
 
+function statusText( status: SaveStatus ): string {
+	if ( 'object' === typeof status ) {
+		return `${ __( 'Saving failed.', 'ux-studio' ) } ${ status.error }`;
+	}
+	return { saving: __( 'Saving…', 'ux-studio' ), saved: __( 'Saved', 'ux-studio' ), edited: '' }[ status ];
+}
+
 function Drawer(): JSX.Element {
 	const [ open, setOpen ] = useState( false );
 	const [ session, setSession ] = useState< { engine: Engine; save: () => Promise< void > } | null >( null );
-	const [ status, setStatus ] = useState( '' );
+	const [ status, setStatus ] = useState< SaveStatus >( 'edited' );
+	const report = ( next: SaveStatus ): void => {
+		setStatus( next );
+		if ( 'object' === typeof next ) {
+			setOpen( true ); // The builder says it saved, so a failure must not stay hidden.
+		}
+	};
 	const toggle = (): void => {
 		if ( ! session ) {
 			// Created on first use: the preview of the builder is loaded by then.
-			const host = elementorHost( boot() );
+			const host = elementorHost( boot(), report );
 			setSession( { engine: new Engine( boot(), host ), save: host.save } );
 		}
 		setOpen( ! open );
@@ -88,11 +101,8 @@ function Drawer(): JSX.Element {
 			{ session ? (
 				<div className="uxs-seo__drawer" hidden={ ! open }>
 					<div className="uxs-seo__row">
-						<button type="button" className="button button-primary" onClick={ () => {
-							setStatus( __( 'Saving…', 'ux-studio' ) );
-							session.save().then( () => setStatus( __( 'Saved', 'ux-studio' ) ), ( e: unknown ) => setStatus( e instanceof Error ? e.message : String( e ) ) );
-						} }>{ __( 'Save SEO', 'ux-studio' ) }</button>
-						<span role="status">{ status }</span>
+						<button type="button" className="button button-primary" onClick={ () => void session.save() }>{ __( 'Save SEO', 'ux-studio' ) }</button>
+						<span role="status">{ statusText( status ) }</span>
 						<button type="button" className="uxs-seo__icon" aria-label={ __( 'Close', 'ux-studio' ) } onClick={ () => setOpen( false ) }><X size={ 16 } /></button>
 					</div>
 					<Suspense fallback={ loading() }><Panel engine={ session.engine } /></Suspense>
