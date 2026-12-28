@@ -127,17 +127,80 @@ final class PublicRenderer {
 "; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON with the HEX_TAG flags.
 		?>
 		<?php
-		static $hooks_printed = array();
-		$tracking = (array) ( $settings['tracking'] ?? array() );
-		if ( ! $preview && empty( $hooks_printed[ (int) $form['id'] ] ) && '' !== trim( (string) ( $tracking['custom_js'] ?? '' ) ) ) {
-			$hooks_printed[ (int) $form['id'] ] = true;
-			echo AfterSubmit::hook_script( (int) $form['id'], (string) $tracking['custom_js'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- code of a user with unfiltered_html, script-escaped.
-		}
-		if ( ! $preview && ! wp_script_is( 'uxstudio-forms-public', 'done' ) ) {
-			$this->print_runtime();
+		if ( ! $preview ) {
+			$tracking = (array) ( $settings['tracking'] ?? array() );
+			$this->output_scripts( (int) $form['id'], (string) ( $tracking['custom_js'] ?? '' ) );
 		}
 
 		return (string) ob_get_clean();
+	}
+
+	/** Late enough to run after whatever renders a form inside wp_footer (popups). */
+	private const FOOTER_PRIORITY = 1000;
+
+	/** @var array<int, string> Custom scripts waiting for the footer, by form id. */
+	private static array $footer_hooks = array();
+
+	/** @var array<int, true> Forms whose custom script is already on the page. */
+	private static array $printed_hooks = array();
+
+	private static bool $footer_pending = false;
+
+	/**
+	 * The runtime and the form's custom script. On a page being built from a template they are printed in the footer,
+	 * not next to the form: a block theme runs wptexturize() over the whole finished template (as does the_content
+	 * over a dynamic block), and it reads every "<" ... ">" inside a script as a tag, turning && into &#038;&#038;.
+	 * The script then has a syntax error and the form submits natively by GET. Anywhere else (AJAX, REST, a template
+	 * that is already past its footer) they stay next to the form. The printed bytes are the same either way, so the
+	 * CSP hashes hold.
+	 */
+	private function output_scripts( int $form_id, string $custom_js ): void {
+		$hook = isset( self::$printed_hooks[ $form_id ] ) || '' === trim( $custom_js )
+			? ''
+			: AfterSubmit::hook_script( $form_id, $custom_js ); // Code of a user with unfiltered_html, script-escaped.
+
+		if ( ! self::footer_available() ) {
+			if ( '' !== $hook ) {
+				self::$printed_hooks[ $form_id ] = true;
+				echo $hook; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			}
+			if ( ! wp_script_is( 'uxstudio-forms-public', 'done' ) ) {
+				self::print_runtime();
+			}
+			return;
+		}
+
+		if ( '' !== $hook ) {
+			self::$footer_hooks[ $form_id ] = $hook;
+		}
+		if ( ! self::$footer_pending ) {
+			self::$footer_pending = true;
+			add_action( 'wp_footer', array( self::class, 'print_footer_scripts' ), self::FOOTER_PRIORITY );
+		}
+	}
+
+	/** Is a template being rendered whose wp_footer is still to reach our priority? */
+	private static function footer_available(): bool {
+		if ( ! function_exists( 'did_filter' ) || ! did_filter( 'template_include' ) || is_feed() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return false;
+		}
+		if ( doing_action( 'wp_footer' ) ) {
+			global $wp_filter;
+			return (int) $wp_filter['wp_footer']->current_priority() < self::FOOTER_PRIORITY;
+		}
+		return ! did_action( 'wp_footer' );
+	}
+
+	/** wp_footer callback, see output_scripts(). */
+	public static function print_footer_scripts(): void {
+		foreach ( self::$footer_hooks as $form_id => $hook ) {
+			if ( ! isset( self::$printed_hooks[ $form_id ] ) ) {
+				self::$printed_hooks[ $form_id ] = true;
+				echo $hook; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- see output_scripts().
+			}
+		}
+		self::$footer_hooks = array();
+		self::print_runtime();
 	}
 
 	/**
@@ -751,7 +814,7 @@ final class PublicRenderer {
 	 * One shared runtime script for every form on the page (registered
 	 * lazily on first use, not unconditionally enqueued site-wide).
 	 */
-	private function print_runtime(): void {
+	private static function print_runtime(): void {
 		wp_register_script( 'uxstudio-forms-public', false, array(), UXSTUDIO_VERSION, true );
 		wp_enqueue_script( 'uxstudio-forms-public' );
 		echo '<script>' . self::runtime_body() . '</script>' . "
