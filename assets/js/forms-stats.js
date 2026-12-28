@@ -67,7 +67,7 @@ function uxsFormStats( form, cfg, win ) {
 	if ( win.MutationObserver ) {
 		new win.MutationObserver( function () {
 			var now = parseInt( form.getAttribute( 'data-uxs-current-step' ) || '0', 10 );
-			while ( furthest < now ) {
+			while ( now > furthest ) {
 				start();
 				furthest++;
 				send( 'step', furthest );

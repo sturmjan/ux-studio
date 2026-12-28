@@ -1,7 +1,7 @@
 /**
  * "New form": one place to start empty, from a template, or from an AI description that produces the whole form.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 import { useMutation } from '@tanstack/react-query';
 import { FilePlus2, LayoutTemplate, LoaderCircle, Plus, Sparkles } from 'lucide-react';
@@ -15,6 +15,15 @@ type Start = 'empty' | 'template' | 'ai';
 export default function NewFormWizard( { onCreated }: { onCreated: ( id: number ) => void } ): JSX.Element {
 	const [ title, setTitle ] = useState( '' );
 	const [ start, setStart ] = useState< Start >( 'template' );
+
+	// An AI reply that arrives after the panel was left must not create a draft.
+	const aiOpen = useRef( false );
+	useEffect( () => {
+		aiOpen.current = start === 'ai';
+		return () => {
+			aiOpen.current = false;
+		};
+	}, [ start ] );
 
 	const starts: { id: Start; label: string; help: string; icon: typeof Plus }[] = [
 		{ id: 'empty', label: __( 'Blank form', 'ux-studio' ), help: __( 'Start from scratch and add the fields yourself.', 'ux-studio' ), icon: FilePlus2 },
@@ -74,6 +83,9 @@ export default function NewFormWizard( { onCreated }: { onCreated: ( id: number 
 					formId={ 0 }
 					onClose={ () => undefined }
 					onGenerated={ async ( fields, suggestedTitle ) => {
+						if ( ! aiOpen.current ) {
+							return;
+						}
 						await create.mutateAsync( { title: title.trim() || suggestedTitle, fields } );
 					} }
 				/>

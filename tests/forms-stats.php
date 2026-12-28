@@ -181,17 +181,12 @@ namespace {
 	$reset();
 
 	/* ── rate limit ── */
-	$assert( 'limit: Bot Throttle Guard is used', ! Stats::rate_limited() && array( 'forms_stats' ) === $GLOBALS['guard'] );
-	$GLOBALS['guard_banned'] = true;
-	$assert( 'limit: a banned address is refused', Stats::rate_limited() );
-	$reset();
-	$GLOBALS['bot_throttle_on'] = false;
 	$limited = 0;
 	for ( $i = 0; $i < 130; $i++ ) {
 		$limited += Stats::rate_limited() ? 1 : 0;
 	}
 	// The window is one minute; a run across the boundary starts a second bucket.
-	$assert( 'limit: with Bot Throttle off the own cap still applies', $limited > 0 && $limited <= 10 && array() === $GLOBALS['guard'], (string) $limited );
+	$assert( 'limit: the cap applies without reporting a ban', $limited > 0 && $limited <= 10 && array() === $GLOBALS['guard'], (string) $limited );
 	$assert( 'limit: the key holds no address', false === strpos( implode( '', array_keys( $GLOBALS['transients'] ) ), '203.0.113' ) );
 	$reset();
 
@@ -242,7 +237,9 @@ namespace {
 	$_SERVER['HTTP_USER_AGENT'] = 'Googlebot/2.1';
 	$assert( 'beacon: a bot gets the usual answer and is not counted', array( 200, 0 ) === $send( array( 'id' => 5, 'e' => 'view' ) ) );
 	$reset();
-	$GLOBALS['guard_banned'] = true;
+	for ( $i = 0; 130 > $i; $i++ ) {
+		Stats::rate_limited();
+	}
 	$assert( 'beacon: over the limit nothing is counted', array( 200, 0 ) === $send( array( 'id' => 5, 'e' => 'view' ) ) );
 
 	echo PHP_EOL . ( $failures ? $failures . ' FAILED' : 'ALL PASSED' ) . PHP_EOL;

@@ -8,8 +8,6 @@
 namespace UxStudio\Modules\Forms;
 
 use UxStudio\Core\ClientIp;
-use UxStudio\Core\Settings;
-use UxStudio\Modules\BotThrottle\Guard;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -125,13 +123,10 @@ final class Stats {
 	}
 
 	/**
-	 * Burst guard of the public beacon (shared Bot Throttle infrastructure). When Bot Throttle is switched off the
-	 * endpoint still has its own cap, keyed by a salted hash that lives for a minute and is not part of the statistics.
+	 * Burst guard of the public beacon: a silent counter keyed by a salted hash that lives for a minute and is not part
+	 * of the statistics. Deliberately not Bot Throttle: a whole office behind one address must not be reported as a bot.
 	 */
 	public static function rate_limited(): bool {
-		if ( (bool) ( new Settings( 'uxstudio_bot_throttle' ) )->get( 'enabled', true ) ) {
-			return Guard::exceeded( 'forms_stats', 120, 60, 600 );
-		}
 		$key   = 'uxs_fstats_' . substr( hash( 'sha256', ClientIp::get( 'auto' ) . '|' . intdiv( time(), 60 ) . '|' . wp_salt() ), 0, 32 );
 		$count = (int) get_transient( $key ) + 1;
 		set_transient( $key, $count, MINUTE_IN_SECONDS );

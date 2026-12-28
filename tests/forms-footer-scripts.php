@@ -2,10 +2,9 @@
 // Test only: never runs over HTTP (the release zip also excludes tests/).
 if ( PHP_SAPI !== 'cli' ) { exit; }
 /**
- * Regression test: on a page built from a template the form's scripts are printed in wp_footer, never inside the form
- * markup. A block theme runs wptexturize() over the finished template, which reads every "<" ... ">" inside a script as
- * a tag and turns && into &#038;&#038; - the script then had a syntax error and the form submitted natively by GET.
- * The printed bytes must stay the ones the CSP hashes are made of. Standalone, with stubs.
+ * Regression test: a block theme runs wptexturize() over the finished template, which reads every "<" ... ">" inside a
+ * script as a tag and turns && into &#038;&#038;. The runtime must contain no "<"; a custom script that does is printed
+ * in wp_footer. The printed bytes must stay the ones the CSP hashes are made of. Standalone, with stubs.
  *
  *   php tests/forms-footer-scripts.php
  *
@@ -83,33 +82,35 @@ $hook    = static fn( int $id ): string => AfterSubmit::hook_script( $id, $code 
 // Markup left next to the form that wptexturize() could break: any script that is not a JSON data block.
 $clean   = static fn( string $html ): bool => 0 === preg_match( '#<script(?! type="application/json")#', $html );
 
-/* ── not a template render: next to the form, as before ── */
+$assert( 'the runtime has no "<", so wptexturize() cannot read a tag inside it', false === strpos( PublicRenderer::runtime_body(), '<' ) );
+
+/* ── not a template render: next to the form ── */
 $html = $render( 1 );
 $assert( 'no template: hook and runtime stay next to the form', str_contains( $html, $hook( 1 ) ) && str_contains( $html, $runtime ) );
 $assert( 'no template: nothing is hooked to the footer', array() === $wp['hooks'] );
 
 $wp['template'] = true;
 $wp['ajax']     = true;
-$assert( 'AJAX: the runtime stays next to the form', str_contains( $render( 2 ), $runtime ) );
+$assert( 'AJAX: the hook stays next to the form', str_contains( $render( 2 ), $hook( 2 ) ) );
 $wp['ajax'] = false;
 
 /* ── template render (block theme) ── */
 $a = $render( 3 );
 $b = $render( 3 ) . $render( 4 );
-$assert( 'template: no executable script in the form markup', $clean( $a . $b ) );
+$assert( 'template: the runtime stays in the markup, so a cached fragment keeps it', str_contains( $a, $runtime ) );
+$assert( 'template: a custom script with "<" is not in the markup', ! str_contains( $a . $b, $hook( 3 ) ) && ! str_contains( $b, $hook( 4 ) ) );
 $assert( 'template: the JSON config has no raw & or < to be mangled', 1 === preg_match( '#data-uxs-form-config="[^"]+">(.*?)</script>#s', $a, $m ) && false === strpbrk( $m[1], '&<' ) );
 $assert( 'template: one wp_footer callback at priority 1000', 1 === count( $wp['hooks'] ) && 'wp_footer' === $wp['hooks'][0][0] && 1000 === $wp['hooks'][0][2] );
-$assert( 'footer: hooks once per form, the runtime once, byte for byte what CSP hashes', $hook( 3 ) . $hook( 4 ) . $runtime === $footer() );
+$assert( 'footer: hooks once per form, byte for byte what CSP hashes', $hook( 3 ) . $hook( 4 ) === $footer() );
 
 /* ── a popup printed inside wp_footer, before and after our priority ── */
 $wp['footer_priority'] = 10;
-$assert( 'inside wp_footer, early: queued for later in the footer', $clean( $render( 5 ) ) && $hook( 5 ) . $runtime === $footer() );
+$assert( 'inside wp_footer, early: queued for later in the footer', ! str_contains( $render( 5 ), $hook( 5 ) ) && $hook( 5 ) === $footer() );
 $wp['footer_priority'] = 1000;
-$html = $render( 6 );
-$assert( 'inside wp_footer, too late: next to the form', str_contains( $html, $hook( 6 ) ) && str_contains( $html, $runtime ) );
+$assert( 'inside wp_footer, too late: next to the form', str_contains( $render( 6 ), $hook( 6 ) ) );
 $wp['footer_priority'] = null;
 $wp['footer_done']     = true;
-$assert( 'after wp_footer: next to the form', str_contains( $render( 7 ), $runtime ) );
+$assert( 'after wp_footer: next to the form', str_contains( $render( 7 ), $hook( 7 ) ) );
 
 echo $failures ? "\n$failures FAILED\n" : "\nALL OK\n";
 exit( $failures ? 1 : 0 );
