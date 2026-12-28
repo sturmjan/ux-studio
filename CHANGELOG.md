@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.39.0 - 2026-12-28
 
+- Added: Instagram Feed - connect the account with a plain Instagram sign-in through UX1 Network app, no Meta app of your own needed (the site has to be connected to UX1 Network app). Your own app stays available as an advanced option. Until Meta approves the UX1 app, only accounts added to it as testers can sign in.
 - Added: SEO module. AI Markdown is now part of a full SEO module: titles, descriptions, robots and canonical addresses with templates and variables, Open Graph and X cards, structured data (61 types, templates with conditions, import from a page), XML and HTML sitemaps including news and video, robots.txt and .htaccess editors, breadcrumbs, IndexNow, internal links and broken link check, local SEO with branches, WooCommerce and Easy Digital Downloads data, Search Console statistics. Its output stays off until you switch it on, and it steps aside while another SEO plugin is active.
 - Added: SEO - analysis of the content with a score and live previews of search results and social networks in the block editor, the classic editor and Elementor, and a bulk editor.
 - Added: SEO - suggestions of titles, descriptions and keywords by rules or by AI with your own key. The AI assistant can prepare bulk changes; nothing is written until you approve it on a card, and it can be taken back.
