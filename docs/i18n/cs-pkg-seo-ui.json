@@ -1,0 +1,17 @@
+{
+	"Menu to describe as site navigation": "Menu popsané jako navigace webu",
+	"Categories and tags without news": "Rubriky a štítky bez zpráv",
+	"The lists of pages and queries are being prepared. They appear when the collection finishes, this page checks by itself.": "Seznamy stránek a dotazů se připravují. Zobrazí se po dokončení sběru, stránka to sama kontroluje.",
+	"The data are loaded, the lists are being calculated.": "Data jsou stažená, seznamy se počítají.",
+	"History is loaded down to %1$s, the goal is %2$s.": "Historie je stažená zpět k datu %1$s, cílem je %2$s.",
+	"no data for the period before": "pro předchozí období nejsou data",
+	"Page of this branch": "Stránka této pobočky",
+	"Branch": "Pobočka",
+	"The first branch": "První pobočka",
+	"Leave out of the news sitemap": "Vynechat z mapy webu pro zprávy",
+	"Related posts": "Související příspěvky",
+	"Links to content on a similar topic.": "Odkazy na obsah s podobným tématem.",
+	"Number of posts (1 to 8)": "Počet příspěvků (1 až 8)",
+	"Heading (empty = Related articles)": "Nadpis (prázdný = Související články)",
+	"The list is filled in the background and shows on the published page.": "Seznam se plní na pozadí a zobrazí se na publikované stránce."
+}

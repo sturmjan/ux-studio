@@ -42,6 +42,7 @@ final class PostActions {
 		add_action( 'add_meta_boxes', array( $this, 'add_box' ), 10, 2 );
 		add_action( 'admin_post_' . self::ACTION, array( $this, 'handle' ) );
 		add_action( 'admin_notices', array( $this, 'notice' ) );
+		add_filter( 'uxstudio_seo_social_refresh', array( $this, 'panel_data' ), 10, 2 );
 	}
 
 	/**
@@ -102,6 +103,10 @@ final class PostActions {
 		if ( ! $post instanceof WP_Post || ! is_post_type_viewable( (string) $post_type ) || ! current_user_can( 'edit_post', $post->ID ) ) {
 			return;
 		}
+		// The Social tab of the SEO panel shows the same state and button.
+		if ( apply_filters( 'uxstudio_seo_social_tab_covers', false, $post ) ) {
+			return;
+		}
 		add_meta_box(
 			'uxstudio-sharing',
 			__( 'Social preview and search engines', 'ux-studio' ),
@@ -110,6 +115,33 @@ final class PostActions {
 			'side',
 			'low',
 			array( '__back_compat_meta_box' => false )
+		);
+	}
+
+	/**
+	 * What the SEO panel needs to show instead of the box.
+	 *
+	 * @param array<string, mixed>|null $data Previous value.
+	 * @param mixed                     $post Post.
+	 * @return array{status:string,url:string,linkedin:string}|null
+	 */
+	public function panel_data( $data, $post ) {
+		if ( ! $post instanceof WP_Post || ! is_post_type_viewable( (string) $post->post_type ) || ! current_user_can( 'edit_post', $post->ID ) ) {
+			return $data;
+		}
+		$published = 'publish' === $post->post_status;
+		$report    = $published ? get_post_meta( $post->ID, Dispatcher::META_KEY, true ) : null;
+		if ( ! $published ) {
+			$status = __( 'Publish the page first. Only published pages are sent to Facebook and to the search engines.', 'ux-studio' );
+		} else {
+			$status = is_array( $report ) ? self::describe( $report ) : __( 'Not refreshed yet.', 'ux-studio' );
+		}
+		$linkedin = $published && $this->module->setting( 'social_refresh_enabled', false ) && $this->module->setting( 'social_linkedin_link', true );
+		return array(
+			'status'   => $status,
+			// wp_nonce_url() returns an HTML-escaped address.
+			'url'      => $this->available( $post ) ? html_entity_decode( self::action_url( (int) $post->ID ) ) : '',
+			'linkedin' => $linkedin ? self::linkedin_url( (string) get_permalink( $post ) ) : '',
 		);
 	}
 

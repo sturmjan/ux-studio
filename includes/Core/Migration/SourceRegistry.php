@@ -35,13 +35,21 @@ use UxStudio\Core\Migration\Sources\MenuVisibilitySource;
 use UxStudio\Core\Migration\Sources\NoSettingsSource;
 use UxStudio\Core\Migration\Sources\PostTypeOrderSource;
 use UxStudio\Core\Migration\Sources\Redirect404Source;
+use UxStudio\Core\Migration\Sources\RankMathSource;
 use UxStudio\Core\Migration\Sources\RedirectsSource;
+use UxStudio\Core\Migration\Sources\AioseoSource;
+use UxStudio\Core\Migration\Sources\SeoFrameworkSource;
+use UxStudio\Core\Migration\Sources\SeopressSource;
+use UxStudio\Core\Migration\Sources\SlimSeoSource;
+use UxStudio\Core\Migration\Sources\SmartcrawlSource;
+use UxStudio\Core\Migration\Sources\SquirrlySource;
 use UxStudio\Core\Migration\Sources\SmtpSource;
 use UxStudio\Core\Migration\Sources\SvgSource;
 use UxStudio\Core\Migration\Sources\UpdatesSource;
 use UxStudio\Core\Migration\Sources\WpExtendedSource;
 use UxStudio\Core\Migration\Sources\WhiteLabelCmsSource;
 use UxStudio\Core\Migration\Sources\XmlRpcSource;
+use UxStudio\Core\Migration\Sources\YoastSource;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -51,6 +59,18 @@ defined( 'ABSPATH' ) || exit;
  * checks it), so the overlap guard and the wizard speak about the same plugins.
  */
 final class SourceRegistry {
+
+	/** @var array<string, class-string<Source>> Test seam. */
+	private static array $extra = array();
+
+	/**
+	 * Register further sources (tests only).
+	 *
+	 * @param array<string, class-string<Source>> $classes Slug => class.
+	 */
+	public static function set_extra( array $classes ): void {
+		self::$extra = $classes;
+	}
 
 	/**
 	 * Slug => source class.
@@ -109,12 +129,21 @@ final class SourceRegistry {
 			AdminifySource::class         => array( 'adminify' ),
 			LoginPressSource::class       => array( 'loginpress' ),
 			AdminColumnsSource::class     => array( 'codepress-admin-columns' ),
+			// SEO plugins (the Pro / Premium add-on is covered by plugin_slugs()).
+			RankMathSource::class         => array( 'seo-by-rank-math' ),
+			YoastSource::class            => array( 'wordpress-seo' ),
+			AioseoSource::class           => array( 'all-in-one-seo-pack' ),
+			SeopressSource::class         => array( 'wp-seopress' ),
+			SeoFrameworkSource::class     => array( 'autodescription' ),
+			SlimSeoSource::class          => array( 'slim-seo' ),
+			SmartcrawlSource::class       => array( 'smartcrawl-seo' ),
+			SquirrlySource::class         => array( 'squirrly-seo' ),
 		) as $class => $slugs ) {
 			foreach ( $slugs as $slug ) {
 				$map[ $slug ] = $class;
 			}
 		}
-		return $map;
+		return array_merge( $map, self::$extra );
 	}
 
 	/**

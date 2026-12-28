@@ -116,6 +116,9 @@ final class Switcher {
 		if ( ! empty( $record['rolled_back'] ) ) {
 			return new \WP_Error( 'uxstudio_migration_rolled_back', __( 'This run was already rolled back.', 'ux-studio' ), array( 'status' => 409 ) );
 		}
+		if ( ! empty( $record['unfinished'] ) || ! empty( $record['rolling_back'] ) ) {
+			return new \WP_Error( 'uxstudio_migration_unfinished', __( 'This run did not finish or is being undone, it cannot be switched.', 'ux-studio' ), array( 'status' => 409 ) );
+		}
 		PluginInfo::flush();
 		$split   = self::split_by_verify( Preview::sources_of( $record ) );
 		$sources = $split['ok'];
@@ -126,7 +129,8 @@ final class Switcher {
 			$source = SourceRegistry::get( $id );
 			foreach ( $source ? $source->plugin_slugs() : array() as $slug ) {
 				foreach ( PluginInfo::active_family( (string) $slug ) as $info ) {
-					$plugins[] = array(
+					// The free and the paid slug of a source can lead to the same plugin.
+					$plugins[ $id . '|' . $info['basename'] ] = array(
 						'basename' => $info['basename'],
 						'name'     => '' !== $info['name'] ? $info['name'] : (string) $slug,
 						'source'   => $id,
@@ -157,7 +161,7 @@ final class Switcher {
 		return array(
 			'run_id'    => $run_id,
 			'switched'  => ! empty( $record['switched'] ) && empty( $record['switch_reverted'] ),
-			'plugins'   => $plugins,
+			'plugins'   => array_values( $plugins ),
 			// Sources whose transfer is not complete: their old plugin is NOT deactivated.
 			'held'      => $split['held'],
 			'modules'   => $modules,
@@ -287,7 +291,9 @@ final class Switcher {
 				'message' => __( 'The migration had errors. Undo it and run it again before switching.', 'ux-studio' ),
 			);
 		}
-		if ( ! $plan['plugins'] && ! $plan['modules'] && ! $plan['staging']['settings'] && ! $plan['staging']['activations'] ) {
+		// What is staged for a source that is still held does not count: the run would be marked as switched for nothing.
+		$staged = $plan['staging']['settings'] || $plan['staging']['activations'];
+		if ( ! $plan['plugins'] && ! $plan['modules'] && ( ! empty( $plan['held'] ) || ! $staged ) ) {
 			$out[] = array(
 				'code'    => 'nothing',
 				'message' => ! empty( $plan['held'] )
@@ -660,29 +666,42 @@ final class Switcher {
 		}
 		$errors = array();
 
-		// 1) The modules the switch enabled go off again (their own clean-up runs).
+		// 1) The plugins the switch deactivated come back first, with their activation hooks. Should one of them not
+		// start (or even end the request with a fatal error), our output is still on and the site is not left without it.
+		if ( ! function_exists( 'activate_plugin' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$back = array();
+		foreach ( (array) $record['deactivated'] as $basename ) {
+			$result = activate_plugin( (string) $basename );
+			if ( is_wp_error( $result ) ) {
+				if ( $back && function_exists( 'deactivate_plugins' ) ) {
+					deactivate_plugins( $back, true );
+				}
+				return new \WP_Error(
+					'uxstudio_switch_activation',
+					sprintf(
+						/* translators: 1: plugin file, 2: error message. */
+						__( 'The plugin %1$s could not be reactivated, nothing was undone: %2$s', 'ux-studio' ),
+						(string) $basename,
+						$result->get_error_message()
+					),
+					array( 'status' => 409 )
+				);
+			}
+			$back[] = (string) $basename;
+		}
+
+		// 2) The modules the switch enabled go off again (their own clean-up runs).
 		foreach ( array_reverse( (array) $record['enabled_modules'] ) as $module ) {
 			$modules_api->set_enabled( (string) $module, false );
 		}
 
-		// 2) The plugins the switch deactivated come back, with their activation hooks.
-		if ( ! function_exists( 'activate_plugin' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		}
-		foreach ( (array) $record['deactivated'] as $basename ) {
-			$result = activate_plugin( (string) $basename );
-			if ( is_wp_error( $result ) ) {
-				$errors[] = sprintf(
-					/* translators: 1: plugin file, 2: error message. */
-					__( 'The plugin %1$s could not be reactivated: %2$s', 'ux-studio' ),
-					(string) $basename,
-					$result->get_error_message()
-				);
-			}
-		}
-
 		// 3) Options exactly as before (settings, secrets, plugin list and order, module list, hashes).
 		$restored = Snapshot::restore_options( (array) $record['options'] );
+		if ( isset( $record['options']['uxstudio_redirects_state'] ) ) {
+			RedirectOn::refresh_engine();
+		}
 
 		// 4) Data the switch turned on goes off again.
 		$off = 0;

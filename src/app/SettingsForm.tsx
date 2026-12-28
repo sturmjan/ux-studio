@@ -528,12 +528,15 @@ export function SettingsFields( {
 	draft,
 	setDraft,
 	notes,
+	controls,
 }: {
 	schema: Field[];
 	draft: Record< string, Value >;
 	setDraft: ( updater: ( d: Record< string, Value > ) => Record< string, Value > ) => void;
 	/** Extra content under the help text of a field, by field key (a state note, a link). */
 	notes?: Record< string, ReactNode >;
+	/** Own control of a field (a picker with names), by field key, instead of the generic input. */
+	controls?: Record< string, ReactNode >;
 } ): JSX.Element {
 	// Fields with a screen of their own (a table, a builder) are not part of the generic form.
 	const schema = fullSchema.filter( ( f ) => ! f.managed );
@@ -557,6 +560,13 @@ export function SettingsFields( {
 	const values: Record< string, Value > = ready ? draft : Object.fromEntries( schema.map( ( f ) => [ f.key, f.default ?? null ] ) );
 	const shown = visibleKeys( schema, values );
 
+	const input = ( field: Field ): ReactNode => controls?.[ field.key ] ?? (
+		<FieldInput
+			field={ field }
+			value={ values[ field.key ] ?? null }
+			onChange={ ( v ) => setDraft( ( d ) => ( { ...d, [ field.key ]: v } ) ) }
+		/>
+	);
 	const row = ( field: Field ): JSX.Element => (
 		<div
 			className={ `uxs-form__row${ field.wide || WIDE_TYPES.includes( field.type ) ? ' uxs-form__row--wide' : '' }${ 'image_choice' === field.type ? ' uxs-form__row--stack' : '' }` }
@@ -566,20 +576,12 @@ export function SettingsFields( {
 				// The "?" with the details sits to the right of the control, in the same line.
 				<div className="uxs-form__control">
 					<div className={ `uxs-form__control-main${ COMPACT_TYPES.includes( field.type ) ? ' uxs-form__control-main--compact' : '' }` }>
-						<FieldInput
-							field={ field }
-							value={ values[ field.key ] ?? null }
-							onChange={ ( v ) => setDraft( ( d ) => ( { ...d, [ field.key ]: v } ) ) }
-						/>
+						{ input( field ) }
 					</div>
 					<SettingExplain explain={ field.explain } label={ field.label } />
 				</div>
 			) : (
-				<FieldInput
-					field={ field }
-					value={ values[ field.key ] ?? null }
-					onChange={ ( v ) => setDraft( ( d ) => ( { ...d, [ field.key ]: v } ) ) }
-				/>
+				input( field )
 			) }
 			{ field.help ? <p className="uxs-form__help">{ field.help }</p> : null }
 			{ notes?.[ field.key ] ?? null }

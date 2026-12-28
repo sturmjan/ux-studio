@@ -5062,6 +5062,10 @@ Pravidla: nová funkce přidá test, opravená chyba dostane regresní test. Tes
 
 **První běh `fast` na `main` v0.36.0 (18.12.):** 90 OK, 0 FAIL, 1 známý nález, 1 přeskočený, 100 s. Třídění červených: `consent-js.mjs` (logo UX1 je od 0.18.3 inline SVG blesk, test čekal prázdný odkaz) a `admin-customiser-layout.php` (`show_if` smí být i jedna podmínka, ne jen seznam) byly zastaralé testy; `ai-limits-prompt-characterization.php` má v řetězci doslovný zalomený řádek, který na Windows po checkoutu (autocrlf) dostane CRLF, opraveno na `"\n"`. Ruční nástroj `consent-legal-similarity.php` (chce argument) je ve `skip`. Po opravě `show_if` se ukázal skutečný nález výše (pole mimo karty), proto `known`.
 
+## 48. Modul SEO jako rozšíření AI Markdown - WordPress, Joomla, EmDash (2026-12-27, HOTOVO LOKÁLNĚ, nevydáno)
+
+Celý plán je v [PLAN-seo.md](PLAN-seo.md): parita s Rank Math Pro, migrace z Rank Math a Yoast v průvodci,
+výkonnostní rozpočet, fáze F0-F9, J1-J5, E1-E5. Ruší rozhodnutí z §39, že Studio nemá samostatný SEO modul.
 
 ## 49. Modul Ikony - knihovny ikon pro WordPress, Joomlu a EmDash (2026-12-27, F1-F3 HOTOVO LOKÁLNĚ, větev `feature/icon-libraries`, nepushnuto, verze nezvýšena)
 

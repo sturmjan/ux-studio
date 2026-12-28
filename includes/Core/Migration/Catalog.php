@@ -30,6 +30,9 @@ defined( 'ABSPATH' ) || exit;
  *                      Overlaps::foreign_condition_met()). The entry keeps its type only while at least one
  *                      holds, that is while the foreign feature is really ON. Otherwise it is downgraded to
  *                      partial (information only) or, with `foreign_else` => `none`, not reported at all.
+ *  - `full_when`    : optional list of conditions on OUR options (same shapes). While one holds the entry keeps
+ *                      its full type whatever `foreign_when` says, and `full_feature` names the feature.
+ *  - `group`        : optional tag of related entries (`seo`).
  *  - `starter_skip` : (partial entries) the onboarding starter pack leaves the `when` settings out while the overlap
  *                      holds, as it does for a full entry, but enabling the module is never refused (the module
  *                      has other jobs; only that one setting would be done twice).
@@ -362,17 +365,23 @@ final class Catalog {
 					'feature'      => __( 'Image CDN', 'ux-studio' ),
 				)
 			),
-			// llms.txt: blocking only while the SEO plugin really serves its own llms.txt (its option is on, or the
-			// file it writes into the site root exists); otherwise just a note that both exist.
+			/*
+			 * SEO group (module ai-markdown, shown as "SEO"): one entry per plugin family. PARTIAL (information only)
+			 * while our SEO output is off; FULL once it is on (`full_when`, conditions on OUR options) or while the
+			 * plugin really serves its own llms.txt (`foreign_when`).
+			 */
 			$full(
 				'ai-markdown',
 				array( 'wordpress-seo' => 'Yoast SEO', 'wordpress-seo-premium' => 'Yoast SEO Premium' ),
 				array(
+					'group'        => 'seo',
 					'foreign_when' => array(
 						array( 'option' => 'wpseo', 'key' => 'enable_llms_txt' ),
 						array( 'file' => 'llms.txt' ),
 					),
 					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
 					'feature'      => __( 'llms.txt', 'ux-studio' ),
 				)
 			),
@@ -380,11 +389,14 @@ final class Catalog {
 				'ai-markdown',
 				array( 'seo-by-rank-math' => 'Rank Math SEO', 'seo-by-rank-math-pro' => 'Rank Math SEO Pro' ),
 				array(
+					'group'        => 'seo',
 					'foreign_when' => array(
 						array( 'option' => 'rank_math_modules', 'contains' => array( 'llms-txt', 'llms_txt', 'llms' ) ),
 						array( 'file' => 'llms.txt' ),
 					),
 					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
 					'feature'      => __( 'llms.txt', 'ux-studio' ),
 				)
 			),
@@ -392,8 +404,71 @@ final class Catalog {
 				'ai-markdown',
 				array( 'all-in-one-seo-pack' => 'All in One SEO', 'all-in-one-seo-pack-pro' => 'All in One SEO Pro' ),
 				array(
+					'group'        => 'seo',
 					'foreign_when' => array( array( 'file' => 'llms.txt' ) ),
 					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
+					'feature'      => __( 'llms.txt', 'ux-studio' ),
+				)
+			),
+			$full(
+				'ai-markdown',
+				array( 'wp-seopress' => 'SEOPress', 'wp-seopress-pro' => 'SEOPress PRO' ),
+				array(
+					'group'        => 'seo',
+					'foreign_when' => array( array( 'file' => 'llms.txt' ) ),
+					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
+					'feature'      => __( 'llms.txt', 'ux-studio' ),
+				)
+			),
+			$full(
+				'ai-markdown',
+				array( 'autodescription' => 'The SEO Framework' ),
+				array(
+					'group'        => 'seo',
+					'foreign_when' => array( array( 'file' => 'llms.txt' ) ),
+					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
+					'feature'      => __( 'llms.txt', 'ux-studio' ),
+				)
+			),
+			$full(
+				'ai-markdown',
+				array( 'slim-seo' => 'Slim SEO', 'slim-seo-pro' => 'Slim SEO Pro' ),
+				array(
+					'group'        => 'seo',
+					'foreign_when' => array( array( 'file' => 'llms.txt' ) ),
+					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
+					'feature'      => __( 'llms.txt', 'ux-studio' ),
+				)
+			),
+			$full(
+				'ai-markdown',
+				array( 'smartcrawl-seo' => 'SmartCrawl' ),
+				array(
+					'group'        => 'seo',
+					'foreign_when' => array( array( 'file' => 'llms.txt' ) ),
+					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
+					'feature'      => __( 'llms.txt', 'ux-studio' ),
+				)
+			),
+			$full(
+				'ai-markdown',
+				array( 'squirrly-seo' => 'Squirrly SEO' ),
+				array(
+					'group'        => 'seo',
+					'foreign_when' => array( array( 'file' => 'llms.txt' ) ),
+					'foreign_else' => 'partial',
+					'full_when'    => array( array( 'option' => 'uxstudio_seo', 'key' => 'enabled' ) ),
+					'full_feature' => __( 'SEO', 'ux-studio' ),
 					'feature'      => __( 'llms.txt', 'ux-studio' ),
 				)
 			),
@@ -553,6 +628,22 @@ final class Catalog {
 	public static function entry_for_slug( string $slug ): ?array {
 		foreach ( self::entries() as $entry ) {
 			if ( isset( $entry['plugins'][ $slug ] ) ) {
+				return $entry;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Entry that lists a plugin for one module (a plugin can overlap with several).
+	 *
+	 * @param string $slug   Folder slug.
+	 * @param string $module Module id.
+	 * @return array<string, mixed>|null
+	 */
+	public static function entry_for( string $slug, string $module ): ?array {
+		foreach ( self::entries() as $entry ) {
+			if ( $entry['module'] === $module && isset( $entry['plugins'][ $slug ] ) ) {
 				return $entry;
 			}
 		}

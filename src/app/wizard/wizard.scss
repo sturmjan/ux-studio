@@ -1140,3 +1140,28 @@
 }
 
 .uxs-wiz-mark { display: inline-block; vertical-align: -2px; &.is-yes { color: var(--uxs-success); } &.is-no { color: var(--uxs-text-soft); } }
+
+/* -- Large sources: progress, readiness report, page comparison -- */
+.uxs-wiz-work {
+	display: grid;
+	gap: var(--uxs-sp-2);
+	margin: var(--uxs-sp-3) 0;
+	color: var(--uxs-text);
+	font-size: var(--uxs-fs-s);
+}
+
+.uxs-wiz-readiness {
+	margin-top: var(--uxs-sp-3);
+	color: var(--uxs-text);
+	font-size: var(--uxs-fs-s);
+
+	h5 { display: flex; align-items: center; gap: var(--uxs-sp-2); margin: var(--uxs-sp-3) 0 var(--uxs-sp-1); font-size: var(--uxs-fs-s); }
+	ul { margin: 0; padding: 0; list-style: none; }
+	li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--uxs-sp-1) var(--uxs-sp-3); margin: 0; padding: var(--uxs-sp-1) 0; overflow-wrap: anywhere; }
+	.is-cannot h5 { color: var(--uxs-danger-text); }
+	.is-differs h5 { color: var(--uxs-warning-text); }
+	.is-moved h5 { color: var(--uxs-success-text); }
+}
+
+.uxs-wiz-compare { margin-top: var(--uxs-sp-4); }
+.uxs-wiz-compare__value { white-space: pre-line; }

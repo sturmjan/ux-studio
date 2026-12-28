@@ -10,6 +10,8 @@ namespace UxStudio\Core\Migration\Sources;
 use UxStudio\Core\Migration\AbstractSource;
 use UxStudio\Core\Migration\Activatable;
 use UxStudio\Core\Migration\Mapping;
+use UxStudio\Core\Migration\MigrationMap;
+use UxStudio\Core\Migration\RedirectOn;
 use UxStudio\Core\Migration\Staging;
 use UxStudio\Modules\Redirects\Conditions;
 use UxStudio\Modules\Redirects\Importer;
@@ -751,14 +753,14 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 		$cmp     = $this->compare( $item );
 		$replace = false;
 		if ( 'unchanged' === $cmp['status'] ) {
-			return array( 'status' => 'unchanged' );
+			return array( 'status' => 'unchanged' ) + $this->waiting_activation( $item, $cmp['id'] );
 		}
 		if ( 'would_update' === $cmp['status'] ) {
 			if ( ! $this->use_source( (array) ( $ctx['options'] ?? array() ), $item ) ) {
 				return array(
 					'status'  => 'skipped',
 					'message' => $this->conflict_message( $item, $cmp['id'] ),
-				);
+				) + $this->waiting_activation( $item, $cmp['id'] );
 			}
 			$replace = true;
 		} elseif ( 'would_create' !== $cmp['status'] ) {
@@ -789,6 +791,21 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 			$out['activate'] = (string) $res['id'];
 		}
 		return $out;
+	}
+
+	/**
+	 * A rule an earlier run created (the mapping table says so; the origin `import` alone is also used by the CSV
+	 * import) that still waits for its first switch has to be listed for the switch of this run too.
+	 *
+	 * @param array<string, mixed> $item Normalized rule.
+	 * @param int                  $id   Id of the rule in UX1 Studio.
+	 * @return array{activate?:string}
+	 */
+	private function waiting_activation( array $item, int $id ): array {
+		if ( empty( $item['enabled'] ) || $id < 1 || MigrationMap::get( $this->slug, (string) $item['key'], 'redirect' ) !== (string) $id ) {
+			return array();
+		}
+		return RedirectOn::waiting( Repository::get( $id ) ) ? array( 'activate' => (string) $id ) : array();
 	}
 
 	protected function verify_item( array $item ): array {
@@ -842,6 +859,7 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 		$count = (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET enabled = 1, updated_at = %s WHERE id IN ({$in}) AND enabled = 0", current_time( 'mysql' ), ...$ids ) );
 		Repository::refresh_state();
+		RedirectOn::mark( RedirectOn::enabled_of( $ids ) );
 		// Rules that were already on count as switched on too.
 		return max( $count, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE id IN ({$in}) AND enabled = 1", ...$ids ) ) ); // phpcs:ignore WordPress.DB
 	}
@@ -854,9 +872,11 @@ final class RedirectsSource extends AbstractSource implements Activatable {
 		}
 		$table = Repository::table();
 		$in    = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$was_on = RedirectOn::enabled_of( $ids );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 		$count = (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET enabled = 0, updated_at = %s WHERE id IN ({$in}) AND enabled = 1", current_time( 'mysql' ), ...$ids ) );
 		Repository::refresh_state();
+		RedirectOn::forget( $was_on );
 		return $count;
 	}
 }

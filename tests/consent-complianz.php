@@ -190,7 +190,7 @@ foreach ( $cons_schema as $f ) {
 $assert( 'every consent key the source writes exists in the real module schema', array() === $missing, implode( ',', $missing ) );
 
 $GLOBALS['uxs_options'] = array(
-	'uxstudio_active_modules' => array( 'activity-log' ), 'uxstudio_module_db_versions' => array( 'core_migration' => 1 ),
+	'uxstudio_active_modules' => array( 'activity-log' ), 'uxstudio_module_db_versions' => array( 'core_migration' => 2 ),
 	'active_plugins' => array( 'complianz-gdpr/complianz-gpdr.php' ),
 );
 $GLOBALS['uxs_plugins'] = array( 'complianz-gdpr/complianz-gpdr.php' => array( 'Name' => 'Complianz', 'Version' => '7.5.7' ) );

@@ -10,9 +10,9 @@ defined( 'ABSPATH' ) || exit;
 
 return array(
 	'auto_regenerate'          => array(
-		'does'   => __( 'Rebuilds the stored markdown copy of a page or post every time you save it.', 'ux-studio' ),
-		'effect' => __( 'AI bots always read the current text, not an old copy. Saving a post takes a moment longer.', 'ux-studio' ),
-		'off'    => __( 'Turn it off only if you prefer to regenerate the copies on a schedule below.', 'ux-studio' ),
+		'does'   => __( 'Rebuilds the stored markdown copy of a page or post shortly after you save it, in the background.', 'ux-studio' ),
+		'effect' => __( 'AI bots always read the current text, not an old copy. Saving is not slowed down.', 'ux-studio' ),
+		'off'    => __( 'When it is off, a copy is rebuilt the next time somebody asks for it.', 'ux-studio' ),
 	),
 	'excluded_post_types'      => array(
 		'does'   => __( 'Content types that never get a markdown copy and never appear in llms.txt or the AI sitemap.', 'ux-studio' ),
@@ -39,6 +39,26 @@ return array(
 		'effect' => __( 'AI crawlers and assistants can find your key content faster and describe it better. The file is generated for you, you do not edit it by hand.', 'ux-studio' ),
 		'risk'   => __( 'The file is public. Everything listed in it can be read by anybody, so keep private content in the excluded types.', 'ux-studio' ),
 		'off'    => __( 'Turn it off if you do not want to guide AI assistants, or if another plugin already serves /llms.txt.', 'ux-studio' ),
+	),
+	'llms_post_types' => array(
+		'does'   => __( 'Chooses which content types are listed in [[llms.txt]].', 'ux-studio' ),
+		'effect' => __( 'Lets you keep the file to the pages that matter. The other types stay readable as markdown and stay in the AI sitemap.', 'ux-studio' ),
+		'off'    => __( 'Leave it empty to list every type that has a markdown version.', 'ux-studio' ),
+	),
+	'llms_limit' => array(
+		'does'   => __( 'The largest number of items of each content type listed in [[llms.txt]], newest first.', 'ux-studio' ),
+		'effect' => __( 'Stops one busy type, such as blog posts, from pushing pages out of the file.', 'ux-studio' ),
+		'off'    => __( 'With 0 the file lists the 200 newest items of all types together.', 'ux-studio' ),
+	),
+	'llms_text_before' => array(
+		'does'   => __( 'Your own text placed in [[llms.txt]] above the list of pages.', 'ux-studio' ),
+		'effect' => __( 'You can tell AI assistants what to read first, or how to contact you.', 'ux-studio' ),
+		'off'    => __( 'Leave it empty when the description says enough.', 'ux-studio' ),
+	),
+	'llms_text_after' => array(
+		'does'   => __( 'Your own text placed at the end of [[llms.txt]].', 'ux-studio' ),
+		'effect' => __( 'A good place for extra links or terms of use of your content.', 'ux-studio' ),
+		'off'    => __( 'Leave it empty when you have nothing to add.', 'ux-studio' ),
 	),
 	'enable_ai_sitemap'        => array(
 		'does'   => __( 'Publishes /ai-sitemap.md, a list of all published items with their date and a link to their markdown version.', 'ux-studio' ),

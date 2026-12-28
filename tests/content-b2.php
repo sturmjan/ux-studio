@@ -328,7 +328,7 @@ $assert( 'csv: importing a rule that exists never overwrites its live counters',
 $out = Importer::export_csv();
 $lines = preg_split( '/\r?\n/', trim( $out ) );
 $head  = str_getcsv( $lines[0], ',', '"', '' );
-$assert( 'csv: the export has the new columns after the old ones', array( 'source', 'target', 'code', 'note', 'match_type', 'enabled', 'hits', 'conditions', 'position', 'case_sensitive', 'query_mode', 'last_hit' ) === $head, $lines[0] );
+$assert( 'csv: the export has the new columns after the old ones', array( 'source', 'target', 'code', 'note', 'match_type', 'enabled', 'hits', 'conditions', 'position', 'case_sensitive', 'query_mode', 'last_hit', 'group', 'starts_at', 'ends_at' ) === $head, $lines[0] );
 $first = str_getcsv( $lines[1], ',', '"', '' );
 $assert( 'csv: the export row carries case flag, mode, counter and last hit', '1' === $first[9] && 'pass' === $first[10] && '41' === $first[6] && '2026-03-17 08:18:11' === $first[11], $lines[1] );
 // Round trip into an empty store.

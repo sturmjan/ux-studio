@@ -1,7 +1,7 @@
 <?php
 /**
  * Live SEO score sidebar in the block editor - reads/writes the same
- * `_uxstudio_ai_seo_*` meta as SeoManager, backed by SeoScorePanel/SeoAiClient
+ * `_uxstudio_ai_seo_*` meta as SeoManager, backed by SeoScorePanel
  * (RankMath Content AI parity, PLAN.md §17, F1).
  *
  * @package UxStudio
@@ -109,6 +109,10 @@ final class SeoScoreEditor {
 	}
 
 	public function enqueue_assets(): void {
+		// The SEO module's panel (part `editor`) replaces this one.
+		if ( apply_filters( 'uxstudio_seo_editor_active', false ) ) {
+			return;
+		}
 		$current_post_type = get_post_type();
 		if ( ! in_array( (string) $current_post_type, $this->get_post_types(), true ) ) {
 			return;
@@ -146,7 +150,7 @@ final class SeoScoreEditor {
 					'metaTitle'     => __( 'SEO title', 'ux-studio' ),
 					'metaDesc'      => __( 'SEO description', 'ux-studio' ),
 					'analyzing'     => __( 'Analyzing…', 'ux-studio' ),
-					'notConfigured' => __( 'UX1 Network app is not connected. Connect this site in Content Sync first.', 'ux-studio' ),
+					'notConfigured' => __( 'No AI provider key is set. Add one in AI Assistant settings.', 'ux-studio' ),
 					'error'         => __( 'The analysis failed.', 'ux-studio' ),
 					'topicResearch' => __( 'Keyword suggestions', 'ux-studio' ),
 					'researching'   => __( 'Searching…', 'ux-studio' ),
@@ -159,7 +163,7 @@ final class SeoScoreEditor {
 					'schemaCopied'    => __( 'Copied!', 'ux-studio' ),
 					'linkSuggestions' => __( 'Internal links', 'ux-studio' ),
 					'linkSuggestionsFind' => __( 'Find suggestions', 'ux-studio' ),
-					'linkSuggestionsEmpty' => __( 'No suggestions. Either the client portfolio is missing in UX1 Network app, or no match was found in the content.', 'ux-studio' ),
+					'linkSuggestionsEmpty' => __( 'No suggestions: no matching page was found for this content.', 'ux-studio' ),
 				),
 			)
 		);

@@ -27,7 +27,7 @@ final class HtaccessDelivery {
 	private const LOCK_TIME = 30;
 
 	/** Changes whenever rules() does, so existing sites get the new block. */
-	private const VERSION = '# uxs-io rules 2';
+	private const VERSION = '# uxs-io rules 3';
 
 	private const BACKUP_MARKER = 'UX1 Studio Image Backups';
 
@@ -249,12 +249,17 @@ final class HtaccessDelivery {
 		);
 		$lines   = array( self::VERSION, '<IfModule mod_rewrite.c>', '  RewriteEngine On' );
 
+		// Sharing images are fetched by networks as the JPEG or PNG the page names.
+		$sharing = '  RewriteCond %{REQUEST_URI} !/uxstudio-seo/og/';
+
 		foreach ( $formats as $format ) {
+			$lines[] = $sharing;
 			$lines[] = '  RewriteCond %{HTTP_ACCEPT} image/' . $format;
 			$lines[] = '  RewriteCond %{REQUEST_FILENAME}.' . $format . ' -f';
 			$lines[] = '  RewriteRule ^(.+\.(?:jpe?g|png|gif))$ $1.' . $format . ' [NC,T=image/' . $format . ',L]';
 
 			foreach ( $legacy as $extension => $others ) {
+				$lines[] = $sharing;
 				$lines[] = '  RewriteCond %{HTTP_ACCEPT} image/' . $format;
 				$lines[] = '  RewriteCond %{REQUEST_FILENAME} ^(.+)\.' . $extension . '$ [NC]';
 				$lines[] = '  RewriteCond %1.' . $format . ' -f';

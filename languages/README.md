@@ -31,11 +31,13 @@ node languages/.build/chunk.mjs 12    # 4. split for parallel translation
 node languages/.build/assemble.mjs        # 5. -> ux-studio-cs_CZ.po (+ validation)
 node languages/.build/assemble-json.mjs   # 6. -> ux-studio-cs_CZ-ux-studio-app.json
 php wp-cli.phar i18n make-mo languages/ux-studio-cs_CZ.po languages/  # 7. -> .mo
+php wp-cli.phar i18n make-php languages/ux-studio-cs_CZ.po languages/   # .l10n.php, preferred by WordPress; check: php tests/translations-php.php
 ```
 
 Files:
 - `ux-studio.pot` - template (generated, committed)
 - `ux-studio-cs_CZ.po` / `.mo` - Czech translation (PHP + JS source strings)
+- `ux-studio-cs_CZ.l10n.php` - the same as the `.mo`, kept in opcache instead of being parsed on every request. WordPress prefers it, so regenerate it together with the `.mo`
 - `ux-studio-cs_CZ-ux-studio-app.json` - Czech strings for the SPA bundle
 - `.build/` - translation pipeline scripts (dev only, not loaded at runtime)
 
@@ -50,6 +52,7 @@ python languages/.build/po-missing.py          # -> .build/missing.json (+ list)
 #  write a JSON list of Czech strings in the same order
 python languages/.build/po-append.py my-cs.json  # checks %s/%d placeholders
 php wp-cli.phar i18n make-mo languages/ux-studio-cs_CZ.po languages/
+php wp-cli.phar i18n make-php languages/ux-studio-cs_CZ.po languages/   # .l10n.php, preferred by WordPress; check: php tests/translations-php.php
 php wp-cli.phar i18n make-json languages/ux-studio-cs_CZ.po --no-purge
 php bin/merge-json-translations.php
 ```
@@ -68,6 +71,7 @@ python languages/.build/po-apply-dict.py docs/i18n/cs-pkg-a.json ...   # also ad
 python languages/.build/po-set.py changes.json    # change the Czech of EXISTING entries (also singular -> plural)
 python languages/.build/po-prune.py               # drop entries renamed by a terminology rule (needs .build/term-map.json)
 php wp-cli.phar i18n make-mo languages/ux-studio-cs_CZ.po languages/
+php wp-cli.phar i18n make-php languages/ux-studio-cs_CZ.po languages/   # .l10n.php, preferred by WordPress; check: php tests/translations-php.php
 php wp-cli.phar i18n make-json languages/ux-studio-cs_CZ.po --no-purge
 rm languages/ux-studio-cs_CZ-ux-studio-app.json && php bin/merge-json-translations.php   # rebuild the handle file from the current chunks
 ```
