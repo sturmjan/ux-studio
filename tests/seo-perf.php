@@ -8,7 +8,7 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { exit; }
  *   wp eval-file tests/seo-perf.php --skip-plugins=wp-mail-smtp
  *
  * Renders <head> of a post, a page, the home page and a category with the SEO parts off and on, each from a cold
- * object cache, and compares queries, time and memory. Off and on alternate and the fastest of many runs counts,
+ * object cache, and compares queries, time and memory. Off and on alternate and the median of the differences counts,
  * so that a busy computer does not decide the result. Exits non-zero over budget.
  *
  * @package UxStudio
@@ -74,13 +74,13 @@ $render = static function ( array $args ): array {
 
 	$queries = $wpdb->num_queries;
 	$memory  = memory_get_usage();
-	$start   = microtime( true );
+	$start   = hrtime( true );
 	ob_start();
 	echo '<title>' . wp_get_document_title() . '</title>';
 	do_action( 'wp_head' );
 	$html = ob_get_clean();
 	return array(
-		'ms'      => ( microtime( true ) - $start ) * 1000,
+		'ms'      => ( hrtime( true ) - $start ) / 1e6,
 		'queries' => $wpdb->num_queries - $queries,
 		'bytes'   => max( 0, memory_get_usage() - $memory ),
 		'html'    => $html,
@@ -108,26 +108,25 @@ foreach ( $pages as $tested ) {
 $classes     = max( 0, memory_get_usage() - $loaded );
 $hooks['on'] = $copy_hooks();
 
-// Processor time, summed over all runs: the clock would also measure whatever else the computer is doing.
-$cpu   = static function (): float {
-	$usage = getrusage();
-	return ( $usage['ru_utime.tv_sec'] + $usage['ru_stime.tv_sec'] ) * 1000 + ( $usage['ru_utime.tv_usec'] + $usage['ru_stime.tv_usec'] ) / 1000;
-};
-$spent = array( 'off' => array(), 'on' => array() );
+// Off and on run right after each other and the median of the differences counts, so work of other programs hits both
+// or falls out. Processor time is no use here: Windows counts it in steps of 15.6 ms.
+$pairs = 150;
+$added = array();
 $best  = array( 'off' => array(), 'on' => array() );
 foreach ( $pages as $name => $tested ) {
-	for ( $i = 0; $i < 60; $i++ ) {
+	for ( $i = 0; $i < $pairs; $i++ ) {
+		$ms = array();
 		foreach ( $i % 2 ? array( 'on', 'off' ) : array( 'off', 'on' ) as $state ) {
 			$GLOBALS['wp_filter'] = array_map( static fn ( $hook ) => clone $hook, $hooks[ $state ] );
-			$start                = $cpu();
 			$run                  = $render( $tested['args'] );
-
-			$spent[ $state ][ $name ] = ( $spent[ $state ][ $name ] ?? 0.0 ) + ( $cpu() - $start ) / 60;
+			$ms[ $state ]         = $run['ms'];
 			if ( ! isset( $best[ $state ][ $name ] ) || $run['ms'] < $best[ $state ][ $name ]['ms'] ) {
 				$best[ $state ][ $name ] = $run;
 			}
 		}
+		$added[ $name ][] = $ms['on'] - $ms['off'];
 	}
+	sort( $added[ $name ] );
 }
 list( 'off' => $off, 'on' => $on ) = $best;
 
@@ -135,8 +134,8 @@ foreach ( $pages as $name => $tested ) {
 	$extra = $on[ $name ]['queries'] - $off[ $name ]['queries'];
 	// One query by primary key is allowed: the names of the terms in the breadcrumbs.
 	$check( "{$name}: extra queries", $extra <= ( in_array( $name, array( 'subcategory', 'parent category' ), true ) ? 2 : 1 ), $off[ $name ]['queries'] . ' -> ' . $on[ $name ]['queries'] );
-	$ms = $spent['on'][ $name ] - $spent['off'][ $name ];
-	$check( "{$name}: extra time up to 2 ms", $ms <= 2.0, round( $spent['off'][ $name ], 2 ) . ' -> ' . round( $spent['on'][ $name ], 2 ) . ' ms of processor time, best run ' . round( $off[ $name ]['ms'], 2 ) . ' -> ' . round( $on[ $name ]['ms'], 2 ) . ' ms' );
+	$ms = $added[ $name ][ intdiv( $pairs, 2 ) ];
+	$check( "{$name}: extra time up to 2 ms", $ms <= 2.0, 'median ' . round( $ms, 2 ) . ' ms, best run ' . round( $off[ $name ]['ms'], 2 ) . ' -> ' . round( $on[ $name ]['ms'], 2 ) . ' ms' );
 	$check( "{$name}: output present", str_contains( $on[ $name ]['html'], 'property="og:title"' ), strlen( $on[ $name ]['html'] ) . ' bytes' );
 }
 $check( 'memory up to 1 MB', $classes <= MB_IN_BYTES, round( $classes / 1024 ) . ' KB' );
