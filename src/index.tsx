@@ -2,6 +2,8 @@
  * SPA entry: mounts the app into #ux-studio-root on the UX1 Studio admin page.
  */
 import { createRoot } from 'react-dom/client';
+// First: its listener must be registered before the router's.
+import './app/leaveGuard';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { App } from './app/App';
 import { queryClient } from './app/api';

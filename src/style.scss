@@ -2455,6 +2455,52 @@ div:has(> .uxs-table-wrap) + div > .uxs-form__section.uxs-form__section { margin
 	min-height: 320px;
 }
 
+/* Live preview (FormPreview.tsx). Below 1400px it takes the place of the canvas, the toggle switches them. */
+.uxs-fb-preview {
+	min-width: 0;
+	background: var(--uxs-surface);
+	border: 1px solid var(--uxs-border);
+	border-radius: var(--uxs-radius);
+	padding: var(--uxs-sp-3);
+
+	iframe {
+		display: block;
+		width: 100%;
+		margin: 0 auto;
+		border: 1px solid var(--uxs-border);
+		border-radius: var(--uxs-radius-s);
+		background: #fff;
+
+		&.is-tablet { max-width: 782px; }
+		&.is-mobile { max-width: 390px; }
+	}
+}
+
+.uxs-fb-preview__bar {
+	display: flex;
+	align-items: center;
+	gap: var(--uxs-sp-2);
+	margin-bottom: var(--uxs-sp-3);
+	font-size: var(--uxs-fs-s);
+}
+
+.uxs-fb-layout.has-preview .uxs-fb-canvas { display: none; }
+
+@media (min-width: 1400px) {
+	.uxs-fb-layout.has-preview {
+		grid-template-columns: 180px minmax(220px, 1fr) minmax(320px, 1.3fr) 300px;
+
+		.uxs-fb-canvas { display: block; }
+	}
+}
+
+@media (max-width: 1100px) {
+	.uxs-fb-layout { grid-template-columns: minmax(0, 1fr); }
+	.uxs-fb-layout .uxs-fb-palette,
+	.uxs-fb-layout .uxs-fb-inspector { position: static; max-height: none; }
+	.uxs-fb-layout.has-preview .uxs-fb-palette { display: none; }
+}
+
 .uxs-fb-breakpoints {
 	display: flex;
 	gap: var(--uxs-sp-1);

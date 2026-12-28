@@ -10,6 +10,7 @@ import { api, queryClient } from '../../app/api';
 import { navigate } from '../../app/route';
 import ClosingSettingsFields from './ClosingSettingsFields';
 import { defaultSettings, type ClosingSettings, type FormDefinition, type FormStatus } from './types';
+import { allowLeave } from './useFieldHistory';
 
 export default function SettingsTab( { form }: { form: FormDefinition } ): JSX.Element {
 	const [ title, setTitle ] = useState( form.title );
@@ -47,6 +48,7 @@ export default function SettingsTab( { form }: { form: FormDefinition } ): JSX.E
 		mutationFn: () => api( `forms/${ form.id }/delete-with-submissions`, { method: 'POST' } ),
 		onSuccess: () => {
 			void queryClient.invalidateQueries( { queryKey: [ 'forms', 'list' ] } );
+			allowLeave();
 			navigate( 'module', { id: 'forms' } );
 		},
 	} );
