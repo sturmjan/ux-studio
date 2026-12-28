@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle, RefreshCw, Plug, Unplug, Trash2, Plus, Eye, EyeOff } from 'lucide-react';
@@ -20,6 +20,7 @@ interface Status {
 	has_app_secret: boolean;
 	media_count: number;
 	redirect_uri: string;
+	mode: 'own' | 'central' | 'none';
 }
 
 interface MediaItem {
@@ -90,6 +91,24 @@ function Spinner(): JSX.Element {
 	);
 }
 
+function OwnAppNote(): JSX.Element | null {
+	const { data } = useQuery( {
+		queryKey: [ 'instagram-feed', 'status' ],
+		queryFn: () => api< Status >( 'instagram-feed/status' ),
+	} );
+
+	if ( ! data ) {
+		return null;
+	}
+
+	return (
+		<p className="uxs-form__help">
+			{ __( 'Fill in only if you do not want to use the UX1 app. In your Meta app add this address as a valid OAuth redirect URI:', 'ux-studio' ) }{ ' ' }
+			<code>{ data.redirect_uri }</code>
+		</p>
+	);
+}
+
 function ConnectionTab(): JSX.Element {
 	const { data, isLoading } = useQuery( {
 		queryKey: [ 'instagram-feed', 'status' ],
@@ -117,24 +136,38 @@ function ConnectionTab(): JSX.Element {
 		},
 	} );
 
+	// Back from Instagram: load the photos right away.
+	const autoSynced = useRef( false );
+	const params = new URLSearchParams( window.location.search );
+	const firstSync = params.has( 'ig_connected' ) && !! data?.connected && data.media_count === 0;
+	useEffect( () => {
+		if ( firstSync && ! autoSynced.current ) {
+			autoSynced.current = true;
+			sync.mutate();
+		}
+	}, [ firstSync, sync ] );
+
 	if ( isLoading || ! data ) {
 		return <Spinner />;
 	}
 
+	const error = params.get( 'ig_error' );
+
 	return (
 		<div className="uxs-form">
-			{ ! data.has_app_id || ! data.has_app_secret ? (
+			{ error && ! data.connected ? (
+				<p className="uxs-form__help">
+					{ error === 'access_denied'
+						? __( 'The sign-in to Instagram was cancelled.', 'ux-studio' )
+						: __( 'Connecting Instagram failed. Try it again.', 'ux-studio' ) }{ ' ' }
+					<code>{ error }</code>
+				</p>
+			) : null }
+			{ data.mode === 'none' && ! data.connected ? (
 				<div className="uxs-callout" style={ { marginBottom: 'var(--uxs-sp-4)' } }>
 					<div>
-						<p><strong>{ __( 'Before you can connect Instagram:', 'ux-studio' ) }</strong></p>
-						<ol style={ { margin: 'var(--uxs-sp-2) 0 0', paddingLeft: '1.4em' } }>
-							<li>{ __( 'In the Meta App Dashboard, create an app and open the product "Instagram", section "API setup with Instagram login".', 'ux-studio' ) }</li>
-							<li>{ __( 'Copy the Instagram app ID and app secret into the fields above and save them.', 'ux-studio' ) }</li>
-							<li>
-								{ __( 'In the same section, add this address as a valid OAuth redirect URI:', 'ux-studio' ) } <code>{ data.redirect_uri }</code>
-							</li>
-							<li>{ __( 'Come back here and press "Connect Instagram".', 'ux-studio' ) }</li>
-						</ol>
+						<p>{ __( 'Connect this site to UX1 Network app, then sign in with your Instagram account. No Meta app is needed.', 'ux-studio' ) }</p>
+						<p><a href="#/wizard">{ __( 'Connect the site', 'ux-studio' ) }</a></p>
 					</div>
 				</div>
 			) : null }
@@ -178,7 +211,7 @@ function ConnectionTab(): JSX.Element {
 					<button
 						type="button"
 						className="button button-primary"
-						disabled={ connect.isPending || ! data.has_app_id || ! data.has_app_secret }
+						disabled={ connect.isPending || data.mode === 'none' }
 						onClick={ () => connect.mutate() }
 					>
 						{ connect.isPending ? <LoaderCircle size={ 14 } /> : <Plug size={ 14 } /> } { __( 'Connect Instagram', 'ux-studio' ) }
@@ -502,12 +535,15 @@ export default function Page(): JSX.Element {
 			</TabsNav>
 			{ tab === 'connection' && (
 				<>
+					<ConnectionTab />
 					<TopicSettings
 						moduleId="instagram-feed"
 						include={ withKeys( 'app_id', 'app_secret' ) }
+						collapsible={ __( 'Own Instagram app (advanced)', 'ux-studio' ) }
 						onSaved={ () => void queryClient.invalidateQueries( { queryKey: [ 'instagram-feed', 'status' ] } ) }
-					/>
-					<ConnectionTab />
+					>
+						<OwnAppNote />
+					</TopicSettings>
 				</>
 			) }
 			{ tab === 'media' && (
