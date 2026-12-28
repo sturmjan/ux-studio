@@ -21,12 +21,13 @@ import { CSS } from '@dnd-kit/utilities';
 import { Check, GripVertical, Monitor, Plus, Save, Smartphone, Sparkles, Tablet, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
 import CaptchaInspector from './CaptchaInspector';
+import ScaleFieldSettings from './ScaleFieldSettings';
 import AnimatedCheckbox from '../../components/AnimatedCheckbox';
 import FileUploadField from '../../components/FileUploadField';
 import MultiSelectField, { type MultiSelectOption } from '../../components/MultiSelectField';
 import AiGenerateModal from './AiGenerateModal';
 import { fieldCatalog, fieldCatalogEntry, CATEGORY_LABELS, type FieldCatalogEntry } from './fieldCatalog';
-import { ALLOWED_WIDTHS, CHOICE_TYPES, LAYOUT_TYPES, emptyField, type ChoiceStyle, type FieldType, type FormDefinition, type FormField } from './types';
+import { ALLOWED_WIDTHS, CHOICE_TYPES, LAYOUT_TYPES, SCALE_TYPES, emptyField, type ChoiceStyle, type FieldType, type FormDefinition, type FormField } from './types';
 
 // Keep in sync with FileStorage::ALLOWED_TYPES (includes/Modules/Forms/FileStorage.php) -
 // the server is the source of truth for what actually gets accepted on upload.
@@ -265,10 +266,12 @@ function Inspector( {
 								<label>{ __( 'Label', 'ux-studio' ) }</label>
 								<input type="text" value={ field.label } onChange={ ( e ) => onChange( { label: e.target.value } ) } />
 							</div>
-							<div className="uxs-form__row">
-								<label>{ __( 'Placeholder', 'ux-studio' ) }</label>
-								<input type="text" value={ field.placeholder } onChange={ ( e ) => onChange( { placeholder: e.target.value } ) } />
-							</div>
+							{ ! SCALE_TYPES.includes( field.type ) && (
+								<div className="uxs-form__row">
+									<label>{ __( 'Placeholder', 'ux-studio' ) }</label>
+									<input type="text" value={ field.placeholder } onChange={ ( e ) => onChange( { placeholder: e.target.value } ) } />
+								</div>
+							) }
 							<div className="uxs-form__row">
 								<label>{ __( 'Default value', 'ux-studio' ) }</label>
 								<input
@@ -279,11 +282,13 @@ function Inspector( {
 								/>
 								<p className="uxs-form__help">{ __( 'The value already filled in when the form opens. The visitor can change it.', 'ux-studio' ) }</p>
 							</div>
-							<div className="uxs-form__row">
-								<AnimatedCheckbox isSelected={ field.required } onChange={ ( isSelected ) => onChange( { required: isSelected } ) }>
-									{ __( 'Required', 'ux-studio' ) }
-								</AnimatedCheckbox>
-							</div>
+							{ field.type !== 'slider' && (
+								<div className="uxs-form__row">
+									<AnimatedCheckbox isSelected={ field.required } onChange={ ( isSelected ) => onChange( { required: isSelected } ) }>
+										{ __( 'Required', 'ux-studio' ) }
+									</AnimatedCheckbox>
+								</div>
+							) }
 							<div className="uxs-form__row">
 								<label>{ __( 'Label display', 'ux-studio' ) }</label>
 								<select value={ field.label_display } onChange={ ( e ) => onChange( { label_display: e.target.value as FormField[ 'label_display' ] } ) }>
@@ -298,6 +303,7 @@ function Inspector( {
 								<input type="text" value={ field.css_class } onChange={ ( e ) => onChange( { css_class: e.target.value } ) } />
 								<p className="uxs-form__help">{ __( 'An extra class name for your own styling. Leave empty when you do not write custom CSS.', 'ux-studio' ) }</p>
 							</div>
+							{ SCALE_TYPES.includes( field.type ) && <ScaleFieldSettings field={ field } onChange={ onChange } /> }
 							{ isChoice && <OptionsEditor field={ field } onChange={ onChange } /> }
 							{ ( field.type === 'radio' || field.type === 'checkbox_group' ) && (
 								<div className="uxs-form__row">

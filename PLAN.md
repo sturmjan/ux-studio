@@ -5231,8 +5231,8 @@ import z jiných nástrojů, statistiky, uzavření formuláře.
 
 ### 50.4 Úkoly (v navrženém pořadí)
 
-- [ ] Uzavření formuláře: datum od/do, limit počtu odeslání, vlastní hláška (kontrola na serveru)
-- [ ] Pole hvězdičky/NPS a posuvník
+- [x] Uzavření formuláře: datum od/do, limit počtu odeslání, vlastní hláška (kontrola na serveru)
+- [x] Pole hvězdičky/NPS a posuvník
 - [ ] Živý náhled formuláře vedle polí v editoru (stejný PHP render jako veřejný, sandboxovaný iframe)
 - [ ] Undo/redo v editoru (historie v prohlížeči, Ctrl+Z / Ctrl+Y, varování při odchodu s neuloženými změnami)
 - [ ] Vzhled: barva zvýraznění, velikost polí, zaoblení, světlý/tmavý režim, písmo z webu, logo, obrázek na pozadí

@@ -550,6 +550,11 @@ final class Module extends BaseModule {
 			return '';
 		}
 
+		$closed = Availability::state( $form );
+		if ( '' !== $closed ) {
+			return Availability::closed_html( $form, $closed );
+		}
+
 		return ( new PublicRenderer() )->render( $form );
 	}
 
@@ -579,6 +584,7 @@ final class Module extends BaseModule {
 			$fields_snapshot[ $key ] = array(
 				'label' => (string) ( $field['label'] ?? $key ),
 				'type'  => $type,
+				'max'   => $field['max'] ?? null,
 			);
 			$values[ $key ] = $this->sample_value( $field );
 		}
@@ -630,6 +636,12 @@ final class Module extends BaseModule {
 				return (string) ( $field['options'][0]['label'] ?? '' );
 			case 'number':
 				return '42';
+			case 'rating':
+				return (string) ( (int) ( $field['max'] ?? 5 ) - 1 );
+			case 'nps':
+				return '9';
+			case 'slider':
+				return (string) ScaleFields::slider_start( $field, '' );
 			case 'email':
 				return 'jana.novakova@example.com';
 			case 'date':
@@ -813,6 +825,8 @@ final class Module extends BaseModule {
 			// Optional GDPR/retention auto-mazání (PLAN.md 20.2/20.6/F4) - null
 			// (the default) means "keep forever", the archive's default stance.
 			'retention_days'  => $this->sanitize_retention_days( $settings['retention_days'] ?? null ),
+			// Opening / closing date, response limit and the "closed" message.
+			'closing'         => Availability::sanitize( $settings['closing'] ?? null ),
 		);
 	}
 

@@ -32,6 +32,11 @@ function summaryLine( row: SubmissionListItem ): string {
 	return typeof first === 'string' ? first : __( '(no text fields)', 'ux-studio' );
 }
 
+/** "4 / 5" for star rating and NPS answers, mirrors ScaleFields::display(). */
+function withScoreMax( meta: { max?: number }, value: string ): string {
+	return meta.max ? `${ value } / ${ meta.max }` : value;
+}
+
 /** Up to three "label: value" pairs of what the visitor filled in, so the list shows the data itself, not just one value. */
 function submittedPairs( row: SubmissionListItem ): { label: string; value: string }[] {
 	const pairs: { label: string; value: string }[] = [];
@@ -42,7 +47,7 @@ function submittedPairs( row: SubmissionListItem ): { label: string; value: stri
 		const raw = row.values[ key ];
 		const value = Array.isArray( raw ) ? raw.join( ', ' ) : raw === true ? __( 'Yes', 'ux-studio' ) : raw === false ? '' : String( raw ?? '' );
 		if ( value.trim() !== '' ) {
-			pairs.push( { label: meta.label, value: value.length > 80 ? `${ value.slice( 0, 80 ) }…` : value } );
+			pairs.push( { label: meta.label, value: value.length > 80 ? `${ value.slice( 0, 80 ) }…` : withScoreMax( meta, value ) } );
 		}
 		if ( pairs.length === 3 ) {
 			break;
@@ -144,7 +149,7 @@ function DetailModal( { id, onClose }: { id: number; onClose: () => void } ): JS
 									return (
 										<tr key={ key }>
 											<th style={ { textAlign: 'left' } }>{ meta.label }</th>
-											<td>{ display }</td>
+											<td>{ withScoreMax( meta, display ) }</td>
 										</tr>
 									);
 								} ) }

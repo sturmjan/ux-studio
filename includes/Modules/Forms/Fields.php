@@ -38,6 +38,9 @@ final class Fields {
 		'time',
 		'file',
 		'signature',
+		'rating',
+		'nps',
+		'slider',
 		'html',
 		'step',
 		'captcha',
@@ -182,6 +185,10 @@ final class Fields {
 
 		if ( 'textarea' === $type ) {
 			$clean['rows'] = max( 2, min( 20, (int) ( $field['rows'] ?? 4 ) ) );
+		}
+
+		if ( ScaleFields::is_scale( $type ) ) {
+			$clean = array_merge( $clean, ScaleFields::attributes( $type, $field ) );
 		}
 
 		if ( 'file' === $type ) {

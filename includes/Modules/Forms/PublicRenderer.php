@@ -306,7 +306,7 @@ final class PublicRenderer {
 
 		$uid      = 'uxsf-' . $key . '-' . wp_generate_password( 4, false, false );
 		$is_check = in_array( $type, array( 'checkbox', 'acceptance' ), true );
-		$is_group = in_array( $type, array( 'radio', 'checkbox_group' ), true );
+		$is_group = in_array( $type, array( 'radio', 'checkbox_group', 'rating', 'nps' ), true );
 		$hide     = 'placeholder_only' === $label_mode;
 
 		$wrap_attrs = sprintf(
@@ -503,6 +503,11 @@ final class PublicRenderer {
 
 			case 'captcha':
 				return $this->render_captcha();
+
+			case 'rating':
+			case 'nps':
+			case 'slider':
+				return ScaleFields::render( $field, $uid, $group_label );
 
 			case 'date':
 			case 'time':
@@ -727,6 +732,7 @@ final class PublicRenderer {
 			.uxs-fp-nav [data-uxs-next],.uxs-fp-nav [data-uxs-submit]{order:1;margin-left:0;}
 		}
 		@media (prefers-reduced-motion:reduce){.uxs-form-public *{transition:none !important;}}
+		<?php echo ScaleFields::css(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static CSS. ?>
 		</style>
 		<?php
 	}
@@ -828,6 +834,14 @@ final class PublicRenderer {
 					var results = conditions.map( function ( r ) { return evalRule( r, values ); } );
 					var active = logic === 'any' ? results.indexOf( true ) !== -1 : results.indexOf( false ) === -1;
 					wrap.hidden = ! active;
+				} );
+			}
+
+			/** The number shown under each slider. */
+			function syncSliders( form ) {
+				form.querySelectorAll( '.uxs-fp-slider' ).forEach( function ( box ) {
+					var out = box.querySelector( '[data-uxs-slider-value]' );
+					if ( out ) { out.textContent = box.querySelector( 'input' ).value; }
 				} );
 			}
 
@@ -1262,6 +1276,10 @@ final class PublicRenderer {
 				form.addEventListener( 'input', function ( e ) { applyConditions( form ); recheck( e ); } );
 				form.addEventListener( 'change', function ( e ) { applyConditions( form ); recheck( e ); } );
 				applyConditions( form );
+				form.addEventListener( 'input', function () { syncSliders( form ); } );
+				// The reset event fires before the values change.
+				form.addEventListener( 'reset', function () { window.setTimeout( function () { syncSliders( form ); }, 0 ); } );
+				syncSliders( form );
 
 				var steps = form.querySelectorAll( '[data-uxs-step]' );
 				var last = steps.length - 1;

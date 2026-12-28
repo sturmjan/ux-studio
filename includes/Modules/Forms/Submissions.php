@@ -48,6 +48,12 @@ final class Submissions {
 			);
 		}
 
+		// Closed, not open yet or full: refuse before any file is stored.
+		$closed = Availability::state( $form );
+		if ( '' !== $closed ) {
+			return Availability::error( $form, $closed );
+		}
+
 		$fields = (array) ( $form['fields'] ?? array() );
 		$clean  = array();
 		$errors = array();
@@ -148,6 +154,18 @@ final class Submissions {
 				'label' => (string) ( $field['label'] ?? $key ),
 				'type'  => (string) ( $field['type'] ?? '' ),
 			);
+			if ( in_array( $field['type'] ?? '', ScaleFields::SCORE_TYPES, true ) ) {
+				$snapshot[ $key ]['max'] = (int) ( $field['max'] ?? 0 );
+			}
+		}
+
+		// With a response limit, nothing else may be stored for this form between the count and the insert.
+		$lock = Availability::reserve( $form );
+		if ( is_wp_error( $lock ) ) {
+			foreach ( array_keys( $stored_files ) as $stored_name ) {
+				FileStorage::delete( $stored_name );
+			}
+			return $lock;
 		}
 
 		global $wpdb;
@@ -168,6 +186,7 @@ final class Submissions {
 			array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
 		$submission_id = (int) $wpdb->insert_id;
+		Availability::release( $lock );
 
 		foreach ( $clean as $key => $value ) {
 			$items = is_array( $value ) && isset( $value['stored_name'] ) ? array( $value ) : ( is_array( $value ) && array_is_list( $value ) && isset( $value[0]['stored_name'] ) ? $value : array() );
@@ -284,6 +303,9 @@ final class Submissions {
 	 * @return mixed Sanitized value (scalar or array for choice groups).
 	 */
 	private static function sanitize_value( string $type, $value ) {
+		if ( ScaleFields::is_scale( $type ) ) {
+			return ScaleFields::sanitize_value( $value );
+		}
 		switch ( $type ) {
 			case 'checkbox':
 			case 'acceptance':
@@ -320,6 +342,9 @@ final class Submissions {
 		}
 		if ( $is_empty ) {
 			return null;
+		}
+		if ( ScaleFields::is_scale( $type ) ) {
+			return ScaleFields::validate( $field, $value );
 		}
 
 		if ( 'email' === $type && ! is_email( (string) $value ) ) {
