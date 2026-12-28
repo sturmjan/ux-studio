@@ -184,6 +184,7 @@ final class PublicRenderer {
 			'progressStyle' => (string) ( $settings['progress_style'] ?? 'steps' ),
 			'successText'   => (string) ( $settings['success_text'] ?? '' ) !== '' ? (string) $settings['success_text'] : AfterSubmit::default_message(),
 			'formId'        => (int) $form['id'],
+			'statsUrl'      => Stats::beacon_url( $form ),
 			'formTitle'     => (string) ( $form['title'] ?? '' ),
 			'iconSvg'       => AfterSubmit::ICON_SVG,
 			'tracking'      => AfterSubmit::client_tracking( (array) ( $settings['tracking'] ?? array() ) ),
@@ -766,8 +767,9 @@ final class PublicRenderer {
 		static $body = null;
 		if ( null === $body ) {
 			$detect = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/js/forms-consent-detect.js' );
+			$stats = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/js/forms-stats.js' );
 			ob_start();
-			self::runtime_template( $detect );
+			self::runtime_template( $detect . "\n" . $stats );
 			// LF only: the browser's HTML parser normalises line breaks before the CSP hash is taken.
 			$body = (string) preg_replace( '/\r\n?/', "\n", (string) ob_get_clean() );
 		}
@@ -775,7 +777,7 @@ final class PublicRenderer {
 	}
 
 	/**
-	 * @param string $detect Source of assets/js/forms-consent-detect.js, inlined into the runtime.
+	 * @param string $detect Source of assets/js/forms-consent-detect.js and forms-stats.js, inlined into the runtime.
 	 */
 	private static function runtime_template( string $detect ): void {
 		?>
@@ -1261,6 +1263,7 @@ final class PublicRenderer {
 			function init( form, cfg ) {
 				if ( ! form || form.getAttribute( 'data-uxs-inited' ) ) { return; }
 				form.setAttribute( 'data-uxs-inited', '1' );
+				uxsFormStats( form, cfg, window );
 
 				form.querySelectorAll( '.uxs-fp-field' ).forEach( function ( wrap ) {
 					setupMultiselect( wrap, cfg );

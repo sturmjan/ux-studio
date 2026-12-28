@@ -16,7 +16,7 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { exit; }
 defined( 'ABSPATH' ) || exit;
 
 $dir = dirname( __DIR__ ) . '/includes/Modules/Forms/';
-foreach ( array( 'Availability', 'ScaleFields', 'Fields', 'Templates', 'EmailTemplateRenderer', 'Submissions', 'FileStorage', 'PublicRenderer' ) as $class ) {
+foreach ( array( 'Availability', 'ScaleFields', 'Fields', 'Templates', 'EmailTemplateRenderer', 'Submissions', 'FileStorage', 'Stats', 'PublicRenderer' ) as $class ) {
 	require_once $dir . $class . '.php';
 }
 require_once dirname( __DIR__ ) . '/includes/Modules/Forms/Module.php';

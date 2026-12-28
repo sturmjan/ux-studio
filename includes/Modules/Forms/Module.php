@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
 final class Module extends BaseModule {
 
 	/** Schema version for this module's own tables. */
-	private const DB_VERSION = 2;
+	private const DB_VERSION = 3;
 
 	/** Multi-step progress indicators: segments, numbered circles with titles, a filling bar, or none. */
 	public const PROGRESS_STYLES = array( 'steps', 'numbers', 'bar', 'none' );
@@ -61,6 +61,7 @@ final class Module extends BaseModule {
 		// form that explicitly opted in via `retention_days` (Retention::run()).
 		add_action( Retention::CRON_HOOK, array( Retention::class, 'run' ) );
 		Retention::ensure_cron_scheduled();
+		add_action( Retention::CRON_HOOK, array( Stats::class, 'prune' ) );
 	}
 
 	/**
@@ -146,10 +147,14 @@ final class Module extends BaseModule {
 				KEY form_id (form_id)
 			) {$charset};"
 		);
+
+		// v3 (PLAN.md 50.4): daily statistics counters.
+		Stats::migrate();
 	}
 
 	public function register_rest_routes(): void {
 		( new RestController( $this ) )->register_routes();
+		( new StatsRestController( $this ) )->register_routes();
 	}
 
 	public function rest_controller(): ?string {
@@ -170,6 +175,7 @@ final class Module extends BaseModule {
 	public function allow_public_routes( $routes ): array {
 		$routes   = is_array( $routes ) ? $routes : array();
 		$routes[] = '/uxstudio/v1/forms/submit';
+		$routes[] = '/uxstudio/v1/forms/hit';
 		return $routes;
 	}
 
@@ -378,6 +384,7 @@ final class Module extends BaseModule {
 			// Unlike submissions (kept on purpose, PLAN.md 20.3), revision
 			// history has no value once the definition it documents is gone.
 			Revisions::delete_for_form( $id );
+			Stats::delete_for_form( $id );
 			ActivityLog::log( 'forms', 'delete', 'form', $id );
 			InlineScripts::rebuild();
 		}
