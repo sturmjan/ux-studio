@@ -172,8 +172,10 @@ export function formHost( boot: Boot ): Host {
 	};
 }
 
-/** Elementor: the panel saves on its own button and together with every save of the builder. */
-export function elementorHost( boot: Boot ): Host & { save: () => Promise< void > } {
+export type SaveStatus = 'saving' | 'saved' | 'edited' | { error: string };
+
+/** Elementor: the panel saves on its own button and together with every save of the builder; both report how it went. */
+export function elementorHost( boot: Boot, report: ( status: SaveStatus ) => void ): Host & { save: () => Promise< void > } {
 	const elementor = (): ElementorWindow[ 'elementor' ] => ( window as unknown as ElementorWindow ).elementor;
 	let pending: Patch = {};
 	let onSaved: ( sent: Patch ) => void = () => {};
@@ -202,7 +204,16 @@ export function elementorHost( boot: Boot ): Host & { save: () => Promise< void 
 			return;
 		}
 		const sent = pending;
-		await api( `seo/meta/post/${ boot.id }`, sent );
+		report( 'saving' );
+		try {
+			await api( `seo/meta/post/${ boot.id }`, sent );
+		} catch ( e: unknown ) {
+			// The builder has saved its part and turned its button off, the fields are still waiting.
+			markModified();
+			report( { error: e instanceof Error ? e.message : String( e ) } );
+			return;
+		}
+		report( 'saved' );
 		onSaved( sent );
 	};
 
@@ -251,6 +262,7 @@ export function elementorHost( boot: Boot ): Host & { save: () => Promise< void 
 				flagged = changes;
 				if ( '{}' !== changes ) {
 					markModified();
+					report( 'edited' );
 				}
 			}
 		},

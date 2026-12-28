@@ -251,7 +251,7 @@ test( 'Elementor: a SEO change enables saving and warns on leaving, an autosave 
 		requests.push( url );
 		return Promise.resolve( { ok: true, json: () => Promise.resolve( { data: {} } ) } );
 	};
-	const host = elementorHost( { id: 5, object: {} } );
+	const host = elementorHost( { id: 5, object: {} }, () => {} );
 	host.watch( () => {}, () => {} );
 	listeners.tick();
 	const leaving = () => {
@@ -275,6 +275,27 @@ test( 'Elementor: a SEO change enables saving and warns on leaving, an autosave 
 	on[ 'after:save' ]();
 	assert.equal( requests.length, 1 );
 } );
+
+{
+	// A failed save is reported, keeps the changes and turns the button of the builder back on.
+	const flags = [];
+	const reports = [];
+	const stored = [];
+	let ok = false;
+	window.$e = { internal: ( command, args ) => flags.push( args.status ) };
+	globalThis.fetch = () => Promise.resolve( { ok, status: 500, json: () => Promise.resolve( ok ? { data: {} } : { message: 'Down' } ) } );
+	const host = elementorHost( { id: 5, object: {} }, ( status ) => reports.push( status ) );
+	host.watch( () => {}, ( sent ) => stored.push( sent ) );
+	host.commit( { title: 'A' } );
+	await host.save();
+	ok = true;
+	await host.save();
+	test( 'Elementor: a failed save is not silent', () => {
+		assert.deepEqual( reports, [ 'edited', 'saving', { error: 'Down' }, 'saving', 'saved' ] );
+		assert.deepEqual( flags, [ true, true ] );
+		assert.deepEqual( stored, [ { title: 'A' } ] );
+	} );
+}
 
 test( 'AI answers per field', () => {
 	assert.deepEqual( [ 'title', 'description', 'og.title', 'x.description' ].map( logic.aiKind ), [ 'titles', 'descriptions', 'og', 'og' ] );
