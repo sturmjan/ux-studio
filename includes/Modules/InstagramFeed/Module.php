@@ -8,6 +8,7 @@
 
 namespace UxStudio\Modules\InstagramFeed;
 
+use UxStudio\Core\CentralApp\Gateway;
 use UxStudio\Core\ActivityLog;
 use UxStudio\Core\Security;
 use UxStudio\Modules\BaseModule;
@@ -16,13 +17,9 @@ use WP_Error;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Ported from the legacy ux1 instagram-feed module. The legacy module proxied
- * every Meta call through a central "broker" app (it stored no Meta
- * credentials on the site). This rewrite is deliberately STANDALONE: it talks
- * to the Instagram Graph API directly, so it has no runtime dependency on the
- * Content Sync broker or UX1 Network app. The Instagram app secret and
- * the long-lived access token are stored encrypted via UxStudio\Core\Security
- * and never leave the server (only has_* booleans are exposed over REST).
+ * Two ways to sign in. 'central' (default): the UX1 Instagram app, through UX1 Network app, which holds the
+ * app secret and hands the long-lived token over once. 'own': the admin's Meta app, talked to directly. In both
+ * the token is stored encrypted on this site, and media and token refresh go straight to Instagram.
  *
  * Feature-detected gracefully: with no token configured nothing fatals - the
  * SPA shows a "connect" state and the shortcode renders an admin-only notice.
@@ -31,6 +28,7 @@ final class Module extends BaseModule {
 
 	private const SECRET_APP_SECRET = 'uxstudio_secret_instagram_app_secret';
 	private const SECRET_TOKEN      = 'uxstudio_secret_instagram_token';
+	private const RETURN_ARG        = 'uxstudio_ig_return';
 	private const OPTION_CONNECTION = 'uxstudio_instagram_connection';
 	private const CRON_HOOK         = 'uxstudio_instagram_feed_cron';
 	private const OAUTH_ACTION      = 'uxstudio_ig_oauth_return';
@@ -59,6 +57,7 @@ final class Module extends BaseModule {
 	public function boot(): void {
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		add_action( 'admin_post_' . self::OAUTH_ACTION, array( $this, 'handle_oauth_return' ) );
+		add_action( 'init', array( $this, 'forward_broker_return' ) );
 		add_action( self::CRON_HOOK, array( $this, 'cron_run' ) );
 		add_shortcode( 'uxstudio_instagram', array( $this, 'render_shortcode' ) );
 		// Legacy alias - embedded in existing content.
@@ -218,69 +217,208 @@ final class Module extends BaseModule {
 			'has_app_secret'        => '' !== Security::get_secret( self::SECRET_APP_SECRET ),
 			'media_count'           => $this->media_count(),
 			'redirect_uri'          => $this->redirect_uri(),
+			'mode'                  => $this->connect_mode(),
 		);
 	}
 
 	/**
-	 * Build the browser authorization URL. Requires app id + secret configured.
+	 * How "Connect Instagram" works on this site: 'own' (the admin filled in their own Meta app), 'central'
+	 * (the UX1 app, signed in through UX1 Network app), 'paused' (the link to it is paused) or 'none'.
+	 */
+	private function connect_mode(): string {
+		if ( '' !== (string) $this->settings->get( 'app_id', '' ) && '' !== Security::get_secret( self::SECRET_APP_SECRET ) ) {
+			return 'own';
+		}
+		if ( Gateway::is_active() ) {
+			return 'central';
+		}
+		return Gateway::is_paired() ? 'paused' : 'none';
+	}
+
+	/**
+	 * Build the browser authorization URL.
 	 *
 	 * @return array{auth_url:string}|WP_Error
 	 */
 	public function build_auth_url() {
-		$app_id     = (string) $this->settings->get( 'app_id', '' );
-		$app_secret = Security::get_secret( self::SECRET_APP_SECRET );
-
-		if ( '' === $app_id || '' === $app_secret ) {
+		$mode = $this->connect_mode();
+		if ( 'none' === $mode ) {
 			return new WP_Error(
 				'uxstudio_ig_not_configured',
-				__( 'Set the Instagram app ID and app secret in Settings before connecting.', 'ux-studio' ),
+				__( 'Connect this site to UX1 Network app first, or enter your own Instagram app.', 'ux-studio' ),
 				array( 'status' => 400 )
 			);
+		}
+
+		if ( 'paused' === $mode ) {
+			return Gateway::paused_error();
 		}
 
 		$state = bin2hex( random_bytes( 16 ) );
 		set_transient(
 			self::STATE_PREFIX . $state,
-			array( 'user_id' => get_current_user_id() ),
+			array(
+				'user_id' => get_current_user_id(),
+				'mode'    => $mode,
+			),
 			self::STATE_TTL
 		);
 
-		$url = ( new InstagramClient() )->authorize_url( $app_id, $this->redirect_uri(), $state );
+		if ( 'own' === $mode ) {
+			$app_id = (string) $this->settings->get( 'app_id', '' );
+			return array( 'auth_url' => ( new InstagramClient() )->authorize_url( $app_id, $this->redirect_uri(), $state ) );
+		}
 
-		return array( 'auth_url' => $url );
+		$answer = $this->broker(
+			'start',
+			array(
+				// Through the public address: that is the one UX1 Network app knows; wp-admin may live elsewhere.
+				'return_url' => add_query_arg( self::RETURN_ARG, '1', home_url( '/' ) ),
+				'state'      => $state,
+			)
+		);
+		if ( $answer instanceof WP_Error ) {
+			return $answer;
+		}
+
+		return array( 'auth_url' => (string) ( $answer['auth_url'] ?? '' ) );
 	}
 
 	/**
-	 * OAuth redirect handler (admin_post). Verifies state, exchanges the code
-	 * for a long-lived token, stores it encrypted and records the connection,
+	 * Signed call to the Instagram broker of UX1 Network app.
+	 *
+	 * @param string               $action 'start' or 'claim'.
+	 * @param array<string, mixed> $body   Request body.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	private function broker( string $action, array $body ) {
+		$response = Gateway::post(
+			'instagram_broker',
+			$body,
+			array(
+				'action'   => $action,
+				'site_url' => home_url( '/' ),
+			)
+		);
+		if ( $response instanceof WP_Error ) {
+			return $response;
+		}
+		if ( $response['code'] < 200 || $response['code'] >= 300 || empty( $response['body']['success'] ) ) {
+			$message = (string) ( $response['body']['error'] ?? '' );
+			if ( '' === $message ) {
+				/* translators: %d: HTTP status code */
+				$message = sprintf( __( 'UX1 Network app returned HTTP %d.', 'ux-studio' ), $response['code'] );
+			}
+			return new WP_Error( 'uxstudio_ig_broker', $message, array( 'status' => 502 ) );
+		}
+
+		return $response['body'];
+	}
+
+	/**
+	 * The return from UX1 Network app lands on the public address; pass it on to the admin handler, which
+	 * checks the user and the one-shot state. Nothing is done with the values here.
+	 */
+	public function forward_broker_return(): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only forwarded, verified by handle_oauth_return().
+		if ( ! isset( $_GET[ self::RETURN_ARG ] ) ) {
+			return;
+		}
+		$args = array();
+		foreach ( array( 'state', 'ticket', 'error' ) as $key ) {
+			if ( isset( $_GET[ $key ] ) ) {
+				$args[ $key ] = rawurlencode( sanitize_text_field( wp_unslash( (string) $_GET[ $key ] ) ) );
+			}
+		}
+		// phpcs:enable
+		nocache_headers();
+		wp_redirect( add_query_arg( $args, $this->redirect_uri() ) ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- own admin URL.
+		exit;
+	}
+
+	/**
+	 * OAuth redirect handler (admin_post). Verifies state, obtains the long-lived token (from UX1 Network app,
+	 * or from Instagram when the site has its own app), stores it encrypted and records the connection,
 	 * then redirects back to the SPA. Never fatals.
 	 */
 	public function handle_oauth_return(): void {
-		$redirect_admin = admin_url( 'admin.php?page=ux-studio' ) . '#/module?id=instagram-feed';
-
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to do this.', 'ux-studio' ) );
 		}
 
 		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['state'] ) ) : '';
-		$code  = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['code'] ) ) : '';
 		$error = isset( $_GET['error'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['error'] ) ) : '';
 
 		if ( '' !== $error ) {
-			$this->oauth_fail( $redirect_admin, $error );
-		}
-		if ( '' === $state || '' === $code ) {
-			$this->oauth_fail( $redirect_admin, 'missing_params' );
+			$this->oauth_fail( $error );
 		}
 
-		$stored = get_transient( self::STATE_PREFIX . $state );
+		$stored = '' === $state ? false : get_transient( self::STATE_PREFIX . $state );
 		if ( ! is_array( $stored ) ) {
-			$this->oauth_fail( $redirect_admin, 'bad_state' );
+			$this->oauth_fail( 'bad_state' );
 		}
 		delete_transient( self::STATE_PREFIX . $state );
 
 		if ( (int) ( $stored['user_id'] ?? 0 ) !== get_current_user_id() ) {
-			$this->oauth_fail( $redirect_admin, 'user_mismatch' );
+			$this->oauth_fail( 'user_mismatch' );
+		}
+
+		$account = 'central' === ( $stored['mode'] ?? '' ) ? $this->claim_account() : $this->exchange_account();
+		if ( $account instanceof WP_Error ) {
+			$this->oauth_fail( $account->get_error_code() );
+		}
+
+		Security::store_secret( self::SECRET_TOKEN, $account['access_token'] );
+
+		$this->set_connection(
+			array(
+				'ig_user_id'       => $account['ig_user_id'],
+				'username'         => $account['username'],
+				'account_type'     => $account['account_type'],
+				'connected_at'     => current_time( 'mysql', true ),
+				'token_expires_at' => $account['expires_in'] > 0 ? gmdate( 'Y-m-d H:i:s', time() + $account['expires_in'] ) : '',
+			)
+		);
+
+		ActivityLog::log( 'instagram-feed', 'connected', 'account', 0, array( 'username' => $account['username'] ) );
+
+		wp_safe_redirect( admin_url( 'admin.php?page=ux-studio&ig_connected=1' ) . '#/module?id=instagram-feed' );
+		exit;
+	}
+
+	/**
+	 * Fetch the account UX1 Network app signed in, with the one-time ticket from the return address.
+	 *
+	 * @return array{access_token:string,expires_in:int,ig_user_id:string,username:string,account_type:string}|WP_Error
+	 */
+	private function claim_account() {
+		$ticket = isset( $_GET['ticket'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['ticket'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the one-shot state is checked by the caller.
+		$answer = $this->broker( 'claim', array( 'ticket' => $ticket ) );
+		if ( $answer instanceof WP_Error ) {
+			return $answer;
+		}
+		if ( empty( $answer['access_token'] ) ) {
+			return new WP_Error( 'uxstudio_ig_no_token', __( 'Instagram did not return an access token.', 'ux-studio' ) );
+		}
+
+		return array(
+			'access_token' => (string) $answer['access_token'],
+			'expires_in'   => (int) ( $answer['expires_in'] ?? 0 ),
+			'ig_user_id'   => (string) ( $answer['ig_user_id'] ?? '' ),
+			'username'     => (string) ( $answer['username'] ?? '' ),
+			'account_type' => (string) ( $answer['account_type'] ?? '' ),
+		);
+	}
+
+	/**
+	 * Own-app flow: exchange the authorization code with Instagram directly.
+	 *
+	 * @return array{access_token:string,expires_in:int,ig_user_id:string,username:string,account_type:string}|WP_Error
+	 */
+	private function exchange_account() {
+		$code = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['code'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the one-shot state is checked by the caller.
+		if ( '' === $code ) {
+			return new WP_Error( 'missing_params', __( 'Instagram did not return an access token.', 'ux-studio' ) );
 		}
 
 		$app_id     = (string) $this->settings->get( 'app_id', '' );
@@ -289,7 +427,7 @@ final class Module extends BaseModule {
 
 		$short = $client->exchange_code( $app_id, $app_secret, $this->redirect_uri(), $code );
 		if ( $short instanceof WP_Error ) {
-			$this->oauth_fail( $redirect_admin, $short->get_error_code() );
+			return $short;
 		}
 
 		$long = $client->exchange_long_lived( $app_secret, $short['access_token'] );
@@ -297,35 +435,24 @@ final class Module extends BaseModule {
 		$token      = $long instanceof WP_Error ? $short['access_token'] : $long['access_token'];
 		$expires_in = $long instanceof WP_Error ? 0 : $long['expires_in'];
 
-		Security::store_secret( self::SECRET_TOKEN, $token );
-
 		$profile = $client->fetch_profile( $token );
 		$profile = $profile instanceof WP_Error ? array() : $profile;
 
-		$this->set_connection(
-			array(
-				'ig_user_id'       => (string) ( $profile['id'] ?? $short['user_id'] ),
-				'username'         => (string) ( $profile['username'] ?? '' ),
-				'account_type'     => (string) ( $profile['account_type'] ?? '' ),
-				'connected_at'     => current_time( 'mysql', true ),
-				'token_expires_at' => $expires_in > 0 ? gmdate( 'Y-m-d H:i:s', time() + $expires_in ) : '',
-			)
+		return array(
+			'access_token' => $token,
+			'expires_in'   => $expires_in,
+			'ig_user_id'   => (string) ( $profile['id'] ?? $short['user_id'] ),
+			'username'     => (string) ( $profile['username'] ?? '' ),
+			'account_type' => (string) ( $profile['account_type'] ?? '' ),
 		);
-
-		ActivityLog::log( 'instagram-feed', 'connected', 'account', 0, array( 'username' => (string) ( $profile['username'] ?? '' ) ) );
-
-		wp_safe_redirect( admin_url( 'admin.php?page=ux-studio&ig_connected=1' ) . '#/module?id=instagram-feed' );
-		exit;
 	}
 
 	/**
 	 * Redirect back to the SPA with an error code and stop. Never returns.
 	 *
-	 * @param string $redirect_admin Base admin URL (with fragment).
-	 * @param string $code           Short error code.
+	 * @param string $code Short error code.
 	 */
-	private function oauth_fail( string $redirect_admin, string $code ): void {
-		unset( $redirect_admin );
+	private function oauth_fail( string $code ): void {
 		wp_safe_redirect( admin_url( 'admin.php?page=ux-studio&ig_error=' . rawurlencode( $code ) ) . '#/module?id=instagram-feed' );
 		exit;
 	}
