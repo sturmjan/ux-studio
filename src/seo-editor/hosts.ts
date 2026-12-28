@@ -201,6 +201,7 @@ export function elementorHost( boot: Boot, report: ( status: SaveStatus ) => voi
 
 	const save = async (): Promise< void > => {
 		if ( ! Object.keys( pending ).length ) {
+			report( 'saved' );
 			return;
 		}
 		const sent = pending;
@@ -213,8 +214,9 @@ export function elementorHost( boot: Boot, report: ( status: SaveStatus ) => voi
 			report( { error: e instanceof Error ? e.message : String( e ) } );
 			return;
 		}
-		report( 'saved' );
 		onSaved( sent );
+		// Something may have been typed while the request was on its way.
+		report( pending === sent || '{}' === JSON.stringify( seoChanges( pending ) ) ? 'saved' : 'edited' );
 	};
 
 	const read = (): Snapshot => {
@@ -260,9 +262,9 @@ export function elementorHost( boot: Boot, report: ( status: SaveStatus ) => voi
 			const changes = JSON.stringify( seoChanges( patch ) );
 			if ( changes !== flagged ) {
 				flagged = changes;
+				report( 'edited' );
 				if ( '{}' !== changes ) {
 					markModified();
-					report( 'edited' );
 				}
 			}
 		},
