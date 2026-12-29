@@ -171,6 +171,9 @@ final class Renderer {
 
 		// The page runs the same search as the endpoint, so it shares its limit (editors previewing the block are exempt).
 		$limited = mb_strlen( $q ) >= 2 && ! current_user_can( 'edit_posts' ) && ! PublicGuard::hit( 'search', RestController::SEARCH_LIMIT, MINUTE_IN_SECONDS );
+		if ( $limited ) {
+			\UxStudio\Core\NoCache::send();
+		}
 		$body    = $limited
 			? '<p class="uxs-results__hint">' . esc_html__( 'Too many searches. Please try again in a minute.', 'ux-studio' ) . '</p>'
 			: $this->results_body( $q, 1, $type, $layout );

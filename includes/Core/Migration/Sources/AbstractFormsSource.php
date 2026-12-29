@@ -184,7 +184,8 @@ abstract class AbstractFormsSource extends AbstractSource {
 	}
 
 	public function target_tables(): array {
-		return array( 'uxstudio_forms', 'uxstudio_form_submissions' );
+		// No table snapshot: restoring it would wipe inquiries received after the move. The rollback deletes the mapped rows.
+		return array();
 	}
 
 	protected function prepare_data(): void {

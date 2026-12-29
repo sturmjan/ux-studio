@@ -143,7 +143,7 @@ final class Frontend {
 		return sprintf(
 			'<div class="uxs-map" style="height:%dpx" data-uxs-map="%s" role="region" aria-label="%s"></div>',
 			(int) $config['height'],
-			esc_attr( (string) wp_json_encode( $client ) ),
+			htmlspecialchars( (string) wp_json_encode( $client ), ENT_QUOTES, 'UTF-8' ),
 			esc_attr( $map['title'] )
 		);
 	}

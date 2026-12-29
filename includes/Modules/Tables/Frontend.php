@@ -155,7 +155,7 @@ final class Frontend {
 					'sortby'  => __( 'Sort by this column', 'ux-studio' ),
 				),
 			);
-			$html .= ' data-uxs-table="' . esc_attr( (string) wp_json_encode( $client ) ) . '"';
+			$html .= ' data-uxs-table="' . htmlspecialchars( (string) wp_json_encode( $client ), ENT_QUOTES, 'UTF-8' ) . '"';
 		}
 		$html .= '>' . $wrapper;
 

@@ -58,6 +58,8 @@ final class Revert {
 		$count     = 0;
 		$sources   = array();
 		$redirects = false;
+		// Forms go last: a form is removed only when none of its submissions is left.
+		usort( $rows, static fn( array $a, array $b ): int => (int) ( 'form' === ( $a['target_type'] ?? '' ) ) <=> (int) ( 'form' === ( $b['target_type'] ?? '' ) ) );
 		foreach ( $rows as $row ) {
 			$slug = (string) ( $row['source_plugin'] ?? '' );
 			if ( ! array_key_exists( $slug, $sources ) ) {
@@ -118,6 +120,16 @@ final class Revert {
 					return (bool) $wpdb->delete( $wpdb->prefix . $parts[0], array( 'id' => (int) $parts[1] ), array( '%d' ) );
 				}
 				return false;
+			case 'form_entry':
+				global $wpdb;
+				return (int) $id > 0 && (bool) $wpdb->delete( $wpdb->prefix . 'uxstudio_form_submissions', array( 'id' => (int) $id ), array( '%d' ) );
+			case 'form':
+				global $wpdb;
+				// A form that has collected its own submissions since the move stays, with them.
+				if ( (int) $id <= 0 || (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}uxstudio_form_submissions WHERE form_id = %d", (int) $id ) ) > 0 ) { // phpcs:ignore WordPress.DB
+					return false;
+				}
+				return (bool) $wpdb->delete( $wpdb->prefix . 'uxstudio_forms', array( 'id' => (int) $id ), array( '%d' ) );
 			case 'cron_event':
 				if ( function_exists( 'wp_unschedule_event' ) && 3 === count( $parts ) ) {
 					return false !== wp_unschedule_event( (int) $parts[0], $parts[1], array( (int) $parts[2] ) );

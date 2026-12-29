@@ -282,13 +282,35 @@ final class SearchService {
 	}
 
 	/**
+	 * Text a result may quote. A manual excerpt is the author's own teaser; from the content, everything wrapped
+	 * in a members-only shortcode or block is cut out. A site with another kind of restriction turns the snippet
+	 * off with the `uxstudio_ai_search_show_snippet` filter.
+	 */
+	public static function public_text( \WP_Post $post ): string {
+		if ( ! apply_filters( 'uxstudio_ai_search_show_snippet', true, $post ) ) {
+			return '';
+		}
+		if ( '' !== trim( $post->post_excerpt ) ) {
+			return ContentText::clean( $post->post_excerpt );
+		}
+		return ContentText::clean( self::without_restricted( $post->post_content ) );
+	}
+
+	public static function without_restricted( string $content ): string {
+		$words = 'member|restrict|protect|private|logged|login|role|paywall|password|subscri|premium|locked';
+		// An enclosing shortcode or block named like a restriction, with what is inside; without a closing tag the rest goes.
+		$content = (string) preg_replace( '#\[([a-z0-9_-]*(?:' . $words . ')[a-z0-9_-]*)(?=[\s\]])[^\]]*(?<!/)\].*?(?:\[/\1\]|\z)#is', ' ', $content );
+		return (string) preg_replace( '#<!--\s+wp:([a-z0-9/_-]*(?:' . $words . ')[a-z0-9/_-]*)\s(?:(?!/-->|-->).)*-->.*?(?:<!--\s+/wp:\1\s+-->|\z)#is', ' ', $content );
+	}
+
+	/**
 	 * @param string[] $stems Searched word stems (products: to show the matching properties).
 	 * @return array<string, mixed>
 	 */
 	private static function normalise( \WP_Post $post, string $q, array $stems = array() ): array {
 		$type    = get_post_type_object( $post->post_type );
 		$product = 'product' === $post->post_type && function_exists( 'wc_get_product' ) ? wc_get_product( $post->ID ) : null;
-		$text    = ContentText::clean( '' !== trim( $post->post_excerpt ) ? $post->post_excerpt : $post->post_content );
+		$text    = self::public_text( $post );
 
 		return array(
 			'id'         => $post->ID,
