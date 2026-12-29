@@ -21,6 +21,8 @@ use UxStudio\Seo\Schema\SchemaPart;
 seed();
 SchemaPart::boot();
 LocalPart::boot();
+// The tests below describe a site that publishes its authors; the default (off) is checked at the end.
+Config::update( 'titles', array( 'show_author' => true ) );
 
 foreach ( array( 'Article', 'BlogPosting', 'NewsArticle', 'Product', 'Recipe', 'Event', 'Course', 'Book', 'JobPosting', 'MusicGroup', 'MusicAlbum', 'VideoObject', 'Person', 'Service', 'SoftwareApplication', 'Restaurant', 'Review', 'FAQPage', 'HowTo', 'Dataset', 'ClaimReview', 'Movie', 'PodcastEpisode', 'ProfilePage', 'LocalBusiness', 'Store' ) as $type ) {
 	check( "registry has {$type}", null !== Registry::get( $type ) );
@@ -210,5 +212,20 @@ SchemaPart::refresh_author( array( 'id' => 3 ) );
 check( 'the rest goes through the queue', 'Jane Roe' === $stored( 149 ) && null === $stored( 150 ) && (bool) preg_grep( '/uxstudio_seo_queue/', $db->log ) );
 SchemaPart::refresh_author( array( 'id' => 3, 'cursor' => 149 ) );
 is_same( 'second batch', 'Jane Roe', $stored( 159 ) );
+
+// Author not published (the default).
+Config::update( 'titles', array( 'show_author' => false ) );
+check( 'author off by default', false === Config::author_public() && false === Config::defaults( 'titles' )['show_author'] );
+$GLOBALS['t']['posts'][14] = new WP_Post( array( 'ID' => 14, 'post_title' => 'Plain', 'post_author' => 3 ) );
+Meta::update( 'post', 14, array( 'schema' => array( array( 'id' => 'x', 'type' => 'BlogPosting', 'data' => array() ) ) ) );
+$c     = Context::for_post( 14 );
+$nodes = Graph::build( $c );
+is_same( 'no author person', array(), of_type( $nodes, 'Person' ) );
+check( 'page names no author', ! isset( of_type( $nodes, 'WebPage' )[0]['author'] ) );
+is_same( 'article author is the site', 'https://example.test/#organization', of_type( $nodes, 'BlogPosting' )[0]['author']['@id'] );
+check( 'name of the author nowhere', ! str_contains( Graph::json( $nodes ), $GLOBALS['t']['users'][3]->display_name ) );
+check( 'no author in a built node', ! isset( Builder::node( 'Recipe', array(), $c )['author'] ) && ! isset( Builder::node( 'Recipe', array( 'author' => '%name%' ), $c )['author'] ) );
+is_same( 'typed author stays', 'Guest Writer', Builder::node( 'Article', array( 'author' => 'Guest Writer' ), $c )['author']['name'] );
+is_same( 'hidden reviewer is not an error', array(), array_values( array_intersect( array( 'author' ), array_column( Builder::validate( 'Review', array( 'ratingValue' => '4' ), $c )['errors'], 'field' ) ) ) );
 
 done();

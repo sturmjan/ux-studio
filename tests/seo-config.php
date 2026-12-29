@@ -78,4 +78,15 @@ check( 'output allowed', Coexist::output_allowed() );
 define( 'WPSEO_VERSION', '25' );
 is_same( 'yoast', 'yoast', Coexist::other_plugin() );
 check( 'output blocked', ! Coexist::output_allowed() );
+// Safe preview: the switched state is answered from memory, nothing is written.
+$GLOBALS['t']['options'][ \UxStudio\Seo\Compat\SwitchState::DEFERRED ] = array( 'breadcrumbs' => array( 'separator' => '>>' ) );
+Config::update( 'general', array( 'enabled' => false ) );
+$before = $GLOBALS['t']['options'];
+\UxStudio\Seo\Compat\SwitchState::preview( array( 'schema' => true, 'social' => false ) );
+check( 'preview: output on', Config::enabled() );
+is_same( 'preview: parts of the old plugin', false, Parts::enabled( 'social' ) );
+is_same( 'preview: waiting settings applied', '>>', Config::get( 'breadcrumbs.separator' ) );
+is_same( 'preview: parts add their values', '>>', Config::runtime( 'breadcrumbs.separator' ) );
+check( 'preview: nothing written', $before === $GLOBALS['t']['options'] );
+
 done();

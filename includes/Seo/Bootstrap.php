@@ -7,6 +7,7 @@
 
 namespace UxStudio\Seo;
 
+use UxStudio\Core\Migration\PreviewBoot;
 use UxStudio\Core\Settings;
 use UxStudio\Seo\Rest\CoreController;
 
@@ -59,10 +60,29 @@ final class Bootstrap {
 		add_action( 'rest_api_init', array( self::class, 'rest' ), 1 );
 		add_action( 'uxstudio_seo_settings_saved', array( self::class, 'settings_saved' ) );
 
+		self::preview_output();
+
 		if ( Config::enabled() ) {
 			Index::init();
 			Queue::handler( self::REBUILD_JOB, array( self::class, 'rebuild' ), 10 );
 			add_action( 'init', array( self::class, 'boot_parts' ), 5 );
+		}
+	}
+
+	/**
+	 * A safe preview of the migration shows the old plugin switched off, so the output staged for the switch has
+	 * to be on for that request.
+	 */
+	private static function preview_output(): void {
+		// Public pages only: the admin screens would ask for tables and an index that exist after the switch.
+		if ( is_admin() || ! class_exists( PreviewBoot::class, false ) || ! PreviewBoot::is_active() ) {
+			return;
+		}
+		foreach ( (array) ( PreviewBoot::context()['staged']['activations'] ?? array() ) as $row ) {
+			if ( is_array( $row ) && 'seo' === ( $row['kind'] ?? '' ) ) {
+				Compat\SwitchState::preview( (array) ( $row['data']['output'] ?? array() ) );
+				return;
+			}
 		}
 	}
 

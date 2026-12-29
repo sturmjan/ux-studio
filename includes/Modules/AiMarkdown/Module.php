@@ -432,7 +432,8 @@ final class Module extends BaseModule {
 	 */
 	private function output_signature(): string {
 		$keys = array( 'include_meta_header', 'enable_woocommerce', 'show_price', 'show_currency', 'show_stock_status', 'show_product_categories', 'show_product_attributes' );
-		$sig  = '2'; // Version of the converter: a change regenerates the stored copies.
+		$sig  = '3'; // Version of the converter: a change regenerates the stored copies.
+		$sig .= \UxStudio\Seo\Config::author_public() ? '1' : '0';
 		foreach ( $keys as $key ) {
 			$sig .= $this->flag( $key, true ) ? '1' : '0';
 		}
@@ -637,7 +638,8 @@ final class Module extends BaseModule {
 			$front .= 'url: ' . get_permalink( $post ) . "\n";
 			$front .= 'type: ' . $post->post_type . "\n";
 			$front .= 'date: ' . get_the_date( 'Y-m-d', $post ) . "\n";
-			$author = get_the_author_meta( 'display_name', (int) $post->post_author );
+			// Same switch as in the SEO output: the author is published only when the owner turns it on.
+			$author = \UxStudio\Seo\Config::author_public() ? get_the_author_meta( 'display_name', (int) $post->post_author ) : '';
 			if ( $author ) {
 				$front .= 'author: ' . self::escape_yaml( $author ) . "\n";
 			}

@@ -28,7 +28,7 @@ interface Variable {
 }
 
 const GENERAL = 'general';
-const GENERAL_KEYS = [ 'separator', 'capitalize', 'robots_default', 'noindex_empty_terms', 'noindex_search', 'noindex_paged', 'noindex_subpages', 'noindex_protected' ];
+const GENERAL_KEYS = [ 'separator', 'capitalize', 'robots_default', 'noindex_empty_terms', 'noindex_search', 'noindex_paged', 'noindex_subpages', 'noindex_protected', 'show_author' ];
 
 const idOf = ( type: ContentType ): string => ( type.name ? `${ type.kind }.${ type.name }` : type.kind );
 
@@ -218,7 +218,7 @@ export default function TitlesTab(): JSX.Element {
 							<label htmlFor="uxs-seo-separator">{ __( 'Title separator', 'ux-studio' ) }</label>
 							<input id="uxs-seo-separator" type="text" maxLength={ 5 } value={ text( 'separator' ) } onChange={ ( e ) => set( 'separator', e.target.value ) } />
 						</div>
-						{ [ 'capitalize', 'noindex_empty_terms', 'noindex_search', 'noindex_paged', 'noindex_subpages', 'noindex_protected' ].map( toggle ) }
+						{ [ 'capitalize', 'noindex_empty_terms', 'noindex_search', 'noindex_paged', 'noindex_subpages', 'noindex_protected', 'show_author' ].map( toggle ) }
 						<RobotsRows value={ isTree( draft.robots_default ) ? draft.robots_default : {} } onChange={ ( v ) => set( 'robots_default', v ) } />
 					</>
 				) }

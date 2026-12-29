@@ -9,6 +9,7 @@ namespace UxStudio\Seo\Compat;
 
 use UxStudio\Seo\Bootstrap;
 use UxStudio\Seo\Config;
+use UxStudio\Seo\Parts;
 use UxStudio\Seo\Queue;
 use UxStudio\Seo\Woo\Permalinks;
 use UxStudio\Seo\Woo\WooPart;
@@ -35,6 +36,19 @@ final class SwitchState {
 		'woo'         => 'UxStudio\Seo\Woo\WooPart',
 	);
 
+	/** Part => who adds its public values to the runtime. */
+	private const RUNTIME = array(
+		'social'      => array( array( 'UxStudio\Seo\Social\Store', 'runtime' ) ),
+		'urls'        => array( array( 'UxStudio\Seo\Urls\UrlsPart', 'runtime' ) ),
+		'breadcrumbs' => array( array( 'UxStudio\Seo\Breadcrumbs\BreadcrumbsPart', 'runtime' ) ),
+		'schema'      => array( array( 'UxStudio\Seo\Local\Entity', 'runtime' ), array( 'UxStudio\Seo\Schema\SchemaPart', 'runtime' ) ),
+		'images'      => array( array( 'UxStudio\Seo\Images\ImagesPart', 'runtime' ) ),
+		'links'       => array( array( 'UxStudio\Seo\Links\LinksPart', 'runtime' ) ),
+		'local'       => array( array( 'UxStudio\Seo\Local\Entity', 'runtime' ), array( 'UxStudio\Seo\Local\Branches', 'runtime' ) ),
+		'woo'         => array( array( 'UxStudio\Seo\Woo\WooPart', 'runtime' ) ),
+		'news'        => array( array( 'UxStudio\Seo\News\NewsPart', 'runtime' ) ),
+	);
+
 	/** Can a waiting section be saved at the switch? */
 	public static function knows( string $section ): bool {
 		return isset( self::SECTIONS[ $section ] ) && class_exists( self::SECTIONS[ $section ] );
@@ -59,6 +73,9 @@ final class SwitchState {
 			self::register_section( (string) $section );
 		}
 		self::check( Config::update( 'general', array( 'enabled' => true, 'parts' => $parts ) ) );
+		// Parts add their public values to the runtime only once they are booted, which they are not in this request.
+		self::register_runtime();
+		Config::compile();
 		self::addresses_changed();
 		// The SEO module may not be booted in this request (it was just switched on), so the index is queued here.
 		if ( class_exists( Queue::class ) && class_exists( Bootstrap::class ) && function_exists( 'wp_next_scheduled' ) ) {
@@ -68,6 +85,63 @@ final class SwitchState {
 				unset( $e ); // The index is rebuilt at the next settings save.
 			}
 		}
+	}
+
+	/**
+	 * What enable() would leave behind, answered from memory for one safe preview request. Nothing is saved.
+	 *
+	 * @param array<string, bool> $parts Parts the old plugin had in use.
+	 */
+	public static function preview( array $parts ): void {
+		$stored = (array) get_option( Config::OPTION, array() );
+		foreach ( (array) get_option( self::DEFERRED, array() ) as $section => $values ) {
+			self::register_section( (string) $section );
+			$next   = Config::merged( $stored, (string) $section, (array) $values );
+			$stored = $next instanceof \WP_Error ? $stored : $next;
+		}
+		foreach ( array_keys( array_intersect_key( $stored, self::SECTIONS ) ) as $section ) {
+			self::register_section( (string) $section );
+		}
+		$next = Config::merged(
+			$stored,
+			'general',
+			array(
+				'enabled' => true,
+				'parts'   => $parts,
+			)
+		);
+		if ( $next instanceof \WP_Error ) {
+			return;
+		}
+		self::register_runtime( (array) ( $next['parts'] ?? array() ) );
+		add_filter(
+			'pre_option_' . Config::OPTION,
+			static function () use ( $next ) {
+				return $next;
+			}
+		);
+		add_filter(
+			'pre_option_' . Config::RUNTIME_OPTION,
+			static function () use ( $next ) {
+				static $memo = array();
+				static $busy = false;
+				// Building the runtime reads the runtime: that inner read gets the switches only.
+				if ( $busy ) {
+					return array(
+						'enabled' => true,
+						'parts'   => (array) ( $next['parts'] ?? array() ),
+					);
+				}
+				// Parts booted later add filters, so the number of them tells when to build again.
+				$key = isset( $GLOBALS['wp_filter']['uxstudio_seo_runtime'] ) ? count( $GLOBALS['wp_filter']['uxstudio_seo_runtime']->callbacks, COUNT_RECURSIVE ) : 0;
+				if ( ! isset( $memo[ $key ] ) ) {
+					$busy         = true;
+					$memo[ $key ] = Config::build_runtime( $next );
+					$busy         = false;
+				}
+				return $memo[ $key ];
+			}
+		);
 	}
 
 	/** Back to how it was before enable(). */
@@ -111,6 +185,23 @@ final class SwitchState {
 
 	private static function schema_callback( string $class ): callable {
 		return array( $class, method_exists( $class, 'schema' ) ? 'schema' : 'settings_schema' );
+	}
+
+	/**
+	 * The runtime filters of the switched-on parts, without booting them.
+	 *
+	 * @param array<string, bool>|null $switches Stored part switches (null: those in force).
+	 */
+	private static function register_runtime( ?array $switches = null ): void {
+		$all = Parts::all();
+		foreach ( self::RUNTIME as $part => $callbacks ) {
+			$on = null === $switches ? Parts::enabled( $part ) : (bool) ( $switches[ $part ] ?? $all[ $part ]['default'] );
+			foreach ( $on ? $callbacks : array() as $callback ) {
+				if ( class_exists( $callback[0] ) ) {
+					add_filter( 'uxstudio_seo_runtime', $callback, 10, 2 );
+				}
+			}
+		}
 	}
 
 	/** Take the definition of a section whose part is not booted (it is off, or the output has just been switched on). */

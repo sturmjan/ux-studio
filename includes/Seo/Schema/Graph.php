@@ -292,6 +292,9 @@ final class Graph {
 					$node['author'] = array( '@id' => $author['@id'] );
 				}
 			}
+			if ( ! Config::author_public() ) {
+				$node = self::without_author( $node );
+			}
 			if ( null === $primary || $entry['primary'] ) {
 				$primary = count( $nodes );
 			}
@@ -309,6 +312,21 @@ final class Graph {
 			);
 		}
 		return $nodes;
+	}
+
+	/**
+	 * With the author unpublished, the types that need one name the entity of the site. An author typed into the
+	 * schema by hand is already in the node and stays.
+	 */
+	private static function without_author( array $node ): array {
+		$site = array( '@id' => self::entity_id() );
+		if ( ! isset( $node['author'] ) && ( in_array( $node['@type'], self::ARTICLES, true ) || 'Review' === $node['@type'] ) ) {
+			$node['author'] = $site;
+		}
+		if ( isset( $node['review'] ) && is_array( $node['review'] ) && ! array_is_list( $node['review'] ) && ! isset( $node['review']['author'] ) ) {
+			$node['review']['author'] = $site;
+		}
+		return $node;
 	}
 
 	/** A job offer past its last day. */
@@ -439,7 +457,7 @@ final class Graph {
 	}
 
 	private static function author( int $post_id, int $user_id ): ?array {
-		if ( $user_id <= 0 ) {
+		if ( $user_id <= 0 || ! Config::author_public() ) {
 			return null;
 		}
 		$cache = get_metadata( 'post', $post_id, self::AUTHOR_CACHE, true );

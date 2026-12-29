@@ -106,6 +106,11 @@ final class MetaPart implements Part {
 			echo '<meta name="description" content="' . esc_attr( $description ) . '" />' . "\n";
 		}
 
+		$author = self::author_name( $context );
+		if ( '' !== $author ) {
+			echo '<meta name="author" content="' . esc_attr( $author ) . '" />' . "\n";
+		}
+
 		$canonical = $resolver->canonical();
 		// A page hidden from search gets no canonical of its own.
 		if ( '' !== $canonical && ( $resolver->robots()['index'] || $canonical !== $resolver->permalink() ) ) {
@@ -126,6 +131,15 @@ final class MetaPart implements Part {
 		if ( is_front_page() && $context->page < 2 ) {
 			self::verification();
 		}
+	}
+
+	/** Name of the author of the shown content; '' for pages and lists, and unless the author is published. */
+	public static function author_name( Context $context ): string {
+		$post = $context->object;
+		if ( ! Config::author_public() || 'post' !== $context->kind || ! empty( $context->extra['posts_page'] ) || ! $post instanceof \WP_Post || 'page' === $post->post_type || (int) $post->post_author <= 0 ) {
+			return '';
+		}
+		return trim( (string) get_the_author_meta( 'display_name', (int) $post->post_author ) );
 	}
 
 	/** Address of page 1 of the listing. */

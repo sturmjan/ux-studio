@@ -87,9 +87,16 @@ final class SocialPart implements Part {
 		}
 		if ( 'article' === $og['type'] && $post && Config::runtime( 'social.slack_labels', true ) ) {
 			$minutes = max( 1, (int) ceil( count( (array) preg_split( '/\s+/u', trim( wp_strip_all_tags( (string) $post->post_content ) ), -1, PREG_SPLIT_NO_EMPTY ) ) / 200 ) );
-			$tags[]  = array( 'name', 'twitter:label1', __( 'Reading time', 'ux-studio' ) );
+			$author  = MetaPart::author_name( $context );
+			$n       = 1;
+			if ( '' !== $author ) {
+				$tags[] = array( 'name', 'twitter:label1', __( 'Written by', 'ux-studio' ) );
+				$tags[] = array( 'name', 'twitter:data1', $author );
+				$n      = 2;
+			}
+			$tags[] = array( 'name', 'twitter:label' . $n, __( 'Reading time', 'ux-studio' ) );
 			/* translators: %d: minutes. */
-			$tags[] = array( 'name', 'twitter:data1', sprintf( _n( '%d minute', '%d minutes', $minutes, 'ux-studio' ), $minutes ) );
+			$tags[] = array( 'name', 'twitter:data' . $n, sprintf( _n( '%d minute', '%d minutes', $minutes, 'ux-studio' ), $minutes ) );
 		}
 
 		foreach ( $tags as $tag ) {

@@ -12,6 +12,13 @@
 
 // phpcs:disable
 
+namespace UxStudio\Seo {
+	/** Stands in for the SEO settings: only the switch that publishes authors. */
+	class Config {
+		public static function author_public(): bool { return ! empty( $GLOBALS['author_public'] ); }
+	}
+}
+
 namespace {
 	define( 'ABSPATH', __DIR__ . '/' );
 	define( 'KB_IN_BYTES', 1024 );
@@ -75,7 +82,7 @@ namespace {
 	function add_query_arg( $k, $v, $url ) { return $url . '&' . $k . '=' . $v; }
 	function get_the_date( $f, $p ) { return '2026-01-01'; }
 	function get_the_modified_date( $f, $p ) { return '2026-01-01'; }
-	function get_the_author_meta() { return ''; }
+	function get_the_author_meta() { return 'Author Name'; }
 	function wp_is_post_revision( $id ) { return 'revision' === ( $GLOBALS['posts'][ $id ]->post_type ?? '' ); }
 	function wp_is_post_autosave( $id ) { return false; }
 
@@ -209,6 +216,7 @@ namespace {
 	$m->maybe_invalidate_cache( 3, $GLOBALS['posts'][3] );
 	( new Regenerator( $m ) )->cron_stale();
 	$t( 'cron: stale row generated', str_contains( (string) $GLOBALS['cache'][1]['markdown_content'], "# One\n\nBody\n" ), $GLOBALS['cache'] );
+	$t( 'author: left out unless the owner publishes it', ! str_contains( (string) $GLOBALS['cache'][1]['markdown_content'], 'Author Name' ), $GLOBALS['cache'] );
 	$t( 'cron: noindex row removed', ! isset( $GLOBALS['cache'][3] ) );
 	$t( 'cron: event removed when done', ! isset( $GLOBALS['cron'][ Regenerator::STALE_HOOK ] ) );
 
