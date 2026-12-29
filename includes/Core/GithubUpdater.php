@@ -131,7 +131,8 @@ final class GithubUpdater {
 	 */
 	public static function force_auto_update( $update, $item ) {
 		if ( ! is_object( $item ) || plugin_basename( UXSTUDIO_FILE ) !== ( $item->plugin ?? '' ) ) {
-			return $update;
+			// Another plugin: stays off when the whole updater had been switched off.
+			return self::$updater_was_disabled ? false : $update;
 		}
 		$version = (string) ( $item->new_version ?? '' );
 		if ( '' === $version ) {
@@ -151,12 +152,27 @@ final class GithubUpdater {
 		return ( time() - (int) $seen[ $version ] ) >= $delay;
 	}
 
+	/** Set when something else had switched the automatic updater off. */
+	private static $updater_was_disabled = false;
+
 	/**
 	 * automatic_updater_disabled: the global kill switch (AUTOMATIC_UPDATER_DISABLED, other
-	 * plugins, our own DisableAutoUpdates module) must not stop UX1 Studio. Core, themes and
-	 * translations stay governed by their own auto_update_* filters.
+	 * plugins, our own DisableAutoUpdates module) must not stop UX1 Studio. Lifting it would
+	 * also wake up core, theme, translation and other plugin updates, so those are refused
+	 * one by one from then on.
+	 *
+	 * @param bool $disabled Current decision.
 	 */
-	public static function lift_updater_disabled(): bool {
+	public static function lift_updater_disabled( $disabled = false ): bool {
+		if ( $disabled && ! self::$updater_was_disabled ) {
+			self::$updater_was_disabled = true;
+			foreach ( array( 'core', 'theme', 'translation' ) as $type ) {
+				add_filter( 'auto_update_' . $type, '__return_false', PHP_INT_MAX );
+			}
+			foreach ( array( 'allow_dev_auto_core_updates', 'allow_minor_auto_core_updates', 'allow_major_auto_core_updates' ) as $filter ) {
+				add_filter( $filter, '__return_false', PHP_INT_MAX );
+			}
+		}
 		return false;
 	}
 
