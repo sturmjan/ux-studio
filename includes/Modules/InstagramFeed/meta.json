@@ -1,7 +1,7 @@
 {
 	"id": "instagram-feed",
-	"name": "Instagram Feed",
-	"description": "Connect an Instagram account via OAuth and display its photos, videos and reels through the official Instagram Graph API. Media is cached to the media library, refreshed on a cron, and rendered by a themeable shortcode (grid, masonry, carousel, slider, highlight, showcase).",
+	"name": "Social Feed",
+	"description": "Show posts from Instagram, Facebook, YouTube, Pinterest, TikTok and LinkedIn, alone or combined in one feed. Media is cached to the media library, refreshed on a cron and drawn by a shortcode with templates, layouts and colour schemes.",
 	"group": "content",
 	"icon": "instagram",
 	"settings": true

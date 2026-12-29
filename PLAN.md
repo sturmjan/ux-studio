@@ -5238,6 +5238,13 @@ import z jiných nástrojů, statistiky, uzavření formuláře.
 - [ ] Vzhled: barva zvýraznění, velikost polí, zaoblení, světlý/tmavý režim, písmo z webu, logo, obrázek na pozadí
 - [x] Průvodce "Nový formulář": prázdný / šablona / AI popis celého formuláře na jednom místě
 - [x] Statistiky: zobrazení, rozpracování, odeslání, krok, kde lidé končí (bez osobních údajů a cookies)
+- [ ] Uzavření formuláře: datum od/do, limit počtu odeslání, vlastní hláška (kontrola na serveru)
+- [ ] Pole hvězdičky/NPS a posuvník
+- [ ] Živý náhled formuláře vedle polí v editoru (stejný PHP render jako veřejný, sandboxovaný iframe)
+- [ ] Undo/redo v editoru (historie v prohlížeči, Ctrl+Z / Ctrl+Y, varování při odchodu s neuloženými změnami)
+- [ ] Vzhled: barva zvýraznění, velikost polí, zaoblení, světlý/tmavý režim, písmo z webu, logo, obrázek na pozadí
+- [ ] Průvodce "Nový formulář": prázdný / šablona / AI popis celého formuláře na jednom místě
+- [ ] Statistiky: zobrazení, rozpracování, odeslání, krok, kde lidé končí (bez osobních údajů a cookies)
 - [ ] Režim jedné otázky na obrazovku (volitelně s obrázkem, šipkami a automatickým posunem)
 - [ ] Samostatná stránka formuláře s odkazem
 
@@ -5245,3 +5252,14 @@ import z jiných nástrojů, statistiky, uzavření formuláře.
 
 Vypočítaná pole (s AI pomocníkem), rozpracované odpovědi (GDPR), matice, import z Typeform/Tally/Fillout, formuláře přes MCP.
 Platby, týmy a hotové konektory na Slack apod. nepřebíráme (stačí webhook).
+## 50. CSP: vedení k dalšímu kroku a hlášení blokací (2026-12-28, HOTOVO LOKÁLNĚ, větev `feature/csp-guidance`, nepushnuto, verze nezvýšena)
+
+`CspGuidance.php`, běží z hodinového cronu CSP. Nic nepřepíná, jen hlásí (e-mail na admin_email, widget, záložka CSP):
+
+- [x] Inventura hotová: běží aspoň 14 dní a 7 dní bez nového zdroje (služba nebo doména, subdomény se nepočítají; po 30 dnech se ozve i tak).
+- [x] Test prošel: podmínky `CspGate`; zpráva popisuje dopad, rizika a pojistku, odkaz otevře potvrzovací okno (`uxs_csp_next`).
+- [x] Enforce: nově zablokovaný skript/spojení/rámec od aspoň 2 návštěvníků, s radou schválit, nebo řešit jako hack.
+- [x] `tests/csp-guidance.php`, ověřeno na `http://localhost/_cspguide-test`.
+- [x] `/code-review medium` a PR.
+- [ ] Sloučit a vydat.
+- [ ] Po vydání ověřit na pivovartrautenberk.cz, že přijde zpráva o hotové inventuře.

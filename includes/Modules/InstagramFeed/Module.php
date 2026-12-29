@@ -26,6 +26,9 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Module extends BaseModule {
 
+	use ManagesSources;
+
+	private const SECRET_YOUTUBE_KEY = 'uxstudio_secret_youtube_api_key';
 	private const SECRET_APP_SECRET = 'uxstudio_secret_instagram_app_secret';
 	private const SECRET_TOKEN      = 'uxstudio_secret_instagram_token';
 	private const RETURN_ARG        = 'uxstudio_ig_return';
@@ -38,15 +41,8 @@ final class Module extends BaseModule {
 	private const META_SOURCE       = '_uxstudio_ig_source_url';
 	private const MAX_BYTES         = 52428800; // 50 MB.
 
-	/** Display themes (key => label). */
-	public const THEMES = array(
-		'grid'      => 'Grid',
-		'masonry'   => 'Masonry',
-		'carousel'  => 'Carousel',
-		'slider'    => 'Slider',
-		'highlight' => 'Highlight',
-		'showcase'  => 'Showcase',
-	);
+	/** Frontend script handle. */
+	private const SCRIPT_HANDLE = 'uxstudio-instagram-feed';
 
 	/** Whether the frontend <style> block has already been printed this request. */
 	private static bool $style_printed = false;
@@ -60,6 +56,7 @@ final class Module extends BaseModule {
 		add_action( 'init', array( $this, 'forward_broker_return' ) );
 		add_action( self::CRON_HOOK, array( $this, 'cron_run' ) );
 		add_shortcode( 'uxstudio_instagram', array( $this, 'render_shortcode' ) );
+		add_shortcode( 'uxstudio_social', array( $this, 'render_shortcode' ) );
 		// Legacy alias - embedded in existing content.
 		add_shortcode( 'ux1_instagram', array( $this, 'render_shortcode' ) );
 
@@ -67,7 +64,7 @@ final class Module extends BaseModule {
 
 		\UxStudio\Core\DB::ensure_module_tables(
 			'instagram-feed',
-			2,
+			3,
 			function ( int $from ): void {
 				global $wpdb;
 				$charset = $wpdb->get_charset_collate();
@@ -101,7 +98,13 @@ final class Module extends BaseModule {
 						comments_count INT NULL,
 						is_hidden TINYINT(1) NOT NULL DEFAULT 0,
 						synced_at DATETIME NOT NULL,
+						source_key VARCHAR(48) NOT NULL DEFAULT 'instagram',
+						title VARCHAR(500) NOT NULL DEFAULT '',
+						embed_url VARCHAR(500) NOT NULL DEFAULT '',
+						view_count BIGINT NULL,
+						duration INT NULL,
 						PRIMARY KEY  (id),
+						KEY source_key (source_key),
 						KEY instagram_id (instagram_id),
 						KEY media_timestamp (media_timestamp)
 					) {$charset};"
@@ -145,10 +148,17 @@ final class Module extends BaseModule {
 				'default' => '',
 			),
 			array(
+				'key'     => 'youtube_api_key',
+				'type'    => 'text',
+				'label'   => __( 'YouTube API key', 'ux-studio' ),
+				'help'    => __( 'Optional. Without it a channel shows its 15 latest videos and no subscriber count. Stored encrypted; leave blank to keep the current key.', 'ux-studio' ),
+				'default' => '',
+			),
+			array(
 				'key'     => 'sync_interval',
 				'type'    => 'select',
 				'label'   => __( 'Sync interval', 'ux-studio' ),
-				'help'    => __( 'How often media is refreshed from Instagram via WP-Cron.', 'ux-studio' ),
+				'help'    => __( 'How often posts are refreshed via WP-Cron.', 'ux-studio' ),
 				'default' => 'hourly',
 				'options' => array(
 					'hourly'     => __( 'Hourly', 'ux-studio' ),
@@ -160,7 +170,7 @@ final class Module extends BaseModule {
 				'key'     => 'sync_limit',
 				'type'    => 'number',
 				'label'   => __( 'Items per sync', 'ux-studio' ),
-				'help'    => __( 'Maximum number of recent posts pulled per sync (1-100).', 'ux-studio' ),
+				'help'    => __( 'Maximum number of recent posts pulled from each source per sync (1-100).', 'ux-studio' ),
 				'default' => 25,
 			),
 		);
@@ -178,6 +188,10 @@ final class Module extends BaseModule {
 			Security::store_secret( self::SECRET_APP_SECRET, (string) $input['app_secret'] );
 		}
 		unset( $input['app_secret'] );
+		if ( array_key_exists( 'youtube_api_key', $input ) && '' !== trim( (string) $input['youtube_api_key'] ) ) {
+			Security::store_secret( self::SECRET_YOUTUBE_KEY, trim( (string) $input['youtube_api_key'] ) );
+		}
+		unset( $input['youtube_api_key'] );
 
 		$values = parent::save_settings( $input );
 
@@ -191,8 +205,9 @@ final class Module extends BaseModule {
 	 */
 	public function settings_values(): array {
 		$values                   = parent::settings_values();
-		$values['app_secret']     = '';
-		$values['has_app_secret'] = '' !== Security::get_secret( self::SECRET_APP_SECRET );
+		$values['app_secret']      = '';
+		$values['has_app_secret']  = '' !== Security::get_secret( self::SECRET_APP_SECRET );
+		$values['youtube_api_key'] = '';
 		return $values;
 	}
 
@@ -215,7 +230,9 @@ final class Module extends BaseModule {
 			'token_expires_at'      => (string) ( $connection['token_expires_at'] ?? '' ),
 			'has_app_id'            => '' !== $app_id,
 			'has_app_secret'        => '' !== Security::get_secret( self::SECRET_APP_SECRET ),
-			'media_count'           => $this->media_count(),
+			'media_count'           => $this->media_count( 'instagram' ),
+			'has_youtube_key'       => '' !== Security::get_secret( self::SECRET_YOUTUBE_KEY ),
+			'ca_active'             => Gateway::is_active(),
 			'redirect_uri'          => $this->redirect_uri(),
 			'mode'                  => $this->connect_mode(),
 		);
@@ -363,6 +380,16 @@ final class Module extends BaseModule {
 			$this->oauth_fail( 'user_mismatch' );
 		}
 
+		if ( 'social' === ( $stored['mode'] ?? '' ) ) {
+			$ticket = isset( $_GET['ticket'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['ticket'] ) ) : '';
+			$added  = $this->claim_social( (string) ( $stored['network'] ?? '' ), $ticket );
+			if ( $added instanceof WP_Error ) {
+				$this->oauth_fail( $added->get_error_code() );
+			}
+			wp_safe_redirect( admin_url( 'admin.php?page=ux-studio&social_connected=1' ) . '#/module?id=instagram-feed' );
+			exit;
+		}
+
 		$account = 'central' === ( $stored['mode'] ?? '' ) ? $this->claim_account() : $this->exchange_account();
 		if ( $account instanceof WP_Error ) {
 			$this->oauth_fail( $account->get_error_code() );
@@ -467,7 +494,7 @@ final class Module extends BaseModule {
 		delete_option( self::OPTION_CONNECTION );
 
 		global $wpdb;
-		$wpdb->query( "TRUNCATE TABLE {$wpdb->prefix}uxstudio_instagram_media" );
+		$wpdb->delete( "{$wpdb->prefix}uxstudio_instagram_media", array( 'source_key' => 'instagram' ), array( '%s' ) );
 
 		ActivityLog::log( 'instagram-feed', 'disconnected', 'account', 0 );
 
@@ -482,6 +509,37 @@ final class Module extends BaseModule {
 	 * @return array{fetched:int,new:int,updated:int,failed:int}|WP_Error
 	 */
 	public function sync() {
+		$total  = array( 'fetched' => 0, 'new' => 0, 'updated' => 0, 'failed' => 0 );
+		$error  = null;
+		$worked = false;
+		$keys   = array_keys( SourceStore::all() );
+		if ( '' !== $this->get_token() ) {
+			array_unshift( $keys, 'instagram' );
+		}
+		if ( ! $keys ) {
+			return new WP_Error( 'uxstudio_ig_not_connected', __( 'No source is connected. Add one first.', 'ux-studio' ), array( 'status' => 400 ) );
+		}
+		foreach ( $keys as $key ) {
+			$stats = 'instagram' === $key ? $this->sync_instagram() : $this->sync_source( $key );
+			if ( $stats instanceof WP_Error ) {
+				$error = $stats;
+				++$total['failed'];
+				continue;
+			}
+			$worked = true;
+			foreach ( $total as $name => $value ) {
+				$total[ $name ] = $value + $stats[ $name ];
+			}
+		}
+		return ! $worked && $error ? $error : $total;
+	}
+
+	/**
+	 * Pull recent media of the Instagram account.
+	 *
+	 * @return array{fetched:int,new:int,updated:int,failed:int}|WP_Error
+	 */
+	private function sync_instagram() {
 		$token = $this->get_token();
 		if ( '' === $token ) {
 			return new WP_Error(
@@ -497,6 +555,8 @@ final class Module extends BaseModule {
 			ActivityLog::log( 'instagram-feed', 'sync_error', 'account', 0, array( 'message' => $items->get_error_message() ) );
 			return $items;
 		}
+
+		$this->sync_profile( $token );
 
 		$stats = array(
 			'fetched' => count( $items ),
@@ -525,6 +585,34 @@ final class Module extends BaseModule {
 		ActivityLog::log( 'instagram-feed', 'sync', 'account', 0, $stats );
 
 		return $stats;
+	}
+
+	/**
+	 * Refresh the name, counters and picture shown in feed headers. A failure
+	 * keeps what is already stored.
+	 *
+	 * @param string $token Access token.
+	 */
+	private function sync_profile( string $token ): void {
+		$profile = ( new InstagramClient() )->fetch_profile_details( $token );
+		if ( $profile instanceof WP_Error ) {
+			return;
+		}
+		$connection = $this->get_connection();
+		foreach ( array( 'name', 'media_count', 'followers_count', 'follows_count' ) as $key ) {
+			if ( isset( $profile[ $key ] ) ) {
+				$connection[ $key ] = 'name' === $key ? sanitize_text_field( (string) $profile[ $key ] ) : (int) $profile[ $key ];
+			}
+		}
+		$picture = (string) ( $profile['profile_picture_url'] ?? '' );
+		if ( '' !== $picture ) {
+			// The address is signed and changes; its path changes only with the picture.
+			$avatar = $this->sideload( $picture, 'avatar-' . md5( (string) wp_parse_url( $picture, PHP_URL_PATH ) ) );
+			if ( $avatar ) {
+				$connection['avatar_id'] = $avatar;
+			}
+		}
+		$this->set_connection( $connection );
 	}
 
 	/**
@@ -593,7 +681,7 @@ final class Module extends BaseModule {
 		$mysql_ts  = $timestamp ? gmdate( 'Y-m-d H:i:s', $timestamp ) : null;
 
 		$existing = $wpdb->get_row(
-			$wpdb->prepare( "SELECT id, attachment_id, video_attachment_id FROM {$table} WHERE instagram_id = %s", $instagram_id ),
+			$wpdb->prepare( "SELECT id, attachment_id, video_attachment_id FROM {$table} WHERE source_key = 'instagram' AND instagram_id = %s", $instagram_id ),
 			ARRAY_A
 		);
 		$is_new = null === $existing;
@@ -679,11 +767,12 @@ final class Module extends BaseModule {
 
 		$path = (string) wp_parse_url( $url, PHP_URL_PATH );
 		$ext  = strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
-		if ( '' === $ext || ! preg_match( '/^[a-z0-9]{2,5}$/', $ext ) ) {
+		// Some CDNs end their addresses in ".image" and the like, which WordPress refuses as a file type.
+		if ( ! in_array( $ext, array( 'jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'mp4', 'mov' ), true ) ) {
 			$ext = 'jpg';
 		}
 		$file = array(
-			'name'     => 'ig-' . preg_replace( '/[^a-z0-9\-_]/i', '', $slug ) . '.' . $ext,
+			'name'     => 'social-' . preg_replace( '/[^a-z0-9\-_]/i', '', $slug ) . '.' . $ext,
 			'tmp_name' => $tmp,
 		);
 
@@ -728,9 +817,13 @@ final class Module extends BaseModule {
 	/**
 	 * Total cached media count.
 	 */
-	private function media_count(): int {
+	private function media_count( string $source = '' ): int {
 		global $wpdb;
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}uxstudio_instagram_media" );
+		$table = "{$wpdb->prefix}uxstudio_instagram_media";
+		if ( '' === $source ) {
+			return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+		}
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE source_key = %s", $source ) );
 	}
 
 	/**
@@ -782,7 +875,7 @@ final class Module extends BaseModule {
 			array(
 				'created_at' => current_time( 'mysql', true ),
 				'name'       => mb_substr( sanitize_text_field( $name ), 0, 255 ),
-				'settings'   => wp_json_encode( $this->normalize_config( $config ) ),
+				'settings'   => wp_json_encode( FeedRenderer::normalize( $this->guard_script( $config, '' ) ) ),
 			),
 			array( '%s', '%s', '%s' )
 		);
@@ -800,7 +893,8 @@ final class Module extends BaseModule {
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function update_feed( int $id, string $name, array $config ) {
-		if ( null === $this->get_feed( $id ) ) {
+		$current = $this->get_feed( $id );
+		if ( null === $current ) {
 			return new WP_Error( 'uxstudio_not_found', __( 'Feed not found.', 'ux-studio' ), array( 'status' => 404 ) );
 		}
 		global $wpdb;
@@ -808,7 +902,7 @@ final class Module extends BaseModule {
 			"{$wpdb->prefix}uxstudio_instagram_feeds",
 			array(
 				'name'     => mb_substr( sanitize_text_field( $name ), 0, 255 ),
-				'settings' => wp_json_encode( $this->normalize_config( $config ) ),
+				'settings' => wp_json_encode( FeedRenderer::normalize( $this->guard_script( $config, (string) $current['config']['custom_js'] ) ) ),
 			),
 			array( 'id' => $id ),
 			array( '%s', '%s' ),
@@ -816,6 +910,20 @@ final class Module extends BaseModule {
 		);
 		ActivityLog::log( 'instagram-feed', 'feed_updated', 'feed', $id );
 		return (array) $this->get_feed( $id );
+	}
+
+	/**
+	 * A script on a public page needs the same right as writing one into a post.
+	 *
+	 * @param array  $config Submitted config.
+	 * @param string $stored Script saved before.
+	 * @return array
+	 */
+	private function guard_script( array $config, string $stored ): array {
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			$config['custom_js'] = $stored;
+		}
+		return $config;
 	}
 
 	/**
@@ -882,18 +990,19 @@ final class Module extends BaseModule {
 			$config = $feed ? $feed['config'] : null;
 		} else {
 			$feeds  = $this->list_feeds();
-			$config = ! empty( $feeds ) ? $feeds[0]['config'] : $this->normalize_config( array() );
+			// Without a saved feed the shortcode shows everything that is connected.
+			$config = ! empty( $feeds ) ? $feeds[0]['config'] : FeedRenderer::normalize( array( 'sources' => '' ) );
 		}
 
 		if ( null === $config ) {
 			if ( current_user_can( 'manage_options' ) ) {
-				return '<div class="uxstudio-ig-empty">' . esc_html__( 'Instagram feed not found. Create one in the Instagram Feed screen.', 'ux-studio' ) . '</div>';
+				return '<div class="uxstudio-ig-empty">' . esc_html__( 'Feed not found. Create one in the Social Feed screen.', 'ux-studio' ) . '</div>';
 			}
 			return '';
 		}
 
 		// Inline overrides.
-		if ( '' !== $atts['theme'] && isset( self::THEMES[ $atts['theme'] ] ) ) {
+		if ( in_array( $atts['theme'], FeedRenderer::THEMES, true ) ) {
 			$config['theme'] = (string) $atts['theme'];
 		}
 		if ( (int) $atts['limit'] > 0 ) {
@@ -901,6 +1010,7 @@ final class Module extends BaseModule {
 		}
 		if ( (int) $atts['cols'] > 0 ) {
 			$config['cols_desktop'] = (int) $atts['cols'];
+			$config['cols_mode']    = 'manual';
 		}
 		if ( (int) $atts['gap'] >= 0 ) {
 			$config['gap_px'] = (int) $atts['gap'];
@@ -909,7 +1019,8 @@ final class Module extends BaseModule {
 			$config['show_caption'] = (bool) filter_var( $atts['show_caption'], FILTER_VALIDATE_BOOLEAN );
 		}
 		if ( '' !== $atts['show_likes'] ) {
-			$config['show_likes'] = (bool) filter_var( $atts['show_likes'], FILTER_VALIDATE_BOOLEAN );
+			$config['show_likes']    = (bool) filter_var( $atts['show_likes'], FILTER_VALIDATE_BOOLEAN );
+			$config['show_comments'] = $config['show_likes'];
 		}
 		if ( '' !== $atts['show_follow'] ) {
 			$config['show_follow'] = (bool) filter_var( $atts['show_follow'], FILTER_VALIDATE_BOOLEAN );
@@ -919,6 +1030,15 @@ final class Module extends BaseModule {
 		}
 		if ( '' !== $atts['exclude_hashtags'] ) {
 			$config['exclude_hashtags'] = (string) $atts['exclude_hashtags'];
+		}
+
+		// Asking for text or counters on a picture-only feed needs a style that draws them.
+		if ( 'clean' === $config['post_style'] ) {
+			if ( '' !== $atts['show_caption'] && $config['show_caption'] ) {
+				$config['post_style'] = 'caption';
+			} elseif ( '' !== $atts['show_likes'] && $config['show_likes'] ) {
+				$config['post_style'] = 'overlay';
+			}
 		}
 
 		return $this->render_feed( $config );
@@ -934,96 +1054,280 @@ final class Module extends BaseModule {
 
 		if ( empty( $items ) ) {
 			if ( current_user_can( 'manage_options' ) ) {
-				if ( '' === $this->get_token() ) {
-					return '<div class="uxstudio-ig-empty">' . esc_html__( 'No Instagram account connected. Connect one in the Instagram Feed screen.', 'ux-studio' ) . '</div>';
-				}
-				return '<div class="uxstudio-ig-empty">' . esc_html__( 'No media yet. Run a sync in the Instagram Feed screen.', 'ux-studio' ) . '</div>';
+				return '<div class="uxstudio-ig-empty">' . esc_html__( 'This feed has no posts yet. Connect a source and run a sync in the Social Feed screen.', 'ux-studio' ) . '</div>';
 			}
 			return '';
 		}
 
-		$theme = isset( self::THEMES[ $config['theme'] ] ) ? (string) $config['theme'] : 'grid';
-		$style = $this->style_block();
-
-		$css_vars = sprintf(
-			'--uxs-ig-cols-d:%d;--uxs-ig-cols-t:%d;--uxs-ig-cols-m:%d;--uxs-ig-gap:%dpx;',
-			(int) $config['cols_desktop'],
-			(int) $config['cols_tablet'],
-			(int) $config['cols_mobile'],
-			(int) $config['gap_px']
-		);
-
-		$html  = $style;
-		static $instance = 0;
-		++$instance;
-		$uid = 'uxstudio-ig-' . $instance;
-
-		$html .= '<div id="' . esc_attr( $uid ) . '" class="uxstudio-ig uxstudio-ig--' . esc_attr( $theme ) . '" style="' . esc_attr( $css_vars ) . '">';
-		$html .= '<div class="uxstudio-ig__grid">';
-
-		$target = '_self' === $config['link_target'] ? '_self' : '_blank';
-		$rel    = '_blank' === $target ? ' rel="noopener noreferrer"' : '';
-
-		foreach ( $items as $item ) {
-			$img     = $this->item_image_url( $item );
-			$caption = $this->truncate( (string) ( $item['caption'] ?? '' ), (int) $config['caption_length'] );
-			$is_video = in_array( (string) $item['media_type'], array( 'VIDEO', 'REELS' ), true );
-			$is_album = 'CAROUSEL_ALBUM' === (string) $item['media_type'];
-
-			$html .= '<a class="uxstudio-ig__item" href="' . esc_url( (string) $item['permalink'] ) . '" target="' . esc_attr( $target ) . '"' . $rel . '>';
-			$html .= '<span class="uxstudio-ig__media">';
-			if ( '' !== $img ) {
-				$html .= '<img class="uxstudio-ig__image" src="' . esc_url( $img ) . '" loading="lazy" alt="' . esc_attr( $caption ) . '" />';
-			}
-			if ( $is_video ) {
-				$html .= '<span class="uxstudio-ig__badge" aria-hidden="true">&#9658;</span>';
-			} elseif ( $is_album ) {
-				$html .= '<span class="uxstudio-ig__badge" aria-hidden="true">&#9635;</span>';
-			}
-			if ( ! empty( $config['show_likes'] ) ) {
-				$html .= '<span class="uxstudio-ig__overlay"><span class="uxstudio-ig__stat">&#9829; '
-					. esc_html( number_format_i18n( (int) ( $item['like_count'] ?? 0 ) ) )
-					. '</span><span class="uxstudio-ig__stat">&#128172; '
-					. esc_html( number_format_i18n( (int) ( $item['comments_count'] ?? 0 ) ) )
-					. '</span></span>';
-			}
-			$html .= '</span>';
-			if ( ! empty( $config['show_caption'] ) && '' !== $caption ) {
-				$html .= '<span class="uxstudio-ig__caption">' . esc_html( $caption ) . '</span>';
-			}
-			$html .= '</a>';
+		$language = (string) $config['language'];
+		$switched = 'auto' !== $language && $language !== determine_locale() && switch_to_locale( $language );
+		$sources  = $this->feed_sources( $config );
+		$markup   = FeedRenderer::render( $config, $this->display_items( $items, $sources ), $sources );
+		if ( $switched ) {
+			restore_previous_locale();
 		}
 
-		$html .= '</div>';
-
-		$connection = $this->get_connection();
-		if ( ! empty( $config['show_follow'] ) && ! empty( $connection['username'] ) ) {
-			$html .= '<div class="uxstudio-ig__follow-wrap"><a class="uxstudio-ig__follow" target="_blank" rel="noopener noreferrer" href="'
-				. esc_url( 'https://www.instagram.com/' . $connection['username'] ) . '">@'
-				. esc_html( (string) $connection['username'] ) . '</a></div>';
+		$style = '';
+		if ( ! self::$style_printed ) {
+			self::$style_printed = true;
+			$style = '<style id="uxstudio-instagram-css">' . FeedRenderer::stylesheet() . '</style>';
 		}
+		wp_enqueue_script( self::SCRIPT_HANDLE, $this->script_url(), array(), $this->script_version(), true );
 
-		if ( ! empty( $config['custom_css'] ) ) {
-			$html .= '<style id="' . esc_attr( $uid ) . '-css">#' . esc_attr( $uid ) . '{'
-				. $this->sanitize_custom_css( (string) $config['custom_css'] ) . '}</style>';
-		}
-
-		$html .= '</div>';
-
-		return $html;
+		return $style . $markup;
 	}
 
 	/**
-	 * Sanitize per-feed custom CSS (declarations only, wrapped in the feed's
-	 * #id selector at render time): no tags, no rule blocks, no @import.
+	 * A standalone HTML page of an unsaved feed for the editor. Sample posts
+	 * stand in until the account has been synced.
 	 *
-	 * @param string $css Raw CSS declarations.
+	 * @param array $config Raw feed config.
+	 * @return array{html:string,sample:bool,can_script:bool}
 	 */
-	private function sanitize_custom_css( string $css ): string {
-		$css = wp_strip_all_tags( $css );
-		$css = str_replace( array( '{', '}', '<', '>', '\\' ), '', $css );
-		$css = (string) preg_replace( '/@import|expression\s*\(|javascript:|behavior\s*:/i', '', $css );
-		return trim( $css );
+	public function preview( array $config ): array {
+		$config  = FeedRenderer::normalize( $config );
+		// The preview frame cannot show instagram.com itself.
+		if ( 'same_tab' === $config['click'] ) {
+			$config['click'] = 'new_tab';
+		}
+		$sources = $this->feed_sources( $config );
+		$rows    = $this->query_feed_items( $config );
+		$sample  = ! $rows && ! $this->has_cached_media( $config );
+		$items   = $this->display_items( $rows, $sources );
+
+		if ( $sample ) {
+			// Stand-ins for the networks the feed asks for, so a template can be judged before connecting.
+			$wanted   = $this->wanted_networks( $config );
+			$profiles = array();
+			foreach ( $wanted as $network ) {
+				$profiles[ $network ] = self::profile_shape(
+					$network,
+					array(
+						'username'  => 'your.account',
+						'name'      => __( 'Sample profile', 'ux-studio' ),
+						'url'       => 'https://www.' . $network . '.com/',
+						'posts'     => 128,
+						'followers' => 2450,
+						'follows'   => 'instagram' === $network || 'tiktok' === $network ? 180 : null,
+					)
+				);
+			}
+			$sources = $sources ? $sources : $profiles;
+			$items   = $this->sample_items( min( FeedRenderer::reveals_more( $config ) ? $config['item_limit'] * 2 : $config['item_limit'], 24 ), $sources );
+		}
+
+		// A script is not run for someone who could not have saved it.
+		$config   = $this->guard_script( $config, '' );
+		$language = (string) $config['language'];
+		$switched = 'auto' !== $language && $language !== determine_locale() && switch_to_locale( $language );
+		$body     = $items
+			? FeedRenderer::render( $config, $items, $sources )
+			: '<p>' . esc_html__( 'No post matches these filters.', 'ux-studio' ) . '</p>';
+		if ( $switched ) {
+			restore_previous_locale();
+		}
+
+		return array(
+			'html'   => '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+				. '<style>body{margin:0;padding:24px;background:#fff;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#17171a}a{color:#2271b1}' . FeedRenderer::stylesheet() . '</style></head><body>'
+				. $body
+				. '<script src="' . esc_url( add_query_arg( 'ver', $this->script_version(), $this->script_url() ) ) . '"></script></body></html>', // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- standalone preview document.
+			'sample'     => $sample,
+			'can_script' => current_user_can( 'unfiltered_html' ),
+		);
+	}
+
+	/**
+	 * Changes with the file too, so a browser never pairs new markup with an old script.
+	 */
+	private function script_version(): string {
+		return UXSTUDIO_VERSION . '-' . (int) filemtime( __DIR__ . '/assets/feed.js' );
+	}
+
+	/**
+	 * Address of the frontend script.
+	 */
+	private function script_url(): string {
+		return UXSTUDIO_URL . 'includes/Modules/InstagramFeed/assets/feed.js';
+	}
+
+	/**
+	 * Keys chosen in a feed; empty means every connected source. A bare network name stands for all of its
+	 * sources (templates say "YouTube" before any channel exists); a name matching nothing stays, so such a
+	 * feed shows nothing rather than everything.
+	 *
+	 * @param array $config Config.
+	 * @return array<int, string>
+	 */
+	private function chosen_keys( array $config ): array {
+		$keys = array();
+		$all  = array_keys( SourceStore::all() );
+		foreach ( array_filter( explode( ',', (string) $config['sources'] ) ) as $key ) {
+			$matching = array_filter( $all, static fn ( string $stored ): bool => 0 === strpos( $stored, $key . '-' ) );
+			$keys     = array_merge( $keys, $matching ? array_values( $matching ) : array( $key ) );
+		}
+		return array_values( array_unique( $keys ) );
+	}
+
+	/**
+	 * Profiles of the sources a feed draws from, in the order chosen.
+	 *
+	 * @param array $config Config.
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function feed_sources( array $config ): array {
+		$all  = $this->source_profiles();
+		$keys = $this->chosen_keys( $config );
+		if ( ! $keys ) {
+			return $all;
+		}
+		$chosen = array();
+		foreach ( $keys as $key ) {
+			if ( isset( $all[ $key ] ) ) {
+				$chosen[ $key ] = $all[ $key ];
+			}
+		}
+		return $chosen;
+	}
+
+	/**
+	 * Networks a feed without content asks for, taken from the chosen keys.
+	 *
+	 * @param array $config Config.
+	 * @return array<int, string>
+	 */
+	private function wanted_networks( array $config ): array {
+		$networks = array();
+		foreach ( $this->chosen_keys( $config ) as $key ) {
+			$network = strtok( $key, '-' );
+			if ( in_array( $network, Networks::ALL, true ) ) {
+				$networks[] = $network;
+			}
+		}
+		return $networks ? array_values( array_unique( $networks ) ) : array( 'instagram' );
+	}
+
+	/**
+	 * Whether the chosen sources have anything cached (filters may still hide all of it).
+	 *
+	 * @param array $config Config.
+	 */
+	private function has_cached_media( array $config ): bool {
+		$keys = $this->chosen_keys( $config );
+		if ( ! $keys ) {
+			return $this->media_count() > 0;
+		}
+		foreach ( $keys as $key ) {
+			if ( $this->media_count( $key ) > 0 ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Media rows in the shape the renderer takes. Videos play from the local copy, or embedded from the network.
+	 *
+	 * @param array $rows    Formatted media rows.
+	 * @param array $sources Profiles by source key.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function display_items( array $rows, array $sources ): array {
+		$items = array();
+		foreach ( $rows as $item ) {
+			$key     = (string) $item['source_key'];
+			$video   = (int) $item['video_attachment_id'] > 0 ? wp_get_attachment_url( (int) $item['video_attachment_id'] ) : false;
+			$items[] = array(
+				'source'    => $key,
+				'profile'   => $sources[ $key ] ?? self::profile_shape( (string) strtok( $key, '-' ), array() ),
+				'image'     => $this->item_image_url( $item ),
+				'video'     => $video ? $video : '',
+				'embed'     => (string) $item['embed_url'],
+				'permalink' => (string) $item['permalink'],
+				'title'     => (string) $item['title'],
+				'caption'   => (string) $item['caption'],
+				'type'      => (string) $item['media_type'],
+				'time'      => '' !== (string) $item['media_timestamp'] ? (int) strtotime( $item['media_timestamp'] . ' UTC' ) : 0,
+				'likes'     => $item['like_count'],
+				'comments'  => $item['comments_count'],
+				'views'     => $item['view_count'],
+				'duration'  => $item['duration'],
+			);
+		}
+		return $items;
+	}
+
+	/**
+	 * The connected Instagram account as shown in feed headers.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function instagram_profile(): array {
+		$connection = $this->get_connection();
+		$avatar     = ! empty( $connection['avatar_id'] ) ? wp_get_attachment_image_url( (int) $connection['avatar_id'], 'thumbnail' ) : false;
+		$username   = (string) ( $connection['username'] ?? '' );
+
+		return self::profile_shape(
+			'instagram',
+			array(
+				'username'  => $username,
+				'name'      => $connection['name'] ?? '',
+				'avatar'    => $avatar ? $avatar : '',
+				'url'       => '' !== $username ? 'https://www.instagram.com/' . $username : '',
+				'posts'     => $connection['media_count'] ?? null,
+				'followers' => $connection['followers_count'] ?? null,
+				'follows'   => $connection['follows_count'] ?? null,
+			)
+		);
+	}
+
+	/**
+	 * Placeholder posts for the preview of a feed with no media yet.
+	 *
+	 * @param int   $count   How many.
+	 * @param array $sources Profiles by source key, taking turns.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function sample_items( int $count, array $sources ): array {
+		$colors = array( array( '#f9a8d4', '#7c3aed' ), array( '#fde68a', '#ea580c' ), array( '#a7f3d0', '#0f766e' ), array( '#bfdbfe', '#1d4ed8' ), array( '#fecaca', '#be123c' ), array( '#e9d5ff', '#4338ca' ) );
+		$types  = array( 'IMAGE', 'CAROUSEL_ALBUM', 'IMAGE', 'VIDEO' );
+		$keys   = array_keys( $sources );
+		$items  = array();
+		for ( $i = 0; $i < $count; $i++ ) {
+			$key     = $keys[ $i % count( $keys ) ];
+			$network = (string) $sources[ $key ]['network'];
+			$video   = 'youtube' === $network || 'tiktok' === $network;
+			$pair    = $colors[ $i % count( $colors ) ];
+			$width   = 600;
+			$height  = 'youtube' === $network ? 338 : array( 600, 750, 480 )[ $i % 3 ];
+			$svg     = sprintf(
+				'<svg xmlns="http://www.w3.org/2000/svg" width="%6$d" height="%1$d"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="%2$s"/><stop offset="1" stop-color="%3$s"/></linearGradient></defs><rect width="%6$d" height="%1$d" fill="url(#g)"/><circle cx="%4$d" cy="%5$d" r="120" fill="#fff" opacity=".25"/></svg>',
+				$height,
+				$pair[0],
+				$pair[1],
+				150 + ( $i * 90 ) % 300,
+				150 + ( $i * 60 ) % 200,
+				$width
+			);
+			$items[] = array(
+				'source'    => $key,
+				'profile'   => $sources[ $key ],
+				'image'     => 'data:image/svg+xml;base64,' . base64_encode( $svg ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- image data URI.
+				'video'     => '',
+				'embed'     => '',
+				'permalink' => 'https://www.' . $network . '.com/',
+				/* translators: %d: number of the sample post */
+				'title'     => $video ? sprintf( __( 'Sample video %d', 'ux-studio' ), $i + 1 ) : '',
+				'caption'   => __( 'Sample post. Your own photos and captions appear here after the first sync. #sample', 'ux-studio' ),
+				'type'      => $video ? 'VIDEO' : $types[ $i % count( $types ) ],
+				'time'      => time() - $i * 3 * DAY_IN_SECONDS,
+				'likes'     => 340 - $i * 7,
+				'comments'  => 24 - $i % 20,
+				'views'     => $video ? 12500 - $i * 310 : null,
+				'duration'  => $video ? 95 + $i * 37 : null,
+			);
+		}
+		return $items;
 	}
 
 	/**
@@ -1039,16 +1343,34 @@ final class Module extends BaseModule {
 		$where  = array( 'is_hidden = 0' );
 		$params = array();
 
+		$keys = $this->chosen_keys( $config );
+		if ( $keys ) {
+			$where[] = 'source_key IN (' . implode( ',', array_fill( 0, count( $keys ), '%s' ) ) . ')';
+			$params  = $keys;
+		}
+
 		$types = array_values( array_filter( array_map( 'trim', explode( ',', (string) $config['media_types'] ) ) ) );
-		if ( ! empty( $types ) ) {
+		// All three switched on also covers posts that are text only.
+		if ( ! empty( $types ) && array_diff( array( 'IMAGE', 'VIDEO', 'CAROUSEL_ALBUM' ), $types ) ) {
+			if ( in_array( 'VIDEO', $types, true ) ) {
+				$types[] = 'REELS';
+			}
 			$where[]  = 'media_type IN (' . implode( ',', array_fill( 0, count( $types ), '%s' ) ) . ')';
 			$params   = array_merge( $params, $types );
 		}
 
 		$limit    = max( 1, min( 200, (int) $config['item_limit'] ) );
-		$params[] = $limit;
+		$params[] = FeedRenderer::reveals_more( $config ) ? max( $limit, FeedRenderer::LOAD_MORE_MAX ) : $limit;
 
-		$sql  = "SELECT * FROM {$table} WHERE " . implode( ' AND ', $where ) . ' ORDER BY media_timestamp DESC, id DESC LIMIT %d';
+		$orders = array(
+			'newest'   => 'media_timestamp DESC, id DESC',
+			'oldest'   => 'media_timestamp ASC, id ASC',
+			'likes'    => 'like_count DESC, media_timestamp DESC',
+			'comments' => 'comments_count DESC, media_timestamp DESC',
+			'random'   => 'RAND()',
+		);
+
+		$sql  = "SELECT * FROM {$table} WHERE " . implode( ' AND ', $where ) . ' ORDER BY ' . $orders[ $config['sort'] ] . ' LIMIT %d';
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $params ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$rows = array_map( array( $this, 'format_media_row' ), is_array( $rows ) ? $rows : array() );
 
@@ -1094,76 +1416,7 @@ final class Module extends BaseModule {
 		return (string) $item['media_url'];
 	}
 
-	/**
-	 * The scoped frontend stylesheet, printed inline once per request.
-	 */
-	private function style_block(): string {
-		if ( self::$style_printed ) {
-			return '';
-		}
-		self::$style_printed = true;
-
-		$css = '.uxstudio-ig__grid{display:grid;grid-template-columns:repeat(var(--uxs-ig-cols-d,4),1fr);gap:var(--uxs-ig-gap,8px);}'
-			. '.uxstudio-ig--masonry .uxstudio-ig__grid{display:block;column-count:var(--uxs-ig-cols-d,4);column-gap:var(--uxs-ig-gap,8px);}'
-			. '.uxstudio-ig--masonry .uxstudio-ig__item{display:inline-block;width:100%;margin:0 0 var(--uxs-ig-gap,8px);}'
-			. '.uxstudio-ig--carousel .uxstudio-ig__grid,.uxstudio-ig--slider .uxstudio-ig__grid{display:flex;grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory;}'
-			. '.uxstudio-ig--carousel .uxstudio-ig__item,.uxstudio-ig--slider .uxstudio-ig__item{flex:0 0 calc((100% - (var(--uxs-ig-cols-d,4) - 1) * var(--uxs-ig-gap,8px)) / var(--uxs-ig-cols-d,4));scroll-snap-align:start;}'
-			. '.uxstudio-ig__item{position:relative;display:block;text-decoration:none;color:inherit;}'
-			. '.uxstudio-ig__media{position:relative;display:block;aspect-ratio:1/1;overflow:hidden;border-radius:6px;background:#f0f0f1;}'
-			. '.uxstudio-ig__image{width:100%;height:100%;object-fit:cover;display:block;}'
-			. '.uxstudio-ig__badge{position:absolute;top:8px;right:8px;color:#fff;font-size:14px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.5);}'
-			. '.uxstudio-ig__overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;background:rgba(0,0,0,.45);color:#fff;font-weight:600;opacity:0;transition:opacity .2s;}'
-			. '.uxstudio-ig__item:hover .uxstudio-ig__overlay,.uxstudio-ig__item:focus .uxstudio-ig__overlay{opacity:1;}'
-			. '.uxstudio-ig__caption{display:block;margin-top:6px;font-size:13px;line-height:1.4;}'
-			. '.uxstudio-ig__follow-wrap{margin-top:12px;text-align:center;}'
-			. '.uxstudio-ig__follow{display:inline-block;padding:8px 16px;border-radius:6px;background:#0095f6;color:#fff;text-decoration:none;font-weight:600;}'
-			. '@media(max-width:1024px){.uxstudio-ig__grid{grid-template-columns:repeat(var(--uxs-ig-cols-t,3),1fr);}.uxstudio-ig--masonry .uxstudio-ig__grid{column-count:var(--uxs-ig-cols-t,3);}}'
-			. '@media(max-width:640px){.uxstudio-ig__grid{grid-template-columns:repeat(var(--uxs-ig-cols-m,2),1fr);}.uxstudio-ig--masonry .uxstudio-ig__grid{column-count:var(--uxs-ig-cols-m,2);}}';
-
-		return '<style id="uxstudio-instagram-css">' . $css . '</style>';
-	}
-
 	// ─── Helpers ───────────────────────────────────────────────────────────
-
-	/**
-	 * Normalize + clamp a raw display config.
-	 *
-	 * @param array $data Raw config.
-	 * @return array<string, mixed>
-	 */
-	private function normalize_config( array $data ): array {
-		$theme = (string) ( $data['theme'] ?? 'grid' );
-		if ( ! isset( self::THEMES[ $theme ] ) ) {
-			$theme = 'grid';
-		}
-
-		$types = $data['media_types'] ?? 'IMAGE,VIDEO,CAROUSEL_ALBUM';
-		if ( is_array( $types ) ) {
-			$types = implode( ',', $types );
-		}
-		$types = (string) preg_replace( '/[^A-Z,_]/', '', strtoupper( (string) $types ) );
-		if ( '' === $types ) {
-			$types = 'IMAGE,VIDEO,CAROUSEL_ALBUM';
-		}
-
-		return array(
-			'theme'            => $theme,
-			'item_limit'       => $this->clamp( $data['item_limit'] ?? 12, 1, 200 ),
-			'cols_desktop'     => $this->clamp( $data['cols_desktop'] ?? 4, 1, 12 ),
-			'cols_tablet'      => $this->clamp( $data['cols_tablet'] ?? 3, 1, 12 ),
-			'cols_mobile'      => $this->clamp( $data['cols_mobile'] ?? 2, 1, 12 ),
-			'gap_px'           => $this->clamp( $data['gap_px'] ?? 8, 0, 100 ),
-			'show_caption'     => ! empty( $data['show_caption'] ),
-			'show_follow'      => ! empty( $data['show_follow'] ),
-			'show_likes'       => ! empty( $data['show_likes'] ),
-			'custom_css'       => $this->sanitize_custom_css( is_string( $data['custom_css'] ?? null ) ? $data['custom_css'] : '' ),
-			'caption_length'   => $this->clamp( $data['caption_length'] ?? 120, 0, 1000 ),
-			'link_target'      => '_self' === ( $data['link_target'] ?? '_blank' ) ? '_self' : '_blank',
-			'media_types'      => $types,
-			'include_hashtags' => $this->tags_to_string( $data['include_hashtags'] ?? '' ),
-			'exclude_hashtags' => $this->tags_to_string( $data['exclude_hashtags'] ?? '' ),
-		);
-	}
 
 	/**
 	 * Extract lowercased, unique hashtags from a caption.
@@ -1191,44 +1444,6 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Sanitize a comma list of hashtags for storage.
-	 *
-	 * @param mixed $raw Raw value (string or array).
-	 */
-	private function tags_to_string( $raw ): string {
-		if ( is_array( $raw ) ) {
-			$raw = implode( ',', $raw );
-		}
-		$parts = array_filter( array_map( static fn ( $t ) => ltrim( trim( (string) $t ), '#' ), explode( ',', (string) $raw ) ) );
-		return implode( ',', $parts );
-	}
-
-	/**
-	 * Truncate a caption to a character budget.
-	 *
-	 * @param string $text Text.
-	 * @param int    $max  Max length (0 = unlimited).
-	 */
-	private function truncate( string $text, int $max ): string {
-		$text = trim( $text );
-		if ( '' === $text || 0 === $max || mb_strlen( $text ) <= $max ) {
-			return $text;
-		}
-		return rtrim( mb_substr( $text, 0, $max ) ) . '…';
-	}
-
-	/**
-	 * Clamp a value to an int range.
-	 *
-	 * @param mixed $value Raw value.
-	 * @param int   $min   Minimum.
-	 * @param int   $max   Maximum.
-	 */
-	private function clamp( $value, int $min, int $max ): int {
-		return max( $min, min( $max, (int) $value ) );
-	}
-
-	/**
 	 * Format a raw media DB row for output.
 	 *
 	 * @param array $row Raw row.
@@ -1242,6 +1457,11 @@ final class Module extends BaseModule {
 		}
 		return array(
 			'id'                  => (int) ( $row['id'] ?? 0 ),
+			'source_key'          => (string) ( $row['source_key'] ?? 'instagram' ),
+			'title'               => (string) ( $row['title'] ?? '' ),
+			'embed_url'           => (string) ( $row['embed_url'] ?? '' ),
+			'view_count'          => isset( $row['view_count'] ) ? (int) $row['view_count'] : null,
+			'duration'            => isset( $row['duration'] ) ? (int) $row['duration'] : null,
 			'instagram_id'        => (string) ( $row['instagram_id'] ?? '' ),
 			'media_type'          => (string) ( $row['media_type'] ?? 'IMAGE' ),
 			'media_url'           => (string) ( $row['media_url'] ?? '' ),
@@ -1275,7 +1495,7 @@ final class Module extends BaseModule {
 			'id'         => (int) ( $row['id'] ?? 0 ),
 			'created_at' => (string) ( $row['created_at'] ?? '' ),
 			'name'       => (string) ( $row['name'] ?? '' ),
-			'config'     => $this->normalize_config( $config ),
+			'config'     => FeedRenderer::normalize( $config ),
 		);
 	}
 

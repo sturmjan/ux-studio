@@ -84,6 +84,7 @@ function admin_url( $p = '' ) { return 'https://example.test/wp-admin/' . $p; }
 function wp_safe_redirect( $url ) { throw new UxsRedirect( $url ); }
 function wp_roles() { return (object) array( 'roles' => array( 'administrator' => array( 'capabilities' => array() ) ) ); }
 function get_plugins() { return $GLOBALS['uxs_plugins']; }
+function get_posts( $args ) { return array(); }
 function maybe_serialize( $v ) { return is_scalar( $v ) ? (string) $v : serialize( $v ); }
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
 function site_url( $p = '' ) { return 'https://example.test' . $p; }

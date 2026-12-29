@@ -271,6 +271,10 @@ final class ChatEngine {
 	private function run_tool_calling_turn( AiProviderInterface $provider, string $provider_id, string $model, array $chat_messages, array $context, string $chat_target, string $session_id, string $message, string $page_url ): string {
 		$language      = $context['language'] ?? 'cs';
 		$system_prompt = PromptTemplates::intro( $language, get_bloginfo( 'name' ) ) . "\n" . PromptTemplates::rules( $language, ProductIndexer::is_woocommerce_active() );
+		$addon_rules   = AddOns::rules();
+		if ( '' !== $addon_rules ) {
+			$system_prompt .= "\n" . $addon_rules; // Rules of the site's add-on tools (when to call them).
+		}
 		$custom_prompt = (string) self::settings()->get( 'custom_system_prompt', '' );
 		if ( '' !== $custom_prompt ) {
 			$system_prompt .= "\n{$custom_prompt}\n";

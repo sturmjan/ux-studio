@@ -208,6 +208,8 @@ $qs = array_values( array_filter( $items, static fn( $i ) => 'quick-search' === 
 $assert( 'quick search: its own item, checked by default, switches the quick search on', ! empty( $qs ) && ! empty( $qs['checked'] ) && true === ( $qs['settings']['admin-customiser']['quick_search_enabled'] ?? null ) && 1 === count( $qs['settings']['admin-customiser'] ) );
 $an = array_values( array_filter( $items, static fn( $i ) => 'admin-notices' === $i['id'] ) )[0] ?? array();
 $assert( 'admin notices: its own item, checked by default, moves the notices into the bell panel (relocate, not hide)', ! empty( $an ) && ! empty( $an['checked'] ) && true === ( $an['settings']['admin-customiser']['hide_notices_enabled'] ?? null ) && true === ( $an['settings']['admin-customiser']['hide_notices_relocate'] ?? null ) && 2 === count( $an['settings']['admin-customiser'] ) );
+$sr = array_values( array_filter( $items, static fn( $i ) => 'service-requests' === $i['id'] ) )[0] ?? array();
+$assert( 'service requests: its own item, checked by default, switches the module on', ! empty( $sr ) && ! empty( $sr['checked'] ) && array( 'service-requests' ) === $sr['modules'] );
 $assert( 'hide WordPress: generator and head links in Security', true === $hw['settings']['security-optimization']['hide_wp_head_links'] && true === $hw['settings']['security-optimization']['hide_wp_version'] );
 $nl = $by_id( array() )['hide-wordpress'];
 $assert( 'hide WordPress: no logo = no login_logo key and a warning', ! isset( $nl['settings']['admin-customiser']['login_logo'] ) && in_array( 'no_logo', array_column( $nl['warnings'], 'code' ), true ) );

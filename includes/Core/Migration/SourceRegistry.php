@@ -18,6 +18,9 @@ use UxStudio\Core\Migration\Sources\CaptchaSource;
 use UxStudio\Core\Migration\Sources\ClassicEditorSource;
 use UxStudio\Core\Migration\Sources\CodeSnippetsSource;
 use UxStudio\Core\Migration\Sources\ComplianzSource;
+use UxStudio\Core\Migration\Sources\ContactForm7Source;
+use UxStudio\Core\Migration\Sources\FluentFormsSource;
+use UxStudio\Core\Migration\Sources\WpFormsSource;
 use UxStudio\Core\Migration\Sources\CronSource;
 use UxStudio\Core\Migration\Sources\DisableCommentsSource;
 use UxStudio\Core\Migration\Sources\DuplicatePostSource;
@@ -30,6 +33,7 @@ use UxStudio\Core\Migration\Sources\LastLoginSource;
 use UxStudio\Core\Migration\Sources\LoginPressSource;
 use UxStudio\Core\Migration\Sources\LoginSource;
 use UxStudio\Core\Migration\Sources\MaintenanceSource;
+use UxStudio\Core\Migration\Sources\MapsterSource;
 use UxStudio\Core\Migration\Sources\MenuIconsSource;
 use UxStudio\Core\Migration\Sources\MenuVisibilitySource;
 use UxStudio\Core\Migration\Sources\NoSettingsSource;
@@ -45,6 +49,7 @@ use UxStudio\Core\Migration\Sources\SmartcrawlSource;
 use UxStudio\Core\Migration\Sources\SquirrlySource;
 use UxStudio\Core\Migration\Sources\SmtpSource;
 use UxStudio\Core\Migration\Sources\SvgSource;
+use UxStudio\Core\Migration\Sources\TablePressSource;
 use UxStudio\Core\Migration\Sources\UpdatesSource;
 use UxStudio\Core\Migration\Sources\WpExtendedSource;
 use UxStudio\Core\Migration\Sources\WhiteLabelCmsSource;
@@ -107,6 +112,9 @@ final class SourceRegistry {
 			WpExtendedSource::class       => array( 'wpextended' ),
 			// F3: sources with data.
 			RedirectsSource::class        => array( 'redirection', 'safe-redirect-manager', 'simple-301-redirects', '301-redirects' ),
+			ContactForm7Source::class     => array( 'contact-form-7' ),
+			WpFormsSource::class          => array( 'wpforms-lite' ),
+			FluentFormsSource::class      => array( 'fluentform' ),
 			CodeSnippetsSource::class     => array( 'code-snippets', 'insert-headers-and-footers', 'header-footer-code-manager' ),
 			FolderSource::class           => array( 'filebird', 'folders', 'real-media-library-lite', 'wicked-folders' ),
 			ExternalPermalinksSource::class => array( 'page-links-to' ),
@@ -122,6 +130,8 @@ final class SourceRegistry {
 			PostTypeOrderSource::class    => array( 'post-types-order', 'intuitive-custom-post-order' ),
 			// Cookie consent (PLAN.md 42.16).
 			ComplianzSource::class        => array( 'complianz-gdpr', 'complianz-gdpr-premium' ),
+			TablePressSource::class       => array( 'tablepress' ),
+			MapsterSource::class          => array( 'mapster-wp-maps' ),
 			// F5: Admin Customiser sources and Admin Columns.
 			AdminMenuEditorSource::class  => array( 'admin-menu-editor', 'admin-menu-editor-pro' ),
 			AdminimizeSource::class       => array( 'adminimize' ),

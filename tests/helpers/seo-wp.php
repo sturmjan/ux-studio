@@ -128,6 +128,12 @@ final class FakeWpdb {
 			$ids  = array_keys( array_filter( Site::$meta[ self::META[ $m[1] ] ], static fn ( $have ) => (bool) array_intersect( $keys, array_keys( $have ) ) ) );
 			return array_slice( $ids, 0, (int) $m[3] );
 		}
+		if ( preg_match( "/SELECT DISTINCT \w+ FROM (wp_\w+) WHERE meta_key IN \(([^)]*)\) AND \w+ > (\d+) ORDER BY \w+ LIMIT (\d+)/", $sql, $m ) ) {
+			$keys = array_map( static fn ( $k ) => trim( $k, " '" ), explode( ',', $m[2] ) );
+			$ids  = array_keys( array_filter( Site::$meta[ self::META[ $m[1] ] ], static fn ( $have, $id ) => $id > (int) $m[3] && array_intersect( $keys, array_keys( $have ) ), ARRAY_FILTER_USE_BOTH ) );
+			sort( $ids );
+			return array_slice( $ids, 0, (int) $m[4] );
+		}
 		if ( preg_match( "/SELECT DISTINCT \w+ FROM (wp_\w+) WHERE meta_key LIKE '([^']*)' AND \w+ > (\d+) ORDER BY \w+ LIMIT (\d+)/", $sql, $m ) ) {
 			// Sorted once per prefix: the tests read many batches of an unchanged source.
 			$key = $m[1] . '|' . $m[2] . '|' . count( Site::$meta[ self::META[ $m[1] ] ] );
@@ -240,7 +246,7 @@ final class FakeWpdb {
 $GLOBALS['wpdb'] = new FakeWpdb();
 
 /* ── Options ── */
-function get_option( $name, $default = false ) { return array_key_exists( $name, Site::$options ) ? Site::$options[ $name ] : $default; }
+function get_option( $name, $default = false ) { $pre = apply_filters( 'pre_option_' . $name, false ); return false !== $pre ? $pre : ( array_key_exists( $name, Site::$options ) ? Site::$options[ $name ] : $default ); }
 function update_option( $name, $value, $autoload = null ) { Site::$options[ $name ] = $value; return true; }
 function delete_option( $name ) { unset( Site::$options[ $name ] ); return true; }
 function wp_load_alloptions() { return Site::$options; }
@@ -280,6 +286,7 @@ function do_action( $hook, ...$args ) {
 
 /* ── Objects and meta ── */
 function get_post( $id = null ) { if ( $id instanceof WP_Post ) { return $id; } return Site::$posts[ (int) $id ] ?? null; }
+if ( ! function_exists( 'get_post_status' ) ) { function get_post_status( $id ) { $p = get_post( $id ); return $p ? ( $p->post_status ?: 'publish' ) : false; } }
 function get_post_type( $id ) { $p = get_post( $id ); return $p ? $p->post_type : false; }
 function get_term( $id, $taxonomy = '' ) { return Site::$terms[ (int) $id ] ?? null; }
 function get_userdata( $id ) { return Site::$users[ (int) $id ] ?? false; }

@@ -122,6 +122,7 @@ final class CspDashboardWidget {
 			</div>
 
 			<?php self::render_warnings( $probe, $state ); ?>
+			<?php self::render_guidance(); ?>
 
 			<?php if ( empty( $rows ) ) : ?>
 				<p style="color:#646970;font-style:italic;">
@@ -160,6 +161,34 @@ final class CspDashboardWidget {
 			<p style="margin-top:10px;">
 				<a href="<?php echo esc_url( $screen ); ?>" class="button button-small"><?php esc_html_e( 'Open CSP overview', 'ux-studio' ); ?></a>
 			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Next step, or a newly blocked source (CspGuidance).
+	 */
+	private static function render_guidance(): void {
+		$current = CspGuidance::current();
+		if ( '' === $current['stage'] ) {
+			return;
+		}
+		$message = CspGuidance::message( $current );
+		$danger  = 'blocked' === $current['stage'];
+		?>
+		<div style="margin:0 0 12px;padding:10px 12px;border-left:4px solid <?php echo $danger ? '#d63638' : '#2271b1'; ?>;background:<?php echo $danger ? '#fcf0f1' : '#f0f6fc'; ?>;">
+			<p style="margin:0 0 6px;"><strong><?php echo esc_html( $message['title'] ); ?></strong></p>
+			<?php foreach ( $message['paragraphs'] as $paragraph ) : ?>
+				<p style="margin:0 0 6px;"><?php echo esc_html( $paragraph ); ?></p>
+			<?php endforeach; ?>
+			<?php if ( $danger ) : ?>
+				<ul style="margin:0 0 8px 18px;list-style:disc;">
+					<?php foreach ( array_slice( $current['blocked'], 0, 5 ) as $row ) : ?>
+						<li><strong><?php echo esc_html( (string) $row['blocked_host'] ); ?></strong> - <?php echo esc_html( self::directive_label( (string) $row['directive'] ) ); ?></li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+			<a href="<?php echo esc_url( $current['url'] ); ?>" class="button button-primary button-small"><?php echo esc_html( $message['button'] ); ?></a>
 		</div>
 		<?php
 	}

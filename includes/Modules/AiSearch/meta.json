@@ -1,0 +1,8 @@
+{
+	"id": "ai-search",
+	"name": "AI Search",
+	"description": "Live search field with suggestions and a results page, built on the AI Assistant's knowledge index, with a hand-off to the chat assistant.",
+	"group": "content",
+	"icon": "sparkles",
+	"settings": true
+}

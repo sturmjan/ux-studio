@@ -64,6 +64,11 @@ final class Module extends BaseModule {
 		add_action( Retention::CRON_HOOK, array( Stats::class, 'prune' ) );
 	}
 
+	/** Create or upgrade the tables also while the module is off (the migration wizard writes into them). */
+	public static function ensure_tables(): void {
+		DB::ensure_module_tables( 'forms', self::DB_VERSION, array( new self( 'forms', array() ), 'migrate' ) );
+	}
+
 	/**
 	 * @param int $from Previously installed schema version (0 = fresh install).
 	 */
