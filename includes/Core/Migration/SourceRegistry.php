@@ -30,6 +30,7 @@ use UxStudio\Core\Migration\Sources\LastLoginSource;
 use UxStudio\Core\Migration\Sources\LoginPressSource;
 use UxStudio\Core\Migration\Sources\LoginSource;
 use UxStudio\Core\Migration\Sources\MaintenanceSource;
+use UxStudio\Core\Migration\Sources\MapsterSource;
 use UxStudio\Core\Migration\Sources\MenuIconsSource;
 use UxStudio\Core\Migration\Sources\MenuVisibilitySource;
 use UxStudio\Core\Migration\Sources\NoSettingsSource;
@@ -45,6 +46,7 @@ use UxStudio\Core\Migration\Sources\SmartcrawlSource;
 use UxStudio\Core\Migration\Sources\SquirrlySource;
 use UxStudio\Core\Migration\Sources\SmtpSource;
 use UxStudio\Core\Migration\Sources\SvgSource;
+use UxStudio\Core\Migration\Sources\TablePressSource;
 use UxStudio\Core\Migration\Sources\UpdatesSource;
 use UxStudio\Core\Migration\Sources\WpExtendedSource;
 use UxStudio\Core\Migration\Sources\WhiteLabelCmsSource;
@@ -122,6 +124,8 @@ final class SourceRegistry {
 			PostTypeOrderSource::class    => array( 'post-types-order', 'intuitive-custom-post-order' ),
 			// Cookie consent (PLAN.md 42.16).
 			ComplianzSource::class        => array( 'complianz-gdpr', 'complianz-gdpr-premium' ),
+			TablePressSource::class       => array( 'tablepress' ),
+			MapsterSource::class          => array( 'mapster-wp-maps' ),
 			// F5: Admin Customiser sources and Admin Columns.
 			AdminMenuEditorSource::class  => array( 'admin-menu-editor', 'admin-menu-editor-pro' ),
 			AdminimizeSource::class       => array( 'adminimize' ),
