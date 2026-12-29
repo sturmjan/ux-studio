@@ -83,7 +83,8 @@ final class Submissions {
 					}
 					continue;
 				}
-				foreach ( (array) $result as $one ) {
+				// One file is a single meta array, several are a list of them.
+				foreach ( isset( $result['stored_name'] ) ? array( $result ) : $result as $one ) {
 					$stored_files[ $one['stored_name'] ] = $one;
 				}
 				$clean[ $key ] = $result;

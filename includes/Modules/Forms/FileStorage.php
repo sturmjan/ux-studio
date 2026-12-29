@@ -163,6 +163,10 @@ final class FileStorage {
 	 * @return array{stored_name:string,original_name:string,mime:string,size:int}|WP_Error
 	 */
 	public static function store_binary( string $binary, string $original_name, string $ext, string $expected_mime ) {
+		// The submit route runs without wp-admin, where wp_tempnam() lives.
+		if ( ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
 		$tmp = wp_tempnam( 'uxstudio-signature' );
 		if ( false === $tmp || false === file_put_contents( $tmp, $binary ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 			return new WP_Error( 'uxstudio_forms_upload_failed', __( 'Could not process the uploaded image.', 'ux-studio' ) );
