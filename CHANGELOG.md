@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Instagram Feed: the editor covers the whole window with Content, Layout, Appearance and Settings sections; seven colour schemes with accent swatches, per-part colours and font, seven post styles, a scrolling popup, carousel dots, automatic columns, feed language, share button, Google Analytics events and custom JavaScript (only for users with unfiltered HTML).
+- Instagram Feed: "3 days ago" dates are written when the page is built, so a page cache can keep them for as long as it lives.
 - Instagram Feed: visual feed editor with a live preview (computer, tablet, phone), six layouts, four post styles, profile header, colour schemes, popup, carousel arrows and autoplay, "Load more", sorting.
 - Instagram Feed: like and comment counts are now actually downloaded; the Highlight and two-row layouts no longer look like a plain grid.
 - Instagram Feed: older feeds with both captions and likes on now show the counts under the picture instead of on hover; older "slider" feeds keep their columns as "carousel".

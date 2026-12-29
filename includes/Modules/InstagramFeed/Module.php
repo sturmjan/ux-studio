@@ -805,7 +805,7 @@ final class Module extends BaseModule {
 			array(
 				'created_at' => current_time( 'mysql', true ),
 				'name'       => mb_substr( sanitize_text_field( $name ), 0, 255 ),
-				'settings'   => wp_json_encode( FeedRenderer::normalize( $config ) ),
+				'settings'   => wp_json_encode( FeedRenderer::normalize( $this->guard_script( $config, '' ) ) ),
 			),
 			array( '%s', '%s', '%s' )
 		);
@@ -823,7 +823,8 @@ final class Module extends BaseModule {
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function update_feed( int $id, string $name, array $config ) {
-		if ( null === $this->get_feed( $id ) ) {
+		$current = $this->get_feed( $id );
+		if ( null === $current ) {
 			return new WP_Error( 'uxstudio_not_found', __( 'Feed not found.', 'ux-studio' ), array( 'status' => 404 ) );
 		}
 		global $wpdb;
@@ -831,7 +832,7 @@ final class Module extends BaseModule {
 			"{$wpdb->prefix}uxstudio_instagram_feeds",
 			array(
 				'name'     => mb_substr( sanitize_text_field( $name ), 0, 255 ),
-				'settings' => wp_json_encode( FeedRenderer::normalize( $config ) ),
+				'settings' => wp_json_encode( FeedRenderer::normalize( $this->guard_script( $config, (string) $current['config']['custom_js'] ) ) ),
 			),
 			array( 'id' => $id ),
 			array( '%s', '%s' ),
@@ -839,6 +840,20 @@ final class Module extends BaseModule {
 		);
 		ActivityLog::log( 'instagram-feed', 'feed_updated', 'feed', $id );
 		return (array) $this->get_feed( $id );
+	}
+
+	/**
+	 * A script on a public page needs the same right as writing one into a post.
+	 *
+	 * @param array  $config Submitted config.
+	 * @param string $stored Script saved before.
+	 * @return array
+	 */
+	private function guard_script( array $config, string $stored ): array {
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			$config['custom_js'] = $stored;
+		}
+		return $config;
 	}
 
 	/**
@@ -924,6 +939,7 @@ final class Module extends BaseModule {
 		}
 		if ( (int) $atts['cols'] > 0 ) {
 			$config['cols_desktop'] = (int) $atts['cols'];
+			$config['cols_mode']    = 'manual';
 		}
 		if ( (int) $atts['gap'] >= 0 ) {
 			$config['gap_px'] = (int) $atts['gap'];
@@ -975,14 +991,21 @@ final class Module extends BaseModule {
 			return '';
 		}
 
+		$language = (string) $config['language'];
+		$switched = 'auto' !== $language && $language !== determine_locale() && switch_to_locale( $language );
+		$markup   = FeedRenderer::render( $config, array_map( array( $this, 'display_item' ), $items ), $this->profile() );
+		if ( $switched ) {
+			restore_previous_locale();
+		}
+
 		$style = '';
 		if ( ! self::$style_printed ) {
 			self::$style_printed = true;
 			$style = '<style id="uxstudio-instagram-css">' . FeedRenderer::stylesheet() . '</style>';
 		}
-		wp_enqueue_script( self::SCRIPT_HANDLE, $this->script_url(), array(), UXSTUDIO_VERSION, true );
+		wp_enqueue_script( self::SCRIPT_HANDLE, $this->script_url(), array(), $this->script_version(), true );
 
-		return $style . FeedRenderer::render( $config, array_map( array( $this, 'display_item' ), $items ), $this->profile() );
+		return $style . $markup;
 	}
 
 	/**
@@ -990,7 +1013,7 @@ final class Module extends BaseModule {
 	 * stand in until the account has been synced.
 	 *
 	 * @param array $config Raw feed config.
-	 * @return array{html:string,sample:bool}
+	 * @return array{html:string,sample:bool,can_script:bool}
 	 */
 	public function preview( array $config ): array {
 		$config  = FeedRenderer::normalize( $config );
@@ -1009,17 +1032,32 @@ final class Module extends BaseModule {
 			}
 		}
 
-		$body = $items
+		// A script is not run for someone who could not have saved it.
+		$config   = $this->guard_script( $config, '' );
+		$language = (string) $config['language'];
+		$switched = 'auto' !== $language && $language !== determine_locale() && switch_to_locale( $language );
+		$body     = $items
 			? FeedRenderer::render( $config, $items, $profile )
 			: '<p>' . esc_html__( 'No post matches these filters.', 'ux-studio' ) . '</p>';
+		if ( $switched ) {
+			restore_previous_locale();
+		}
 
 		return array(
 			'html'   => '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
 				. '<style>body{margin:0;padding:24px;background:#fff;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#17171a}a{color:#2271b1}' . FeedRenderer::stylesheet() . '</style></head><body>'
 				. $body
-				. '<script src="' . esc_url( add_query_arg( 'ver', UXSTUDIO_VERSION, $this->script_url() ) ) . '"></script></body></html>', // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- standalone preview document.
-			'sample' => $sample,
+				. '<script src="' . esc_url( add_query_arg( 'ver', $this->script_version(), $this->script_url() ) ) . '"></script></body></html>', // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- standalone preview document.
+			'sample'     => $sample,
+			'can_script' => current_user_can( 'unfiltered_html' ),
 		);
+	}
+
+	/**
+	 * Changes with the file too, so a browser never pairs new markup with an old script.
+	 */
+	private function script_version(): string {
+		return UXSTUDIO_VERSION . '-' . (int) filemtime( __DIR__ . '/assets/feed.js' );
 	}
 
 	/**
