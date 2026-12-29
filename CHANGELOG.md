@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.1 - 2026-12-29
+
+- Fixed: e-mails from the site arrived from "WordPress". Unless a form, the SMTP module or another plugin sets a sender name, the name of the site is used.
+- Fixed: Forms - a sender name filled in without a sender address was ignored.
+
 ## 0.40.0 - 2026-12-29
 
 - Fixed: Forms - sending a form with a single attached file or with a signature ended with a server error and the submission was lost.

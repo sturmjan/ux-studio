@@ -1099,7 +1099,7 @@ final class Module extends BaseModule {
 			$from_email = (string) get_option( 'admin_email' );
 		}
 		if ( is_email( $from_email ) ) {
-			$headers[] = 'From: ' . get_bloginfo( 'name' ) . ' <' . $from_email . '>';
+			$headers[] = 'From: ' . \UxStudio\Core\MailSender::site_name() . ' <' . $from_email . '>';
 		}
 		return $headers;
 	}

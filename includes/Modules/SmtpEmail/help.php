@@ -30,7 +30,7 @@ return array(
 		'risk'   => __( 'Contact forms that put the visitor\'s address in the sender field lose it, so "Reply" no longer goes to the visitor unless the form sets a Reply-To header.', 'ux-studio' ),
 	),
 	'from_name'               => array(
-		'does'   => __( 'The sender name recipients see next to the address, for example the name of your company. Empty keeps what WordPress or the plugin chooses.', 'ux-studio' ),
+		'does'   => __( 'The sender name recipients see next to the address, for example the name of your company. Empty means the name of your site, unless a plugin sets its own.', 'ux-studio' ),
 		'effect' => __( 'A familiar name is opened more often and looks less like spam.', 'ux-studio' ),
 	),
 	'force_from_name'         => array(

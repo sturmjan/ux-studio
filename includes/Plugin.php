@@ -17,6 +17,7 @@ use UxStudio\Core\Migration\ActivationGuard;
 use UxStudio\Core\Migration\Bootstrap as MigrationBootstrap;
 use UxStudio\Core\Locale;
 use UxStudio\Core\Modules;
+use UxStudio\Core\MailSender;
 use UxStudio\Core\Onboarding\SharingUpgrade;
 use UxStudio\Core\PhpVersion\Bootstrap as PhpVersionBootstrap;
 use UxStudio\Core\Rest;
@@ -59,6 +60,9 @@ final class Plugin {
 
 		// REST answers in the language of the user, not of the site (before any route is served).
 		Locale::register();
+
+		// Before the modules send anything: mail is signed with the site name, not "WordPress".
+		MailSender::register();
 
 		( new Rest( $this->modules ) )->register();
 		ActivationGuard::register();

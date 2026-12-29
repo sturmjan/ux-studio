@@ -223,7 +223,7 @@ export default function EmailActionEditor( {
 								placeholder={ __( 'e.g. web@vrajt.cz', 'ux-studio' ) }
 								onChange={ ( e ) => onChange( { from_email: e.target.value } ) }
 							/>
-							<p className="uxs-form__help">{ __( 'Leave both empty to send as WordPress does by default ("WordPress <wordpress@your-domain>"). Use an address on your own domain, otherwise the message may land in spam (SPF/DKIM). With the SMTP module on, the mail server may override it.', 'ux-studio' ) }</p>
+							<p className="uxs-form__help">{ __( 'Leave both empty to send under the name of your site from the default address of your web. Use an address on your own domain, otherwise the message may land in spam (SPF/DKIM). With the SMTP module on, the mail server may override it.', 'ux-studio' ) }</p>
 						</div>
 
 						<div className="uxs-form__row">
