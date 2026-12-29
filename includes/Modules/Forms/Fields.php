@@ -166,7 +166,7 @@ final class Fields {
 		}
 
 		if ( in_array( $type, array( 'radio', 'checkbox_group' ), true ) ) {
-			$clean['choice_style'] = in_array( $field['choice_style'] ?? 'list', self::CHOICE_STYLES, true ) ? $field['choice_style'] : 'list';
+			$clean['choice_style'] = in_array( $field['choice_style'] ?? 'list', self::CHOICE_STYLES, true ) ? ( $field['choice_style'] ?? 'list' ) : 'list';
 		}
 
 		if ( 'acceptance' === $type ) {
@@ -318,7 +318,7 @@ final class Fields {
 			if ( ! is_array( $rule ) || empty( $rule['field'] ) ) {
 				continue;
 			}
-			$operator = in_array( $rule['operator'] ?? 'equals', self::CONDITION_OPERATORS, true ) ? $rule['operator'] : 'equals';
+			$operator = in_array( $rule['operator'] ?? 'equals', self::CONDITION_OPERATORS, true ) ? ( $rule['operator'] ?? 'equals' ) : 'equals';
 			$clean[]  = array(
 				'field'    => sanitize_key( (string) $rule['field'] ),
 				'operator' => $operator,
