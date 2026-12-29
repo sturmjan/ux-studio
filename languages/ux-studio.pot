@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: UX1 Studio 0.40.1\n"
+"Project-Id-Version: UX1 Studio 0.41.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/_uxs-wt-mail\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T12:05:37+00:00\n"
+"POT-Creation-Date: 2026-12-29T13:57:58+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ux-studio\n"
@@ -515,7 +515,7 @@ msgid "Verify a migration"
 msgstr ""
 
 #: includes/Core/Mcp/MigrationAbilities.php:134
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Start the safe preview"
 msgstr ""
 
@@ -532,9 +532,9 @@ msgid "Switch a migration on"
 msgstr ""
 
 #: includes/Core/Mcp/MigrationAbilities.php:185
-#: build/index.85a135a811ec7f542548.js:56
-#: build/index.85a135a811ec7f542548.js:58
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:56
+#: build/index.ee563f8d3dec0baffa72.js:58
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "Undo the switch"
 msgstr ""
 
@@ -563,13 +563,13 @@ msgid "UX1 Studio quick navigation"
 msgstr ""
 
 #: includes/Core/Megamenu.php:95
-#: build/index.85a135a811ec7f542548.js:13
+#: build/index.ee563f8d3dec0baffa72.js:13
 msgid "Search modules…"
 msgstr ""
 
 #: includes/Core/Megamenu.php:95
-#: build/index.85a135a811ec7f542548.js:13
-#: build/index.85a135a811ec7f542548.js:16
+#: build/index.ee563f8d3dec0baffa72.js:13
+#: build/index.ee563f8d3dec0baffa72.js:16
 msgid "Search modules"
 msgstr ""
 
@@ -611,14 +611,14 @@ msgstr ""
 #: build/6099.eef177f864b909d13ae1.js:6
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 #: build/9367.920ebb2b8abdd725c706.js:2
-#: build/index.85a135a811ec7f542548.js:10
-#: build/index.85a135a811ec7f542548.js:52
+#: build/index.ee563f8d3dec0baffa72.js:10
+#: build/index.ee563f8d3dec0baffa72.js:52
 #: build/seo-editor.0b288cf23679002036c7.js:1
 msgid "Close"
 msgstr ""
 
 #: includes/Core/Megamenu.php:142
-#: build/index.85a135a811ec7f542548.js:16
+#: build/index.ee563f8d3dec0baffa72.js:16
 msgid "No module matches the search."
 msgstr ""
 
@@ -665,8 +665,8 @@ msgstr ""
 #: build/7953.998190ed07b9755c1dbd.js:1
 #: build/8542.20452f5389abe3597938.js:20
 #: build/8542.20452f5389abe3597938.js:23
-#: build/index.85a135a811ec7f542548.js:11
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:11
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "Content"
 msgstr ""
 
@@ -679,8 +679,8 @@ msgstr ""
 #: includes/Modules/AdminCustomiser/MenuOrganizer.php:89
 #: includes/Modules/AdminCustomiser/QuickSearch/Integrations.php:470
 #: build/2149.1c7ab4fd9a194535cbf0.js:1
-#: build/index.85a135a811ec7f542548.js:11
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:11
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "Media"
 msgstr ""
 
@@ -689,8 +689,8 @@ msgstr ""
 #: includes/Modules/DashboardWidgets/WidgetCatalog.php:76
 #: includes/Modules/DashboardWidgets/WidgetCatalog.php:85
 #: includes/Modules/DashboardWidgets/WidgetCatalog.php:86
-#: build/index.85a135a811ec7f542548.js:11
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:11
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "Security"
 msgstr ""
 
@@ -703,12 +703,12 @@ msgstr ""
 #: includes/Modules/SecurityOptimization/Module.php:1177
 #: build/8542.20452f5389abe3597938.js:20
 #: build/8542.20452f5389abe3597938.js:23
-#: build/index.85a135a811ec7f542548.js:11
+#: build/index.ee563f8d3dec0baffa72.js:11
 msgid "Performance"
 msgstr ""
 
 #: includes/Core/Megamenu.php:271
-#: build/index.85a135a811ec7f542548.js:11
+#: build/index.ee563f8d3dec0baffa72.js:11
 msgid "Developer"
 msgstr ""
 
@@ -720,8 +720,8 @@ msgstr ""
 #: includes/Modules/Forms/Templates.php:480
 #: includes/Seo/Variables.php:112
 #: build/3194.0dec6140ba6c2586a750.js:1
-#: build/index.85a135a811ec7f542548.js:14
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:14
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "Other"
 msgstr ""
 
@@ -781,7 +781,7 @@ msgstr ""
 #: includes/Core/Migration/AbstractSource.php:702
 #: build/2149.1c7ab4fd9a194535cbf0.js:1
 #: build/3194.0dec6140ba6c2586a750.js:1
-#: build/index.85a135a811ec7f542548.js:45
+#: build/index.ee563f8d3dec0baffa72.js:45
 msgid "updated"
 msgstr ""
 
@@ -793,14 +793,14 @@ msgstr ""
 #: includes/Core/Migration/AbstractSource.php:704
 #: includes/Core/Migration/AbstractStreamSource.php:402
 #: build/8031.3942135eeb84dc6ad0f4.js:1
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "skipped"
 msgstr ""
 
 #: includes/Core/Migration/AbstractSource.php:705
 #: includes/Core/Migration/AbstractStreamSource.php:403
 #: build/2149.1c7ab4fd9a194535cbf0.js:1
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "failed"
 msgstr ""
 
@@ -981,7 +981,7 @@ msgstr ""
 #. translators: %d: how many more.
 #: includes/Core/Migration/Describe.php:164
 #: includes/Core/Migration/Describe.php:255
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 #, php-format,js-format
 msgid "+ %d more"
 msgstr ""
@@ -1124,8 +1124,8 @@ msgstr ""
 #: build/9367.920ebb2b8abdd725c706.js:2
 #: build/9718.d024aa6dce9dbb04a532.js:2
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:51
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:51
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Settings"
 msgstr ""
 
@@ -1589,7 +1589,7 @@ msgid "The groups of the old menu (the parts between its separators) become cate
 msgstr ""
 
 #: includes/Core/Migration/Sources/AbstractAdminSource.php:266
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Menu"
 msgstr ""
 
@@ -2831,13 +2831,13 @@ msgstr ""
 #: includes/Modules/Consent/Module.php:685
 #: includes/Modules/ExportPosts/Module.php:501
 #: includes/Modules/ServiceRequests/Module.php:877
-#: includes/Seo/Config.php:242
+#: includes/Seo/Config.php:247
 #: build/1475.11e2ad98aa70dc534723.js:1
 #: build/2244.ea4607c162f1594cd548.js:1
 #: build/2363.1da29de458dc8d41df04.js:2
 #: build/2363.1da29de458dc8d41df04.js:8
 #: build/2363.1da29de458dc8d41df04.js:10
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/4084.9717a9520134274f1005.js:1
 #: build/5641.c3375735cf6396a455d7.js:3
 #: build/6099.eef177f864b909d13ae1.js:1
@@ -2847,7 +2847,7 @@ msgstr ""
 #: build/8012.82674f6aa16e4d68acbe.js:1
 #: build/8213.a9527a5e1be89f28da1a.js:1
 #: build/8587.d669fc778e6d311e702f.js:1
-#: build/index.85a135a811ec7f542548.js:53
+#: build/index.ee563f8d3dec0baffa72.js:53
 msgid "Title"
 msgstr ""
 
@@ -4768,8 +4768,8 @@ msgid "The lines that keep crawlers out of the search results are not added any 
 msgstr ""
 
 #: includes/Core/Migration/Sources/SlimSeoSource.php:601
-#: includes/Seo/Config.php:210
-#: includes/Seo/Sitemap/SitemapPart.php:137
+#: includes/Seo/Config.php:215
+#: includes/Seo/Sitemap/SitemapPart.php:143
 #: includes/Seo/Stats/Analysis/Checks.php:110
 #: build/174.352fb56591595f91512f.js:1
 #: build/596.acff5c1e17a70bd17698.js:1
@@ -4942,27 +4942,27 @@ msgid "Test e-mail through the SMTP module"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:498
-#: includes/Modules/SmtpEmail/Module.php:216
+#: includes/Modules/SmtpEmail/Module.php:215
 msgid "SMTP host"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:499
-#: includes/Modules/SmtpEmail/Module.php:222
+#: includes/Modules/SmtpEmail/Module.php:221
 msgid "SMTP port"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:500
-#: includes/Modules/SmtpEmail/Module.php:228
+#: includes/Modules/SmtpEmail/Module.php:227
 msgid "Encryption"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:501
-#: includes/Modules/SmtpEmail/Module.php:239
+#: includes/Modules/SmtpEmail/Module.php:238
 msgid "SMTP username"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:502
-#: includes/Modules/SmtpEmail/Module.php:245
+#: includes/Modules/SmtpEmail/Module.php:244
 msgid "SMTP password"
 msgstr ""
 
@@ -4971,17 +4971,17 @@ msgid "The plugin sent without logging in to the server. The module always logs 
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:508
-#: includes/Modules/SmtpEmail/Module.php:255
+#: includes/Modules/SmtpEmail/Module.php:254
 msgid "Brevo API key"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:511
-#: includes/Modules/SmtpEmail/Module.php:265
+#: includes/Modules/SmtpEmail/Module.php:264
 msgid "Gmail OAuth client ID"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:512
-#: includes/Modules/SmtpEmail/Module.php:272
+#: includes/Modules/SmtpEmail/Module.php:271
 msgid "Gmail OAuth client secret"
 msgstr ""
 
@@ -4990,37 +4990,37 @@ msgid "The Gmail sign-in (access and refresh token) belongs to the old plugin an
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:516
-#: includes/Modules/SmtpEmail/Module.php:282
+#: includes/Modules/SmtpEmail/Module.php:281
 msgid "SendGrid API key"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:517
-#: includes/Modules/SmtpEmail/Module.php:289
+#: includes/Modules/SmtpEmail/Module.php:288
 msgid "SendGrid data region"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:520
-#: includes/Modules/SmtpEmail/Module.php:302
+#: includes/Modules/SmtpEmail/Module.php:301
 msgid "Mailgun API key"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:521
-#: includes/Modules/SmtpEmail/Module.php:309
+#: includes/Modules/SmtpEmail/Module.php:308
 msgid "Mailgun sending domain"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:522
-#: includes/Modules/SmtpEmail/Module.php:316
+#: includes/Modules/SmtpEmail/Module.php:315
 msgid "Mailgun region"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:525
-#: includes/Modules/SmtpEmail/Module.php:329
+#: includes/Modules/SmtpEmail/Module.php:328
 msgid "Postmark server API token"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:526
-#: includes/Modules/SmtpEmail/Module.php:336
+#: includes/Modules/SmtpEmail/Module.php:335
 msgid "Postmark message stream"
 msgstr ""
 
@@ -5031,17 +5031,17 @@ msgid "The Amazon SES region \"%s\" is not offered by the module. Choose the reg
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:539
-#: includes/Modules/SmtpEmail/Module.php:346
+#: includes/Modules/SmtpEmail/Module.php:345
 msgid "Amazon SES access key ID"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:540
-#: includes/Modules/SmtpEmail/Module.php:353
+#: includes/Modules/SmtpEmail/Module.php:352
 msgid "Amazon SES secret access key"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:541
-#: includes/Modules/SmtpEmail/Module.php:360
+#: includes/Modules/SmtpEmail/Module.php:359
 msgid "Amazon SES region"
 msgstr ""
 
@@ -5056,28 +5056,28 @@ msgid "The sending method \"%s\" is not available in the module (SMTP, Brevo, Gm
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:574
-#: includes/Modules/SmtpEmail/Module.php:170
+#: includes/Modules/SmtpEmail/Module.php:169
 msgid "Mailer"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:575
 #: includes/Modules/NoticeBoard/Module.php:164
-#: includes/Modules/SmtpEmail/Module.php:186
+#: includes/Modules/SmtpEmail/Module.php:185
 msgid "From e-mail"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:576
-#: includes/Modules/SmtpEmail/Module.php:193
+#: includes/Modules/SmtpEmail/Module.php:192
 msgid "Force From e-mail"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:577
-#: includes/Modules/SmtpEmail/Module.php:200
+#: includes/Modules/SmtpEmail/Module.php:199
 msgid "From name"
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:578
-#: includes/Modules/SmtpEmail/Module.php:206
+#: includes/Modules/SmtpEmail/Module.php:205
 msgid "Force From name"
 msgstr ""
 
@@ -5094,7 +5094,7 @@ msgid "The fallback connection is a second \"%s\" account. The module keeps one 
 msgstr ""
 
 #: includes/Core/Migration/Sources/SmtpSource.php:608
-#: includes/Modules/SmtpEmail/Module.php:178
+#: includes/Modules/SmtpEmail/Module.php:177
 msgid "Fallback connection"
 msgstr ""
 
@@ -5671,7 +5671,7 @@ msgid "This run is already turned on."
 msgstr ""
 
 #: includes/Core/Migration/Switcher.php:291
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "The migration had errors. Undo it and run it again before switching."
 msgstr ""
 
@@ -5684,12 +5684,12 @@ msgid "There is nothing to switch."
 msgstr ""
 
 #: includes/Core/Migration/Switcher.php:312
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Run the safe preview and its tests first."
 msgstr ""
 
 #: includes/Core/Migration/Switcher.php:318
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "The tests of the safe preview are incomplete or older than a day. Run them again."
 msgstr ""
 
@@ -5702,12 +5702,12 @@ msgid "The safe preview is not available here. Switch without it only if you con
 msgstr ""
 
 #: includes/Core/Migration/Switcher.php:336
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Something the old plugin provided has no counterpart and stops working after the switch (see the migration plan). Confirm that you want to switch anyway."
 msgstr ""
 
 #: includes/Core/Migration/Switcher.php:342
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Save the new login address and tick the box to confirm it."
 msgstr ""
 
@@ -5831,7 +5831,7 @@ msgstr ""
 #: build/4530.039811ae978ad2aa3952.js:6
 #: build/6234.d9ec9a0acbf58c95a8d6.js:1
 #: build/8542.20452f5389abe3597938.js:10
-#: build/index.85a135a811ec7f542548.js:16
+#: build/index.ee563f8d3dec0baffa72.js:16
 msgid "Off"
 msgstr ""
 
@@ -5957,7 +5957,7 @@ msgstr ""
 #: includes/Modules/Redirects/Offers.php:172
 #: build/1010.908be3453e00d0ff3437.js:6
 #: build/4457.c82570438192cc8e8e38.js:1
-#: build/index.85a135a811ec7f542548.js:10
+#: build/index.ee563f8d3dec0baffa72.js:10
 msgid "Dismiss"
 msgstr ""
 
@@ -6306,7 +6306,7 @@ msgid "Unknown module."
 msgstr ""
 
 #: includes/Core/Transfer/Envelope.php:143
-#: build/index.85a135a811ec7f542548.js:39
+#: build/index.ee563f8d3dec0baffa72.js:39
 msgid "The file is larger than 2 MB, so it is not a settings export of UX1 Studio."
 msgstr ""
 
@@ -6369,7 +6369,7 @@ msgid "The checksum of the file does not match its content. The file was probabl
 msgstr ""
 
 #: includes/Core/Transfer/Exporter.php:146
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 msgid "Choose at least one module."
 msgstr ""
 
@@ -6388,7 +6388,7 @@ msgid "The passphrase is too long."
 msgstr ""
 
 #: includes/Core/Transfer/Exporter.php:167
-#: build/index.85a135a811ec7f542548.js:15
+#: build/index.ee563f8d3dec0baffa72.js:15
 msgid "The two passphrases are not the same."
 msgstr ""
 
@@ -6619,7 +6619,7 @@ msgstr ""
 #: includes/Core/Transfer/Planner.php:359
 #: includes/Core/Transfer/Planner.php:362
 #: build/7953.998190ed07b9755c1dbd.js:1
-#: build/index.85a135a811ec7f542548.js:44
+#: build/index.ee563f8d3dec0baffa72.js:44
 msgid "(empty)"
 msgstr ""
 
@@ -6850,8 +6850,8 @@ msgid "UX1 Studio (core)"
 msgstr ""
 
 #: includes/Modules/ActivityLog/Labels.php:39
-#: build/index.85a135a811ec7f542548.js:50
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:50
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "MCP server"
 msgstr ""
 
@@ -6884,7 +6884,7 @@ msgstr ""
 #: build/6099.eef177f864b909d13ae1.js:4
 #: build/6099.eef177f864b909d13ae1.js:11
 #: build/8012.82674f6aa16e4d68acbe.js:1
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 msgid "Page"
 msgstr ""
 
@@ -6926,7 +6926,7 @@ msgid "Module"
 msgstr ""
 
 #: includes/Modules/ActivityLog/Labels.php:71
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Migration"
 msgstr ""
 
@@ -7032,7 +7032,7 @@ msgstr ""
 #: build/9367.920ebb2b8abdd725c706.js:2
 #: build/9718.d024aa6dce9dbb04a532.js:2
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 #: build/seo-editor.0b288cf23679002036c7.js:1
 msgid "Saved"
 msgstr ""
@@ -7082,7 +7082,7 @@ msgstr ""
 
 #: includes/Modules/ActivityLog/Labels.php:147
 #: build/5563.d094bcbc26393e49de29.js:1
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Exported"
 msgstr ""
 
@@ -7128,7 +7128,7 @@ msgid "Migration started"
 msgstr ""
 
 #: includes/Modules/ActivityLog/Labels.php:157
-#: build/index.85a135a811ec7f542548.js:89
+#: build/index.ee563f8d3dec0baffa72.js:89
 msgid "Migration finished"
 msgstr ""
 
@@ -7242,7 +7242,7 @@ msgstr ""
 #: includes/Modules/MediaReplace/RestController.php:151
 #: build/3744.427608b6ca6dd02475e6.js:3
 #: build/6259.a51ebb510afc607fb807.js:1
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 msgid "unknown"
 msgstr ""
 
@@ -7261,11 +7261,11 @@ msgstr ""
 #: build/1475.11e2ad98aa70dc534723.js:1
 #: build/2244.ea4607c162f1594cd548.js:1
 #: build/2363.1da29de458dc8d41df04.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3744.427608b6ca6dd02475e6.js:1
 #: build/6050.576fcb19ebc16a753352.js:1
 #: build/9718.d024aa6dce9dbb04a532.js:2
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Yes"
 msgstr ""
 
@@ -7283,7 +7283,7 @@ msgstr ""
 #: build/2363.1da29de458dc8d41df04.js:1
 #: build/6050.576fcb19ebc16a753352.js:1
 #: build/9718.d024aa6dce9dbb04a532.js:2
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "No"
 msgstr ""
 
@@ -8861,7 +8861,7 @@ msgstr ""
 #: includes/Modules/AiAssistant/AssistantConfig.php:293
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Frequently asked questions"
@@ -8904,7 +8904,7 @@ msgstr ""
 #: build/2149.1c7ab4fd9a194535cbf0.js:1
 #: build/4530.039811ae978ad2aa3952.js:10
 #: build/9718.d024aa6dce9dbb04a532.js:2
-#: build/index.85a135a811ec7f542548.js:13
+#: build/index.ee563f8d3dec0baffa72.js:13
 msgid "Show"
 msgstr ""
 
@@ -8944,9 +8944,9 @@ msgstr ""
 #: build/8031.3942135eeb84dc6ad0f4.js:1
 #: build/8542.20452f5389abe3597938.js:10
 #: build/9093.b1601b539522fac0e383.js:1
-#: build/index.85a135a811ec7f542548.js:29
-#: build/index.85a135a811ec7f542548.js:49
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:29
+#: build/index.ee563f8d3dec0baffa72.js:49
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Cancel"
 msgstr ""
 
@@ -9005,7 +9005,7 @@ msgstr ""
 #: includes/Modules/AiPanel/legacy/Panel.php:105
 #: includes/Modules/AiPanel/legacy/Runtime.php:1066
 #: includes/Modules/CleanProfiles/Module.php:58
-#: includes/Seo/Config.php:319
+#: includes/Seo/Config.php:325
 #: includes/Seo/Schema/Registry.php:132
 #: includes/Seo/Schema/Registry.php:464
 #: build/1230.98d8d2a19dcdb53ff324.js:1
@@ -9024,8 +9024,8 @@ msgstr ""
 #: build/8587.d669fc778e6d311e702f.js:1
 #: build/9093.b1601b539522fac0e383.js:1
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:47
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:47
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "Name"
 msgstr ""
 
@@ -9067,7 +9067,7 @@ msgstr ""
 #: includes/Modules/Forms/Templates.php:471
 #: includes/Modules/Forms/Templates.php:534
 #: includes/Modules/ServiceRequests/Module.php:879
-#: includes/Seo/Config.php:326
+#: includes/Seo/Config.php:332
 #: includes/Seo/Schema/Registry.php:496
 #: includes/Seo/Schema/Registry.php:679
 #: build/1230.98d8d2a19dcdb53ff324.js:1
@@ -9133,7 +9133,7 @@ msgstr ""
 #: build/3081.c16597fe0749f2ad5988.js:3
 #: build/3744.427608b6ca6dd02475e6.js:3
 #: build/8542.20452f5389abe3597938.js:23
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Note"
 msgid_plural "Notes"
 msgstr[0] ""
@@ -9984,8 +9984,8 @@ msgid "AI tools"
 msgstr ""
 
 #: includes/Modules/AiAssistant/ContentToolbarEditor.php:75
-#: build/index.85a135a811ec7f542548.js:78
-#: build/index.85a135a811ec7f542548.js:87
+#: build/index.ee563f8d3dec0baffa72.js:78
+#: build/index.ee563f8d3dec0baffa72.js:87
 msgid "Working…"
 msgstr ""
 
@@ -10539,7 +10539,7 @@ msgstr ""
 #: includes/Modules/SecurityOptimization/PhpVersionNotice.php:312
 #: includes/Modules/SecurityOptimization/PhpVersionNotice.php:328
 #: includes/Modules/SecurityOptimization/TwoFactor.php:856
-#: includes/Modules/SmtpEmail/Module.php:1433
+#: includes/Modules/SmtpEmail/Module.php:1426
 #: includes/Seo/Ai/Abilities.php:49
 msgid "You are not allowed to do this."
 msgstr ""
@@ -11346,8 +11346,8 @@ msgstr ""
 #: includes/Modules/AiAssistant/Module.php:648
 #: includes/Modules/AiAssistant/Module.php:967
 #: includes/Modules/DashboardWidgets/Module.php:557
-#: includes/Modules/SmtpEmail/Module.php:256
-#: includes/Modules/SmtpEmail/Module.php:303
+#: includes/Modules/SmtpEmail/Module.php:255
+#: includes/Modules/SmtpEmail/Module.php:302
 #: includes/Modules/StockPhotos/Module.php:177
 msgid "Stored encrypted. Leave blank to keep the current key."
 msgstr ""
@@ -11681,14 +11681,14 @@ msgstr ""
 
 #: includes/Modules/AiAssistant/Module.php:948
 #: includes/Modules/MenuIcons/Module.php:89
-#: includes/Modules/SmtpEmail/Module.php:180
-#: includes/Modules/SmtpEmail/Module.php:232
+#: includes/Modules/SmtpEmail/Module.php:179
+#: includes/Modules/SmtpEmail/Module.php:231
 #: includes/Modules/UserSwitching/Module.php:849
 #: build/1475.11e2ad98aa70dc534723.js:1
 #: build/1634.c2b1df65666f6ed4503a.js:3
 #: build/2083.1c4f48c24f96cacf839d.js:1
 #: build/2363.1da29de458dc8d41df04.js:10
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3744.427608b6ca6dd02475e6.js:1
 #: build/5707.d5086800b594a54d54de.js:1
 #: build/8233.7c75003df43c57c9a2fc.js:1
@@ -12053,7 +12053,7 @@ msgstr ""
 #: includes/Seo/Schema/Registry.php:283
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Recipe"
@@ -12192,7 +12192,7 @@ msgstr ""
 #: build/6099.eef177f864b909d13ae1.js:4
 #: build/9718.d024aa6dce9dbb04a532.js:2
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Copy"
 msgstr ""
 
@@ -12588,7 +12588,7 @@ msgid "Terms of these taxonomies are listed in llms.txt and the AI sitemap."
 msgstr ""
 
 #: includes/Modules/AiMarkdown/Module.php:216
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Site name"
 msgstr ""
 
@@ -12826,7 +12826,7 @@ msgstr ""
 #: includes/Seo/Schema/Registry.php:168
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "In stock"
@@ -12836,7 +12836,7 @@ msgstr ""
 #: includes/Seo/Schema/Registry.php:169
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Out of stock"
@@ -12845,13 +12845,13 @@ msgstr ""
 #: includes/Modules/AiMarkdown/Module.php:730
 #: includes/Modules/ExportUsers/Module.php:359
 #: includes/Modules/ServiceRequests/Module.php:885
-#: includes/Seo/Config.php:243
+#: includes/Seo/Config.php:248
 #: includes/Seo/Schema/Registry.php:136
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/6099.eef177f864b909d13ae1.js:4
 #: build/8012.82674f6aa16e4d68acbe.js:1
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:53
+#: build/index.ee563f8d3dec0baffa72.js:53
 #: build/seo-blocks.df518258297d52dfe807.js:1
 msgid "Description"
 msgstr ""
@@ -12970,7 +12970,7 @@ msgstr ""
 #: build/7953.998190ed07b9755c1dbd.js:1
 #: build/8012.82674f6aa16e4d68acbe.js:1
 #: build/9718.d024aa6dce9dbb04a532.js:2
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "Actions"
 msgstr ""
 
@@ -13156,8 +13156,8 @@ msgstr ""
 #: build/1010.908be3453e00d0ff3437.js:6
 #: build/2244.ea4607c162f1594cd548.js:1
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:47
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:47
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Copied"
 msgstr ""
 
@@ -13313,7 +13313,7 @@ msgstr ""
 #: build/7309.11810a5bbbc276fc5baa.js:1
 #: build/8542.20452f5389abe3597938.js:17
 #: build/8542.20452f5389abe3597938.js:20
-#: build/index.85a135a811ec7f542548.js:13
+#: build/index.ee563f8d3dec0baffa72.js:13
 msgid "All"
 msgstr ""
 
@@ -13406,7 +13406,7 @@ msgstr ""
 #: build/2244.ea4607c162f1594cd548.js:1
 #: build/8031.3942135eeb84dc6ad0f4.js:1
 #: build/8542.20452f5389abe3597938.js:20
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "File"
 msgstr ""
 
@@ -13602,7 +13602,7 @@ msgstr ""
 #: includes/Modules/AiPanel/legacy/Runtime.php:1089
 #: includes/Modules/Forms/PublicRenderer.php:556
 #: build/8012.82674f6aa16e4d68acbe.js:1
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Clear"
 msgstr ""
 
@@ -14387,7 +14387,7 @@ msgstr ""
 #: includes/Modules/BotThrottle/Signatures.php:28
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Search engines"
@@ -14524,7 +14524,7 @@ msgstr ""
 #: includes/Modules/CleanProfiles/Module.php:41
 #: build/3637.6818ca76b23fb35d4d13.js:1
 #: build/8542.20452f5389abe3597938.js:22
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Role"
 msgstr ""
 
@@ -15455,15 +15455,15 @@ msgid "Name of the controller (company or person)"
 msgstr ""
 
 #: includes/Modules/Consent/LegalProfile.php:256
-#: includes/Seo/Config.php:330
-#: includes/Seo/Sitemap/SitemapPart.php:137
+#: includes/Seo/Config.php:336
+#: includes/Seo/Sitemap/SitemapPart.php:143
 #: build/174.352fb56591595f91512f.js:1
 #: build/1230.98d8d2a19dcdb53ff324.js:1
 #: build/2326.24c797d5f2db0c3526c0.js:1
 #: build/3744.427608b6ca6dd02475e6.js:1
 #: build/4034.6b38f57efc5ad3525543.js:1
 #: build/7953.998190ed07b9755c1dbd.js:1
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Address"
 msgstr ""
 
@@ -15533,7 +15533,7 @@ msgstr ""
 
 #: includes/Modules/Consent/Module.php:438
 #: includes/Modules/Consent/Records.php:366
-#: includes/Seo/Config.php:220
+#: includes/Seo/Config.php:225
 #: build/1954.b1df0afb964af096c910.js:1
 #: build/1954.b1df0afb964af096c910.js:2
 #: build/1954.b1df0afb964af096c910.js:10
@@ -15647,7 +15647,7 @@ msgid "Provider"
 msgstr ""
 
 #: includes/Modules/Consent/Module.php:487
-#: includes/Seo/Config.php:338
+#: includes/Seo/Config.php:344
 #: includes/Seo/Schema/Registry.php:185
 #: build/3194.0dec6140ba6c2586a750.js:1
 #: build/9780.7aec98e2cba1548b5845.js:1
@@ -16366,9 +16366,9 @@ msgstr ""
 #: build/6099.eef177f864b909d13ae1.js:9
 #: build/8542.20452f5389abe3597938.js:23
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:14
-#: build/index.85a135a811ec7f542548.js:50
-#: build/index.85a135a811ec7f542548.js:52
+#: build/index.ee563f8d3dec0baffa72.js:14
+#: build/index.ee563f8d3dec0baffa72.js:50
+#: build/index.ee563f8d3dec0baffa72.js:52
 msgid "Disabled"
 msgstr ""
 
@@ -16944,7 +16944,7 @@ msgstr ""
 #: includes/Modules/DashboardWidgets/ExtraWidgets.php:65
 #: includes/Modules/DashboardWidgets/WidgetCatalog.php:70
 #: build/4530.039811ae978ad2aa3952.js:10
-#: build/index.85a135a811ec7f542548.js:50
+#: build/index.ee563f8d3dec0baffa72.js:50
 msgid "Notes"
 msgstr ""
 
@@ -17056,8 +17056,8 @@ msgstr ""
 #: build/3081.c16597fe0749f2ad5988.js:3
 #: build/6234.d9ec9a0acbf58c95a8d6.js:1
 #: build/8542.20452f5389abe3597938.js:10
-#: build/index.85a135a811ec7f542548.js:1
-#: build/index.85a135a811ec7f542548.js:89
+#: build/index.ee563f8d3dec0baffa72.js:1
+#: build/index.ee563f8d3dec0baffa72.js:89
 #: build/seo-blocks.df518258297d52dfe807.js:1
 #: build/seo-editor.0b288cf23679002036c7.js:1
 msgid "Saving…"
@@ -17259,9 +17259,9 @@ msgstr ""
 #: build/6099.eef177f864b909d13ae1.js:9
 #: build/8213.a9527a5e1be89f28da1a.js:1
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:14
-#: build/index.85a135a811ec7f542548.js:50
-#: build/index.85a135a811ec7f542548.js:52
+#: build/index.ee563f8d3dec0baffa72.js:14
+#: build/index.ee563f8d3dec0baffa72.js:50
+#: build/index.ee563f8d3dec0baffa72.js:52
 msgid "Enabled"
 msgstr ""
 
@@ -17362,15 +17362,15 @@ msgstr ""
 #: build/9718.d024aa6dce9dbb04a532.js:2
 #: build/9740.086da9854261a5b3b38d.js:1
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:11
-#: build/index.85a135a811ec7f542548.js:47
-#: build/index.85a135a811ec7f542548.js:50
-#: build/index.85a135a811ec7f542548.js:51
-#: build/index.85a135a811ec7f542548.js:52
-#: build/index.85a135a811ec7f542548.js:62
-#: build/index.85a135a811ec7f542548.js:77
-#: build/index.85a135a811ec7f542548.js:84
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:11
+#: build/index.ee563f8d3dec0baffa72.js:47
+#: build/index.ee563f8d3dec0baffa72.js:50
+#: build/index.ee563f8d3dec0baffa72.js:51
+#: build/index.ee563f8d3dec0baffa72.js:52
+#: build/index.ee563f8d3dec0baffa72.js:62
+#: build/index.ee563f8d3dec0baffa72.js:77
+#: build/index.ee563f8d3dec0baffa72.js:84
+#: build/index.ee563f8d3dec0baffa72.js:92
 #: build/seo-editor.0b288cf23679002036c7.js:1
 msgid "Loading…"
 msgstr ""
@@ -17412,8 +17412,8 @@ msgstr ""
 #: includes/Modules/DashboardWidgets/RoleWidgets.php:169
 #: includes/Modules/DashboardWidgets/WidgetCatalog.php:98
 #: includes/Modules/DashboardWidgets/WidgetSnapshot.php:90
-#: build/index.85a135a811ec7f542548.js:81
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:81
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Welcome"
 msgstr ""
 
@@ -18477,8 +18477,8 @@ msgstr ""
 #: build/7309.11810a5bbbc276fc5baa.js:1
 #: build/7953.998190ed07b9755c1dbd.js:1
 #: build/8012.82674f6aa16e4d68acbe.js:1
-#: build/index.85a135a811ec7f542548.js:1
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:1
+#: build/index.ee563f8d3dec0baffa72.js:2
 #: includes/Modules/DownloadFiles/assets/js/download-files-admin.js:49
 #: includes/Modules/PostGallery/assets/js/post-gallery-admin.js:48
 msgid "Remove"
@@ -19708,7 +19708,7 @@ msgstr ""
 #: build/1010.908be3453e00d0ff3437.js:6
 #: build/5563.d094bcbc26393e49de29.js:1
 #: build/7446.d3c2d777851f17b5f0b9.js:1
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Export"
 msgstr ""
 
@@ -19786,7 +19786,7 @@ msgstr ""
 #: build/8587.d669fc778e6d311e702f.js:1
 #: build/9367.920ebb2b8abdd725c706.js:2
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:13
+#: build/index.ee563f8d3dec0baffa72.js:13
 msgid "Status"
 msgstr ""
 
@@ -20112,7 +20112,7 @@ msgstr ""
 #: includes/Modules/FileManager/Module.php:332
 #: build/1246.d42fbf79c079a19f0652.js:1
 #: build/6234.d9ec9a0acbf58c95a8d6.js:1
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 #: build/seo-blocks.df518258297d52dfe807.js:1
 msgid "Settings saved."
 msgstr ""
@@ -20508,14 +20508,14 @@ msgstr ""
 #: includes/Modules/Forms/Csv.php:92
 #: build/1954.b1df0afb964af096c910.js:8
 #: build/1954.b1df0afb964af096c910.js:11
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "yes"
 msgstr ""
 
 #: includes/Modules/Forms/Csv.php:92
 #: build/1954.b1df0afb964af096c910.js:8
 #: build/1954.b1df0afb964af096c910.js:11
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "no"
 msgstr ""
 
@@ -20756,13 +20756,13 @@ msgstr ""
 #: includes/Modules/Forms/PublicRenderer.php:209
 #: build/156.8374afe7204ab2df260a.js:1
 #: build/1634.c2b1df65666f6ed4503a.js:1
-#: build/index.85a135a811ec7f542548.js:62
-#: build/index.85a135a811ec7f542548.js:65
-#: build/index.85a135a811ec7f542548.js:77
-#: build/index.85a135a811ec7f542548.js:82
-#: build/index.85a135a811ec7f542548.js:83
-#: build/index.85a135a811ec7f542548.js:85
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:62
+#: build/index.ee563f8d3dec0baffa72.js:65
+#: build/index.ee563f8d3dec0baffa72.js:77
+#: build/index.ee563f8d3dec0baffa72.js:82
+#: build/index.ee563f8d3dec0baffa72.js:83
+#: build/index.ee563f8d3dec0baffa72.js:85
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "Back"
 msgstr ""
 
@@ -20835,7 +20835,7 @@ msgid "Step %d"
 msgstr ""
 
 #: includes/Modules/Forms/PublicRenderer.php:452
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 msgid "Choose…"
 msgstr ""
 
@@ -21323,7 +21323,7 @@ msgstr ""
 
 #: includes/Modules/Forms/Templates.php:472
 #: includes/Modules/Forms/Templates.php:548
-#: includes/Seo/Config.php:335
+#: includes/Seo/Config.php:341
 #: includes/Seo/Schema/Registry.php:182
 #: build/9780.7aec98e2cba1548b5845.js:1
 msgid "City"
@@ -21348,8 +21348,8 @@ msgid "Development"
 msgstr ""
 
 #: includes/Modules/Forms/Templates.php:480
-#: build/index.85a135a811ec7f542548.js:11
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:11
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "Administration"
 msgstr ""
 
@@ -22918,7 +22918,7 @@ msgid "Instagram app secret"
 msgstr ""
 
 #: includes/Modules/InstagramFeed/Module.php:144
-#: includes/Modules/SmtpEmail/Module.php:273
+#: includes/Modules/SmtpEmail/Module.php:272
 msgid "Stored encrypted. Leave blank to keep the current secret."
 msgstr ""
 
@@ -23067,7 +23067,7 @@ msgid " opens in a new tab"
 msgstr ""
 
 #: includes/Modules/LinkManager/Module.php:526
-#: includes/Seo/Config.php:215
+#: includes/Seo/Config.php:220
 #: build/3502.cdfe0176f3471a9c5310.js:1
 #: build/4708.00ae5dfdd58437d5ea34.js:1
 msgid "Links"
@@ -23467,7 +23467,7 @@ msgid "seconds"
 msgstr ""
 
 #: includes/Modules/MaintenanceMode/Module.php:285
-#: includes/Seo/Config.php:323
+#: includes/Seo/Config.php:329
 #: includes/Seo/Social/SharingSettings.php:65
 #: build/2363.1da29de458dc8d41df04.js:8
 msgid "Logo"
@@ -23511,7 +23511,7 @@ msgstr ""
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/6099.eef177f864b909d13ae1.js:5
 #: build/7953.998190ed07b9755c1dbd.js:1
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Preview"
 msgstr ""
 
@@ -23963,7 +23963,7 @@ msgstr ""
 #: build/6099.eef177f864b909d13ae1.js:1
 #: build/8031.3942135eeb84dc6ad0f4.js:1
 #: build/8542.20452f5389abe3597938.js:23
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Active"
 msgstr ""
 
@@ -24013,7 +24013,7 @@ msgid "Filter"
 msgstr ""
 
 #: includes/Modules/NoticeBoard/Module.php:1400
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Reset"
 msgstr ""
 
@@ -24741,7 +24741,7 @@ msgstr ""
 
 #: includes/Modules/PostGallery/Module.php:470
 #: includes/Modules/PostGallery/Module.php:487
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/5707.d5086800b594a54d54de.js:1
 msgid "Large"
 msgstr ""
@@ -25530,7 +25530,7 @@ msgstr ""
 #: build/2363.1da29de458dc8d41df04.js:7
 #: build/4708.00ae5dfdd58437d5ea34.js:1
 #: build/7309.11810a5bbbc276fc5baa.js:2
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Advanced"
 msgstr ""
 
@@ -26167,9 +26167,9 @@ msgstr ""
 
 #: includes/Modules/SecurityOptimization/CaptchaGate.php:256
 #: includes/Modules/SecurityOptimization/TwoFactor.php:669
-#: build/index.85a135a811ec7f542548.js:62
-#: build/index.85a135a811ec7f542548.js:73
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:62
+#: build/index.ee563f8d3dec0baffa72.js:73
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "Continue"
 msgstr ""
 
@@ -26194,7 +26194,7 @@ msgstr ""
 
 #: includes/Modules/SecurityOptimization/CaptchaKeysAutoProvision.php:173
 #: build/5641.c3375735cf6396a455d7.js:4
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "Try again"
 msgstr ""
 
@@ -26509,7 +26509,7 @@ msgstr ""
 
 #: includes/Modules/SecurityOptimization/DashboardWidget.php:69
 #: build/1475.11e2ad98aa70dc534723.js:1
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "Expires"
 msgstr ""
 
@@ -27263,7 +27263,7 @@ msgid "The custom login address set in UX1 Studio is in force. The usual wp-logi
 msgstr ""
 
 #: includes/Modules/SecurityOptimization/LoginUrlNotice.php:234
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Copy the address"
 msgstr ""
 
@@ -27791,7 +27791,7 @@ msgstr ""
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2363.1da29de458dc8d41df04.js:8
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Light"
@@ -27801,7 +27801,7 @@ msgstr ""
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2363.1da29de458dc8d41df04.js:8
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Dark"
@@ -28215,7 +28215,7 @@ msgstr ""
 #: includes/Modules/SecurityOptimization/PhpVersionNotice.php:260
 #: includes/Modules/SecurityOptimization/PhpVersionNotice.php:294
 #: build/8542.20452f5389abe3597938.js:22
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Security advisory on php.net"
 msgstr ""
 
@@ -28276,12 +28276,12 @@ msgid "Warning"
 msgstr ""
 
 #: includes/Modules/SecurityOptimization/PhpVersionNotice.php:291
-#: build/index.85a135a811ec7f542548.js:71
+#: build/index.ee563f8d3dec0baffa72.js:71
 msgid "Critical: the PHP version of this website is not safe."
 msgstr ""
 
 #: includes/Modules/SecurityOptimization/PhpVersionNotice.php:291
-#: build/index.85a135a811ec7f542548.js:71
+#: build/index.ee563f8d3dec0baffa72.js:71
 msgid "The PHP version of this website will soon lose security support."
 msgstr ""
 
@@ -28521,10 +28521,10 @@ msgstr ""
 #: build/1634.c2b1df65666f6ed4503a.js:5
 #: build/6099.eef177f864b909d13ae1.js:11
 #: build/8012.82674f6aa16e4d68acbe.js:1
-#: build/index.85a135a811ec7f542548.js:47
-#: build/index.85a135a811ec7f542548.js:78
-#: build/index.85a135a811ec7f542548.js:81
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:47
+#: build/index.ee563f8d3dec0baffa72.js:78
+#: build/index.ee563f8d3dec0baffa72.js:81
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Done"
 msgstr ""
 
@@ -28855,7 +28855,7 @@ msgstr ""
 
 #: includes/Modules/ServiceRequests/DashboardWidget.php:90
 #: build/2149.1c7ab4fd9a194535cbf0.js:1
-#: build/index.85a135a811ec7f542548.js:45
+#: build/index.ee563f8d3dec0baffa72.js:45
 msgid "new"
 msgstr ""
 
@@ -28864,7 +28864,7 @@ msgid "in progress"
 msgstr ""
 
 #: includes/Modules/ServiceRequests/DashboardWidget.php:92
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "done"
 msgstr ""
 
@@ -28975,7 +28975,7 @@ msgstr ""
 
 #: includes/Modules/ServiceRequests/Sync.php:525
 #: build/3194.0dec6140ba6c2586a750.js:1
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "Language"
 msgstr ""
 
@@ -29300,231 +29300,231 @@ msgstr ""
 msgid "With 0 nothing is ever deleted, so the log grows and keeps personal data forever. Deleted entries cannot be restored."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:171
+#: includes/Modules/SmtpEmail/Module.php:170
 msgid "How outgoing mail is sent. Set up the chosen service in its own tab."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:179
+#: includes/Modules/SmtpEmail/Module.php:178
 msgid "Used when sending with the mailer above fails or is not set up. Both attempts are written to the log. Set it up in its own tab; choose a different service than the primary one."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:187
+#: includes/Modules/SmtpEmail/Module.php:186
 msgid "Sender address used for outgoing mail. Leave blank to keep WordPress defaults."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:194
+#: includes/Modules/SmtpEmail/Module.php:193
 msgid "Override the From address on every outgoing message, even if a plugin sets its own."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:207
+#: includes/Modules/SmtpEmail/Module.php:206
 msgid "Override the From name on every outgoing message."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:230
+#: includes/Modules/SmtpEmail/Module.php:229
 msgid "TLS"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:231
+#: includes/Modules/SmtpEmail/Module.php:230
 msgid "SSL"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:246
+#: includes/Modules/SmtpEmail/Module.php:245
 msgid "Stored encrypted. Leave blank to keep the current password."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:266
+#: includes/Modules/SmtpEmail/Module.php:265
 msgid "From your Google Cloud OAuth client. Add the redirect URI shown below to that client."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:283
+#: includes/Modules/SmtpEmail/Module.php:282
 msgid "A key with the \"Mail Send\" permission. Stored encrypted. Leave blank to keep the current key. The From address must be a verified sender in SendGrid."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:291
+#: includes/Modules/SmtpEmail/Module.php:290
 msgid "Global (api.sendgrid.com)"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:292
+#: includes/Modules/SmtpEmail/Module.php:291
 msgid "EU (api.eu.sendgrid.com)"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:310
+#: includes/Modules/SmtpEmail/Module.php:309
 msgid "The domain as set up in Mailgun, for example mg.example.com."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:318
+#: includes/Modules/SmtpEmail/Module.php:317
 msgid "US (api.mailgun.net)"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:319
+#: includes/Modules/SmtpEmail/Module.php:318
 msgid "EU (api.eu.mailgun.net)"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:330
+#: includes/Modules/SmtpEmail/Module.php:329
 msgid "Stored encrypted. Leave blank to keep the current token. The From address must be a confirmed sender signature or belong to a verified domain."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:337
+#: includes/Modules/SmtpEmail/Module.php:336
 msgid "Leave blank for the default transactional stream (outbound)."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:347
+#: includes/Modules/SmtpEmail/Module.php:346
 msgid "The IAM user needs the ses:SendEmail permission. Stored encrypted. Leave blank to keep the current key."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:354
+#: includes/Modules/SmtpEmail/Module.php:353
 msgid "Stored encrypted. Leave blank to keep the current key. The From address or its domain must be a verified identity in the chosen region."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:370
+#: includes/Modules/SmtpEmail/Module.php:369
 msgid "Turn on e-mail logs"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:371
+#: includes/Modules/SmtpEmail/Module.php:370
 msgid "Record every e-mail sent from the site in the delivery log (for debugging and overview)."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:377
+#: includes/Modules/SmtpEmail/Module.php:376
 msgid "Delivery log retention (days)"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:378
+#: includes/Modules/SmtpEmail/Module.php:377
 msgid "Log entries older than this are deleted daily. 0 = keep forever."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:385
-#: includes/Modules/SmtpEmail/Module.php:415
+#: includes/Modules/SmtpEmail/Module.php:384
+#: includes/Modules/SmtpEmail/Module.php:414
 #: build/831.8701a7204feab961c95b.js:1
 msgid "SMTP"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:386
+#: includes/Modules/SmtpEmail/Module.php:385
 msgid "Brevo"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:387
+#: includes/Modules/SmtpEmail/Module.php:386
 msgid "Gmail"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:388
+#: includes/Modules/SmtpEmail/Module.php:387
 msgid "SendGrid"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:389
+#: includes/Modules/SmtpEmail/Module.php:388
 msgid "Mailgun"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:390
+#: includes/Modules/SmtpEmail/Module.php:389
 msgid "Postmark"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:391
+#: includes/Modules/SmtpEmail/Module.php:390
 msgid "Amazon SES"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:416
+#: includes/Modules/SmtpEmail/Module.php:415
 #: build/831.8701a7204feab961c95b.js:1
 msgid "Brevo API"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:417
+#: includes/Modules/SmtpEmail/Module.php:416
 #: build/831.8701a7204feab961c95b.js:1
 msgid "Gmail API (OAuth)"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:418
+#: includes/Modules/SmtpEmail/Module.php:417
 #: build/831.8701a7204feab961c95b.js:1
 msgid "SendGrid API"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:419
+#: includes/Modules/SmtpEmail/Module.php:418
 #: build/831.8701a7204feab961c95b.js:1
 msgid "Mailgun API"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:420
+#: includes/Modules/SmtpEmail/Module.php:419
 #: build/831.8701a7204feab961c95b.js:1
 msgid "Postmark API"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:421
+#: includes/Modules/SmtpEmail/Module.php:420
 #: build/831.8701a7204feab961c95b.js:1
 msgid "Amazon SES API"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:754
+#: includes/Modules/SmtpEmail/Module.php:753
 msgid "This connection is not set up."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:825
+#: includes/Modules/SmtpEmail/Module.php:824
 msgid "The SMTP server did not accept the message."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:841
-#: includes/Modules/SmtpEmail/Module.php:875
+#: includes/Modules/SmtpEmail/Module.php:840
+#: includes/Modules/SmtpEmail/Module.php:874
 msgid "No valid recipient."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:932
+#: includes/Modules/SmtpEmail/Module.php:931
 msgid "Gmail API: no connected account or token refresh failed."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:1141
+#: includes/Modules/SmtpEmail/Module.php:1134
 msgid "Access token refresh failed (refresh token may have been revoked)."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:1193
+#: includes/Modules/SmtpEmail/Module.php:1186
 msgid "Enter and save the Gmail client ID and secret first."
 msgstr ""
 
 #. translators: %s: Google error code
-#: includes/Modules/SmtpEmail/Module.php:1214
+#: includes/Modules/SmtpEmail/Module.php:1207
 #, php-format
 msgid "Google returned an error: %s"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:1221
+#: includes/Modules/SmtpEmail/Module.php:1214
 msgid "Invalid or expired OAuth state. Try connecting again."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:1232
+#: includes/Modules/SmtpEmail/Module.php:1225
 msgid "Code-for-token exchange failed. Check the client secret and redirect URI in Google Cloud."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:1238
+#: includes/Modules/SmtpEmail/Module.php:1231
 msgid "Google did not send a refresh token. Revoke this app at myaccount.google.com/permissions and connect again."
 msgstr ""
 
 #. translators: %s: Google account email
-#: includes/Modules/SmtpEmail/Module.php:1271
+#: includes/Modules/SmtpEmail/Module.php:1264
 #, php-format
 msgid "Account %s connected."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:1286
+#: includes/Modules/SmtpEmail/Module.php:1279
 msgid "Account disconnected."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:1506
+#: includes/Modules/SmtpEmail/Module.php:1499
 #: build/831.8701a7204feab961c95b.js:1
 msgid "Enter the API key and save the settings first."
 msgstr ""
 
 #. translators: %s: site name
-#: includes/Modules/SmtpEmail/Module.php:1553
+#: includes/Modules/SmtpEmail/Module.php:1546
 #, php-format
 msgid "[%s] SMTP test e-mail"
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:1556
+#: includes/Modules/SmtpEmail/Module.php:1549
 msgid "This is a test e-mail sent from the UX1 Studio SMTP E-mail module."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:1565
+#: includes/Modules/SmtpEmail/Module.php:1558
 msgid "Unknown mailer."
 msgstr ""
 
-#: includes/Modules/SmtpEmail/Module.php:1600
+#: includes/Modules/SmtpEmail/Module.php:1593
 msgid "No previous message to resend."
 msgstr ""
 
@@ -29780,7 +29780,7 @@ msgstr ""
 #: includes/Modules/ThirdPartyLogin/Module.php:462
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Facebook"
@@ -29795,7 +29795,7 @@ msgstr ""
 #: includes/Modules/ThirdPartyLogin/Module.php:464
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Seznam"
@@ -29943,7 +29943,7 @@ msgstr ""
 
 #: includes/Modules/ThirdPartyLogin/Profile.php:90
 #: build/7907.5b64f3b410b6edc785a1.js:1
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "Connect"
 msgstr ""
 
@@ -30636,14 +30636,14 @@ msgstr ""
 msgid "The AI answer did not have the expected format. Try again."
 msgstr ""
 
-#: includes/Seo/Bootstrap.php:38
+#: includes/Seo/Bootstrap.php:39
 msgid "SEO needs the PHP extension mbstring, which this server does not have. Ask your hosting provider to switch it on."
 msgstr ""
 
 #: includes/Seo/Breadcrumbs/BreadcrumbsPart.php:35
 #: includes/Seo/Breadcrumbs/ElementorWidget.php:22
 #: includes/Seo/Breadcrumbs/Render.php:50
-#: includes/Seo/Config.php:212
+#: includes/Seo/Config.php:217
 #: build/3502.cdfe0176f3471a9c5310.js:1
 #: build/7000.95175eb103fdf979d557.js:1
 msgid "Breadcrumbs"
@@ -30703,7 +30703,7 @@ msgid "Breadcrumbs appear on the public page."
 msgstr ""
 
 #: includes/Seo/Breadcrumbs/Trail.php:46
-#: includes/Seo/Schema/Graph.php:472
+#: includes/Seo/Schema/Graph.php:490
 msgid "Home"
 msgstr ""
 
@@ -30718,13 +30718,13 @@ msgstr ""
 #. translators: %s: the searched phrase (keep it).
 #. translators: %s: the searched phrase (a variable, keep it).
 #: includes/Seo/Breadcrumbs/Trail.php:52
-#: includes/Seo/Config.php:107
+#: includes/Seo/Config.php:112
 #, php-format
 msgid "Search results for %s"
 msgstr ""
 
 #: includes/Seo/Breadcrumbs/Trail.php:54
-#: includes/Seo/Config.php:108
+#: includes/Seo/Config.php:113
 #: includes/Seo/Rest/CoreController.php:170
 msgid "Page not found"
 msgstr ""
@@ -30745,21 +30745,21 @@ msgstr ""
 msgid "Add as a preferred source"
 msgstr ""
 
-#: includes/Seo/Config.php:208
+#: includes/Seo/Config.php:213
 msgid "Titles and meta tags"
 msgstr ""
 
-#: includes/Seo/Config.php:209
-#: build/index.85a135a811ec7f542548.js:53
+#: includes/Seo/Config.php:214
+#: build/index.ee563f8d3dec0baffa72.js:53
 msgid "Social sharing tags"
 msgstr ""
 
-#: includes/Seo/Config.php:211
+#: includes/Seo/Config.php:216
 #: build/174.352fb56591595f91512f.js:1
 msgid "Addresses"
 msgstr ""
 
-#: includes/Seo/Config.php:213
+#: includes/Seo/Config.php:218
 #: includes/Seo/Editor/Access.php:54
 #: includes/Seo/Stats/Analysis/Checks.php:112
 #: build/1634.c2b1df65666f6ed4503a.js:5
@@ -30768,20 +30768,20 @@ msgstr ""
 msgid "Structured data"
 msgstr ""
 
-#: includes/Seo/Config.php:214
-#: includes/Seo/Sitemap/SitemapPart.php:76
+#: includes/Seo/Config.php:219
+#: includes/Seo/Sitemap/SitemapPart.php:77
 #: build/596.acff5c1e17a70bd17698.js:1
 #: build/1634.c2b1df65666f6ed4503a.js:3
 #: build/3502.cdfe0176f3471a9c5310.js:1
 msgid "Images"
 msgstr ""
 
-#: includes/Seo/Config.php:216
+#: includes/Seo/Config.php:221
 #: build/9780.7aec98e2cba1548b5845.js:1
 msgid "Local SEO"
 msgstr ""
 
-#: includes/Seo/Config.php:217
+#: includes/Seo/Config.php:222
 #: includes/Seo/Variables.php:113
 #: build/1954.b1df0afb964af096c910.js:7
 #: build/3036.284e9971f4290e77dc2f.js:1
@@ -30789,243 +30789,247 @@ msgstr ""
 msgid "Online shop"
 msgstr ""
 
-#: includes/Seo/Config.php:218
+#: includes/Seo/Config.php:223
 #: build/3502.cdfe0176f3471a9c5310.js:1
 #: build/8233.7c75003df43c57c9a2fc.js:1
 msgid "News"
 msgstr ""
 
-#: includes/Seo/Config.php:219
+#: includes/Seo/Config.php:224
 #: includes/Seo/Schema/Registry.php:473
 #: build/163.5726de06d97b9a72cd15.js:2
 #: build/3502.cdfe0176f3471a9c5310.js:1
 msgid "Video"
 msgstr ""
 
-#: includes/Seo/Config.php:221
+#: includes/Seo/Config.php:226
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
 msgid "AI suggestions"
 msgstr ""
 
-#: includes/Seo/Config.php:222
+#: includes/Seo/Config.php:227
 msgid "Compatibility"
 msgstr ""
 
-#: includes/Seo/Config.php:223
+#: includes/Seo/Config.php:228
 #: build/3502.cdfe0176f3471a9c5310.js:1
 msgid "Editor panel"
 msgstr ""
 
-#: includes/Seo/Config.php:224
+#: includes/Seo/Config.php:229
 #: build/3502.cdfe0176f3471a9c5310.js:1
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "Tools"
 msgstr ""
 
-#: includes/Seo/Config.php:235
+#: includes/Seo/Config.php:240
 #: build/3373.cc951c0130e54de7f323.js:2
 msgid "SEO output"
 msgstr ""
 
-#: includes/Seo/Config.php:236
+#: includes/Seo/Config.php:241
 #: build/3373.cc951c0130e54de7f323.js:2
 msgid "Parts"
 msgstr ""
 
-#: includes/Seo/Config.php:244
+#: includes/Seo/Config.php:249
 #: includes/Seo/Editor/Lists.php:71
 #: includes/Seo/Editor/Lists.php:218
 msgid "Indexing"
 msgstr ""
 
-#: includes/Seo/Config.php:245
+#: includes/Seo/Config.php:250
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "Social title"
 msgstr ""
 
-#: includes/Seo/Config.php:246
+#: includes/Seo/Config.php:251
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "Social description"
 msgstr ""
 
-#: includes/Seo/Config.php:247
+#: includes/Seo/Config.php:252
 #: build/2672.d1805e1258346bab1c80.js:1
 msgid "Social image"
 msgstr ""
 
-#: includes/Seo/Config.php:248
+#: includes/Seo/Config.php:253
 msgid "Structured data type"
 msgstr ""
 
-#: includes/Seo/Config.php:249
+#: includes/Seo/Config.php:254
 msgid "Primary taxonomy"
 msgstr ""
 
-#: includes/Seo/Config.php:255
+#: includes/Seo/Config.php:260
 #: includes/Seo/Variables.php:116
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "Title separator"
 msgstr ""
 
-#: includes/Seo/Config.php:256
+#: includes/Seo/Config.php:261
 msgid "Capitalize titles"
 msgstr ""
 
-#: includes/Seo/Config.php:257
+#: includes/Seo/Config.php:262
 msgid "Default indexing"
 msgstr ""
 
-#: includes/Seo/Config.php:258
+#: includes/Seo/Config.php:263
 msgid "Hide empty categories and tags from search engines"
 msgstr ""
 
-#: includes/Seo/Config.php:259
+#: includes/Seo/Config.php:264
 msgid "Hide internal search results from search engines"
 msgstr ""
 
-#: includes/Seo/Config.php:260
+#: includes/Seo/Config.php:265
 msgid "Hide page 2 and further of any content"
 msgstr ""
 
-#: includes/Seo/Config.php:261
+#: includes/Seo/Config.php:266
 msgid "Hide page 2 and further of archives"
 msgstr ""
 
-#: includes/Seo/Config.php:262
+#: includes/Seo/Config.php:267
 msgid "Hide password protected content"
 msgstr ""
 
-#: includes/Seo/Config.php:275
+#: includes/Seo/Config.php:268
+msgid "Publish the author (structured data, author meta tag, sharing preview)"
+msgstr ""
+
+#: includes/Seo/Config.php:281
 msgid "Default sharing image"
 msgstr ""
 
-#: includes/Seo/Config.php:279
+#: includes/Seo/Config.php:285
 #: build/2672.d1805e1258346bab1c80.js:1
 msgid "Card on X"
 msgstr ""
 
-#: includes/Seo/Config.php:283
+#: includes/Seo/Config.php:289
 #: build/2672.d1805e1258346bab1c80.js:1
 msgid "Large image"
 msgstr ""
 
-#: includes/Seo/Config.php:284
+#: includes/Seo/Config.php:290
 #: build/2672.d1805e1258346bab1c80.js:1
 msgid "Small image"
 msgstr ""
 
-#: includes/Seo/Config.php:288
+#: includes/Seo/Config.php:294
 msgid "X account of the site"
 msgstr ""
 
-#: includes/Seo/Config.php:289
+#: includes/Seo/Config.php:295
 msgid "Facebook app ID"
 msgstr ""
 
-#: includes/Seo/Config.php:290
+#: includes/Seo/Config.php:296
 msgid "Facebook page"
 msgstr ""
 
-#: includes/Seo/Config.php:291
+#: includes/Seo/Config.php:297
 msgid "Reading time and author in Slack previews"
 msgstr ""
 
-#: includes/Seo/Config.php:300
+#: includes/Seo/Config.php:306
 msgid "Other meta tags"
 msgstr ""
 
-#: includes/Seo/Config.php:310
+#: includes/Seo/Config.php:316
 msgid "This site represents"
 msgstr ""
 
-#: includes/Seo/Config.php:314
+#: includes/Seo/Config.php:320
 msgid "An organization"
 msgstr ""
 
-#: includes/Seo/Config.php:315
+#: includes/Seo/Config.php:321
 msgid "A person"
 msgstr ""
 
-#: includes/Seo/Config.php:320
+#: includes/Seo/Config.php:326
 msgid "Alternative name"
 msgstr ""
 
-#: includes/Seo/Config.php:321
+#: includes/Seo/Config.php:327
 msgid "Name of the website (empty: the site title)"
 msgstr ""
 
-#: includes/Seo/Config.php:322
+#: includes/Seo/Config.php:328
 msgid "Alternative name of the website"
 msgstr ""
 
-#: includes/Seo/Config.php:324
+#: includes/Seo/Config.php:330
 msgid "Website address"
 msgstr ""
 
-#: includes/Seo/Config.php:325
+#: includes/Seo/Config.php:331
 #: includes/Seo/Schema/Registry.php:495
 #: includes/Seo/Schema/Registry.php:680
 #: build/9780.7aec98e2cba1548b5845.js:1
 msgid "Email"
 msgstr ""
 
-#: includes/Seo/Config.php:334
+#: includes/Seo/Config.php:340
 #: includes/Seo/Schema/Registry.php:181
 #: build/9780.7aec98e2cba1548b5845.js:1
 msgid "Street"
 msgstr ""
 
-#: includes/Seo/Config.php:336
+#: includes/Seo/Config.php:342
 #: includes/Seo/Schema/Registry.php:183
 #: build/9780.7aec98e2cba1548b5845.js:1
 msgid "Region"
 msgstr ""
 
-#: includes/Seo/Config.php:337
+#: includes/Seo/Config.php:343
 #: includes/Seo/Schema/Registry.php:184
 #: build/9780.7aec98e2cba1548b5845.js:1
 msgid "Postal code"
 msgstr ""
 
-#: includes/Seo/Config.php:345
+#: includes/Seo/Config.php:351
 msgid "Coordinates"
 msgstr ""
 
-#: includes/Seo/Config.php:349
+#: includes/Seo/Config.php:355
 #: includes/Seo/Schema/Registry.php:685
 msgid "Latitude"
 msgstr ""
 
-#: includes/Seo/Config.php:350
+#: includes/Seo/Config.php:356
 #: includes/Seo/Schema/Registry.php:686
 msgid "Longitude"
 msgstr ""
 
-#: includes/Seo/Config.php:354
+#: includes/Seo/Config.php:360
 #: build/9780.7aec98e2cba1548b5845.js:1
 msgid "Business type"
 msgstr ""
 
-#: includes/Seo/Config.php:355
+#: includes/Seo/Config.php:361
 #: includes/Seo/Schema/Registry.php:681
 #: build/9780.7aec98e2cba1548b5845.js:1
 msgid "Price range"
 msgstr ""
 
-#: includes/Seo/Config.php:356
+#: includes/Seo/Config.php:362
 msgid "Profiles on social networks (one address per line)"
 msgstr ""
 
-#: includes/Seo/Config.php:370
-#: includes/Seo/Rest/CoreController.php:95
-msgid "Unknown settings section."
+#: includes/Seo/Config.php:381
+msgid "The templates are too long to be saved. Shorten some of them."
 msgstr ""
 
-#: includes/Seo/Config.php:385
-msgid "The templates are too long to be saved. Shorten some of them."
+#: includes/Seo/Config.php:401
+#: includes/Seo/Rest/CoreController.php:95
+msgid "Unknown settings section."
 msgstr ""
 
 #: includes/Seo/Editor/Access.php:52
@@ -31443,7 +31447,7 @@ msgid "Reload the page and confirm again."
 msgstr ""
 
 #: includes/Seo/Rest/CoreController.php:167
-#: includes/Seo/Sitemap/SitemapPart.php:75
+#: includes/Seo/Sitemap/SitemapPart.php:76
 #: build/596.acff5c1e17a70bd17698.js:1
 msgid "Author archives"
 msgstr ""
@@ -31525,40 +31529,40 @@ msgstr ""
 msgid "Switch the SEO output on first."
 msgstr ""
 
-#: includes/Seo/Schema/Builder.php:117
+#: includes/Seo/Schema/Builder.php:118
 #: includes/Seo/Schema/Templates.php:47
 msgid "Choose a type."
 msgstr ""
 
-#: includes/Seo/Schema/Builder.php:120
+#: includes/Seo/Schema/Builder.php:121
 msgid "Add at least one property."
 msgstr ""
 
-#: includes/Seo/Schema/Builder.php:122
+#: includes/Seo/Schema/Builder.php:123
 #: includes/Seo/Schema/Import.php:373
 msgid "Custom type: Google rules cannot be checked."
 msgstr ""
 
 #. translators: %s: list of field names.
-#: includes/Seo/Schema/Builder.php:136
+#: includes/Seo/Schema/Builder.php:137
 #, php-format
 msgid "Fill at least one of: %s"
 msgstr ""
 
 #. translators: %s: field name.
-#: includes/Seo/Schema/Builder.php:168
+#: includes/Seo/Schema/Builder.php:173
 #, php-format
 msgid "%s has an invalid value."
 msgstr ""
 
 #. translators: %s: field name.
-#: includes/Seo/Schema/Builder.php:176
+#: includes/Seo/Schema/Builder.php:181
 #, php-format
 msgid "%s is required."
 msgstr ""
 
 #. translators: %s: field name.
-#: includes/Seo/Schema/Builder.php:176
+#: includes/Seo/Schema/Builder.php:181
 #, php-format
 msgid "%s is recommended."
 msgstr ""
@@ -31603,14 +31607,14 @@ msgid "Currency (ISO 4217)"
 msgstr ""
 
 #: includes/Seo/Schema/Registry.php:161
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Availability"
 msgstr ""
 
 #: includes/Seo/Schema/Registry.php:170
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Pre-order"
@@ -31977,7 +31981,7 @@ msgid "Questions and answers"
 msgstr ""
 
 #: includes/Seo/Schema/Registry.php:554
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Questions"
 msgstr ""
 
@@ -32272,42 +32276,42 @@ msgstr ""
 msgid "List of the content of the site."
 msgstr ""
 
-#: includes/Seo/Sitemap/SitemapPart.php:72
+#: includes/Seo/Sitemap/SitemapPart.php:73
 #: build/596.acff5c1e17a70bd17698.js:1
 msgid "Addresses in one sitemap file"
 msgstr ""
 
-#: includes/Seo/Sitemap/SitemapPart.php:73
+#: includes/Seo/Sitemap/SitemapPart.php:74
 #: build/596.acff5c1e17a70bd17698.js:1
 msgid "Content types left out"
 msgstr ""
 
-#: includes/Seo/Sitemap/SitemapPart.php:74
+#: includes/Seo/Sitemap/SitemapPart.php:75
 #: build/596.acff5c1e17a70bd17698.js:1
 msgid "Taxonomies left out"
 msgstr ""
 
-#: includes/Seo/Sitemap/SitemapPart.php:77
+#: includes/Seo/Sitemap/SitemapPart.php:78
 #: build/596.acff5c1e17a70bd17698.js:1
 msgid "Categories and tags without content"
 msgstr ""
 
-#: includes/Seo/Sitemap/SitemapPart.php:78
+#: includes/Seo/Sitemap/SitemapPart.php:79
 #: build/596.acff5c1e17a70bd17698.js:1
 msgid "IDs of posts and pages left out"
 msgstr ""
 
-#: includes/Seo/Sitemap/SitemapPart.php:79
+#: includes/Seo/Sitemap/SitemapPart.php:80
 #: build/596.acff5c1e17a70bd17698.js:1
 msgid "IDs of categories and tags left out"
 msgstr ""
 
-#: includes/Seo/Sitemap/SitemapPart.php:80
+#: includes/Seo/Sitemap/SitemapPart.php:81
 #: build/596.acff5c1e17a70bd17698.js:1
 msgid "User roles without an author sitemap"
 msgstr ""
 
-#: includes/Seo/Sitemap/SitemapPart.php:137
+#: includes/Seo/Sitemap/SitemapPart.php:143
 msgid "Last change"
 msgstr ""
 
@@ -32500,12 +32504,16 @@ msgstr ""
 msgid "Watermark width (% of the image)"
 msgstr ""
 
-#: includes/Seo/Social/SocialPart.php:90
+#: includes/Seo/Social/SocialPart.php:93
+msgid "Written by"
+msgstr ""
+
+#: includes/Seo/Social/SocialPart.php:97
 msgid "Reading time"
 msgstr ""
 
 #. translators: %d: minutes.
-#: includes/Seo/Social/SocialPart.php:92
+#: includes/Seo/Social/SocialPart.php:99
 #, php-format
 msgid "%d minute"
 msgid_plural "%d minutes"
@@ -32602,7 +32610,7 @@ msgstr ""
 
 #: includes/Seo/Stats/Analysis/Checks.php:108
 #: build/5707.d5086800b594a54d54de.js:1
-#: build/index.85a135a811ec7f542548.js:53
+#: build/index.ee563f8d3dec0baffa72.js:53
 msgid "Canonical address"
 msgstr ""
 
@@ -34357,7 +34365,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Link previews"
@@ -34365,7 +34373,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Networks"
@@ -34373,7 +34381,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Messengers"
@@ -34381,7 +34389,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Google, computer"
@@ -34389,7 +34397,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Google, mobile"
@@ -34397,7 +34405,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Bing"
@@ -34405,7 +34413,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Messenger"
@@ -34413,7 +34421,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "LinkedIn"
@@ -34421,7 +34429,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "X, small card"
@@ -34429,7 +34437,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "X, large card"
@@ -34437,7 +34445,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "WhatsApp"
@@ -34445,7 +34453,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Slack"
@@ -34453,7 +34461,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Discord"
@@ -34461,7 +34469,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Preview: {network}"
@@ -34469,7 +34477,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Preview theme"
@@ -34477,7 +34485,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "No title"
@@ -34485,7 +34493,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "No description"
@@ -34493,7 +34501,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "No image"
@@ -34501,7 +34509,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Preview image"
@@ -34509,7 +34517,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Search engines and networks may change the title and description."
@@ -34517,7 +34525,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Rating {value} of {best}"
@@ -34525,7 +34533,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Reviews: {count}"
@@ -34533,7 +34541,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/3744.427608b6ca6dd02475e6.js:3
 #: build/7694.8e3ba314b57a1927fd0e.js:1
@@ -34542,7 +34550,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Image warnings"
@@ -34550,7 +34558,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Warning:"
@@ -34558,7 +34566,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "There is no image for this preview."
@@ -34566,7 +34574,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "The image is small: {width} × {height} px. Recommended is at least {minWidth} × {minHeight} px."
@@ -34574,7 +34582,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "The image does not have the ratio {ratio} and will be cropped."
@@ -34582,7 +34590,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "The image has {size} KB. Aim for less than 300 KB."
@@ -34590,7 +34598,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "The image has {size} KB and the network may refuse it."
@@ -34598,7 +34606,7 @@ msgstr ""
 
 #: build/668.dbd81a8770d6a5231048.js:1
 #: build/2672.d1805e1258346bab1c80.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/3162.38897be72a0b6036eb74.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "The image size is unknown, so it could not be checked."
@@ -34747,7 +34755,7 @@ msgstr ""
 #: build/2363.1da29de458dc8d41df04.js:7
 #: build/2672.d1805e1258346bab1c80.js:1
 #: build/5707.d5086800b594a54d54de.js:1
-#: build/index.85a135a811ec7f542548.js:57
+#: build/index.ee563f8d3dec0baffa72.js:57
 msgid "Undo"
 msgstr ""
 
@@ -34830,7 +34838,7 @@ msgstr ""
 #: build/9367.920ebb2b8abdd725c706.js:2
 #: build/9718.d024aa6dce9dbb04a532.js:2
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Save changes"
 msgstr ""
 
@@ -34911,14 +34919,14 @@ msgstr ""
 #: build/9367.920ebb2b8abdd725c706.js:2
 #: build/9718.d024aa6dce9dbb04a532.js:2
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:14
-#: build/index.85a135a811ec7f542548.js:47
-#: build/index.85a135a811ec7f542548.js:51
-#: build/index.85a135a811ec7f542548.js:68
-#: build/index.85a135a811ec7f542548.js:79
-#: build/index.85a135a811ec7f542548.js:81
-#: build/index.85a135a811ec7f542548.js:90
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:14
+#: build/index.ee563f8d3dec0baffa72.js:47
+#: build/index.ee563f8d3dec0baffa72.js:51
+#: build/index.ee563f8d3dec0baffa72.js:68
+#: build/index.ee563f8d3dec0baffa72.js:79
+#: build/index.ee563f8d3dec0baffa72.js:81
+#: build/index.ee563f8d3dec0baffa72.js:90
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Back to modules"
 msgstr ""
 
@@ -35035,8 +35043,8 @@ msgstr ""
 #: build/8587.d669fc778e6d311e702f.js:1
 #: build/9367.920ebb2b8abdd725c706.js:1
 #: build/9760.fbd0cfc45a1dcccc15f8.js:1
-#: build/index.85a135a811ec7f542548.js:78
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:78
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "Failed"
 msgstr ""
 
@@ -35428,7 +35436,7 @@ msgstr ""
 #. translators: %d: number of selected options.
 #: build/1010.908be3453e00d0ff3437.js:6
 #: build/4530.039811ae978ad2aa3952.js:10
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 #, js-format
 msgid "%d selected"
 msgstr ""
@@ -35462,7 +35470,7 @@ msgstr ""
 #: build/1010.908be3453e00d0ff3437.js:6
 #: build/4530.039811ae978ad2aa3952.js:10
 #: build/6099.eef177f864b909d13ae1.js:9
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Apply"
 msgstr ""
 
@@ -35694,8 +35702,8 @@ msgstr ""
 #: build/6099.eef177f864b909d13ae1.js:1
 #: build/6099.eef177f864b909d13ae1.js:6
 #: build/8012.82674f6aa16e4d68acbe.js:1
-#: build/index.85a135a811ec7f542548.js:16
-#: build/index.85a135a811ec7f542548.js:84
+#: build/index.ee563f8d3dec0baffa72.js:16
+#: build/index.ee563f8d3dec0baffa72.js:84
 msgid "Select all"
 msgstr ""
 
@@ -35815,8 +35823,8 @@ msgstr ""
 #: build/5563.d094bcbc26393e49de29.js:1
 #: build/7446.d3c2d777851f17b5f0b9.js:1
 #: build/8402.e5577c805b7ab0e110e5.js:1
-#: build/index.85a135a811ec7f542548.js:42
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:42
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Import"
 msgstr ""
 
@@ -35944,7 +35952,7 @@ msgstr ""
 
 #: build/1246.d42fbf79c079a19f0652.js:1
 #: build/2083.1c4f48c24f96cacf839d.js:1
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 #: build/seo-blocks.df518258297d52dfe807.js:1
 msgid "recommended"
 msgstr ""
@@ -36024,7 +36032,7 @@ msgstr ""
 #: build/1246.d42fbf79c079a19f0652.js:1
 #: build/2083.1c4f48c24f96cacf839d.js:1
 #: build/6158.283d26a58c6341363217.js:1
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 #: build/seo-blocks.df518258297d52dfe807.js:1
 msgid "Check"
 msgstr ""
@@ -36453,7 +36461,7 @@ msgstr ""
 
 #: build/1634.c2b1df65666f6ed4503a.js:5
 #: build/6099.eef177f864b909d13ae1.js:11
-#: build/index.85a135a811ec7f542548.js:44
+#: build/index.ee563f8d3dec0baffa72.js:44
 msgid "Now"
 msgstr ""
 
@@ -36528,8 +36536,8 @@ msgstr ""
 #: build/6099.eef177f864b909d13ae1.js:11
 #: build/6234.d9ec9a0acbf58c95a8d6.js:1
 #: build/8542.20452f5389abe3597938.js:19
-#: build/index.85a135a811ec7f542548.js:78
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:78
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "Waiting"
 msgstr ""
 
@@ -37391,7 +37399,7 @@ msgid "Legal pages"
 msgstr ""
 
 #: build/1954.b1df0afb964af096c910.js:12
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Scan"
 msgstr ""
 
@@ -37458,7 +37466,7 @@ msgid "Add template"
 msgstr ""
 
 #: build/2083.1c4f48c24f96cacf839d.js:1
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "Default"
 msgstr ""
 
@@ -37477,8 +37485,8 @@ msgstr ""
 #: build/2083.1c4f48c24f96cacf839d.js:1
 #: build/2363.1da29de458dc8d41df04.js:7
 #: build/4708.00ae5dfdd58437d5ea34.js:1
-#: build/index.85a135a811ec7f542548.js:1
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:1
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "General"
 msgstr ""
 
@@ -37559,7 +37567,7 @@ msgstr ""
 #: build/4530.039811ae978ad2aa3952.js:10
 #: build/5641.c3375735cf6396a455d7.js:3
 #: build/9718.d024aa6dce9dbb04a532.js:2
-#: build/index.85a135a811ec7f542548.js:13
+#: build/index.ee563f8d3dec0baffa72.js:13
 msgid "Hide"
 msgstr ""
 
@@ -38129,7 +38137,7 @@ msgstr ""
 
 #: build/2363.1da29de458dc8d41df04.js:7
 #: build/7309.11810a5bbbc276fc5baa.js:3
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Connect to UX1 Network app"
 msgstr ""
 
@@ -38287,7 +38295,7 @@ msgid "Delete field"
 msgstr ""
 
 #: build/2363.1da29de458dc8d41df04.js:7
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 msgid "Options"
 msgstr ""
 
@@ -38627,7 +38635,7 @@ msgid "Header"
 msgstr ""
 
 #: build/2363.1da29de458dc8d41df04.js:8
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Site logo"
 msgstr ""
 
@@ -38756,7 +38764,7 @@ msgid "After submit"
 msgstr ""
 
 #: build/2363.1da29de458dc8d41df04.js:8
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "What happens"
 msgstr ""
 
@@ -39490,86 +39498,86 @@ msgstr ""
 msgid "Site default (large image)"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/4708.00ae5dfdd58437d5ea34.js:1
 #: build/7694.8e3ba314b57a1927fd0e.js:1
 msgid "Previews"
 msgstr ""
 
 #. translators: %s: name of a page, category or author.
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #, js-format
 msgid "Variables are filled from: %s"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "There is nothing of this kind yet, so its variables stay empty."
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "This page has its own title or description, which wins over the template."
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "Insert a variable"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "Show in search results"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "No (noindex)"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/5707.d5086800b594a54d54de.js:1
 msgid "Follow links"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "No (nofollow)"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "Restrictions"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "No cached copy"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "No text preview"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "Do not index images"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "Longest text preview (-1 = no limit)"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "Longest video preview in seconds (-1 = no limit)"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/5707.d5086800b594a54d54de.js:1
 msgid "Image preview size"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 #: build/5707.d5086800b594a54d54de.js:1
 msgid "Standard"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "Kind of page"
 msgstr ""
 
-#: build/2828.37283df603e412d6f277.js:1
+#: build/2828.a9a5d57ad72fdf4a23a8.js:1
 msgid "General rules"
 msgstr ""
 
@@ -40178,7 +40186,7 @@ msgid "AI & markdown"
 msgstr ""
 
 #: build/3502.cdfe0176f3471a9c5310.js:1
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Verification"
 msgstr ""
 
@@ -40204,7 +40212,7 @@ msgstr ""
 
 #. translators: %d: milliseconds.
 #: build/3744.427608b6ca6dd02475e6.js:1
-#: build/index.85a135a811ec7f542548.js:26
+#: build/index.ee563f8d3dec0baffa72.js:26
 #, js-format
 msgid "%d ms"
 msgstr ""
@@ -40617,7 +40625,7 @@ msgstr ""
 
 #: build/4034.6b38f57efc5ad3525543.js:1
 #: build/6099.eef177f864b909d13ae1.js:4
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "Checking…"
 msgstr ""
 
@@ -40712,7 +40720,7 @@ msgstr ""
 
 #: build/4457.c82570438192cc8e8e38.js:1
 #: build/5641.c3375735cf6396a455d7.js:3
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Item"
 msgstr ""
 
@@ -41054,7 +41062,7 @@ msgid "What it shows"
 msgstr ""
 
 #: build/4530.039811ae978ad2aa3952.js:10
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 msgid "What changes"
 msgstr ""
 
@@ -42924,7 +42932,7 @@ msgid "Suggest again"
 msgstr ""
 
 #: build/6099.eef177f864b909d13ae1.js:6
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Summary"
 msgstr ""
 
@@ -43763,13 +43771,13 @@ msgid "No UX1 Network app HMAC secret set."
 msgstr ""
 
 #: build/7309.11810a5bbbc276fc5baa.js:1
-#: build/index.85a135a811ec7f542548.js:60
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:60
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "UX1 Network app"
 msgstr ""
 
 #: build/7309.11810a5bbbc276fc5baa.js:1
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "The connection was cancelled in UX1 Network app. Nothing is connected. You can try again."
 msgstr ""
 
@@ -43779,7 +43787,7 @@ msgstr ""
 
 #. translators: %s: date and time.
 #: build/7309.11810a5bbbc276fc5baa.js:2
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 #, js-format
 msgid "It last contacted the site on %s."
 msgstr ""
@@ -43797,18 +43805,18 @@ msgid "This site runs on your computer. UX1 Network app on the internet cannot r
 msgstr ""
 
 #: build/7309.11810a5bbbc276fc5baa.js:2
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Address of UX1 Network app"
 msgstr ""
 
 #: build/7309.11810a5bbbc276fc5baa.js:2
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Check before you continue"
 msgstr ""
 
 #. translators: %s: error detail.
 #: build/7309.11810a5bbbc276fc5baa.js:3
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 #, js-format
 msgid "The site did not answer its own signed test request (%s). UX1 Network app will probably not be able to confirm the connection either."
 msgstr ""
@@ -43818,12 +43826,12 @@ msgid "The administration address differs from the site address, so UX1 Network 
 msgstr ""
 
 #: build/7309.11810a5bbbc276fc5baa.js:3
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Continue anyway"
 msgstr ""
 
 #: build/7309.11810a5bbbc276fc5baa.js:3
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Connecting…"
 msgstr ""
 
@@ -44188,8 +44196,8 @@ msgid "Stop ignoring"
 msgstr ""
 
 #: build/7953.998190ed07b9755c1dbd.js:1
-#: build/index.85a135a811ec7f542548.js:5
-#: build/index.85a135a811ec7f542548.js:8
+#: build/index.ee563f8d3dec0baffa72.js:5
+#: build/index.ee563f8d3dec0baffa72.js:8
 msgid "Ignore"
 msgstr ""
 
@@ -44459,7 +44467,7 @@ msgid "Filter by status"
 msgstr ""
 
 #: build/8012.82674f6aa16e4d68acbe.js:1
-#: build/index.85a135a811ec7f542548.js:13
+#: build/index.ee563f8d3dec0baffa72.js:13
 msgid "All statuses"
 msgstr ""
 
@@ -44664,12 +44672,12 @@ msgid "Any unique column key."
 msgstr ""
 
 #: build/8213.a9527a5e1be89f28da1a.js:1
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Move up"
 msgstr ""
 
 #: build/8213.a9527a5e1be89f28da1a.js:1
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Move down"
 msgstr ""
 
@@ -45168,7 +45176,7 @@ msgid "Apply .htaccess rules"
 msgstr ""
 
 #: build/8542.20452f5389abe3597938.js:20
-#: build/index.85a135a811ec7f542548.js:72
+#: build/index.ee563f8d3dec0baffa72.js:72
 msgid "PHP version"
 msgstr ""
 
@@ -45505,8 +45513,8 @@ msgid "Save %d texts to the media library"
 msgstr ""
 
 #: build/8629.7178552c0103f094fe83.js:1
-#: build/index.85a135a811ec7f542548.js:79
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:79
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "Start over"
 msgstr ""
 
@@ -46021,451 +46029,451 @@ msgstr ""
 msgid "Use the branch blocks or these shortcodes:"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Default (theme color)"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Select an icon"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Select image"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Change icon"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Select icon"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Change image"
 msgstr ""
 
 #. translators: %s: the name of one item, e.g. "Message".
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 #, js-format
 msgid "Add: %s"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Select an option"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 #, js-format
 msgid "What is %s?"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:1
+#: build/index.ee563f8d3dec0baffa72.js:1
 msgid "Choose options"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 msgid "Search..."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 msgid "Selected options"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 msgid "What it does"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 msgid "Risk"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 msgid "When to switch it off"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 msgid "When the starter pack leaves it out"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 #, js-format
 msgid "Help: %s"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 msgid "Start the migration wizard"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 msgid "Full overlap"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:2
+#: build/index.ee563f8d3dec0baffa72.js:2
 msgid "Partial overlap, can be migrated"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:2
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:2
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Partial overlap"
 msgstr ""
 
 #. translators: 1: plugin name, 2: UX1 Studio module name.
-#: build/index.85a135a811ec7f542548.js:3
+#: build/index.ee563f8d3dec0baffa72.js:3
 #, js-format
 msgid "%1$s does the same job as the module \"%2$s\". Running both can conflict - deactivate the plugin or switch the module off."
 msgstr ""
 
 #. translators: 1: plugin name, 2: UX1 Studio module name.
-#: build/index.85a135a811ec7f542548.js:4
+#: build/index.ee563f8d3dec0baffa72.js:4
 #, js-format
 msgid "%1$s covers part of what the module \"%2$s\" does. Both can run, but check that they do not change the same screens."
 msgstr ""
 
 #. translators: 1: plugin name, 2: UX1 Studio module name.
-#: build/index.85a135a811ec7f542548.js:5
+#: build/index.ee563f8d3dec0baffa72.js:5
 #, js-format
 msgid "%1$s overlaps only partly with the module \"%2$s\". Both can run side by side; this is for your information."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:5
+#: build/index.ee563f8d3dec0baffa72.js:5
 msgid "Plugin conflicts"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:5
-#: build/index.85a135a811ec7f542548.js:8
-#: build/index.85a135a811ec7f542548.js:10
+#: build/index.ee563f8d3dec0baffa72.js:5
+#: build/index.ee563f8d3dec0baffa72.js:8
+#: build/index.ee563f8d3dec0baffa72.js:10
 msgid "Open plugins"
 msgstr ""
 
 #. translators: %d: number of ignored plugin conflicts.
-#: build/index.85a135a811ec7f542548.js:6
+#: build/index.ee563f8d3dec0baffa72.js:6
 #, js-format
 msgid "Ignored conflicts (%d)"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:6
+#: build/index.ee563f8d3dec0baffa72.js:6
 msgid "Show again"
 msgstr ""
 
 #. translators: %s: comma-separated plugin names.
-#: build/index.85a135a811ec7f542548.js:7
+#: build/index.ee563f8d3dec0baffa72.js:7
 #, js-format
 msgid "An active plugin does the same job as this module: %s. Running both can conflict."
 msgstr ""
 
 #. translators: %s: comma-separated plugin names.
-#: build/index.85a135a811ec7f542548.js:8
+#: build/index.ee563f8d3dec0baffa72.js:8
 #, js-format
 msgid "An active plugin partly overlaps with this module: %s."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:8
+#: build/index.ee563f8d3dec0baffa72.js:8
 msgid "This module overlaps with an active plugin"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:8
+#: build/index.ee563f8d3dec0baffa72.js:8
 msgid "The module cannot be enabled yet"
 msgstr ""
 
 #. translators: %s: module name.
-#: build/index.85a135a811ec7f542548.js:9
+#: build/index.ee563f8d3dec0baffa72.js:9
 #, js-format
 msgid "The module \"%s\" covers part of what the plugin below already does. You can enable it anyway, but both will run and may change the same screens."
 msgstr ""
 
 #. translators: %s: module name.
-#: build/index.85a135a811ec7f542548.js:10
+#: build/index.ee563f8d3dec0baffa72.js:10
 #, js-format
 msgid "The module \"%s\" does the same job as the plugin below. Two things doing one job conflict with each other, so UX1 Studio did not enable it. Deactivate the plugin first, then enable the module."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:10
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:10
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Enabling…"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:10
+#: build/index.ee563f8d3dec0baffa72.js:10
 msgid "Turn on anyway"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:10
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:10
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "New site setup"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:10
+#: build/index.ee563f8d3dec0baffa72.js:10
 msgid "Is this a new site? Turn on the modules that suit almost every site, already preset, in one short wizard."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:10
+#: build/index.ee563f8d3dec0baffa72.js:10
 msgid "Set up the recommended modules"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:10
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:10
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Migration wizard"
 msgstr ""
 
 #. translators: %d: number of plugins.
-#: build/index.85a135a811ec7f542548.js:11
+#: build/index.ee563f8d3dec0baffa72.js:11
 #, js-format
 msgid "We found %d plugin that UX1 Studio can take over, with its settings and data."
 msgid_plural "We found %d plugins that UX1 Studio can take over, with their settings and data."
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:11
+#: build/index.ee563f8d3dec0baffa72.js:11
 msgid "Start the wizard"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:11
+#: build/index.ee563f8d3dec0baffa72.js:11
 msgid "Failed to load modules."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:11
-#: build/index.85a135a811ec7f542548.js:15
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:11
+#: build/index.ee563f8d3dec0baffa72.js:15
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Modules"
 msgstr ""
 
 #. translators: %d: number of currently active modules.
-#: build/index.85a135a811ec7f542548.js:12
+#: build/index.ee563f8d3dec0baffa72.js:12
 #, js-format
 msgid "Deactivate %d active module?"
 msgid_plural "Deactivate all %d active modules?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:12
+#: build/index.ee563f8d3dec0baffa72.js:12
 msgid "Deactivate all modules"
 msgstr ""
 
 #. translators: %d: number of conflicts with other plugins.
-#: build/index.85a135a811ec7f542548.js:13
+#: build/index.ee563f8d3dec0baffa72.js:13
 #, js-format
 msgid "%d conflict with a plugin"
 msgid_plural "%d conflicts with plugins"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:13
+#: build/index.ee563f8d3dec0baffa72.js:13
 msgid "Module group"
 msgstr ""
 
 #. translators: %d: number of enabled features.
-#: build/index.85a135a811ec7f542548.js:13
+#: build/index.ee563f8d3dec0baffa72.js:13
 #, js-format
 msgid "Enabled (%d)"
 msgstr ""
 
 #. translators: %d: number of disabled features.
-#: build/index.85a135a811ec7f542548.js:13
+#: build/index.ee563f8d3dec0baffa72.js:13
 #, js-format
 msgid "Disabled (%d)"
 msgstr ""
 
 #. translators: 1: number of features (things with their own switch), 2: number of rows in the list (modules and groups).
-#: build/index.85a135a811ec7f542548.js:14
+#: build/index.ee563f8d3dec0baffa72.js:14
 #, js-format
 msgid "The numbers count features, the things with their own switch. A group counts as the features inside it. %1$d features in %2$d rows."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:14
+#: build/index.ee563f8d3dec0baffa72.js:14
 msgid "No module matches the filter."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:14
-#: build/index.85a135a811ec7f542548.js:52
+#: build/index.ee563f8d3dec0baffa72.js:14
+#: build/index.ee563f8d3dec0baffa72.js:52
 msgid "Disable module"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:14
-#: build/index.85a135a811ec7f542548.js:52
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:14
+#: build/index.ee563f8d3dec0baffa72.js:52
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Turn on module"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:14
+#: build/index.ee563f8d3dec0baffa72.js:14
 msgid "This module has no settings. It works as soon as it is turned on."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:14
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:14
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "How it works"
 msgstr ""
 
 #. translators: %d: minimum length of the passphrase.
-#: build/index.85a135a811ec7f542548.js:15
+#: build/index.ee563f8d3dec0baffa72.js:15
 #, js-format
 msgid "At least %d characters."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:15
+#: build/index.ee563f8d3dec0baffa72.js:15
 msgid "The file is too large to copy. Download it instead."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:15
+#: build/index.ee563f8d3dec0baffa72.js:15
 msgid "The file is JSON: plain text that keeps exact types (a switch is true or false, a number stays a number), has no hidden parts and cannot carry anything that runs. That is why there is no XML. You can open and read it in any text editor."
 msgstr ""
 
 #. translators: 1: selected modules, 2: all modules.
-#: build/index.85a135a811ec7f542548.js:16
+#: build/index.ee563f8d3dec0baffa72.js:16
 #, js-format
 msgid "%1$d of %2$d selected"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:16
-#: build/index.85a135a811ec7f542548.js:77
-#: build/index.85a135a811ec7f542548.js:84
+#: build/index.ee563f8d3dec0baffa72.js:16
+#: build/index.ee563f8d3dec0baffa72.js:77
+#: build/index.ee563f8d3dec0baffa72.js:84
 msgid "Clear selection"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:16
+#: build/index.ee563f8d3dec0baffa72.js:16
 msgid "A module that is turned off can be exported too: its stored settings are used."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:16
+#: build/index.ee563f8d3dec0baffa72.js:16
 msgid "What goes into the file"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:16
+#: build/index.ee563f8d3dec0baffa72.js:16
 msgid "Modules turned on or off"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:16
+#: build/index.ee563f8d3dec0baffa72.js:16
 msgid "The import can switch modules on and off the same way (you decide there)."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:16
+#: build/index.ee563f8d3dec0baffa72.js:16
 msgid "Module content (definitions)"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:16
+#: build/index.ee563f8d3dec0baffa72.js:16
 msgid "Form definitions, redirect rules, code snippets, popups, locations with opening hours and notice categories. Never submissions, logs, statistics or personal data."
 msgstr ""
 
 #. translators: %s: names of the chosen modules that have content.
-#: build/index.85a135a811ec7f542548.js:17
+#: build/index.ee563f8d3dec0baffa72.js:17
 #, js-format
 msgid "In your selection: %s."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:17
+#: build/index.ee563f8d3dec0baffa72.js:17
 msgid "None of the chosen modules has content to export."
 msgstr ""
 
 #. translators: %s: names of modules.
-#: build/index.85a135a811ec7f542548.js:18
+#: build/index.ee563f8d3dec0baffa72.js:18
 #, js-format
 msgid "Code snippets can only be exported by a user who may add scripts to the site (unfiltered_html): %s will be left out."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:18
+#: build/index.ee563f8d3dec0baffa72.js:18
 msgid "Secret values (API keys, passwords), encrypted with a passphrase"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:18
+#: build/index.ee563f8d3dec0baffa72.js:18
 msgid "Off by default. Without it the file never contains a secret, and lists the fields you will have to fill in again on the other site."
 msgstr ""
 
 #. translators: %d: number of secret values set in the chosen modules.
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 #, js-format
 msgid "%d secret value is set in your selection."
 msgid_plural "%d secret values are set in your selection."
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 msgid "This server has no libsodium (the PHP sodium extension), so secrets cannot be encrypted and this option is off. Ask your host to enable the extension."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:19
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:19
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Passphrase"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 msgid "Passphrase again"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 msgid "Remember it: the secrets cannot be opened without it, and nobody can recover it for you."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 msgid "Hide what is never exported"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 msgid "Show what is never exported"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 msgid "Connections and identity of this site, ids that mean something only in this database, state and logs never travel, whatever the options say:"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 msgid "UX1 Network app connection: key, address, HMAC secret, allowed addresses, report secret."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 msgid "Licence and update tokens, OAuth connections (Gmail, Instagram), CAPTCHA keys of a host name."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 msgid "Ids of pages, posts, users and terms (an image travels with its address and is only used if the other site has it in its media library)."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 msgid "Wizard markers, pending states, snapshots, caches, logs, statistics and database versions."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:19
+#: build/index.ee563f8d3dec0baffa72.js:19
 msgid "Per module:"
 msgstr ""
 
 #. translators: 1: modules, 2: settings, 3: content items, 4: secrets.
-#: build/index.85a135a811ec7f542548.js:20
+#: build/index.ee563f8d3dec0baffa72.js:20
 #, js-format
 msgid "%1$d modules, %2$d settings, %3$d content items, %4$d secrets."
 msgstr ""
 
 #. translators: %d: number of fields.
-#: build/index.85a135a811ec7f542548.js:21
+#: build/index.ee563f8d3dec0baffa72.js:21
 #, js-format
 msgid "%d field has to be filled in by hand on the other site."
 msgid_plural "%d fields have to be filled in by hand on the other site."
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:21
+#: build/index.ee563f8d3dec0baffa72.js:21
 msgid "Download the file"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:21
+#: build/index.ee563f8d3dec0baffa72.js:21
 msgid "Copy to clipboard"
 msgstr ""
 
 #. translators: %s: file size.
-#: build/index.85a135a811ec7f542548.js:22
+#: build/index.ee563f8d3dec0baffa72.js:22
 #, js-format
 msgid "Copied to the clipboard (%s)."
 msgstr ""
 
 #. translators: 1: file name, 2: size.
-#: build/index.85a135a811ec7f542548.js:23
+#: build/index.ee563f8d3dec0baffa72.js:23
 #, js-format
 msgid "The file %1$s (%2$s) is being downloaded."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:23
+#: build/index.ee563f8d3dec0baffa72.js:23
 msgid "No settings to transfer"
 msgstr ""
 
 #. translators: %d: number of settings.
-#: build/index.85a135a811ec7f542548.js:24
+#: build/index.ee563f8d3dec0baffa72.js:24
 #, js-format
 msgid "%d setting"
 msgid_plural "%d settings"
@@ -46473,213 +46481,213 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: number of objects, 2: what they are ("Redirects").
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 #, js-format
 msgid "%1$d × %2$s"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Inactive"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Plugin removed, settings remain"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Full match"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Partial match"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Will be transferred"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:25
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "Nothing to transfer."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:25
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "Will not be transferred"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Nothing is lost."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "The module is already on, so this is only prepared: the objects are created turned off and start working at the switch, after the safe preview."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Cannot be moved"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Behaves differently"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Will be moved"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Readiness report"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Partial match: check the list of what will not be transferred."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Checked, you can tick it."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Show the list"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Menu by role"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Hidden now (old plugin)"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "Hidden after migration"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:25
+#: build/index.ee563f8d3dec0baffa72.js:25
 msgid "No role has a menu item hidden, before or after."
 msgstr ""
 
 #. translators: %s: role names.
-#: build/index.85a135a811ec7f542548.js:26
+#: build/index.ee563f8d3dec0baffa72.js:26
 #, js-format
 msgid "Nothing is hidden, before or after, for: %s."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:26
+#: build/index.ee563f8d3dec0baffa72.js:26
 msgid "Show detail"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:26
-#: build/index.85a135a811ec7f542548.js:44
+#: build/index.ee563f8d3dec0baffa72.js:26
+#: build/index.ee563f8d3dec0baffa72.js:44
 msgid "Setting"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:26
+#: build/index.ee563f8d3dec0baffa72.js:26
 msgid "Now in UX1 Studio"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:26
+#: build/index.ee563f8d3dec0baffa72.js:26
 msgid "After migration"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:26
-#: build/index.85a135a811ec7f542548.js:39
+#: build/index.ee563f8d3dec0baffa72.js:26
+#: build/index.ee563f8d3dec0baffa72.js:39
 msgid "no change"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:26
+#: build/index.ee563f8d3dec0baffa72.js:26
 msgid "Prepared"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:26
+#: build/index.ee563f8d3dec0baffa72.js:26
 msgid "The module does not accept the whole value."
 msgstr ""
 
 #. translators: 1: number of failed tests, 2: number of tests.
-#: build/index.85a135a811ec7f542548.js:27
+#: build/index.ee563f8d3dec0baffa72.js:27
 #, js-format
 msgid "%1$d of %2$d tests failed."
 msgstr ""
 
 #. translators: 1: number of tests with a warning, 2: number of tests.
-#: build/index.85a135a811ec7f542548.js:28
+#: build/index.ee563f8d3dec0baffa72.js:28
 #, js-format
 msgid "All %2$d tests passed, %1$d with a warning."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:28
+#: build/index.ee563f8d3dec0baffa72.js:28
 msgid "The test passed."
 msgstr ""
 
 #. translators: %d: number of tests.
-#: build/index.85a135a811ec7f542548.js:29
+#: build/index.ee563f8d3dec0baffa72.js:29
 #, js-format
 msgid "All %d tests passed."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:29
+#: build/index.ee563f8d3dec0baffa72.js:29
 msgid "Everything changed after the migration in the places below is lost."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:29
+#: build/index.ee563f8d3dec0baffa72.js:29
 msgid "The undo does not merge, it puts back the state from before the migration."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:29
+#: build/index.ee563f8d3dec0baffa72.js:29
 msgid "Checking what the undo would restore…"
 msgstr ""
 
 #. translators: %s: names of modules.
-#: build/index.85a135a811ec7f542548.js:30
+#: build/index.ee563f8d3dec0baffa72.js:30
 #, js-format
 msgid "Modules whose settings are restored: %s"
 msgstr ""
 
 #. translators: %s: names of database tables.
-#: build/index.85a135a811ec7f542548.js:31
+#: build/index.ee563f8d3dec0baffa72.js:31
 #, js-format
 msgid "Tables rebuilt from the backup: %s"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:31
+#: build/index.ee563f8d3dec0baffa72.js:31
 msgid "It could not be checked whether anything changed since the migration."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:31
+#: build/index.ee563f8d3dec0baffa72.js:31
 msgid "It cannot be told whether anything changed since the migration."
 msgstr ""
 
 #. translators: %s: names of modules or settings.
-#: build/index.85a135a811ec7f542548.js:32
+#: build/index.ee563f8d3dec0baffa72.js:32
 #, js-format
 msgid "Changed since the migration: settings of %s."
 msgstr ""
 
 #. translators: %d: number of pages, categories and authors.
-#: build/index.85a135a811ec7f542548.js:35
+#: build/index.ee563f8d3dec0baffa72.js:35
 #, js-format
 msgid "SEO texts edited since the migration: %d."
 msgstr ""
 
 #. translators: %d: number of pages, categories and authors.
-#: build/index.85a135a811ec7f542548.js:38
+#: build/index.ee563f8d3dec0baffa72.js:38
 #, js-format
 msgid "SEO texts where later edits cannot be checked: %d."
 msgstr ""
 
 #. translators: 1: table name, 2: rows after the migration, 3: rows now.
-#: build/index.85a135a811ec7f542548.js:39
+#: build/index.ee563f8d3dec0baffa72.js:39
 #, js-format
 msgid "Changed since the migration: table %1$s (%2$d rows after the migration, %3$d now)."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:39
+#: build/index.ee563f8d3dec0baffa72.js:39
 msgid "I understand that these later changes will be lost."
 msgstr ""
 
 #. translators: %d: number of changed settings.
-#: build/index.85a135a811ec7f542548.js:39
+#: build/index.ee563f8d3dec0baffa72.js:39
 #, js-format
 msgid "%d change"
 msgid_plural "%d changes"
@@ -46687,1651 +46695,1651 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: content name, 2: number of items.
-#: build/index.85a135a811ec7f542548.js:39
+#: build/index.ee563f8d3dec0baffa72.js:39
 #, js-format
 msgid "%1$s: %2$d"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:39
+#: build/index.ee563f8d3dec0baffa72.js:39
 msgid "turn on"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:39
+#: build/index.ee563f8d3dec0baffa72.js:39
 msgid "turn off"
 msgstr ""
 
 #. translators: 1: date and time of the import, 2: date until the snapshot is kept.
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 #, js-format
 msgid "The last import (%1$s) can be undone until %2$s."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
-#: build/index.85a135a811ec7f542548.js:43
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:40
+#: build/index.ee563f8d3dec0baffa72.js:43
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Undo the import"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "The import was undone: settings, the list of modules and the content it created are back as they were."
 msgstr ""
 
 #. translators: %s: module ids.
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 #, js-format
 msgid "Turned off again: %s."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Load a file"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Drop the .json file here, or click to choose it"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "A settings export of UX1 Studio, up to 2 MB. Nothing is saved yet: you will see what it would change first."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
-#: build/index.85a135a811ec7f542548.js:41
+#: build/index.ee563f8d3dec0baffa72.js:40
+#: build/index.ee563f8d3dec0baffa72.js:41
 msgid "Checking the file…"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "The file"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Choose another file"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "From site"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:40
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "Plugin version"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "The file holds secret values (API keys, passwords) encrypted with a passphrase. Type it to include them in the preview, or leave it and import without them."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "This server has no libsodium (the PHP sodium extension), so the secrets cannot be opened here."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Open the secrets"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "The secrets were opened. They are never shown here, only whether they differ."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Safety measures"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "None of the rules below had to hold anything back for this file."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "All rules that always apply to an import"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "How to import"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Merge"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Overwrites only the settings the file lists. Everything else stays as it is."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Replace the whole setting of a module"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Settings the file does not mention go back to their defaults."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Switch modules on and off as in the file"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Off by default. Turning on goes through the same check as the Modules screen (a plugin that does the same job can refuse it)."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Also turn off modules that hold data here"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Forms, redirects, snippets and the like stay on unless you tick this. Their data is never deleted."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Allow turning on maintenance mode"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "Maintenance mode hides the site from visitors. An import never does that unless you tick this."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:40
+#: build/index.ee563f8d3dec0baffa72.js:40
 msgid "What it would change"
 msgstr ""
 
 #. translators: 1: changes, 2: settings without change.
-#: build/index.85a135a811ec7f542548.js:41
+#: build/index.ee563f8d3dec0baffa72.js:41
 #, js-format
 msgid "%1$d changes, %2$d without change"
 msgstr ""
 
 #. translators: 1: modules chosen, 2: changes in them.
-#: build/index.85a135a811ec7f542548.js:42
+#: build/index.ee563f8d3dec0baffa72.js:42
 #, js-format
 msgid "Chosen: %1$d modules, %2$d changes."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:42
+#: build/index.ee563f8d3dec0baffa72.js:42
 msgid "Replace the whole setting of the modules?"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:42
+#: build/index.ee563f8d3dec0baffa72.js:42
 msgid "Yes, replace"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:42
+#: build/index.ee563f8d3dec0baffa72.js:42
 msgid "In every module you import, the settings the file does not mention go back to their defaults. Connections and keys that never travel stay as they are. You can still undo the import for 30 days."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:42
+#: build/index.ee563f8d3dec0baffa72.js:42
 msgid "Import now?"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:42
+#: build/index.ee563f8d3dec0baffa72.js:42
 msgid "Importing…"
 msgstr ""
 
 #. translators: 1: modules, 2: changes.
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 #, js-format
 msgid "%1$d modules and %2$d changes will be saved."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 msgid "Mode: replace the whole setting."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 msgid "Mode: merge."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 msgid "A snapshot is taken first, so you can undo the import for 30 days."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 msgid "Undo the last import?"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:43
-#: build/index.85a135a811ec7f542548.js:58
-#: build/index.85a135a811ec7f542548.js:89
+#: build/index.ee563f8d3dec0baffa72.js:43
+#: build/index.ee563f8d3dec0baffa72.js:58
+#: build/index.ee563f8d3dec0baffa72.js:89
 msgid "Undoing…"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 msgid "The settings of the modules the import touched, the list of modules turned on, and the content the import created or changed go back to how they were just before it. Changes made since then in those modules are lost."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 msgid "Or paste the text of the file"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 msgid "Check the text"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 msgid "will be turned on"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 msgid "will be turned off"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 msgid "overlap"
 msgstr ""
 
 #. translators: %s: module name.
-#: build/index.85a135a811ec7f542548.js:43
+#: build/index.ee563f8d3dec0baffa72.js:43
 #, js-format
 msgid "Details: %s"
 msgstr ""
 
 #. translators: %s: names of plugins.
-#: build/index.85a135a811ec7f542548.js:44
+#: build/index.ee563f8d3dec0baffa72.js:44
 #, js-format
 msgid "Switch it on although it overlaps with %s"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:44
+#: build/index.ee563f8d3dec0baffa72.js:44
 msgid "After import"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:44
+#: build/index.ee563f8d3dec0baffa72.js:44
 msgid "sensitive"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:44
+#: build/index.ee563f8d3dec0baffa72.js:44
 msgid "a different secret value"
 msgstr ""
 
 #. translators: 1: new items, 2: updated items, 3: unchanged items.
-#: build/index.85a135a811ec7f542548.js:45
+#: build/index.ee563f8d3dec0baffa72.js:45
 #, js-format
 msgid "%1$d new, %2$d updated, %3$d unchanged"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:45
+#: build/index.ee563f8d3dec0baffa72.js:45
 msgid "same"
 msgstr ""
 
 #. translators: %d: number of items.
-#: build/index.85a135a811ec7f542548.js:45
+#: build/index.ee563f8d3dec0baffa72.js:45
 #, js-format
 msgid "…and %d more"
 msgstr ""
 
 #. translators: %s: name of a setting.
-#: build/index.85a135a811ec7f542548.js:45
+#: build/index.ee563f8d3dec0baffa72.js:45
 #, js-format
 msgid "%s: the image is not in the media library of this site, so it was left unset."
 msgstr ""
 
 #. translators: 1: setting name, 2: number of choices.
-#: build/index.85a135a811ec7f542548.js:45
+#: build/index.ee563f8d3dec0baffa72.js:45
 #, js-format
 msgid "%1$s: %2$d choices do not exist on this site and were left out."
 msgstr ""
 
 #. translators: %s: names of settings.
-#: build/index.85a135a811ec7f542548.js:45
+#: build/index.ee563f8d3dec0baffa72.js:45
 #, js-format
 msgid "Not transferred (belongs to one site): %s."
 msgstr ""
 
 #. translators: %s: names of keys.
-#: build/index.85a135a811ec7f542548.js:45
+#: build/index.ee563f8d3dec0baffa72.js:45
 #, js-format
 msgid "Not known to this version, skipped: %s."
 msgstr ""
 
 #. translators: %s: names of settings.
-#: build/index.85a135a811ec7f542548.js:45
+#: build/index.ee563f8d3dec0baffa72.js:45
 #, js-format
 msgid "To fill in by hand: %s."
 msgstr ""
 
 #. translators: %d: number of settings.
-#: build/index.85a135a811ec7f542548.js:45
+#: build/index.ee563f8d3dec0baffa72.js:45
 #, js-format
 msgid "%d setting is already the same."
 msgid_plural "%d settings are already the same."
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:45
+#: build/index.ee563f8d3dec0baffa72.js:45
 msgid "The new login address did not show the login form, so the Security settings were put back to what they were. Nobody was locked out."
 msgstr ""
 
 #. translators: %s: the new login address.
-#: build/index.85a135a811ec7f542548.js:46
+#: build/index.ee563f8d3dec0baffa72.js:46
 #, js-format
 msgid "The new login address %s is saved, but wp-login.php stays open until you open the new address and confirm it."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:46
+#: build/index.ee563f8d3dec0baffa72.js:46
 msgid "Open the Security module"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:46
+#: build/index.ee563f8d3dec0baffa72.js:46
 msgid "Login check: wp-login.php is reachable."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:46
+#: build/index.ee563f8d3dec0baffa72.js:46
 msgid "Result of the import"
 msgstr ""
 
 #. translators: 1: modules done, 2: skipped, 3: failed.
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 #, js-format
 msgid "%1$d done, %2$d skipped, %3$d failed"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "partly done"
 msgstr ""
 
 #. translators: %d: number of settings saved.
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 #, js-format
 msgid "%d setting saved"
 msgid_plural "%d settings saved"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "turned on"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "turned off"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "A snapshot was taken before the import. You can undo it for 30 days."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Import another file"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Failed to load the list of modules."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:47
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "Export and import"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Export this setting"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Read access"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "View modules, settings (never secrets), plugin overlaps, logs and the state of migrations."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Write access"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Enable and disable modules, change ordinary module settings, manage redirects. Settings that decide where credentials or data are sent (mail server, UX1 Network app, AI provider, recipients) or that guard the site (login address, firewall, 2FA, CSP) need Admin. Includes Read."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Migration access"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Run, verify, preview and turn on migrations from other plugins, and undo them. Includes Read. A migration can enable imported PHP snippets, so this scope is equivalent to running code on the site."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Admin access"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Everything above, and the only scope that may set credentials and security-relevant settings, and see the hidden values (login address, allowlists). Also accepted by third party MCP adapters."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Run this in a terminal."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Add to claude_desktop_config.json (needs Node.js; mcp-remote connects the app to the server)."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Add to ~/.cursor/mcp.json (or .cursor/mcp.json in a project)."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Token created"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Copy the token now."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "It is shown only once and cannot be displayed again. If you lose it, revoke it and create a new one."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Token"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:47
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "Connect a client"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
-#: build/index.85a135a811ec7f542548.js:49
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:47
+#: build/index.ee563f8d3dec0baffa72.js:49
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "Create token"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "For example the client that will use it: \"Claude Code on my laptop\"."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:47
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "Scopes"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:47
+#: build/index.ee563f8d3dec0baffa72.js:47
 msgid "Valid for"
 msgstr ""
 
 #. translators: %d: number of days.
-#: build/index.85a135a811ec7f542548.js:48
+#: build/index.ee563f8d3dec0baffa72.js:48
 #, js-format
 msgid "%d days"
 msgstr ""
 
 #. translators: %d: maximum number of days.
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 #, js-format
 msgid "A token always expires, after %d days at most."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "Allowed IP addresses"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "Optional. One address or range (CIDR) per line. Empty = the token works from anywhere."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "Whoever holds this token can make changes to the site as an administrator within these scopes. Store it like a password."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "Creating…"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "No tokens yet."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "Last used"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "IP addresses"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "old"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "expired"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "never"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "any"
 msgstr ""
 
 #. translators: %s: token name.
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 #, js-format
 msgid "Revoke the token \"%s\"? Clients using it stop working immediately."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:49
+#: build/index.ee563f8d3dec0baffa72.js:49
 msgid "Revoke"
 msgstr ""
 
 #. translators: %d: number of tools.
-#: build/index.85a135a811ec7f542548.js:50
+#: build/index.ee563f8d3dec0baffa72.js:50
 #, js-format
 msgid "%d tools offered"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:50
+#: build/index.ee563f8d3dec0baffa72.js:50
 msgid "Tool"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:50
+#: build/index.ee563f8d3dec0baffa72.js:50
 msgid "Scope"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:50
+#: build/index.ee563f8d3dec0baffa72.js:50
 msgid "needs confirmation"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:50
+#: build/index.ee563f8d3dec0baffa72.js:50
 msgid "read only"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:50
+#: build/index.ee563f8d3dec0baffa72.js:50
 msgid "MCP (Model Context Protocol) lets AI tools such as Claude Code, Claude Desktop or Cursor work with this site: list and switch modules, read settings and move settings over from other plugins with the migration wizard. Every call is recorded in the Activity Log."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:50
+#: build/index.ee563f8d3dec0baffa72.js:50
 msgid "Off by default. While it is off the endpoint does not exist and no token works."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:50
+#: build/index.ee563f8d3dec0baffa72.js:50
 msgid "Disable the MCP server"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:50
+#: build/index.ee563f8d3dec0baffa72.js:50
 msgid "Turn on the MCP server"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:50
+#: build/index.ee563f8d3dec0baffa72.js:50
 msgid "Endpoint"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:50
+#: build/index.ee563f8d3dec0baffa72.js:50
 msgid "Endpoint URL"
 msgstr ""
 
 #. translators: %d: calls per minute.
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 #, js-format
 msgid "Streamable HTTP, JSON-RPC over POST. Clients send the token as \"Authorization: Bearer\". At most %d calls per minute per token."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "The WordPress MCP Adapter plugin is active too. It keeps working with admin tokens; this endpoint is the one that applies scopes."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "Access tokens"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "A token lets an AI client act on this site as an administrator, within its scopes. Give it only the scopes it needs, keep it secret and revoke it when it is no longer used."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "Replace YOUR_TOKEN with a token from above. A freshly created token is filled in for you when it is created."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "Includes the content tools of the AI Assistant module (posts, pages, media, shop, SEO)."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "Content tools (posts, pages, media) appear here when the AI Assistant module is enabled."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "About"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "API version"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "Menu Organizer"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:51
+#: build/index.ee563f8d3dec0baffa72.js:51
 msgid "Notice history"
 msgstr ""
 
 #. translators: 1: enabled features, 2: all features in the group.
-#: build/index.85a135a811ec7f542548.js:52
+#: build/index.ee563f8d3dec0baffa72.js:52
 #, js-format
 msgid "%1$d of %2$d on"
 msgstr ""
 
 #. translators: 1: objects handled so far, 2: objects in total.
-#: build/index.85a135a811ec7f542548.js:53
+#: build/index.ee563f8d3dec0baffa72.js:53
 #, js-format
 msgid "%1$d / %2$d"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:53
+#: build/index.ee563f8d3dec0baffa72.js:53
 msgid "Robots"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:53
+#: build/index.ee563f8d3dec0baffa72.js:53
 msgid "Structured data types"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:53
+#: build/index.ee563f8d3dec0baffa72.js:53
 msgid "Compare pages"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:53
+#: build/index.ee563f8d3dec0baffa72.js:53
 msgid "Record what the pages say with the old plugin, then with UX1 Studio, and check the differences."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:53
+#: build/index.ee563f8d3dec0baffa72.js:53
 msgid "Record the old pages"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:53
+#: build/index.ee563f8d3dec0baffa72.js:53
 msgid "Record the new pages"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:53
+#: build/index.ee563f8d3dec0baffa72.js:53
 msgid "Reading the pages…"
 msgstr ""
 
 #. translators: 1: pages with a difference, 2: pages compared.
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 #, js-format
 msgid "%1$d of %2$d pages differ."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 msgid "Field"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 msgid "Before"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 msgid "After"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 msgid "Undone"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 msgid "Undo not finished"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 msgid "Not finished"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 msgid "Switched"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 msgid "Switch undone"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 msgid "With errors"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 msgid "Finished"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:54
-#: build/index.85a135a811ec7f542548.js:68
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:54
+#: build/index.ee563f8d3dec0baffa72.js:68
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Run history"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:54
+#: build/index.ee563f8d3dec0baffa72.js:54
 msgid "No migration has been run yet."
 msgstr ""
 
 #. translators: %d: number of prepared values and objects.
-#: build/index.85a135a811ec7f542548.js:55
+#: build/index.ee563f8d3dec0baffa72.js:55
 #, js-format
 msgid "%d prepared for the switch"
 msgstr ""
 
 #. translators: %s: date until which the switch can be undone.
-#: build/index.85a135a811ec7f542548.js:56
+#: build/index.ee563f8d3dec0baffa72.js:56
 #, js-format
 msgid "The switch can be undone until %s"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:56
+#: build/index.ee563f8d3dec0baffa72.js:56
 msgid "Preview and switch"
 msgstr ""
 
 #. translators: %s: date until which the migration can be undone.
-#: build/index.85a135a811ec7f542548.js:57
+#: build/index.ee563f8d3dec0baffa72.js:57
 #, js-format
 msgid "Can be undone until %s"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:57
+#: build/index.ee563f8d3dec0baffa72.js:57
 msgid "Settings restored"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:57
+#: build/index.ee563f8d3dec0baffa72.js:57
 msgid "The snapshot is no longer kept"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:57
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:57
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "Undo this migration?"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:57
-#: build/index.85a135a811ec7f542548.js:58
-#: build/index.85a135a811ec7f542548.js:68
-#: build/index.85a135a811ec7f542548.js:81
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:57
+#: build/index.ee563f8d3dec0baffa72.js:58
+#: build/index.ee563f8d3dec0baffa72.js:68
+#: build/index.ee563f8d3dec0baffa72.js:81
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "Restoring…"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:57
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:57
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "Undo the migration"
 msgstr ""
 
 #. translators: %s: date and time of the run.
-#: build/index.85a135a811ec7f542548.js:58
+#: build/index.ee563f8d3dec0baffa72.js:58
 #, js-format
 msgid "UX1 Studio goes back exactly to how it was before the run from %s: settings, and everything the run created. Changes made in these modules since then are lost."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:58
+#: build/index.ee563f8d3dec0baffa72.js:58
 msgid "The run is turned on, so the switch is undone first: the old plugins are activated again and the modules it turned on go off."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:58
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:58
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "Undo the switch?"
 msgstr ""
 
 #. translators: %s: date and time of the run.
-#: build/index.85a135a811ec7f542548.js:59
+#: build/index.ee563f8d3dec0baffa72.js:59
 #, js-format
 msgid "The old plugins of the run from %s are activated again, the modules the switch turned on go off, and settings and data return to how they were before the switch. Changes made in these modules since then are lost."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:59
+#: build/index.ee563f8d3dec0baffa72.js:59
 msgid "Migration steps"
 msgstr ""
 
 #. translators: 1: step number, 2: step name.
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 #, js-format
 msgid "Step %1$d: %2$s"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "UX1 Network app did not give this site CAPTCHA keys. The CAPTCHA is not enforced, so logging in works as before. You can add the keys by hand in Security > CAPTCHA."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "CAPTCHA with keys from UX1 Network app"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "Adds a Cloudflare Turnstile check to the login, registration and lost password forms. UX1 Network app gives the site its keys, so you paste nothing. If the keys do not arrive, the check is not enforced and nobody is locked out."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "The Security module is off. Switch it on to use the CAPTCHA."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "The CAPTCHA is on with keys from UX1 Network app."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "One click here. The site proves who it is with a secret key."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "Sign in or create an account"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "You land in UX1 Network app, log in or sign up and confirm the connection."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "Done, the site is watched"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "You come back here and UX1 Network app starts keeping an eye on the site."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "Optional step"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "One place to watch over all your websites. Connect this one and UX1 Network app keeps an eye on it for you: whether it runs, whether it is safe and fast, and whether anything is about to expire."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:60
+#: build/index.ee563f8d3dec0baffa72.js:60
 msgid "The connection was completed in UX1 Network app."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "UX1 Network app has contacted the site. The connection looks complete."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "UX1 Network app has not confirmed the connection yet. Try again if you did not finish it there."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "What you get"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Checks the site regularly, alerts you when it goes down and when it is back, and keeps the history of uptime and response time. It also tracks when the SSL certificate and the domain expire."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Known vulnerabilities"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Compares the plugins, themes and WordPress version of the site with a vulnerability database and warns you when something installed is affected. Google Safe Browsing tells you if the site gets flagged as dangerous."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Outdated PHP"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Shows which PHP version the site runs on and warns you when it no longer gets security updates or has a critical vulnerability."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Speed and SEO"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Measures the speed with Google PageSpeed regularly and keeps the history. A public SEO test and audit check the basics of search engine optimisation."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Looks and accessibility"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Takes screenshots of key pages every day and compares them, so a broken layout does not go unnoticed. Once a month it scans the site for accessibility problems."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Alerts and reports"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Alerts arrive by e-mail, Discord, Slack or as a notification on your phone or computer, with a daily digest if you prefer fewer messages. Regular e-mail reports sum up how the site is doing."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Shared protection"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Ban an IP address, a range or a whole country once and it is blocked on every connected site. UX1 Network app also gives the site its CAPTCHA keys, so you set nothing up by hand."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Support tickets"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Service requests from the site land in one ticket queue, with replies and response deadlines."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Content, social networks and reviews"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Edit posts, pages and media of the site from one place, plan posts for Facebook, Instagram and LinkedIn and get help from the AI assistant. Google reviews of the business are collected in one list."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "What changes on your site"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "This turns on Content Sync as a managed site and creates a secret key for it. Administrator sign-in and package installation from UX1 Network app stay off."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "UX1 Network app can then read the state of the site and work with its posts, pages and media. It cannot sign in as an administrator or install plugins."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "The site must be reachable from the internet: UX1 Network app checks it while connecting."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "This site runs on your computer"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "UX1 Network app on the internet cannot reach it, so the connection will fail, unless UX1 Network app runs on your computer too."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "What can UX1 Network app do on my site?"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "It reads the state of the site and works with posts, pages and media through requests signed with the secret key. Signing in as an administrator and installing packages from UX1 Network app are turned off."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "How do I disconnect the site?"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Turn off the Content Sync module and UX1 Network app can no longer reach the site. You can also remove the site from the list of websites in UX1 Network app."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Can I do this later?"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Yes. Skip this step now and connect later in the Content Sync module."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:61
+#: build/index.ee563f8d3dec0baffa72.js:61
 msgid "Only https:// addresses work. http:// is accepted for localhost, for testing on your own computer."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "The administration address differs from the site address, so UX1 Network app cannot send you back here. Come back to this wizard by hand when you finish."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Connect or skip"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "You can also connect later."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Skip"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "No migration to work on"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "The preview and the switch work on a finished migration. Run one first, or continue a run from the run history below."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Start a migration"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Only your browser sees the site without the old plugins, for 30 minutes. Visitors keep getting the old plugins the whole time."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Nothing is saved while you look: no .htaccess, no schedule, no module data. The preview ends by itself after 30 minutes, or when you end it."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "The tests compare the site now with the site in the preview and stop the switch when something breaks."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Safe preview"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "See the site the way it will work after the switch, before anything is switched."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "The preview is not available on this server"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "You can still switch without a preview, but then nothing has been tested before the old plugins are deactivated. Everything can be undone for 30 days."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "The preview ends"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "It has ended"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Turned off in the preview"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "No active plugin"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Turned on in the preview"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "The preview has ended. Start it again to test or look at the site."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Fix the cause, or switch anyway only if you accept the risk."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Starting…"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Open the site in the preview"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:62
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "Run the tests again"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "End the preview"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Continue without the preview"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Continue to the switch"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Some preview tests failed. Fix the cause, or confirm below that you want to switch anyway."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "The safe preview is not available here. Confirm below that you want to switch without it."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "Switch to UX1 Studio"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "UX1 Studio modules take over and the old plugins are deactivated. Nothing is deleted, and you can undo it all for 30 days."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "These plugins will be deactivated"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "None of the migrated plugins is active, so nothing is deactivated."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "These plugins stay active (the transfer is not complete)"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "These modules will be turned on"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "already on"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:62
+#: build/index.ee563f8d3dec0baffa72.js:62
 msgid "No module needs to be turned on."
 msgstr ""
 
 #. translators: 1: number of prepared settings, 2: number of prepared objects (rules, snippets ...).
-#: build/index.85a135a811ec7f542548.js:63
+#: build/index.ee563f8d3dec0baffa72.js:63
 #, js-format
 msgid "The prepared values go live: %1$d settings and %2$d objects (rules, snippets, menu fields) are turned on."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:63
+#: build/index.ee563f8d3dec0baffa72.js:63
 msgid "The old plugins are deactivated the normal WordPress way, so their own deactivation steps run. Their files and data stay where they are."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:63
+#: build/index.ee563f8d3dec0baffa72.js:63
 msgid "Right after that the home page is checked from outside. If it fails, everything is undone automatically."
 msgstr ""
 
 #. translators: %d: number of days.
-#: build/index.85a135a811ec7f542548.js:64
+#: build/index.ee563f8d3dec0baffa72.js:64
 #, js-format
 msgid "You can undo the whole switch with one click for %d day."
 msgid_plural "You can undo the whole switch with one click for %d days."
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:64
+#: build/index.ee563f8d3dec0baffa72.js:64
 msgid "The login address changes"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:64
+#: build/index.ee563f8d3dec0baffa72.js:64
 msgid "After the switch you log in at this address. The old one stops working for everybody. Save it now."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:64
+#: build/index.ee563f8d3dec0baffa72.js:64
 msgid "I have saved the new login address"
 msgstr ""
 
 #. translators: %s: PHP constant name.
-#: build/index.85a135a811ec7f542548.js:65
+#: build/index.ee563f8d3dec0baffa72.js:65
 #, js-format
 msgid "Locked out anyway? Add define( '%s', true ); to wp-config.php and the normal wp-login.php works again."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:65
+#: build/index.ee563f8d3dec0baffa72.js:65
 msgid "Switch anyway, I accept that these tests failed"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:65
+#: build/index.ee563f8d3dec0baffa72.js:65
 msgid "Back to the preview tests"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:65
+#: build/index.ee563f8d3dec0baffa72.js:65
 msgid "No safe preview on this server"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:65
+#: build/index.ee563f8d3dec0baffa72.js:65
 msgid "Switch without a preview, I accept the risk"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:65
+#: build/index.ee563f8d3dec0baffa72.js:65
 msgid "Some things stop working after the switch"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:65
+#: build/index.ee563f8d3dec0baffa72.js:65
 msgid "The migration plan lists what the old plugin provided and UX1 Studio cannot take over. Move it by hand first, or confirm that you accept the loss."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:65
+#: build/index.ee563f8d3dec0baffa72.js:65
 msgid "Switch anyway, I accept the loss"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:65
+#: build/index.ee563f8d3dec0baffa72.js:65
 msgid "Go to the safe preview"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:65
+#: build/index.ee563f8d3dec0baffa72.js:65
 msgid "Switch now"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:65
+#: build/index.ee563f8d3dec0baffa72.js:65
 msgid "Switch to UX1 Studio now?"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:65
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:65
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "Switching…"
 msgstr ""
 
 #. translators: 1: number of plugins, 2: number of modules.
-#: build/index.85a135a811ec7f542548.js:66
+#: build/index.ee563f8d3dec0baffa72.js:66
 #, js-format
 msgid "%1$d plugin(s) will be deactivated and %2$d module(s) turned on. The site is checked right after, and you can undo the switch from the run history."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:66
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:66
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "New login address:"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:66
+#: build/index.ee563f8d3dec0baffa72.js:66
 msgid "UX1 Studio has taken over"
 msgstr ""
 
 #. translators: 1: number of deactivated plugins, 2: number of modules switched on.
-#: build/index.85a135a811ec7f542548.js:67
+#: build/index.ee563f8d3dec0baffa72.js:67
 #, js-format
 msgid "%1$d plugin(s) deactivated, %2$d module(s) turned on. The site is being tested now, from outside, without the preview."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:67
+#: build/index.ee563f8d3dec0baffa72.js:67
 msgid "The login address is now"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:67
+#: build/index.ee563f8d3dec0baffa72.js:67
 msgid "You can undo the switch below."
 msgstr ""
 
 #. translators: %s: date until which the switch can be undone.
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 #, js-format
 msgid "You can undo the switch until %s."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:68
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Continue with the recommended modules"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "The old plugins are activated again, the modules the switch turned on go off, and the settings and data return to how they were before the switch. Changes made in these modules since then are lost. The migrated values stay prepared."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "The switch was undone"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "The old plugins are active again and the modules are as they were before. The migrated values are prepared again: you can preview and switch once more, or undo the migration from the run history."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "Back to the preview"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "This site has no subscriber or customer role."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "A custom login address needs pretty permalinks (Settings > Permalinks)."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "A Content Security Policy mode is already set, it stays as it is."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "A custom login address is already set."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "The address /administrace is already used by a page, post or another rule of this site."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "A CAPTCHA is already set up on this site, it stays as it is."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "A CAPTCHA plugin is active, so the CAPTCHA is left to it."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "The site is behind a reverse proxy. The CAPTCHA limits per IP address, so set the client IP source first (Security > Firewall)."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "Another plugin already takes care of the login address."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:68
+#: build/index.ee563f8d3dec0baffa72.js:68
 msgid "This is not possible on this site."
 msgstr ""
 
 #. translators: %s: plugin names.
-#: build/index.85a135a811ec7f542548.js:69
+#: build/index.ee563f8d3dec0baffa72.js:69
 #, js-format
 msgid "Skipped: %s already does this job."
 msgstr ""
 
 #. translators: %s: plugin names.
-#: build/index.85a135a811ec7f542548.js:70
+#: build/index.ee563f8d3dec0baffa72.js:70
 #, js-format
 msgid "Skipped: the partial overlap with %s was not confirmed."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:70
+#: build/index.ee563f8d3dec0baffa72.js:70
 msgid "Skipped: the module is not available."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:70
+#: build/index.ee563f8d3dec0baffa72.js:70
 msgid "Skipped."
 msgstr ""
 
 #. translators: %s: reason.
-#: build/index.85a135a811ec7f542548.js:71
+#: build/index.ee563f8d3dec0baffa72.js:71
 #, js-format
 msgid "Skipped: %s"
 msgstr ""
 
 #. translators: %s: PHP version.
-#: build/index.85a135a811ec7f542548.js:72
+#: build/index.ee563f8d3dec0baffa72.js:72
 #, js-format
 msgid "PHP %s"
 msgstr ""
 
 #. translators: %s: PHP version.
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 #, js-format
 msgid "This website runs on PHP %s. No known security problem with this version."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Unknown server"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Server"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Cloudflare"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Detected. Visitor IP addresses are read from the Cloudflare header."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Not detected."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Reverse proxy"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "The site is behind a reverse proxy. Limiting login attempts stays off until the client IP source is set."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Active. Comments are turned off on posts and pages only, product reviews keep working."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Not installed."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Permalinks"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Pretty permalinks are on."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Plain permalinks. A custom login address is not possible until you choose a pretty structure."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Can be written, so the security rules go there."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Cannot be written. The security headers are sent by PHP only."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Set. It is shown on the login page."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Not set yet. The login page keeps the WordPress logo."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "You see every module and its preset first and choose what you want. Nothing is turned on without your tick."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "If another plugin already does a job, that item stays off or leaves that one setting out, so nothing is done twice."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Before the first change the current state is saved. \"Undo everything\" at the end puts the modules and settings back."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Set up your new website"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "UX1 Studio can turn on the modules that suit almost every WordPress site and preset them sensibly in a few minutes."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "What the wizard found"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Confirm the partial overlap first."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Module already on"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Part left out"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:73
+#: build/index.ee563f8d3dec0baffa72.js:73
 msgid "Optional"
 msgstr ""
 
 #. translators: %s: plugin names.
-#: build/index.85a135a811ec7f542548.js:74
+#: build/index.ee563f8d3dec0baffa72.js:74
 #, js-format
 msgid "Not available: %s already does this job on this site."
 msgstr ""
 
 #. translators: %s: plugin names.
-#: build/index.85a135a811ec7f542548.js:75
+#: build/index.ee563f8d3dec0baffa72.js:75
 #, js-format
 msgid "Switch it on although it partly overlaps with %s"
 msgstr ""
 
 #. translators: %s: plugin names.
-#: build/index.85a135a811ec7f542548.js:76
+#: build/index.ee563f8d3dec0baffa72.js:76
 #, js-format
 msgid "A module of this item is not turned on because %s already does the same job."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:76
+#: build/index.ee563f8d3dec0baffa72.js:76
 msgid "What will be set"
 msgstr ""
 
 #. translators: %s: module names.
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:77
 #, js-format
 msgid "Modules: %s"
 msgstr ""
 
 #. translators: %s: module name.
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:77
 #, js-format
 msgid "%s (already on)"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "The module is just turned on with its default settings."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "Left out on this site"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "Left out"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "Performance and SEO"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:77
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:77
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Recommended modules"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "These modules and presets suit almost every site. Untick what you do not want. Open \"What will be set\" to see every value."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "You cancelled the connection. You can finish it later in the Content Sync module."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "The site is connected to UX1 Network app. The recommended modules below use it where they can."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "Select the recommended"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:77
+#: build/index.ee563f8d3dec0baffa72.js:77
 msgid "More options"
 msgstr ""
 
 #. translators: %d: number of selected items.
-#: build/index.85a135a811ec7f542548.js:78
+#: build/index.ee563f8d3dec0baffa72.js:78
 #, js-format
 msgid "Set up %d item"
 msgid_plural "Set up %d items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:78
+#: build/index.ee563f8d3dec0baffa72.js:78
 msgid "Setup finished"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:78
+#: build/index.ee563f8d3dec0baffa72.js:78
 msgid "Setting up…"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:78
+#: build/index.ee563f8d3dec0baffa72.js:78
 msgid "Please keep this page open. Each item is saved on its own, so a problem in one does not stop the others."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:78
+#: build/index.ee563f8d3dec0baffa72.js:78
 msgid "Done in part."
 msgstr ""
 
 #. translators: 1: items set up, 2: items skipped, 3: items that failed.
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 #, js-format
 msgid "%1$d set up, %2$d skipped, %3$d failed. You can undo everything on the last page."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:79
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Login address"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "No new login address is waiting for confirmation. The login page stays where it was."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "The login address is confirmed"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "wp-login.php is closed now. Log in at the new address and save it."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "An e-mail with the address was sent to the site administrator."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "The e-mail with the address could not be sent. Save the address now."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "Confirm the new login address"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "The login page is moving to a new address. Open it first and check that you see the login form."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "Open in a new window"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "Until you confirm, nobody is locked out"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "The usual wp-login.php stays open until you confirm the new address. After the confirmation it is closed for everybody and an e-mail with the new address is sent to you."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "The confirmation has been waiting for more than 24 hours. wp-login.php has been open the whole time."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "I saw the login form"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "The server could not check the address"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "I opened the address in my browser and saw the login form there. Close wp-login.php anyway."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "Close wp-login.php"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "Confirm later"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "Confirm the new address"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "If you confirm later, wp-login.php stays open and a notice in the administration reminds you. You can also come back to this wizard."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "Everything was undone"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "The modules and settings are back the way they were before. If you connected the site to UX1 Network app, remove it there as well."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:79
+#: build/index.ee563f8d3dec0baffa72.js:79
 msgid "The new site is set up"
 msgstr ""
 
 #. translators: %d: number of items set up.
-#: build/index.85a135a811ec7f542548.js:80
+#: build/index.ee563f8d3dec0baffa72.js:80
 #, js-format
 msgid "%d item was set up."
 msgid_plural "%d items were set up."
@@ -48339,367 +48347,367 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: date and time.
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 #, js-format
 msgid "The recommended modules were set up on %s."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Nothing was changed."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "The new login address is waiting for your confirmation. wp-login.php is still open."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Confirm it now"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "The custom login address is confirmed and wp-login.php is closed."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "The site is prepared for UX1 Network app (Content Sync as a managed site)."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "The site is not connected to UX1 Network app. You can do it later in the Content Sync module."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Open a module"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Undo everything"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Undo everything?"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "The modules this wizard turned on are turned off again and the settings it changed go back to their earlier values. Modules that were on before stay on."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "A custom login address goes back as well, so wp-login.php works again. A connection already made in UX1 Network app is not removed there."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "The server did not answer for this item."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Setup steps"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "The wizard finds plugins on this site whose job a UX1 Studio module does as well."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "It only reads the plugins. Nothing in them changes, and nothing is turned on or deactivated until you confirm the switch."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Before the first write it saves a snapshot, so you can undo the whole migration for 30 days."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Before the switch you can look at the site without the old plugins in a safe preview that only your browser sees. Visitors keep the old plugins the whole time."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "No old plugin is ever deactivated automatically. You decide at the end, and even then you can go back."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Move your settings to UX1 Studio"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Copy the settings and data of other plugins (redirects, snippets, folders, mail settings ...) into the matching UX1 Studio modules, check that nothing got lost and keep the option to go back."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Switching to the module and deactivating the old plugin is a separate step that comes after a safe preview of the site without the old plugins."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:81
+#: build/index.ee563f8d3dec0baffa72.js:81
 msgid "Scan the site"
 msgstr ""
 
 #. translators: 1: UX1 Studio module name, 2: "12 settings".
-#: build/index.85a135a811ec7f542548.js:82
+#: build/index.ee563f8d3dec0baffa72.js:82
 #, js-format
 msgid "Module: %1$s - %2$s"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:82
+#: build/index.ee563f8d3dec0baffa72.js:82
 msgid "Scan failed"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:82
+#: build/index.ee563f8d3dec0baffa72.js:82
 msgid "Scanning the site…"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:82
+#: build/index.ee563f8d3dec0baffa72.js:82
 msgid "Looking for plugins UX1 Studio can take over from."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:82
+#: build/index.ee563f8d3dec0baffa72.js:82
 msgid "No plugin to migrate found"
 msgstr ""
 
 #. translators: %d: number of plugins found.
-#: build/index.85a135a811ec7f542548.js:83
+#: build/index.ee563f8d3dec0baffa72.js:83
 #, js-format
 msgid "Found %d plugin"
 msgid_plural "Found %d plugins"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:83
+#: build/index.ee563f8d3dec0baffa72.js:83
 msgid "None of the plugins UX1 Studio can migrate is installed here, and no leftover settings of them were found."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:83
+#: build/index.ee563f8d3dec0baffa72.js:83
 msgid "These plugins (or their leftover settings) have a matching UX1 Studio module."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:83
-#: build/index.85a135a811ec7f542548.js:84
+#: build/index.ee563f8d3dec0baffa72.js:83
+#: build/index.ee563f8d3dec0baffa72.js:84
 msgid "Choose what to migrate"
 msgstr ""
 
 #. translators: %s: plugin name.
-#: build/index.85a135a811ec7f542548.js:84
+#: build/index.ee563f8d3dec0baffa72.js:84
 #, js-format
 msgid "Migrate %s"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:84
+#: build/index.ee563f8d3dec0baffa72.js:84
 msgid "Open the list of what is not transferred first."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:84
+#: build/index.ee563f8d3dec0baffa72.js:84
 msgid "What moves over"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:84
+#: build/index.ee563f8d3dec0baffa72.js:84
 msgid "Tick the plugins whose settings should be copied. Inactive plugins can be migrated too. Open \"What moves over\" to see exactly what is and is not transferred. Partial matches can only be ticked once you have opened that list."
 msgstr ""
 
 #. translators: 1: plugin names, 2: UX1 Studio module name.
-#: build/index.85a135a811ec7f542548.js:85
+#: build/index.ee563f8d3dec0baffa72.js:85
 #, js-format
 msgid "%1$s all carry settings for the module \"%2$s\". The one migrated last overwrites the others, so tick only the plugin you actually use."
 msgstr ""
 
 #. translators: %d: number of selected plugins.
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:86
 #, js-format
 msgid "Check %d plugin"
 msgid_plural "Check %d plugins"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "Check before writing"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "This is a trial run: nothing has been written. Below is what each plugin would change in UX1 Studio."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "When you start the migration, a snapshot of the current UX1 Studio settings is saved first. You can restore it for 30 days."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "Running the trial…"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:86
+#: build/index.ee563f8d3dec0baffa72.js:86
 msgid "Start the migration"
 msgstr ""
 
 #. translators: 1: objects handled so far, 2: objects in total.
-#: build/index.85a135a811ec7f542548.js:87
+#: build/index.ee563f8d3dec0baffa72.js:87
 #, js-format
 msgid "Working… %1$d / %2$d"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:87
+#: build/index.ee563f8d3dec0baffa72.js:87
 msgid "Nothing to change"
 msgstr ""
 
 #. translators: 1: number of values written, 2: number of values only prepared.
-#: build/index.85a135a811ec7f542548.js:88
+#: build/index.ee563f8d3dec0baffa72.js:88
 #, js-format
 msgid "%1$d written, %2$d of them only prepared (they take effect after the switch)"
 msgstr ""
 
 #. translators: %d: number of settings written.
-#: build/index.85a135a811ec7f542548.js:89
+#: build/index.ee563f8d3dec0baffa72.js:89
 #, js-format
 msgid "%d setting written"
 msgid_plural "%d settings written"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:89
+#: build/index.ee563f8d3dec0baffa72.js:89
 msgid "Migrating…"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:89
+#: build/index.ee563f8d3dec0baffa72.js:89
 msgid "Please keep this page open. If it closes, come back to the wizard and it will carry on."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:89
+#: build/index.ee563f8d3dec0baffa72.js:89
 msgid "Snapshot of the current settings"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:89
+#: build/index.ee563f8d3dec0baffa72.js:89
 msgid "Saved - can be restored for 30 days"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:89
+#: build/index.ee563f8d3dec0baffa72.js:89
 msgid "Verify the result"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:89
+#: build/index.ee563f8d3dec0baffa72.js:89
 msgid "The old plugin settings are compared with what is now stored in UX1 Studio."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:89
+#: build/index.ee563f8d3dec0baffa72.js:89
 msgid "Comparing…"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:89
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:89
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Checking the moved data…"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:89
+#: build/index.ee563f8d3dec0baffa72.js:89
 msgid "Everything matches."
 msgstr ""
 
 #. translators: %d: number of differences.
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:90
 #, js-format
 msgid "%d difference found. You can undo the migration or continue and fix it by hand."
 msgid_plural "%d differences found. You can undo the migration or continue and fix them by hand."
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "Switch automatically: turn on the modules and deactivate the migrated plugins"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "The login address changes with this switch, so it waits for your confirmation in the next steps."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "The automatic switch is waiting: continue to the next steps."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "Nothing is deleted and you can undo the switch for 30 days."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "Prepared - takes effect after the switch"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:90
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:90
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Continue to the safe preview"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "The UX1 Studio settings go back exactly to how they were before the migration, and everything the migration created (rules, snippets, folders, menu fields) is removed. The old plugins are not touched."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "The migration was undone"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "UX1 Studio is back to how it was before. The old plugins were never changed."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:90
+#: build/index.ee563f8d3dec0baffa72.js:90
 msgid "Settings migrated"
 msgstr ""
 
 #. translators: 1: number of plugins, 2: number of settings written.
-#: build/index.85a135a811ec7f542548.js:91
+#: build/index.ee563f8d3dec0baffa72.js:91
 #, js-format
 msgid "%1$d plugin(s) processed, %2$d item(s) written to UX1 Studio."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:91
+#: build/index.ee563f8d3dec0baffa72.js:91
 msgid "What happens next"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:91
+#: build/index.ee563f8d3dec0baffa72.js:91
 msgid "The old plugins still run and nothing was turned on - the site behaves exactly as before."
 msgstr ""
 
 #. translators: %d: number of values only prepared.
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 #, js-format
 msgid "%d value was only prepared, because its module is already on. It takes effect at the switch, after the safe preview."
 msgid_plural "%d values were only prepared, because their modules are already on. They take effect at the switch, after the safe preview."
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "To switch, open the safe preview (the site without the old plugins, only for you), then the switch. You can do that later from the run history."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Until then you can undo this migration from the run history for 30 days."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Selection"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Switch"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "This module is turned off. Enable it to use its settings."
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Toggle dark mode"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Light mode"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Dark mode"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "UX1 Studio navigation"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Close menu"
 msgstr ""
 
-#: build/index.85a135a811ec7f542548.js:92
+#: build/index.ee563f8d3dec0baffa72.js:92
 msgid "Hide the sidebar"
 msgstr ""
 

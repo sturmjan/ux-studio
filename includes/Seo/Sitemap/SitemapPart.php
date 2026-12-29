@@ -7,6 +7,7 @@
 
 namespace UxStudio\Seo\Sitemap;
 
+use UxStudio\Core\Migration\PreviewBoot;
 use UxStudio\Modules\AiMarkdown\IndexCache;
 use UxStudio\Seo\Bootstrap;
 use UxStudio\Seo\Coexist;
@@ -127,6 +128,11 @@ final class SitemapPart implements Part {
 	public static function serve(): void {
 		$route = self::route( self::path() );
 		if ( null === $route || ! Coexist::output_allowed() ) {
+			return;
+		}
+		// A safe preview has no sitemap: the index it is built from is filled only after the switch, and the
+		// files would stay on the disk.
+		if ( class_exists( PreviewBoot::class, false ) && PreviewBoot::is_active() ) {
 			return;
 		}
 		if ( 'redirect' === $route['type'] ) {

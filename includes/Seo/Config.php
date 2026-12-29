@@ -71,6 +71,11 @@ final class Config {
 		return (bool) self::runtime( 'enabled', false );
 	}
 
+	/** Has the site owner allowed the author of content to be published? Off unless switched on. */
+	public static function author_public(): bool {
+		return (bool) self::runtime( 'titles.show_author', false );
+	}
+
 	/**
 	 * Effective template entry of one kind of page (defaults under saved values).
 	 *
@@ -260,6 +265,7 @@ final class Config {
 			self::field( 'noindex_paged', 'toggle', __( 'Hide page 2 and further of any content', 'ux-studio' ), false ),
 			self::field( 'noindex_subpages', 'toggle', __( 'Hide page 2 and further of archives', 'ux-studio' ), false ),
 			self::field( 'noindex_protected', 'toggle', __( 'Hide password protected content', 'ux-studio' ), true ),
+			self::field( 'show_author', 'toggle', __( 'Publish the author (structured data, author meta tag, sharing preview)', 'ux-studio' ), false ),
 		);
 		foreach ( array( 'home', 'search', 'error404', 'author', 'date' ) as $kind ) {
 			$fields[] = self::field( $kind, 'group', $kind, null, array( 'fields' => self::entry_schema() ) );
@@ -365,19 +371,9 @@ final class Config {
 	 * @return array<string, mixed>|WP_Error Saved (non-default) values of the section.
 	 */
 	public static function update( string $section, array $values ) {
-		$schema = self::schema( $section );
-		if ( ! $schema ) {
-			return new WP_Error( 'uxstudio_seo_unknown_section', __( 'Unknown settings section.', 'ux-studio' ), array( 'status' => 404 ) );
-		}
-		$stored = (array) get_option( self::OPTION, array() );
-		$own    = array_intersect_key( $stored, array_flip( array_column( $schema, 'key' ) ) );
-		$before = 'general' === $section ? $own : (array) ( $stored[ $section ] ?? array() );
-		$merged = self::merge( $before, self::clean( $values, $schema ) );
-		$merged = self::prune( $merged, self::defaults( $section ) );
-		if ( 'general' === $section ) {
-			$stored = $merged + array_diff_key( $stored, $own );
-		} else {
-			$stored[ $section ] = $merged;
+		$stored = self::merged( (array) get_option( self::OPTION, array() ), $section, $values );
+		if ( $stored instanceof WP_Error ) {
+			return $stored;
 		}
 
 		$runtime = self::build_runtime( $stored );
@@ -388,7 +384,32 @@ final class Config {
 		update_option( self::RUNTIME_OPTION, $runtime, true );
 
 		do_action( 'uxstudio_seo_settings_saved', $section );
-		return $merged;
+		return 'general' === $section ? array_intersect_key( $stored, array_flip( array_column( self::schema( $section ), 'key' ) ) ) : $stored[ $section ];
+	}
+
+	/**
+	 * The saved settings with one section changed, without saving anything.
+	 *
+	 * @param array  $stored  Saved settings.
+	 * @param string $section Section id.
+	 * @param array  $values  Partial values.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	public static function merged( array $stored, string $section, array $values ) {
+		$schema = self::schema( $section );
+		if ( ! $schema ) {
+			return new WP_Error( 'uxstudio_seo_unknown_section', __( 'Unknown settings section.', 'ux-studio' ), array( 'status' => 404 ) );
+		}
+		$own    = array_intersect_key( $stored, array_flip( array_column( $schema, 'key' ) ) );
+		$before = 'general' === $section ? $own : (array) ( $stored[ $section ] ?? array() );
+		$merged = self::merge( $before, self::clean( $values, $schema ) );
+		$merged = self::prune( $merged, self::defaults( $section ) );
+		if ( 'general' === $section ) {
+			$stored = $merged + array_diff_key( $stored, $own );
+		} else {
+			$stored[ $section ] = $merged;
+		}
+		return $stored;
 	}
 
 	/**
@@ -405,7 +426,7 @@ final class Config {
 	 * @param array $stored Saved settings.
 	 * @return array<string, mixed>
 	 */
-	private static function build_runtime( array $stored ): array {
+	public static function build_runtime( array $stored ): array {
 		$runtime = array(
 			'enabled'      => ! empty( $stored['enabled'] ),
 			'parts'        => (array) ( $stored['parts'] ?? array() ),

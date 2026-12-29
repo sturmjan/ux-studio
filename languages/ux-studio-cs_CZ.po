@@ -50540,3 +50540,11 @@ msgstr "Formulář má neuložené změny. Odejít bez uložení?"
 msgctxt "form field type"
 msgid "Slider"
 msgstr "Posuvník"
+
+#: includes/Seo/Config.php:268
+msgid "Publish the author (structured data, author meta tag, sharing preview)"
+msgstr "Zveřejňovat autora (strukturovaná data, meta tag autora, náhled při sdílení)"
+
+#: includes/Seo/Social/SocialPart.php:93
+msgid "Written by"
+msgstr "Autor"

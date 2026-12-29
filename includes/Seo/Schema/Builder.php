@@ -7,6 +7,7 @@
 
 namespace UxStudio\Seo\Schema;
 
+use UxStudio\Seo\Config;
 use UxStudio\Seo\Context;
 use UxStudio\Seo\Variables;
 
@@ -148,6 +149,10 @@ final class Builder {
 			$id    = $prefix . $field['key'];
 			$raw   = $data[ $field['key'] ] ?? ( $field['default'] ?? '' );
 			$value = self::field_value( $field, $data, $context );
+			// Left out on purpose, not a mistake of the data.
+			if ( self::hidden_author( $field, $data ) ) {
+				continue;
+			}
 
 			if ( 'items' === $field['type'] ) {
 				$items = array_values( array_filter( (array) ( $data[ $field['key'] ] ?? array() ), 'is_array' ) );
@@ -185,11 +190,27 @@ final class Builder {
 	}
 
 	/**
+	 * Is this a field that would be filled with the author of the content while the author is not published?
+	 * A name typed by hand is not.
+	 */
+	private static function hidden_author( array $field, array $data ): bool {
+		if ( '%name%' !== ( $field['default'] ?? '' ) ) {
+			return false;
+		}
+		$raw = $data[ $field['key'] ] ?? '';
+		$raw = is_string( $raw ) ? strtolower( trim( $raw ) ) : '';
+		return in_array( $raw, array( '', '%name%', '%%name%%' ), true ) && ! Config::author_public();
+	}
+
+	/**
 	 * Resolved and checked value of one field, null when there is none.
 	 *
 	 * @return mixed
 	 */
 	private static function field_value( array $field, array $data, ?Context $context ) {
+		if ( self::hidden_author( $field, $data ) ) {
+			return null;
+		}
 		$raw = $data[ $field['key'] ] ?? '';
 		if ( ( '' === $raw || array() === $raw ) && isset( $field['default'] ) && null !== $context ) {
 			$raw = $field['default'];
