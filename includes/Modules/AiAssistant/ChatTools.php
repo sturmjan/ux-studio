@@ -111,7 +111,8 @@ final class ChatTools {
 			);
 		}
 
-		return $tools;
+		// Tools of the site (see AddOns): they follow the built-in ones.
+		return array_merge( $tools, AddOns::definitions() );
 	}
 
 	/**
@@ -154,6 +155,16 @@ final class ChatTools {
 				return self::encode( $product_id > 0 ? ProductIndexer::get_by_product_id( $product_id ) : null );
 
 			default:
+				if ( AddOns::has( $name ) ) {
+					$run = AddOns::run( $name, $arguments );
+					if ( null !== $run['source'] && ( '' !== $run['source']['title'] || '' !== $run['source']['url'] ) ) {
+						// Live data of the site: dated today, so it is a current source of the answer.
+						$now    = (int) current_time( 'timestamp' );
+						$source = ContentRecency::source_record( array( 'title' => $run['source']['title'], 'url' => $run['source']['url'], 'type' => 'live', 'date' => gmdate( 'Y-m-d', $now ) ), $now );
+						self::$sources[ $source['url'] . '|' . $source['title'] ] = $source;
+					}
+					return $run['json'];
+				}
 				return self::encode( array( 'error' => __( 'Unknown tool.', 'ux-studio' ) ) );
 		}
 	}
@@ -225,7 +236,7 @@ final class ChatTools {
 			'search_products'     => __( 'Product search', 'ux-studio' ),
 			'get_product_details' => __( 'Product details', 'ux-studio' ),
 		);
-		return $labels[ $name ] ?? $name;
+		return $labels[ $name ] ?? AddOns::label( $name );
 	}
 
 	/**
