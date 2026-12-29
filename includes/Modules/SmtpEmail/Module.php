@@ -7,7 +7,6 @@
 
 namespace UxStudio\Modules\SmtpEmail;
 
-use UxStudio\Core\MailSender;
 use UxStudio\Core\ActivityLog;
 use UxStudio\Core\Csv;
 use UxStudio\Core\Retention;
@@ -878,7 +877,7 @@ final class Module extends BaseModule {
 
 		$from_email = $this->resolve_from_email();
 		$sender     = array(
-			'name'  => $this->resolve_from_name( get_bloginfo( 'name' ) ),
+			'name'  => $this->resolve_from_name( $this->parse_headers( $atts['headers'] ?? '' )['from_name'] ),
 			'email' => '' !== $from_email ? $from_email : (string) get_option( 'admin_email' ),
 		);
 
@@ -1012,19 +1011,13 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Resolve the From name: forced setting > provided name > configured fallback.
+	 * Sender name of the API transports, which build the message themselves: the same filters wp_mail() applies, so
+	 * the settings of this module, a form's own name and the site name count here too.
 	 *
 	 * @param string $provided Name coming from the message headers, if any.
 	 */
 	private function resolve_from_name( string $provided ): string {
-		$configured = (string) $this->settings->get( 'from_name', '' );
-		if ( $this->settings->get( 'force_from_name', false ) && '' !== $configured ) {
-			return $configured;
-		}
-		if ( '' !== $provided ) {
-			return $provided;
-		}
-		return '' !== $configured ? $configured : MailSender::site_name();
+		return (string) apply_filters( 'wp_mail_from_name', '' !== $provided ? $provided : 'WordPress' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 	}
 
 	/**
