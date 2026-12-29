@@ -1055,10 +1055,10 @@ final class Module extends BaseModule {
 			return;
 		}
 		?>
-		<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;">
+		<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;">
 			<?php foreach ( $attachments as $attachment ) : ?>
 				<a href="<?php echo esc_url( (string) get_edit_post_link( $attachment->ID ) ); ?>" title="<?php echo esc_attr( $attachment->post_title ); ?>" style="display:block;">
-					<?php echo wp_get_attachment_image( $attachment->ID, 'thumbnail', false, array( 'style' => 'width:100%;height:auto;border-radius:3px;display:block;' ) ); ?>
+					<?php echo wp_get_attachment_image( $attachment->ID, 'thumbnail', false, array( 'style' => 'width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:3px;display:block;' ) ); ?>
 				</a>
 			<?php endforeach; ?>
 		</div>
