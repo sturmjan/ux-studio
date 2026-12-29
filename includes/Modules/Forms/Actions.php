@@ -307,18 +307,30 @@ final class Actions {
 
 		$headers = array( 'Content-Type: text/html; charset=UTF-8' );
 
-		// Sender chosen on the action. Without it WordPress sends as "WordPress <wordpress@domain>".
+		// Sender chosen on the action. Without it the message carries the site name (Core\MailSender).
 		$from_email = sanitize_email( (string) ( $action['from_email'] ?? '' ) );
+		$from_name  = trim( (string) preg_replace( '/[\r\n"<>]+/', ' ', EmailTemplateRenderer::merge_tags( (string) ( $action['from_name'] ?? '' ), $context ) ) );
+		// A name without an address: set for this one message, before the SMTP module so that its "force" still wins.
+		$set_from_name = null;
 		if ( is_email( $from_email ) ) {
-			$from_name = trim( (string) preg_replace( '/[\r\n"<>]+/', ' ', EmailTemplateRenderer::merge_tags( (string) ( $action['from_name'] ?? '' ), $context ) ) );
 			$headers[] = ( '' !== $from_name ? 'From: "' . $from_name . '" <' . $from_email . '>' : 'From: ' . $from_email );
+		} elseif ( '' !== $from_name ) {
+			$set_from_name = static function () use ( $from_name ): string {
+				return $from_name;
+			};
 		}
 		$reply_to = trim( EmailTemplateRenderer::merge_tags( (string) ( $action['reply_to'] ?? '' ), $context ) );
 		if ( '' !== $reply_to && is_email( $reply_to ) ) {
 			$headers[] = 'Reply-To: ' . $reply_to;
 		}
 
+		if ( null !== $set_from_name ) {
+			add_filter( 'wp_mail_from_name', $set_from_name, 500 );
+		}
 		$sent = wp_mail( $to, $subject, $html, $headers );
+		if ( null !== $set_from_name ) {
+			remove_filter( 'wp_mail_from_name', $set_from_name, 500 );
+		}
 		remove_action( 'phpmailer_init', $set_alt_body, 20 );
 
 		self::log(

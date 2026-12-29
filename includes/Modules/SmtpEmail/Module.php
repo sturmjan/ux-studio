@@ -7,6 +7,7 @@
 
 namespace UxStudio\Modules\SmtpEmail;
 
+use UxStudio\Core\MailSender;
 use UxStudio\Core\ActivityLog;
 use UxStudio\Core\Csv;
 use UxStudio\Core\Retention;
@@ -1023,7 +1024,7 @@ final class Module extends BaseModule {
 		if ( '' !== $provided ) {
 			return $provided;
 		}
-		return $configured;
+		return '' !== $configured ? $configured : MailSender::site_name();
 	}
 
 	/**
