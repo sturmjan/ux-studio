@@ -50548,3 +50548,2248 @@ msgstr "Zveřejňovat autora (strukturovaná data, meta tag autora, náhled při
 #: includes/Seo/Social/SocialPart.php:93
 msgid "Written by"
 msgstr "Autor"
+
+#: includes/Modules/SmtpEmail/help.php:33
+msgid "The sender name recipients see next to the address, for example the name of your company. Empty keeps what WordPress or the plugin chooses."
+msgstr "Jméno odesílatele, které příjemci vidí vedle adresy, například název firmy. Prázdné pole ponechá to, co zvolí WordPress nebo plugin."
+
+#: build/2898.8ef57335e59843f6a4c7.js:8
+msgid "Leave both empty to send as WordPress does by default (\"WordPress <wordpress@your-domain>\"). Use an address on your own domain, otherwise the message may land in spam (SPF/DKIM). With the SMTP module on, the mail server may override it."
+msgstr "Nechte obě pole prázdná a e-mail odejde tak, jak ho posílá WordPress (\"WordPress <wordpress@vase-domena>\"). Použijte adresu na vlastní doméně, jinak může zpráva skončit ve spamu (SPF/DKIM). Při zapnutém modulu SMTP ji může přepsat poštovní server."
+
+#. translators: %s: site name
+#: includes/Modules/SecurityOptimization/CspGuidance.php:213
+msgid "[%s] CSP: the list of sources is ready for your review"
+msgstr "[%s] CSP: seznam zdrojů je připravený ke kontrole"
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:214
+msgid "The list of sources is ready for review"
+msgstr "Seznam zdrojů je připravený ke kontrole"
+
+#. translators: 1: days the inventory has run, 2: days without a new source
+#: includes/Modules/SecurityOptimization/CspGuidance.php:218
+msgid "We have been watching what the website loads for %1$d days and nothing new has appeared for at least %2$d days, so the list is very likely complete."
+msgstr "Co web načítá, sledujeme %1$d dní a nejméně %2$d dní nepřibylo nic nového, takže seznam je velmi pravděpodobně kompletní."
+
+#. translators: %d: days the inventory has run
+#: includes/Modules/SecurityOptimization/CspGuidance.php:220
+msgid "We have been watching what the website loads for %d days. New sources still appear now and then, but the main ones are known, so it is time to review the list."
+msgstr "Co web načítá, sledujeme %d dní. Nové zdroje se ještě občas objeví, ale ty hlavní už známe, takže je čas seznam zkontrolovat."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:221
+msgid "Next step: review the list, approve what belongs to the website (\"Approve all safe\" helps) and switch to Policy test."
+msgstr "Další krok: projděte seznam, schvalte, co k webu patří (pomůže \"Schválit všechny bezpečné\"), a přepněte na Test politiky."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:222
+msgid "What happens then: still nothing is blocked. Browsers only report what blocking would stop. After at least 7 days without such a report you will get another message."
+msgstr "Co se potom stane: pořád se nic neblokuje. Prohlížeče jen hlásí, co by blokování zastavilo. Až nejméně 7 dní takové hlášení nepřijde, dostanete další zprávu."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:223
+msgid "Risk of this step: none for visitors."
+msgstr "Riziko tohoto kroku: pro návštěvníky žádné."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:225
+msgid "Review and start the test"
+msgstr "Zkontrolovat a spustit test"
+
+#. translators: %s: site name
+#: includes/Modules/SecurityOptimization/CspGuidance.php:231
+msgid "[%s] CSP: you can turn blocking on"
+msgstr "[%s] CSP: můžete zapnout blokování"
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:232
+msgid "The test passed - you can turn blocking on"
+msgstr "Test prošel - můžete zapnout blokování"
+
+#. translators: %d: days the policy test has run
+#: includes/Modules/SecurityOptimization/CspGuidance.php:235
+msgid "The policy has been tested for %d days. In the last 7 days no visitor reported anything that blocking would stop, so problems are not expected."
+msgstr "Politiku testujeme %d dní. Za posledních 7 dní žádný návštěvník nenahlásil nic, co by blokování zastavilo, takže potíže by nastat neměly."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:236
+msgid "What happens after turning it on: the browser loads scripts, frames and data connections only from the approved sources. A script injected by an attacker from another address is stopped."
+msgstr "Co se stane po zapnutí: prohlížeč bude skripty, rámce a datová spojení načítat jen ze schválených zdrojů. Skript, který by na web podstrčil útočník z jiné adresy, se zastaví."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:237
+msgid "Risks: something used rarely and therefore not seen yet (a payment method, a form, a seasonal widget), or a service or plugin you add later, is blocked until you approve its source."
+msgstr "Rizika: něco, co se používá zřídka, a proto jsme to ještě neviděli (platební metoda, formulář, sezónní widget), nebo služba či plugin přidané později se zablokují, dokud jejich zdroj neschválíte."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:238
+msgid "Safety net: if several new scripts are blocked within the first 72 hours, CSP returns to the test mode by itself (when that setting is on). You can switch back at any time, or add UXSTUDIO_CSP_DISABLE to wp-config.php. You will be told about newly blocked scripts."
+msgstr "Pojistka: pokud se během prvních 72 hodin zablokuje víc nových skriptů, CSP se samo vrátí do testovacího režimu (když je tato volba zapnutá). Kdykoli můžete přepnout zpět, nebo přidat UXSTUDIO_CSP_DISABLE do wp-config.php. O nově zablokovaných skriptech dostanete zprávu."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:240
+#: build/7561.765aeea459633b75261c.js:13
+msgid "Turn blocking on"
+msgstr "Zapnout blokování"
+
+#. translators: %s: site name
+#: includes/Modules/SecurityOptimization/CspGuidance.php:246
+msgid "[%s] CSP blocked a new source - please check it"
+msgstr "[%s] CSP zablokovalo nový zdroj - zkontrolujte ho"
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:247
+msgid "A new source was blocked - please check it"
+msgstr "Byl zablokován nový zdroj - zkontrolujte ho"
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:249
+msgid "Visitors' browsers tried to load a source that is not approved, and it was blocked."
+msgstr "Prohlížeče návštěvníků se pokusily načíst zdroj, který není schválený, a ten byl zablokován."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:250
+msgid "If you or your web developer added it (new plugin, chat, analytics, payment), approve it in the list and it will work again."
+msgstr "Pokud jste ho přidali vy nebo váš webař (nový plugin, chat, měření, platby), schvalte ho v seznamu a začne zase fungovat."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:251
+msgid "If nobody added it, treat it as a possible hack: do not approve it. Check recently changed plugins, theme files, tag manager and administrator accounts, remove the injected code, update everything and change passwords."
+msgstr "Pokud ho nikdo nepřidával, berte to jako možné napadení webu: neschvalujte ho. Zkontrolujte nedávno změněné pluginy, soubory šablony, správce značek a účty správců, odstraňte vložený kód, vše aktualizujte a změňte hesla."
+
+#: includes/Modules/SecurityOptimization/CspGuidance.php:253
+msgid "Check the blocked source"
+msgstr "Zkontrolovat zablokovaný zdroj"
+
+#. translators: %d: days the policy test has run
+#: build/7561.765aeea459633b75261c.js:11
+msgid "The policy has been tested for %d days and in the last 7 days no visitor reported anything that would be blocked, so problems are not expected."
+msgstr "Politiku testujeme %d dní a za posledních 7 dní žádný návštěvník nenahlásil nic, co by se zablokovalo, takže potíže by nastat neměly."
+
+#: build/7561.765aeea459633b75261c.js:11
+msgid "Risks: something used rarely and therefore not seen yet (a payment method, a form, a seasonal widget), or a service or plugin you add later, is blocked until you approve its source. If several new scripts are blocked within the first 72 hours, CSP returns to the test mode by itself (when that setting is on). You will be told about newly blocked scripts."
+msgstr "Rizika: něco, co se používá zřídka, a proto jsme to ještě neviděli (platební metoda, formulář, sezónní widget), nebo služba či plugin přidané později se zablokují, dokud jejich zdroj neschválíte. Pokud se během prvních 72 hodin zablokuje víc nových skriptů, CSP se samo vrátí do testovacího režimu (když je tato volba zapnutá). O nově zablokovaných skriptech dostanete zprávu."
+
+#: build/7561.765aeea459633b75261c.js:13
+msgid "Start the test"
+msgstr "Spustit test"
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:216
+#: includes/Modules/InstagramFeed/FeedRenderer.php:385
+msgid "View on Instagram"
+msgstr "Zobrazit na Instagramu"
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:386
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Latest posts"
+msgstr "Nejnovější příspěvky"
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:408
+msgid "posts"
+msgstr "příspěvků"
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:409
+msgid "followers"
+msgstr "sledujících"
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:410
+msgid "following"
+msgstr "sleduje"
+
+#: includes/Modules/InstagramFeed/Module.php:1107
+msgid "Sample profile"
+msgstr "Ukázkový profil"
+
+#: includes/Modules/InstagramFeed/Module.php:1125
+msgid "No post matches these filters."
+msgstr "Těmto filtrům neodpovídá žádný příspěvek."
+
+#: includes/Modules/InstagramFeed/Module.php:1321
+msgid "Sample post. Your own photos and captions appear here after the first sync. #sample"
+msgstr "Ukázkový příspěvek. Vaše fotky a popisky se tu objeví po první synchronizaci. #ukazka"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Two-row carousel"
+msgstr "Karusel ve dvou řadách"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Text below"
+msgstr "Text pod fotkou"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "On hover"
+msgstr "Po najetí"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Picture only"
+msgstr "Jen obrázek"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Profile"
+msgstr "Profil"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Centred"
+msgstr "Na střed"
+
+#: build/9273.8fa3d42134267eab86a0.js:1
+msgid "No header"
+msgstr "Bez záhlaví"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Like the page"
+msgstr "Jako stránka"
+
+#: build/9273.8fa3d42134267eab86a0.js:1
+msgid "Soft"
+msgstr "Jemné"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Outline"
+msgstr "Obrysové"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Square"
+msgstr "Čtverec"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Portrait 4:5"
+msgstr "Na výšku 4:5"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Original"
+msgstr "Původní"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Newest first"
+msgstr "Od nejnovějších"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Oldest first"
+msgstr "Od nejstarších"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Most liked"
+msgstr "Nejoblíbenější"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Most commented"
+msgstr "Nejkomentovanější"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Random"
+msgstr "Náhodně"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Open a popup"
+msgstr "Otevřít vyskakovací okno"
+
+#: build/3741.fe23a0dd206210da15a8.js:1
+msgid "Instagram in a new tab"
+msgstr "Instagram v nové kartě"
+
+#: build/3741.fe23a0dd206210da15a8.js:1
+msgid "Instagram in the same tab"
+msgstr "Instagram ve stejné kartě"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Nothing"
+msgstr "Nic"
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:307
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Photos"
+msgstr "Fotky"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Videos and reels"
+msgstr "Videa a reels"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Albums"
+msgstr "Alba"
+
+#: build/3741.fe23a0dd206210da15a8.js:1
+msgid "Sample posts are shown until the account is synced."
+msgstr "Než se účet synchronizuje, zobrazují se ukázkové příspěvky."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Feed preview"
+msgstr "Náhled feedu"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Behaviour"
+msgstr "Chování"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Computer"
+msgstr "Počítač"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Post style"
+msgstr "Styl příspěvku"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Heading text"
+msgstr "Text nadpisu"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Columns (tablet)"
+msgstr "Sloupce (tablet)"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Columns (phone)"
+msgstr "Sloupce (telefon)"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Colour scheme"
+msgstr "Barevné schéma"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Picture shape"
+msgstr "Tvar obrázku"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Rounded corners (px)"
+msgstr "Zaoblení rohů (px)"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Maximum width (px)"
+msgstr "Největší šířka (px)"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "0 uses the full width of the place where the feed is."
+msgstr "0 znamená celou šířku místa, kde feed je."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Separated by commas, without #. Empty means no filter."
+msgstr "Oddělené čárkou, bez #. Prázdné znamená bez filtru."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Separated by commas, without #."
+msgstr "Oddělené čárkou, bez #."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Shown on each post"
+msgstr "Zobrazit u příspěvku"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Account name and picture"
+msgstr "Jméno a obrázek účtu"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Instagram icon"
+msgstr "Ikona Instagramu"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Likes"
+msgstr "To se mi líbí"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Caption"
+msgstr "Popisek"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "This post style shows only the picture."
+msgstr "Tento styl ukazuje jen obrázek."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Caption length (characters)"
+msgstr "Délka popisku (znaky)"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Click on a post"
+msgstr "Kliknutí na příspěvek"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Arrows"
+msgstr "Šipky"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Move automatically every (seconds, 0 = off)"
+msgstr "Automaticky posouvat po (sekundy, 0 = vypnuto)"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "\"Load more\" button"
+msgstr "Tlačítko „Načíst další“"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Feed saved."
+msgstr "Feed uložen."
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:236
+msgid "Link copied"
+msgstr "Odkaz zkopírován"
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:620
+msgid "more"
+msgstr "více"
+
+#. translators: %d: number of days, 2 or more
+#: includes/Modules/InstagramFeed/FeedRenderer.php:677
+msgid "%d days ago"
+msgstr "Před %d dny"
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:529
+msgid "Like on Instagram"
+msgstr "Dát lajk na Instagramu"
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:530
+msgid "Comment on Instagram"
+msgstr "Okomentovat na Instagramu"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Account strip"
+msgstr "Pruh s účtem"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "@username strip"
+msgstr "Pruh s @jménem"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Icon in corner"
+msgstr "Ikona v rohu"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Soft tint"
+msgstr "Jemný nádech"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Deep tint"
+msgstr "Sytý nádech"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Dark outline"
+msgstr "Tmavé s obrysem"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "One by one"
+msgstr "Po jednom"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Scrolling list"
+msgstr "Seznam k rolování"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Automatic by available width"
+msgstr "Automaticky podle šířky"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Set by hand"
+msgstr "Ručně"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "One post"
+msgstr "O jeden příspěvek"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Whole page"
+msgstr "O celou stránku"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "\"3 days ago\" for the last week"
+msgstr "„před 3 dny“ u posledního týdne"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Always the full date"
+msgstr "Vždy celé datum"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Same as the page"
+msgstr "Stejný jako stránka"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "System sans-serif"
+msgstr "Systémové bezpatkové"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Serif"
+msgstr "Patkové"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Rounded"
+msgstr "Zaoblené"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Monospace"
+msgstr "Neproporcionální"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Other font of the site"
+msgstr "Jiné písmo webu"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Feed background"
+msgstr "Pozadí feedu"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Text on button"
+msgstr "Text na tlačítku"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Card background"
+msgstr "Pozadí karty"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Card text"
+msgstr "Text karty"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Date and notes"
+msgstr "Datum a popisky"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Card border"
+msgstr "Okraj karty"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Shade on hover"
+msgstr "Stín po najetí"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Popup"
+msgstr "Vyskakovací okno"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Popup background"
+msgstr "Pozadí okna"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Popup text"
+msgstr "Text v okně"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Arrow background"
+msgstr "Pozadí šipek"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Single posts can be hidden on the Media tab."
+msgstr "Jednotlivé příspěvky lze skrýt na kartě Média."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Filters"
+msgstr "Filtry"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Show header"
+msgstr "Zobrazit záhlaví"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Popup style"
+msgstr "Vzhled vyskakovacího okna"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Used when a click on a post opens the popup."
+msgstr "Použije se, když se po kliknutí na příspěvek otevře vyskakovací okno."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Font family"
+msgstr "Rodina písma"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Font name"
+msgstr "Název písma"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "The font must already be loaded by the site."
+msgstr "Písmo už musí být na webu načtené."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Text size (px, 0 = like the page)"
+msgstr "Velikost textu (px, 0 = jako na stránce)"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Own colour"
+msgstr "Vlastní barva"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Customize colours and font"
+msgstr "Upravit barvy a písmo"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Size and grid"
+msgstr "Rozměry a mřížka"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Carousel navigation"
+msgstr "Ovládání karuselu"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Dots"
+msgstr "Tečky"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Start again at the end"
+msgstr "Na konci začít znovu"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Arrows move by"
+msgstr "Šipky posouvají"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "A language must be installed on the site to take effect."
+msgstr "Jazyk se projeví, jen když je na webu nainstalovaný."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Share button"
+msgstr "Tlačítko sdílení"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Popup: account"
+msgstr "Okno: účet"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Popup: caption"
+msgstr "Okno: popisek"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Popup: likes and comments"
+msgstr "Okno: lajky a komentáře"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Popup: date"
+msgstr "Okno: datum"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Popup: \"View on Instagram\""
+msgstr "Okno: „Zobrazit na Instagramu“"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Play videos automatically"
+msgstr "Automaticky přehrávat videa"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Measurement"
+msgstr "Měření"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Google Analytics events"
+msgstr "Události Google Analytics"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Clicks in the feed are sent only when the site already runs Google Analytics or Tag Manager."
+msgstr "Kliknutí ve feedu se odesílají jen tehdy, když na webu už běží Google Analytics nebo Tag Manager."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Custom JavaScript"
+msgstr "Vlastní JavaScript"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Runs on the page with the feed; \"feed\" is its wrapper element."
+msgstr "Spouští se na stránce s feedem; „feed“ je jeho obalový prvek."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Only a user allowed to add scripts (unfiltered HTML) can change this."
+msgstr "Upravit to může jen uživatel, který smí vkládat skripty (nefiltrované HTML)."
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:408
+msgid "videos"
+msgstr "videa"
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:409
+msgid "subscribers"
+msgstr "odběratelé"
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:411
+msgid "views"
+msgstr "zobrazení"
+
+#: includes/Modules/InstagramFeed/FeedRenderer.php:425
+#: includes/Modules/InstagramFeed/FeedRenderer.php:711
+msgctxt "button that shares a link"
+msgid "Share"
+msgstr "Sdílet"
+
+#. translators: %s: name of a social network
+#: includes/Modules/InstagramFeed/FeedRenderer.php:451
+msgid "View on %s"
+msgstr "Zobrazit na %s"
+
+#. translators: %s: number of views
+#: includes/Modules/InstagramFeed/FeedRenderer.php:566
+msgid "%s views"
+msgstr "%s zhlédnutí"
+
+#. translators: %s: name of a social network
+#: includes/Modules/InstagramFeed/FeedRenderer.php:695
+msgid "Like on %s"
+msgstr "Dát lajk na %s"
+
+#. translators: %s: name of a social network
+#: includes/Modules/InstagramFeed/FeedRenderer.php:697
+msgid "Comment on %s"
+msgstr "Okomentovat na %s"
+
+#: includes/Modules/InstagramFeed/ManagesSources.php:107
+#: includes/Modules/InstagramFeed/ManagesSources.php:177
+#: includes/Modules/InstagramFeed/Sources/Accounts.php:40
+#: includes/Modules/InstagramFeed/Sources/Accounts.php:53
+#: includes/Modules/InstagramFeed/Sources/Accounts.php:201
+msgid "Unknown network."
+msgstr "Neznámá síť."
+
+#: includes/Modules/InstagramFeed/ManagesSources.php:182
+msgid "Connect this site to UX1 Network app first."
+msgstr "Nejdřív připojte web k UX1 Network app."
+
+#: includes/Modules/InstagramFeed/ManagesSources.php:254
+msgid "No page or account was returned."
+msgstr "Nevrátila se žádná stránka ani účet."
+
+#: includes/Modules/InstagramFeed/Module.php:153
+msgid "YouTube API key"
+msgstr "API klíč YouTube"
+
+#: includes/Modules/InstagramFeed/Module.php:154
+msgid "Optional. Without it a channel shows its 15 latest videos and no subscriber count. Stored encrypted; leave blank to keep the current key."
+msgstr "Nepovinné. Bez něj kanál ukáže 15 posledních videí a neukáže počet odběratelů. Ukládá se šifrovaně; prázdné pole ponechá stávající klíč."
+
+#: includes/Modules/InstagramFeed/Module.php:161
+msgid "How often posts are refreshed via WP-Cron."
+msgstr "Jak často se příspěvky obnovují přes WP-Cron."
+
+#: includes/Modules/InstagramFeed/Module.php:173
+msgid "Maximum number of recent posts pulled from each source per sync (1-100)."
+msgstr "Nejvyšší počet posledních příspěvků stažených z každého zdroje při jedné synchronizaci (1-100)."
+
+#: includes/Modules/InstagramFeed/Module.php:520
+msgid "No source is connected. Add one first."
+msgstr "Není připojený žádný zdroj. Nejdřív nějaký přidejte."
+
+#: includes/Modules/InstagramFeed/Module.php:999
+msgid "Feed not found. Create one in the Social Feed screen."
+msgstr "Feed nenalezen. Vytvořte ho na obrazovce Social Feed."
+
+#: includes/Modules/InstagramFeed/Module.php:1057
+msgid "This feed has no posts yet. Connect a source and run a sync in the Social Feed screen."
+msgstr "Tento feed zatím nemá žádné příspěvky. Připojte zdroj a spusťte synchronizaci na obrazovce Social Feed."
+
+#. translators: %d: number of the sample post
+#: includes/Modules/InstagramFeed/Module.php:1320
+msgid "Sample video %d"
+msgstr "Ukázkové video %d"
+
+#: includes/Modules/InstagramFeed/Networks.php:52
+msgid "Like page"
+msgstr "To se mi líbí"
+
+#. translators: %d: HTTP status code
+#: includes/Modules/InstagramFeed/Sources/Accounts.php:321
+#: includes/Modules/InstagramFeed/Sources/PublicFeeds.php:417
+msgid "The network returned HTTP %d."
+msgstr "Síť vrátila chybu HTTP %d."
+
+#: includes/Modules/InstagramFeed/Sources/PublicFeeds.php:70
+msgid "Enter the address of a YouTube channel (youtube.com/@name) or of a playlist."
+msgstr "Zadejte adresu YouTube kanálu (youtube.com/@jmeno) nebo playlistu."
+
+#: includes/Modules/InstagramFeed/Sources/PublicFeeds.php:71
+msgid "Enter the address of a Pinterest profile or board."
+msgstr "Zadejte adresu profilu nebo nástěnky na Pinterestu."
+
+#: includes/Modules/InstagramFeed/Sources/PublicFeeds.php:110
+#: includes/Modules/InstagramFeed/Sources/PublicFeeds.php:246
+msgid "This YouTube channel was not found."
+msgstr "Tento YouTube kanál nebyl nalezen."
+
+#: includes/Modules/InstagramFeed/Sources/PublicFeeds.php:226
+msgid "This YouTube playlist was not found."
+msgstr "Tento YouTube playlist nebyl nalezen."
+
+#: includes/Modules/InstagramFeed/Sources/PublicFeeds.php:318
+#: includes/Modules/InstagramFeed/Sources/PublicFeeds.php:441
+msgid "The network sent an answer that could not be read."
+msgstr "Síť poslala odpověď, kterou nejde přečíst."
+
+#: includes/Modules/InstagramFeed/Sources/PublicFeeds.php:430
+msgid "This server is missing the PHP extension SimpleXML."
+msgstr "Na serveru chybí rozšíření PHP SimpleXML."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Network"
+msgstr "Síť"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Address of the channel, profile or board"
+msgstr "Adresa kanálu, profilu nebo nástěnky"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "YouTube and Pinterest"
+msgstr "YouTube a Pinterest"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Paste the address of a public channel, playlist, profile or board. No sign-in is needed."
+msgstr "Vložte adresu veřejného kanálu, playlistu, profilu nebo nástěnky. Přihlášení není potřeba."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Facebook, TikTok and LinkedIn"
+msgstr "Facebook, TikTok a LinkedIn"
+
+#: build/1492.752a25ac86b7ff475673.js:1
+msgid "Sign in through UX1 Network app. Facebook shows pages you manage, LinkedIn company pages you administer."
+msgstr "Přihlášení probíhá přes UX1 Network app. U Facebooku uvidíte stránky, které spravujete, u LinkedInu firemní stránky, jejichž jste správcem."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "All sources together"
+msgstr "Všechny zdroje dohromady"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Social wall"
+msgstr "Sociální zeď"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Page box"
+msgstr "Box stránky"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Small box"
+msgstr "Malý box"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Large box"
+msgstr "Velký box"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Post column"
+msgstr "Sloupec příspěvků"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Full-width posts"
+msgstr "Příspěvky na celou šířku"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Video list"
+msgstr "Seznam videí"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Channel"
+msgstr "Kanál"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Video wall"
+msgstr "Zeď videí"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Latest video"
+msgstr "Poslední video"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Subscribe box"
+msgstr "Box pro odběr"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Gallery with descriptions"
+msgstr "Galerie s popisy"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Playlists"
+msgstr "Playlisty"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Dark channel"
+msgstr "Tmavý kanál"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Pin board"
+msgstr "Nástěnka pinů"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Short videos"
+msgstr "Krátká videa"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Company news"
+msgstr "Firemní novinky"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Choose a template to start with"
+msgstr "Vyberte šablonu, se kterou začít"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Cover picture"
+msgstr "Titulní fotka"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Original post in a new tab"
+msgstr "Původní příspěvek v nové kartě"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Original post in the same tab"
+msgstr "Původní příspěvek ve stejné kartě"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "By source"
+msgstr "Podle zdroje"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Posts and photos"
+msgstr "Příspěvky a fotky"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Sample posts are shown until a source is connected."
+msgstr "Dokud nepřipojíte zdroj, ukazují se ukázkové příspěvky."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Sources"
+msgstr "Zdroje"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Nothing is connected yet. The preview shows sample posts."
+msgstr "Zatím není nic připojené. Náhled ukazuje ukázkové příspěvky."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "With several sources the header shows the first one."
+msgstr "Při více zdrojích záhlaví ukazuje první z nich."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Switches above the posts"
+msgstr "Přepínače nad příspěvky"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Height with its own scrolling (px, 0 = off)"
+msgstr "Výška s vlastním rolováním (px, 0 = vypnuto)"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "The sign-in was cancelled."
+msgstr "Přihlášení bylo zrušeno."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Connecting the account failed. Try it again."
+msgstr "Připojení účtu se nepovedlo. Zkuste to znovu."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Sync all sources"
+msgstr "Synchronizovat všechny zdroje"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "No media cached yet. Connect a source and run a sync."
+msgstr "Zatím nejsou stažená žádná média. Připojte zdroj a spusťte synchronizaci."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Social Feed"
+msgstr "Social Feed"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "YouTube API key (optional)"
+msgstr "API klíč YouTube (nepovinný)"
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Default shortcode: [uxstudio_social]. Target a specific feed with [uxstudio_social id=\"1\"]."
+msgstr "Výchozí shortcode: [uxstudio_social]. Konkrétní feed: [uxstudio_social id=\"1\"]."
+
+#: includes/Modules/InstagramFeed/meta.json:1
+msgid "Show posts from Instagram, Facebook, YouTube, Pinterest, TikTok and LinkedIn, alone or combined in one feed. Media is cached to the media library, refreshed on a cron and drawn by a shortcode with templates, layouts and colour schemes."
+msgstr "Zobrazí příspěvky z Instagramu, Facebooku, YouTube, Pinterestu, TikToku a LinkedInu, samostatně nebo dohromady v jednom výpisu. Média se ukládají do knihovny, obnovují se přes cron a vykresluje je shortcode se šablonami, rozvrženími a barevnými schématy."
+
+#: includes/Modules/InstagramFeed/ManagesSources.php:141
+msgid "This source is already connected."
+msgstr "Tento zdroj už je připojený."
+
+#: build/1492.32ebb6ec077bc8d7f95b.js:1
+msgid "Sign in through UX1 Network app. Facebook shows pages you manage, LinkedIn company pages you administer. LinkedIn asks you to sign in again about every two months."
+msgstr "Přihlaste se přes UX1 Network app. U Facebooku se zobrazí stránky, které spravujete, u LinkedInu firemní stránky, jejichž jste správcem. LinkedIn chce přibližně každé dva měsíce nové přihlášení."
+
+#: includes/Core/Migration/Sources/MapsterSource.php
+#: includes/Modules/Maps/Module.php
+#: includes/Modules/Maps/meta.json
+#: src/modules/maps/Page.tsx
+#: includes/Modules/AdminCustomiser/ModuleLinks.php
+msgid "Maps"
+msgstr "Mapy"
+
+#: includes/Core/Migration/Sources/MapsterSource.php
+msgid "Draw Mapbox maps with OpenStreetMap instead (no token needed)"
+msgstr "Místo Mapboxu kreslit mapy přes OpenStreetMap (bez tokenu)"
+
+#: includes/Core/Migration/Sources/MapsterSource.php
+msgid "Off: Mapbox maps stay Mapbox and the token is transferred. On: they use OpenStreetMap, the style and the token are not used."
+msgstr "Vypnuto: mapy z Mapboxu zůstanou na Mapboxu a přenese se token. Zapnuto: použijí OpenStreetMap, styl a token se nepoužijí."
+
+#: includes/Core/Migration/Sources/MapsterSource.php
+msgid "There is no Mapster map, so there is nothing to transfer."
+msgstr "Mapster nemá žádnou mapu, není co přenášet."
+
+#: includes/Core/Migration/Sources/MapsterSource.php
+msgid "The module draws points only. These items are not transferred: %s."
+msgstr "Modul kreslí jen body. Tyto položky se nepřenesou: %s."
+
+#: includes/Core/Migration/Sources/MapsterSource.php
+msgid "No Mapbox token was found for: %s. These maps show OpenStreetMap until a token is set in the module settings."
+msgstr "Pro tyto mapy se nenašel token Mapboxu: %s. Dokud ho nedoplníš v nastavení modulu, zobrazí OpenStreetMap."
+
+#: includes/Core/Migration/Sources/MapsterSource.php
+msgid "Pages with the Mapster shortcode keep working: the module answers it by itself once Mapster is deactivated."
+msgstr "Stránky se shortcodem Mapsteru dál fungují: jakmile se Mapster vypne, modul na shortcode odpoví sám."
+
+#: includes/Core/Migration/Sources/MapsterSource.php
+msgid "used on: %s"
+msgstr "použito na: %s"
+
+#: includes/Core/Migration/Sources/MapsterSource.php
+msgid "The Maps module is not available."
+msgstr "Modul Mapy není k dispozici."
+
+#: includes/Core/Migration/Sources/MapsterSource.php
+msgid "The map is not in UX1 Studio."
+msgstr "Mapa v UX Studiu není."
+
+#: includes/Core/Migration/Sources/MapsterSource.php
+msgid "%1$s (%2$s, %3$d pin)"
+msgid_plural "%1$s (%2$s, %3$d pins)"
+msgstr[0] "%1$s (%2$s, %3$d špendlík)"
+msgstr[1] "%1$s (%2$s, %3$d špendlíky)"
+msgstr[2] "%1$s (%2$s, %3$d špendlíků)"
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+#: includes/Modules/Tables/Module.php
+#: includes/Modules/Tables/meta.json
+#: src/modules/tables/Page.tsx
+#: includes/Modules/AdminCustomiser/ModuleLinks.php
+msgid "Tables"
+msgstr "Tabulky"
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "Leave out empty rows"
+msgstr "Vynechat prázdné řádky"
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "Rows with nothing in any cell are not copied. Leave it off to get the tables exactly as they are in TablePress."
+msgstr "Řádky, které nemají nic v žádné buňce, se nezkopírují. Nech vypnuté a tabulky budou přesně jako v TablePressu."
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "TablePress has no tables, there is nothing to transfer."
+msgstr "TablePress nemá žádné tabulky, není co přenášet."
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "TablePress has no settings that matter here. Each table keeps its own display options (header, footer, stripes, hover, sorting, search, paging)."
+msgstr "TablePress tu nemá žádná důležitá nastavení. Každá tabulka si nese vlastní volby zobrazení (hlavička, patička, pruhy, zvýraznění, řazení, hledání, stránkování)."
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "Pages with [table id=N /] keep working without any change: once TablePress is switched off, the Tables module answers the same shortcode."
+msgstr "Stránky s [table id=N /] fungují dál beze změny: jakmile se TablePress vypne, modul Tabulky odpoví na stejný shortcode."
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "%d table cells contain HTML that is not allowed in a table cell (only links, line breaks, bold, italic, span and images are). The extra tags are removed, the text stays."
+msgstr "Buněk s HTML, které v buňce tabulky není povolené (povolené jsou jen odkazy, zalomení řádku, tučné písmo, kurzíva, span a obrázky): %d. Přebytečné značky se odstraní, text zůstane."
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "%d table cells look like formulas. TablePress calculates them, UX1 Studio shows the text as it is."
+msgstr "Buněk, které vypadají jako vzorce: %d. TablePress je počítá, UX1 Studio zobrazí text, jak je."
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "%d tables use custom DataTables commands. They are not transferred; sorting, search and paging are kept as switches."
+msgstr "Tabulek s vlastními příkazy DataTables: %d. Ty se nepřenesou, řazení, hledání a stránkování zůstanou jako přepínače."
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "%d tables are missing or their data is damaged. They are skipped."
+msgstr "Tabulek, které chybí nebo mají poškozená data: %d. Přeskočí se."
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "TablePress has custom CSS. It is not transferred, because it targets the class names of TablePress. Restyle the tables with the CSS variables of the Tables module or an extra CSS class."
+msgstr "TablePress má vlastní CSS. Nepřenese se, protože míří na názvy tříd TablePressu. Tabulky přestyluj pomocí proměnných CSS modulu Tabulky nebo další třídou CSS."
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "empty rows left out"
+msgstr "prázdné řádky vynechány"
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "empty rows (copied as they are)"
+msgstr "prázdné řádky (zkopírovány, jak jsou)"
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+#: includes/Modules/Tables/Module.php
+msgid "The TablePress table is missing or its data is not valid."
+msgstr "Tabulka TablePressu chybí nebo nemá platná data."
+
+#: includes/Core/Migration/Sources/TablePressSource.php
+msgid "The table is not in UX1 Studio."
+msgstr "Tabulka v UX Studiu není."
+
+#: includes/Modules/Maps/ElementorWidget.php
+#: includes/Modules/Maps/GutenbergBlock.php
+msgid "UX1 Studio Map"
+msgstr "Mapa UX1 Studio"
+
+#: includes/Modules/Maps/ElementorWidget.php
+#: includes/Modules/Maps/GutenbergBlock.php
+#: includes/Modules/Maps/Module.php
+#: src/modules/maps/Page.tsx
+msgid "Map"
+msgstr "Mapa"
+
+#: includes/Modules/Maps/ElementorWidget.php
+msgid "Select map"
+msgstr "Vyber mapu"
+
+#: includes/Modules/Maps/ElementorWidget.php
+#: includes/Modules/Maps/GutenbergBlock.php
+#: src/modules/maps/Page.tsx
+msgid "Height (px)"
+msgstr "Výška (px)"
+
+#: includes/Modules/Maps/ElementorWidget.php
+#: includes/Modules/Maps/GutenbergBlock.php
+msgid "Leave empty to use the height set in the map."
+msgstr "Nech prázdné a použije se výška nastavená v mapě."
+
+#: includes/Modules/Maps/ElementorWidget.php
+msgid "Select a map"
+msgstr "Vyber mapu"
+
+#: includes/Modules/Maps/ElementorWidget.php
+msgid "Select a map in the panel on the left."
+msgstr "Vyber mapu v panelu vlevo."
+
+#: includes/Modules/Maps/Frontend.php
+msgid "Get directions"
+msgstr "Navigovat"
+
+#: includes/Modules/Maps/Frontend.php
+msgid "More"
+msgstr "Více"
+
+#: includes/Modules/Maps/Frontend.php
+msgid "Show map"
+msgstr "Zobrazit mapu"
+
+#: includes/Modules/Maps/Frontend.php
+msgid "The map could not be loaded."
+msgstr "Mapu se nepodařilo načíst."
+
+#: includes/Modules/Maps/Frontend.php
+msgid "The map is loaded from %s."
+msgstr "Mapa se načítá ze služby %s."
+
+#: includes/Modules/Maps/GutenbergBlock.php
+msgid "Embed a map built with the UX1 Studio Maps module."
+msgstr "Vloží mapu vytvořenou v modulu Mapy UX Studia."
+
+#: includes/Modules/Maps/GutenbergBlock.php
+msgid "Select a map…"
+msgstr "Vyber mapu…"
+
+#: includes/Modules/Maps/GutenbergBlock.php
+msgid "Select a map in the block settings on the right."
+msgstr "Vyber mapu v nastavení bloku vpravo."
+
+#: includes/Modules/Maps/MapsterImport.php
+msgid "The Mapster map does not exist."
+msgstr "Mapa Mapsteru neexistuje."
+
+#: includes/Modules/Maps/Module.php
+msgid "Default map provider"
+msgstr "Výchozí poskytovatel map"
+
+#: includes/Modules/Maps/Module.php
+msgid "Used by maps set to \"Default\". A provider without a key falls back to OpenStreetMap."
+msgstr "Použijí ho mapy nastavené na „Výchozí“. Poskytovatel bez klíče se nahradí OpenStreetMap."
+
+#: includes/Modules/Maps/Module.php
+msgid "Mapy.com API key"
+msgstr "API klíč Mapy.com"
+
+#: includes/Modules/Maps/Module.php
+msgid "Get it at developer.mapy.com. If empty, the key from Opening Hours is used."
+msgstr "Získáš ho na developer.mapy.com. Když je prázdný, použije se klíč z Otevírací doby."
+
+#: includes/Modules/Maps/Module.php
+msgid "Mapbox access token"
+msgstr "Přístupový token Mapbox"
+
+#: includes/Modules/Maps/Module.php
+msgid "A public token (pk.…) restricted to this site's URL in your Mapbox account."
+msgstr "Veřejný token (pk.…) omezený v účtu Mapbox na adresu tohoto webu."
+
+#: includes/Modules/Maps/Module.php
+msgid "Needs the Maps JavaScript API enabled; restrict it to this site's referrer. If empty, the key from Opening Hours is used."
+msgstr "Potřebuje zapnuté Maps JavaScript API a omezení na adresu tohoto webu. Když je prázdný, použije se klíč z Otevírací doby."
+
+#: includes/Modules/Maps/Module.php
+msgid "Google Map ID"
+msgstr "Google Map ID"
+
+#: includes/Modules/Maps/Module.php
+msgid "Optional. With a Map ID Google draws modern colored pins and applies the cloud style of that ID."
+msgstr "Nepovinné. S Map ID kreslí Google moderní barevné špendlíky a použije styl uložený pod tímto ID."
+
+#: includes/Modules/Maps/Module.php
+msgid "Default pin color"
+msgstr "Výchozí barva špendlíku"
+
+#: includes/Modules/Maps/Module.php
+msgid "Default map height (px)"
+msgstr "Výchozí výška mapy (px)"
+
+#: includes/Modules/Maps/Module.php
+msgid "OpenStreetMap (no key)"
+msgstr "OpenStreetMap (bez klíče)"
+
+#: includes/Modules/Maps/Module.php
+msgid "Map not found."
+msgstr "Mapa nenalezena."
+
+#: includes/Modules/Maps/Module.php
+msgid "Enter an address to search for."
+msgstr "Zadej adresu, kterou chceš najít."
+
+#: includes/Modules/Maps/Module.php
+msgid "Address search is not available right now."
+msgstr "Hledání adres teď není k dispozici."
+
+#: includes/Modules/Maps/help.php
+msgid "Chooses who draws the map background for every map set to \"Default\". Pins stay in the same place whichever provider you pick."
+msgstr "Určuje, kdo kreslí podklad všech map nastavených na „Výchozí“. Špendlíky zůstanou na stejném místě, ať zvolíš kteréhokoli poskytovatele."
+
+#: includes/Modules/Maps/help.php
+msgid "You can switch all maps of the site to another provider at once, without editing each map."
+msgstr "Všechny mapy webu přepneš na jiného poskytovatele najednou, bez úprav jednotlivých map."
+
+#: includes/Modules/Maps/help.php
+msgid "Mapy.com, Mapbox and Google need a key. Without it the website quietly shows OpenStreetMap instead."
+msgstr "Mapy.com, Mapbox a Google potřebují klíč. Bez něj web potichu zobrazí OpenStreetMap."
+
+#: includes/Modules/Maps/help.php
+msgid "Keep OpenStreetMap when you do not want to manage any keys or accounts."
+msgstr "Nech OpenStreetMap, když nechceš spravovat žádné klíče ani účty."
+
+#: includes/Modules/Maps/help.php
+msgid "The key from your Mapy.com developer account. It lets the site load Czech tourist, aerial and winter maps and search addresses."
+msgstr "Klíč z tvého vývojářského účtu Mapy.com. Web s ním načte české turistické, letecké a zimní mapy a vyhledá adresy."
+
+#: includes/Modules/Maps/help.php
+msgid "Maps get the detailed Czech map background visitors know from Mapy.com, and address search in the editor finds Czech addresses reliably."
+msgstr "Mapy dostanou podrobný český podklad, který návštěvníci znají z Mapy.com, a hledání v editoru spolehlivě najde české adresy."
+
+#: includes/Modules/Maps/help.php
+msgid "The key is visible in the page code, because the visitor's browser loads the map tiles with it. Limit it to your domain in the Mapy.com account and keep an eye on the free monthly limit."
+msgstr "Klíč je vidět v kódu stránky, protože s ním prohlížeč návštěvníka načítá dlaždice mapy. V účtu Mapy.com ho omez na svou doménu a hlídej bezplatný měsíční limit."
+
+#: includes/Modules/Maps/help.php
+msgid "Leave it empty when you use another provider."
+msgstr "Nech prázdné, když používáš jiného poskytovatele."
+
+#: includes/Modules/Maps/help.php
+msgid "The public access token from your Mapbox account. It unlocks Mapbox styles such as the dark or outdoor map."
+msgstr "Veřejný přístupový token z tvého účtu Mapbox. Zpřístupní styly Mapboxu, třeba tmavou nebo turistickou mapu."
+
+#: includes/Modules/Maps/help.php
+msgid "Maps can match the look of the site, for example a dark map on a dark page."
+msgstr "Mapy můžou ladit se vzhledem webu, například tmavá mapa na tmavé stránce."
+
+#: includes/Modules/Maps/help.php
+msgid "Use only a public token (pk.), never a secret one (sk.). It is visible in the page code, so restrict it to your site's address in Mapbox."
+msgstr "Používej jen veřejný token (pk.), nikdy tajný (sk.). Je vidět v kódu stránky, proto ho v Mapboxu omez na adresu svého webu."
+
+#: includes/Modules/Maps/help.php
+msgid "The Google Cloud key with the Maps JavaScript API enabled. It lets the site show maps drawn by Google."
+msgstr "Klíč z Google Cloud se zapnutým Maps JavaScript API. Web s ním zobrazí mapy, které kreslí Google."
+
+#: includes/Modules/Maps/help.php
+msgid "Visitors see the familiar Google map with satellite and terrain views."
+msgstr "Návštěvníci uvidí známou mapu Googlu se satelitním a terénním zobrazením."
+
+#: includes/Modules/Maps/help.php
+msgid "Google bills map loads above the free monthly credit. Restrict the key to your domain and set a budget alert in Google Cloud, otherwise a copied key can cost money."
+msgstr "Google účtuje načtení map nad bezplatný měsíční kredit. Omez klíč na svou doménu a nastav v Google Cloud upozornění na rozpočet, jinak tě zkopírovaný klíč může stát peníze."
+
+#: includes/Modules/Maps/help.php
+msgid "Leave it empty when you do not need Google specifically. OpenStreetMap and Mapy.com cost nothing for a normal site."
+msgstr "Nech prázdné, když nepotřebuješ právě Google. OpenStreetMap a Mapy.com běžný web nic nestojí."
+
+#: includes/Modules/Maps/help.php
+msgid "The ID of a map style created in Google Cloud. With it Google uses its newer pins in the color of each pin and your cloud style."
+msgstr "ID stylu mapy vytvořeného v Google Cloud. Google pak použije novější špendlíky v barvě každého špendlíku a tvůj styl z cloudu."
+
+#: includes/Modules/Maps/help.php
+msgid "Google maps look the way you designed them in Google Cloud instead of the default style."
+msgstr "Mapy Googlu vypadají tak, jak sis je navrhl v Google Cloud, místo výchozího stylu."
+
+#: includes/Modules/Maps/help.php
+msgid "Leave it empty and Google maps use the standard look with the pin colors from this module."
+msgstr "Nech prázdné a mapy Googlu použijí běžný vzhled s barvami špendlíků z tohoto modulu."
+
+#: includes/Modules/Maps/help.php
+msgid "The color a new pin gets. Each pin can still have its own color in the editor."
+msgstr "Barva, kterou dostane nový špendlík. Každý špendlík může mít v editoru i vlastní barvu."
+
+#: includes/Modules/Maps/help.php
+msgid "Pins match the colors of the site without setting each one by hand."
+msgstr "Špendlíky ladí s barvami webu, aniž bys každý nastavoval ručně."
+
+#: includes/Modules/Maps/help.php
+msgid "The height a new map starts with. The width always fills the space where the map is placed."
+msgstr "Výška, se kterou nová mapa začíná. Šířka vždy vyplní místo, kam mapu vložíš."
+
+#: includes/Modules/Maps/help.php
+msgid "New maps fit the layout of the site from the start. Existing maps keep their own height."
+msgstr "Nové mapy od začátku sedí do rozvržení webu. Stávající mapy si nechají svou výšku."
+
+#: includes/Modules/Maps/help.php
+msgid "A very tall map on a phone covers the whole screen and is hard to scroll past."
+msgstr "Hodně vysoká mapa na telefonu zakryje celou obrazovku a špatně se přes ni posouvá."
+
+#: includes/Modules/Maps/meta.json
+msgid "Build simple maps with one or more draggable pins and embed them with a shortcode, an Elementor widget or a Gutenberg block. Providers: OpenStreetMap, Mapy.com, Mapbox and Google Maps."
+msgstr "Vytvářejte jednoduché mapy s jedním či více přetahovatelnými špendlíky a vkládejte je zkráceným kódem, widgetem Elementoru nebo blokem Gutenbergu. Poskytovatelé: OpenStreetMap, Mapy.com, Mapbox a Google Maps."
+
+#: includes/Modules/Tables/ElementorWidget.php
+msgid "UX Table"
+msgstr "Tabulka UX"
+
+#: includes/Modules/Tables/ElementorWidget.php
+#: includes/Modules/Tables/Module.php
+msgid "Table"
+msgstr "Tabulka"
+
+#: includes/Modules/Tables/ElementorWidget.php
+msgid "Select table"
+msgstr "Vyber tabulku"
+
+#: includes/Modules/Tables/ElementorWidget.php
+msgid "Build the table in UX1 Studio, Tables first, then pick it here."
+msgstr "Tabulku nejdřív vytvoř v UX Studiu v Tabulkách a pak ji vyber tady."
+
+#: includes/Modules/Tables/ElementorWidget.php
+msgid "Select a table"
+msgstr "Vyber tabulku"
+
+#: includes/Modules/Tables/ElementorWidget.php
+msgid "Select a table in the panel on the left."
+msgstr "Vyber tabulku v panelu vlevo."
+
+#: includes/Modules/Tables/Frontend.php
+msgid "Search table"
+msgstr "Hledat v tabulce"
+
+#: includes/Modules/Tables/Frontend.php
+msgid "First"
+msgstr "První"
+
+#: includes/Modules/Tables/Frontend.php
+msgid "Last"
+msgstr "Poslední"
+
+#: includes/Modules/Tables/Frontend.php
+msgid "Page %1$s of %2$s"
+msgstr "Stránka %1$s z %2$s"
+
+#: includes/Modules/Tables/Frontend.php
+msgid "No matching rows."
+msgstr "Žádné odpovídající řádky."
+
+#: includes/Modules/Tables/Frontend.php
+msgid "Sort by this column"
+msgstr "Řadit podle tohoto sloupce"
+
+#: includes/Modules/Tables/Module.php
+msgid "Striped rows in new tables"
+msgstr "Pruhované řádky v nových tabulkách"
+
+#: includes/Modules/Tables/Module.php
+msgid "Existing tables keep their own setting."
+msgstr "Stávající tabulky si nechají své nastavení."
+
+#: includes/Modules/Tables/Module.php
+msgid "Narrow screens in new tables"
+msgstr "Úzké obrazovky v nových tabulkách"
+
+#: includes/Modules/Tables/Module.php
+msgid "Scroll sideways"
+msgstr "Posouvat do strany"
+
+#: includes/Modules/Tables/Module.php
+msgid "Stack rows as cards"
+msgstr "Řádky jako karty"
+
+#: includes/Modules/Tables/Module.php
+msgid "Leave as is"
+msgstr "Nechat beze změny"
+
+#: includes/Modules/Tables/Module.php
+msgid "The table is too large. The limit is %1$d rows and %2$d columns."
+msgstr "Tabulka je příliš velká. Limit je %1$d řádků a %2$d sloupců."
+
+#: includes/Modules/Tables/Module.php
+#: includes/Modules/Tables/RestController.php
+msgid "Table not found."
+msgstr "Tabulka nenalezena."
+
+#: includes/Modules/Tables/Module.php
+msgid "%s (copy)"
+msgstr "%s (kopie)"
+
+#: includes/Modules/Tables/help.php
+msgid "Decides whether a new table starts with every second row shaded."
+msgstr "Určuje, jestli nová tabulka začne s podbarveným každým druhým řádkem."
+
+#: includes/Modules/Tables/help.php
+msgid "Long tables are easier to read line by line. Existing tables keep their own choice."
+msgstr "Dlouhé tabulky se pak lépe čtou řádek po řádku. Stávající tabulky si nechají svou volbu."
+
+#: includes/Modules/Tables/help.php
+msgid "Turn it off when your theme already styles table rows or you prefer a plain look."
+msgstr "Vypni, když řádky tabulek už stylizuje šablona nebo chceš prostý vzhled."
+
+#: includes/Modules/Tables/help.php
+msgid "Chooses what a new table does on a narrow screen. \"Scroll\" keeps the table as it is and lets visitors swipe sideways. \"Stack\" turns every row into a small card. \"None\" leaves the table alone."
+msgstr "Určuje, co nová tabulka udělá na úzké obrazovce. „Posouvat“ nechá tabulku, jak je, a návštěvník ji posune do strany. „Karty“ udělá z každého řádku malou kartu. „Nechat“ tabulku nemění."
+
+#: includes/Modules/Tables/help.php
+msgid "Phone visitors can read wide tables without zooming. Existing tables keep their own choice."
+msgstr "Návštěvníci na telefonu přečtou i širokou tabulku bez přibližování. Stávající tabulky si nechají svou volbu."
+
+#: includes/Modules/Tables/help.php
+msgid "Stack works best when the table has a header row, because the header text becomes the label of every value. Without it the cards show values with no labels."
+msgstr "Karty fungují nejlépe, když má tabulka řádek hlavičky, protože text hlavičky se stane popiskem každé hodnoty. Bez něj karty ukážou hodnoty bez popisků."
+
+#: includes/Modules/Tables/help.php
+msgid "Choose \"None\" only when the table is always narrow or your theme handles small screens itself."
+msgstr "„Nechat“ zvol jen tehdy, když je tabulka vždy úzká nebo malé obrazovky řeší sama šablona."
+
+#: includes/Modules/Tables/meta.json
+msgid "Build tables in a spreadsheet-like editor, paste them from Excel or import CSV, and embed them with a shortcode. Optional sorting, search and pagination."
+msgstr "Vytvářejte tabulky v editoru podobném tabulkovému procesoru, vkládejte je z Excelu nebo importujte CSV a umísťujte je zkráceným kódem. Volitelně řazení, hledání a stránkování."
+
+#: src/modules/maps/Page.tsx
+#: src/modules/tables/Page.tsx
+msgid "Shortcode copied."
+msgstr "Shortcode zkopírován."
+
+#: src/modules/maps/Page.tsx
+msgid "Map saved."
+msgstr "Mapa uložena."
+
+#: src/modules/maps/Page.tsx
+msgid "Nothing found for this address."
+msgstr "Pro tuto adresu se nic nenašlo."
+
+#: src/modules/maps/Page.tsx
+msgid "All maps"
+msgstr "Všechny mapy"
+
+#: src/modules/maps/Page.tsx
+msgid "Map name"
+msgstr "Název mapy"
+
+#: src/modules/maps/Page.tsx
+msgid "Save map"
+msgstr "Uložit mapu"
+
+#: src/modules/maps/Page.tsx
+msgid "Search an address…"
+msgstr "Hledat adresu…"
+
+#: src/modules/maps/Page.tsx
+msgid "Search an address"
+msgstr "Hledat adresu"
+
+#: src/modules/maps/Page.tsx
+msgid "Click the map…"
+msgstr "Klikni do mapy…"
+
+#: src/modules/maps/Page.tsx
+msgid "Add pin"
+msgstr "Přidat špendlík"
+
+#: src/modules/maps/Page.tsx
+msgid "Add as pin"
+msgstr "Přidat jako špendlík"
+
+#: src/modules/maps/Page.tsx
+msgid "Drag a pin to move it. Click a pin to edit its text."
+msgstr "Špendlík přesuneš přetažením. Kliknutím na něj upravíš jeho text."
+
+#: src/modules/maps/Page.tsx
+msgid "The editor preview uses OpenStreetMap; on the website the map is drawn by Google Maps with the same pin positions."
+msgstr "Náhled v editoru používá OpenStreetMap. Na webu mapu nakreslí Google Mapy se stejnými polohami špendlíků."
+
+#: src/modules/maps/Page.tsx
+msgid "This provider has no key yet (Settings tab) - the website shows OpenStreetMap until you add one."
+msgstr "Tento poskytovatel zatím nemá klíč (karta Nastavení). Než ho doplníš, web zobrazí OpenStreetMap."
+
+#: src/modules/maps/Page.tsx
+msgid "Add the first pin by searching an address or clicking the map."
+msgstr "První špendlík přidáš vyhledáním adresy nebo kliknutím do mapy."
+
+#: src/modules/maps/Page.tsx
+msgid "Pin %d"
+msgstr "Špendlík %d"
+
+#: src/modules/maps/Page.tsx
+msgid "Delete pin"
+msgstr "Smazat špendlík"
+
+#: src/modules/maps/Page.tsx
+msgid "Link (optional)"
+msgstr "Odkaz (nepovinné)"
+
+#: src/modules/maps/Page.tsx
+msgid "Default (%s)"
+msgstr "Výchozí (%s)"
+
+#: src/modules/maps/Page.tsx
+msgid "no key"
+msgstr "bez klíče"
+
+#: src/modules/maps/Page.tsx
+msgid "Mapbox style"
+msgstr "Styl Mapbox"
+
+#: src/modules/maps/Page.tsx
+msgid "Map style"
+msgstr "Styl mapy"
+
+#: src/modules/maps/Page.tsx
+msgid "Fit the view to all pins"
+msgstr "Přizpůsobit výřez všem špendlíkům"
+
+#: src/modules/maps/Page.tsx
+msgid "Current view will be used."
+msgstr "Použije se aktuální výřez."
+
+#: src/modules/maps/Page.tsx
+msgid "Use the current view of the preview"
+msgstr "Použít aktuální výřez náhledu"
+
+#: src/modules/maps/Page.tsx
+msgid "Center %1$s, %2$s, zoom %3$d"
+msgstr "Střed %1$s, %2$s, přiblížení %3$d"
+
+#: src/modules/maps/Page.tsx
+msgid "Zoom for a single pin"
+msgstr "Přiblížení u jednoho špendlíku"
+
+#: src/modules/maps/Page.tsx
+msgid "Zoom with the mouse wheel"
+msgstr "Přibližovat kolečkem myši"
+
+#: src/modules/maps/Page.tsx
+msgid "Show \"Get directions\" in the popup"
+msgstr "Zobrazit v bublině „Navigovat“"
+
+#: src/modules/maps/Page.tsx
+msgid "Load the map only after a click (privacy, no request to the provider before)"
+msgstr "Načíst mapu až po kliknutí (soukromí, do té doby žádný požadavek na poskytovatele)"
+
+#: src/modules/maps/Page.tsx
+msgid "No Opening Hours location has coordinates yet."
+msgstr "Žádná pobočka v Otevírací době zatím nemá souřadnice."
+
+#: src/modules/maps/Page.tsx
+msgid "Our branches"
+msgstr "Naše pobočky"
+
+#: src/modules/maps/Page.tsx
+msgid "New map"
+msgstr "Nová mapa"
+
+#: src/modules/maps/Page.tsx
+msgid "New map from Opening Hours locations"
+msgstr "Nová mapa z poboček Otevírací doby"
+
+#: src/modules/maps/Page.tsx
+msgid "Pins"
+msgstr "Špendlíky"
+
+#: src/modules/maps/Page.tsx
+msgid "Edit map"
+msgstr "Upravit mapu"
+
+#: src/modules/maps/Page.tsx
+msgid "Delete map"
+msgstr "Smazat mapu"
+
+#: src/modules/maps/Page.tsx
+msgid "Delete this map? Pages using its shortcode will show nothing."
+msgstr "Smazat tuto mapu? Stránky s jejím shortcodem pak nic nezobrazí."
+
+#: src/modules/maps/Page.tsx
+msgid "No maps yet. Create one and paste its shortcode into a page (Elementor: Shortcode widget)."
+msgstr "Zatím žádné mapy. Vytvoř mapu a vlož její shortcode do stránky (v Elementoru widget Shortcode)."
+
+#: src/modules/maps/Page.tsx
+msgid "%d pin"
+msgid_plural "%d pins"
+msgstr[0] "%d špendlík"
+msgstr[1] "%d špendlíky"
+msgstr[2] "%d špendlíků"
+
+#: src/modules/tables/Page.tsx
+msgid "Cell %1$s%2$d"
+msgstr "Buňka %1$s%2$d"
+
+#: src/modules/tables/Page.tsx
+msgid "The pasted block does not fit. The limit is %1$d rows and %2$d columns."
+msgstr "Vložený blok se nevejde. Limit je %1$d řádků a %2$d sloupců."
+
+#: src/modules/tables/Page.tsx
+msgid "Pasted into the table."
+msgstr "Vloženo do tabulky."
+
+#: src/modules/tables/Page.tsx
+msgid "A table can have at most %d rows."
+msgstr "Tabulka může mít nejvýš %d řádků."
+
+#: src/modules/tables/Page.tsx
+msgid "A table can have at most %d columns."
+msgstr "Tabulka může mít nejvýš %d sloupců."
+
+#: src/modules/tables/Page.tsx
+msgid "The file is too large. The limit is %1$d rows and %2$d columns."
+msgstr "Soubor je příliš velký. Limit je %1$d řádků a %2$d sloupců."
+
+#: src/modules/tables/Page.tsx
+msgid "Imported %1$d rows and %2$d columns. Save the table to keep them."
+msgstr "Importováno %1$d řádků a %2$d sloupců. Tabulku ulož, aby se zachovaly."
+
+#: src/modules/tables/Page.tsx
+msgid "Table saved."
+msgstr "Tabulka uložena."
+
+#: src/modules/tables/Page.tsx
+msgid "Discard the unsaved changes?"
+msgstr "Zahodit neuložené změny?"
+
+#: src/modules/tables/Page.tsx
+msgid "All tables"
+msgstr "Všechny tabulky"
+
+#: src/modules/tables/Page.tsx
+msgid "Table name"
+msgstr "Název tabulky"
+
+#: src/modules/tables/Page.tsx
+msgid "Save table"
+msgstr "Uložit tabulku"
+
+#: src/modules/tables/Page.tsx
+msgid "Table structure"
+msgstr "Struktura tabulky"
+
+#: src/modules/tables/Page.tsx
+msgid "Row %d"
+msgstr "Řádek %d"
+
+#: src/modules/tables/Page.tsx
+msgid "Insert above"
+msgstr "Vložit nad"
+
+#: src/modules/tables/Page.tsx
+msgid "Insert below"
+msgstr "Vložit pod"
+
+#: src/modules/tables/Page.tsx
+msgid "Move row up"
+msgstr "Posunout řádek nahoru"
+
+#: src/modules/tables/Page.tsx
+msgid "Move row down"
+msgstr "Posunout řádek dolů"
+
+#: src/modules/tables/Page.tsx
+msgid "Column %s"
+msgstr "Sloupec %s"
+
+#: src/modules/tables/Page.tsx
+msgid "Insert left"
+msgstr "Vložit vlevo"
+
+#: src/modules/tables/Page.tsx
+msgid "Insert right"
+msgstr "Vložit vpravo"
+
+#: src/modules/tables/Page.tsx
+msgid "Move column left"
+msgstr "Posunout sloupec vlevo"
+
+#: src/modules/tables/Page.tsx
+msgid "Move column right"
+msgstr "Posunout sloupec vpravo"
+
+#: src/modules/tables/Page.tsx
+msgid "Import CSV"
+msgstr "Importovat CSV"
+
+#: src/modules/tables/Page.tsx
+msgid "Copy a block of cells in Excel or Google Sheets, click the cell where it should start and paste. Cells can contain links, line breaks (<br>), bold and italic text and images."
+msgstr "V Excelu nebo Google Tabulkách zkopíruj blok buněk, klikni na buňku, kde má začít, a vlož. Buňky můžou obsahovat odkazy, zalomení řádku (<br>), tučný a kurzívní text a obrázky."
+
+#: src/modules/tables/Page.tsx
+msgid "%1$d rows x %2$d columns (limit %3$d x %4$d)."
+msgstr "%1$d řádků × %2$d sloupců (limit %3$d × %4$d)."
+
+#: src/modules/tables/Page.tsx
+msgid "Table options"
+msgstr "Volby tabulky"
+
+#: src/modules/tables/Page.tsx
+msgid "The first row is a header"
+msgstr "První řádek je hlavička"
+
+#: src/modules/tables/Page.tsx
+msgid "The last row is a footer"
+msgstr "Poslední řádek je patička"
+
+#: src/modules/tables/Page.tsx
+msgid "Striped rows"
+msgstr "Pruhované řádky"
+
+#: src/modules/tables/Page.tsx
+msgid "Highlight the row under the mouse"
+msgstr "Zvýraznit řádek pod myší"
+
+#: src/modules/tables/Page.tsx
+msgid "On narrow screens"
+msgstr "Na úzkých obrazovkách"
+
+#: src/modules/tables/Page.tsx
+msgid "Visitors can sort by a column (needs a header row)"
+msgstr "Návštěvníci můžou řadit podle sloupce (vyžaduje řádek hlavičky)"
+
+#: src/modules/tables/Page.tsx
+msgid "Show a search box"
+msgstr "Zobrazit vyhledávací pole"
+
+#: src/modules/tables/Page.tsx
+msgid "Split into pages"
+msgstr "Rozdělit na stránky"
+
+#: src/modules/tables/Page.tsx
+msgid "Rows per page"
+msgstr "Řádků na stránku"
+
+#: src/modules/tables/Page.tsx
+msgid "Caption position"
+msgstr "Umístění popisku"
+
+#: src/modules/tables/Page.tsx
+msgid "Above the table"
+msgstr "Nad tabulkou"
+
+#: src/modules/tables/Page.tsx
+msgid "Below the table"
+msgstr "Pod tabulkou"
+
+#: src/modules/tables/Page.tsx
+msgid "Extra CSS class"
+msgstr "Další třída CSS"
+
+#: src/modules/tables/Page.tsx
+msgid "Description (internal note)"
+msgstr "Popis (interní poznámka)"
+
+#: src/modules/tables/Page.tsx
+msgid "Table duplicated."
+msgstr "Tabulka zduplikována."
+
+#: src/modules/tables/Page.tsx
+msgid "New table"
+msgstr "Nová tabulka"
+
+#: src/modules/tables/Page.tsx
+msgid "New table from CSV"
+msgstr "Nová tabulka z CSV"
+
+#: src/modules/tables/Page.tsx
+msgid "%1$d x %2$d"
+msgstr "%1$d × %2$d"
+
+#: src/modules/tables/Page.tsx
+msgid "Edit table"
+msgstr "Upravit tabulku"
+
+#: src/modules/tables/Page.tsx
+msgid "Duplicate table"
+msgstr "Duplikovat tabulku"
+
+#: src/modules/tables/Page.tsx
+msgid "Delete table"
+msgstr "Smazat tabulku"
+
+#: src/modules/tables/Page.tsx
+msgid "Delete this table? Pages using its shortcode will show nothing."
+msgstr "Smazat tuto tabulku? Stránky s jejím shortcodem pak nic nezobrazí."
+
+#: src/modules/tables/Page.tsx
+msgid "No tables yet. Create one and paste its shortcode into a page (Elementor: Shortcode widget)."
+msgstr "Zatím žádné tabulky. Vytvoř tabulku a vlož její shortcode do stránky (v Elementoru widget Shortcode)."
+
+msgid "AI Search field"
+msgstr "Pole AI vyhledávání"
+
+msgid "Live search field with suggestions."
+msgstr "Vyhledávací pole se živými návrhy."
+
+msgid "AI Search results"
+msgstr "Výsledky AI vyhledávání"
+
+msgid "Search field with the live list of results. Place it on the results page."
+msgstr "Vyhledávací pole se živým seznamem výsledků. Vložte ho na stránku výsledků."
+
+msgid "Default design"
+msgstr "Výchozí vzhled"
+
+msgid "Default layout"
+msgstr "Výchozí rozložení"
+
+msgid "Search field design"
+msgstr "Vzhled vyhledávacího pole"
+
+msgid "Results layout"
+msgstr "Rozložení výsledků"
+
+msgid "The look of the search field. Used by [uxs_search] and the block unless a design is set there, e.g. [uxs_search design=\"pill\"]."
+msgstr "Vzhled vyhledávacího pole. Použije se ve zkratce [uxs_search] a v bloku, pokud tam není nastaven jiný, např. [uxs_search design=\"pill\"]."
+
+msgid "Visitors see this design everywhere you did not choose another one."
+msgstr "Návštěvníci uvidí tento vzhled všude, kde jste nevybrali jiný."
+
+msgid "How the results page lists what was found."
+msgstr "Jak stránka výsledků vypisuje, co našla."
+
+msgid "A list, a grid of cards or short rows."
+msgstr "Seznam, mřížka karet, nebo krátké řádky."
+
+msgid "Color of the search button and highlights."
+msgstr "Barva tlačítka hledání a zvýraznění."
+
+msgid "Match it to the colors of your site."
+msgstr "Slaďte ji s barvami webu."
+
+msgid "Grey text shown in the empty search field."
+msgstr "Šedý text v prázdném vyhledávacím poli."
+
+msgid "Tells visitors what they can search for."
+msgstr "Napoví návštěvníkům, co mohou hledat."
+
+msgid "Shows the featured image next to each result."
+msgstr "Zobrazí u každého výsledku náhledový obrázek."
+
+msgid "Results are easier to recognise, above all products."
+msgstr "Výsledky se snáz poznají, hlavně produkty."
+
+msgid "Comma-separated words offered when the field is focused and empty, and under the Hero design."
+msgstr "Slova oddělená čárkou, která se nabídnou v prázdném poli po kliknutí a pod vzhledem Hero."
+
+msgid "Visitors can search with one click."
+msgstr "Návštěvníci mohou hledat jedním kliknutím."
+
+msgid "How many characters must be typed before suggestions appear (1 to 5)."
+msgstr "Kolik znaků je potřeba napsat, než se objeví návrhy (1 až 5)."
+
+msgid "A higher number means fewer requests to your server. Words of one letter are never searched."
+msgstr "Vyšší číslo znamená méně požadavků na server. Jednopísmenná slova se nehledají nikdy."
+
+msgid "Number of suggestions under the field (1 to 12)."
+msgstr "Počet návrhů pod polem (1 až 12)."
+
+msgid "More suggestions make a longer list."
+msgstr "Více návrhů znamená delší seznam."
+
+msgid "Number of results shown before the \"Show more\" button (3 to 30)."
+msgstr "Počet výsledků před tlačítkem „Zobrazit další“ (3 až 30)."
+
+msgid "A higher number means a longer page."
+msgstr "Vyšší číslo znamená delší stránku."
+
+msgid "Offers the chat assistant on the results page. Needs the AI Assistant module with the chat widget enabled."
+msgstr "Na stránce výsledků nabídne chatového asistenta. Vyžaduje modul AI asistent se zapnutým chatem."
+
+msgid "Automatic opens the chat with an offer of help, on larger screens only. Nothing is sent to the AI until the visitor clicks or writes."
+msgstr "Volba automaticky otevře chat s nabídkou pomoci, jen na větších obrazovkách. Dokud návštěvník neklikne nebo nenapíše, do AI se nic neposílá."
+
+msgid "Messages the visitor then sends use paid AI credits, within the limits of the AI Assistant."
+msgstr "Zprávy, které pak návštěvník pošle, spotřebovávají placené AI kredity v mezích limitů AI asistenta."
+
+msgid "Opens the chat automatically only when the search found at most this many results. 0 means always."
+msgstr "Chat se sám otevře, jen když hledání našlo nejvýše tolik výsledků. 0 znamená vždy."
+
+msgid "A low number keeps the chat closed when the search already worked."
+msgstr "Nízké číslo nechá chat zavřený, když hledání uspělo."
+
+msgid "What the assistant says when it offers help. Use {query} for what the visitor searched for."
+msgstr "Co asistent napíše, když nabízí pomoc. {query} se nahradí hledaným výrazem."
+
+msgid "This text is shown in the chat. It is written by you, not generated by the AI."
+msgstr "Text se zobrazí v chatu. Píšete ho vy, negeneruje ho AI."
+
+msgid "Text of the quick reply button under the offer."
+msgstr "Text tlačítka rychlé odpovědi pod nabídkou."
+
+msgid "One click starts the conversation."
+msgstr "Jedno kliknutí zahájí konverzaci."
+
+msgid "Message sent to the assistant when the button is clicked. Use {query} for what the visitor searched for."
+msgstr "Zpráva odeslaná asistentovi po kliknutí na tlačítko. {query} se nahradí hledaným výrazem."
+
+msgid "The assistant answers it like any message of the visitor."
+msgstr "Asistent na ni odpoví jako na každou zprávu návštěvníka."
+
+msgid "Replaces the search forms of the theme with this search and sends /?s= to the results page."
+msgstr "Nahradí vyhledávací formuláře šablony tímto hledáním a adresu /?s= přesměruje na stránku výsledků."
+
+msgid "A results page is created for you if none is chosen."
+msgstr "Pokud žádnou nevyberete, stránka výsledků se vytvoří sama."
+
+msgid "A theme or shop with its own search layout will look different. Switch it off to get the original search back."
+msgstr "Šablona nebo e-shop s vlastním vzhledem hledání bude vypadat jinak. Vypnutím se vrátí původní hledání."
+
+msgid "The page that contains [uxs_search_results]."
+msgstr "Stránka, která obsahuje [uxs_search_results]."
+
+msgid "Search fields send visitors there."
+msgstr "Vyhledávací pole na ni posílají návštěvníky."
+
+msgid "Leave it on automatic unless you built your own page."
+msgstr "Ponechte automatickou volbu, pokud jste si nevytvořili vlastní stránku."
+
+msgid "Classic (rounded field with button)"
+msgstr "Klasický (zaoblené pole s tlačítkem)"
+
+msgid "Minimal (underline)"
+msgstr "Minimální (jen linka)"
+
+msgid "Pill (large, icon inside)"
+msgstr "Pilulka (velké, ikona uvnitř)"
+
+msgid "Command palette (shortcut hint)"
+msgstr "Příkazová paleta (s nápovědou zkratky)"
+
+msgid "Overlay (icon opens full-screen search)"
+msgstr "Překryv (ikona otevře hledání přes celou obrazovku)"
+
+msgid "Hero (large, with popular searches)"
+msgstr "Hero (velké, s oblíbenými hledáními)"
+
+msgid "Search…"
+msgstr "Hledat…"
+
+msgid "Looking for “{query}”? I can help you with your search."
+msgstr "Hledáte „{query}“? Pomůžu vám s hledáním."
+
+msgid "Help me find: {query}"
+msgstr "Pomozte mi najít: {query}"
+
+msgid "Yes, help me find “{query}”"
+msgstr "Ano, pomozte mi najít „{query}“"
+
+msgid "Created automatically"
+msgstr "Vytvoří se automaticky"
+
+msgid "WordPress search"
+msgstr "Vyhledávání WordPressu"
+
+msgid "Default search field design"
+msgstr "Výchozí vzhled vyhledávacího pole"
+
+msgid "Show thumbnails"
+msgstr "Zobrazovat náhledy"
+
+msgid "Popular searches"
+msgstr "Oblíbená hledání"
+
+msgid "Start suggesting after (characters)"
+msgstr "Napovídat od (počet znaků)"
+
+msgid "Suggestions in the dropdown"
+msgstr "Počet návrhů v nabídce"
+
+msgid "Results per page"
+msgstr "Výsledků na stránku"
+
+msgid "Hand-off to the chat assistant"
+msgstr "Předání chatovému asistentovi"
+
+msgid "Button on the results page"
+msgstr "Tlačítko na stránce výsledků"
+
+msgid "Automatically open the chat"
+msgstr "Automaticky otevřít chat"
+
+msgid "Open automatically only with up to N results (0 = always)"
+msgstr "Otevřít automaticky jen do N výsledků (0 = vždy)"
+
+msgid "Message from the assistant"
+msgstr "Zpráva asistenta"
+
+msgid "Quick reply button"
+msgstr "Tlačítko rychlé odpovědi"
+
+msgid "Message sent to the assistant when it is clicked"
+msgstr "Zpráva odeslaná asistentovi po kliknutí"
+
+msgid "Replace the WordPress search"
+msgstr "Nahradit vyhledávání WordPressu"
+
+msgid "Results page"
+msgstr "Stránka výsledků"
+
+msgid "Recent searches"
+msgstr "Nedávná hledání"
+
+msgid "Search is not available right now."
+msgstr "Hledání teď není dostupné."
+
+msgid "Suggestions"
+msgstr "Návrhy"
+
+msgid "Popular:"
+msgstr "Oblíbené:"
+
+msgid "Nothing found for “%s”."
+msgstr "Pro „%s“ jsme nic nenašli."
+
+msgid "Search everywhere"
+msgstr "Hledat všude"
+
+msgid "Show all results for “%s”"
+msgstr "Zobrazit všechny výsledky pro „%s“"
+
+msgid "Too many searches. Please try again in a minute."
+msgstr "Příliš mnoho hledání. Zkuste to za minutu znovu."
+
+msgid "Type what you are looking for."
+msgstr "Napište, co hledáte."
+
+msgid "We did not find anything matching your search."
+msgstr "Na váš dotaz jsme nic nenašli."
+
+msgid "Did not find what you need?"
+msgstr "Nenašli jste, co potřebujete?"
+
+msgid "Our assistant can help you with the search."
+msgstr "Náš asistent vám pomůže s hledáním."
+
+msgid "Ask the assistant"
+msgstr "Zeptat se asistenta"
+
+msgid "AI Search"
+msgstr "AI vyhledávání"
+
+msgid "Live search field with suggestions and a results page, built on the AI Assistant's knowledge index, with a hand-off to the chat assistant."
+msgstr "Vyhledávací pole se živými návrhy a stránka výsledků nad znalostním indexem AI asistenta, s předáním chatovému asistentovi."
+
+msgctxt "results page slug"
+msgid "search"
+msgstr "hledani"
+
+msgid "%1$d result for “%2$s”"
+msgid_plural "%1$d results for “%2$s”"
+msgstr[0] "%1$d výsledek pro „%2$s“"
+msgstr[1] "%1$d výsledky pro „%2$s“"
+msgstr[2] "%1$d výsledků pro „%2$s“"
+
+#: includes/Core/GithubUpdater.php:191
+msgid "Auto-updates are always on"
+msgstr "Automatické aktualizace jsou vždy zapnuté"
+
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:80
+msgid "Also move the stored submissions"
+msgstr "Přesunout i uložená odeslání"
+
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:81
+msgid "Copies the submissions the old plugin stored. They contain personal data. Uploaded files are not copied."
+msgstr "Zkopíruje odeslání uložená starým pluginem. Obsahují osobní údaje. Nahrané soubory se nekopírují."
+
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:98
+msgid "The plugin has no forms stored, there is nothing to transfer."
+msgstr "Plugin nemá uložené žádné formuláře, není co převést."
+
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:101
+msgid "Forms are created as drafts. Publish each one and replace the old shortcode on your pages with [uxstudio_form id=\"...\"]; the switch does not turn the old plugin off, do that yourself afterwards."
+msgstr "Formuláře se vytvoří jako koncepty. Každý publikujte a na stránkách nahraďte starý shortcode za [uxstudio_form id=\"...\"]; přepnutí starý plugin nevypne, to udělejte potom sami."
+
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:102
+msgid "The layout (HTML between the fields) is not copied. Check every form and its e-mails before publishing it."
+msgstr "Rozvržení (HTML mezi poli) se nekopíruje. Před publikováním zkontrolujte každý formulář i jeho e-maily."
+
+#. translators: 1: form name, 2: list of what is not transferred.
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:108
+#, php-format
+msgid "Form \"%1$s\", not transferred: %2$s"
+msgstr "Formulář \"%1$s\", nepřevedeno: %2$s"
+
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:127
+msgid "Forms and submissions"
+msgstr "Formuláře a odeslání"
+
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:143
+msgid "Stored submissions"
+msgstr "Uložená odeslání"
+
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:224
+msgid "The form of this submission no longer exists."
+msgstr "Formulář tohoto odeslání už neexistuje."
+
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:297
+msgid "A submission could not be copied."
+msgstr "Odeslání se nepodařilo zkopírovat."
+
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:359
+msgid "Not found in UX1 Studio."
+msgstr "V UX1 Studiu nenalezeno."
+
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:393
+msgid "an e-mail without a recipient"
+msgstr "e-mail bez příjemce"
+
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:396
+msgid "all Reply-To addresses but the first one"
+msgstr "všechny adresy Reply-To kromě první"
+
+#. translators: %s: e-mail addresses.
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:410
+#, php-format
+msgid "the e-mails to %s (a form keeps five actions)"
+msgstr "e-maily na %s (formulář unese pět akcí)"
+
+#. translators: %s: text.
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:432
+#, php-format
+msgid "the e-mail recipient \"%s\" (not an address)"
+msgstr "příjemce e-mailu \"%s\" (není to adresa)"
+
+#. translators: %s: address.
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:449
+#, php-format
+msgid "the redirect to %s (it contains a smart tag)"
+msgstr "přesměrování na %s (obsahuje chytrou značku)"
+
+#: includes/Core/Migration/Sources/ContactForm7Source.php:111
+msgid "the quiz question (spam protection)"
+msgstr "kvízová otázka (ochrana proti spamu)"
+
+#. translators: %s: tag name.
+#: includes/Core/Migration/Sources/ContactForm7Source.php:127
+#, php-format
+msgid "the field [%s] of another add-on"
+msgstr "pole [%s] z jiného doplňku"
+
+#. translators: %s: field name.
+#: includes/Core/Migration/Sources/ContactForm7Source.php:161
+#, php-format
+msgid "the hidden e-mail values behind the choices of \"%s\""
+msgstr "skryté e-mailové hodnoty za volbami pole \"%s\""
+
+#. translators: %s: field name.
+#: includes/Core/Migration/Sources/ContactForm7Source.php:179
+#, php-format
+msgid "the free text choice of \"%s\""
+msgstr "volba s volným textem u pole \"%s\""
+
+#: includes/Core/Migration/Sources/ContactForm7Source.php:230
+msgid "the additional settings of the form"
+msgstr "dodatečná nastavení formuláře"
+
+#. translators: %s: tag names.
+#: includes/Core/Migration/Sources/ContactForm7Source.php:285
+#, php-format
+msgid "the mail tags %s (left in the e-mail text)"
+msgstr "e-mailové značky %s (zůstaly v textu e-mailu)"
+
+#: includes/Core/Migration/Sources/ContactForm7Source.php:301
+msgid "e-mail headers other than Reply-To (for example Cc or Bcc)"
+msgstr "hlavičky e-mailu jiné než Reply-To (například Cc nebo Bcc)"
+
+#: includes/Core/Migration/Sources/ContactForm7Source.php:305
+msgid "e-mail attachments"
+msgstr "přílohy e-mailu"
+
+#: includes/Core/Migration/Sources/ContactForm7Source.php:380
+msgid "Contact Form 7 stores no submissions. Submissions saved by the Flamingo plugin are offered when there are any."
+msgstr "Contact Form 7 žádná odeslání neukládá. Odeslání uložená pluginem Flamingo se nabídnou, pokud nějaká jsou."
+
+#: includes/Core/Migration/Sources/FluentFormsSource.php:114
+msgid "an e-mail with conditional recipient routing"
+msgstr "e-mail s podmíněným směrováním příjemců"
+
+#: includes/Core/Migration/Sources/FluentFormsSource.php:120
+msgid "the Bcc recipients of an e-mail"
+msgstr "příjemci skryté kopie (Bcc) e-mailu"
+
+#: includes/Core/Migration/Sources/FluentFormsSource.php:124
+#: includes/Core/Migration/Sources/WpFormsSource.php:170
+msgid "an e-mail that is sent only under a condition"
+msgstr "e-mail, který se posílá jen za podmínky"
+
+#. translators: 1: field label, 2: element type.
+#. translators: 1: field label, 2: field type.
+#: includes/Core/Migration/Sources/FluentFormsSource.php:203
+#: includes/Core/Migration/Sources/WpFormsSource.php:75
+#, php-format
+msgid "the field \"%1$s\" (%2$s)"
+msgstr "pole \"%1$s\" (%2$s)"
+
+#: includes/Core/Migration/Sources/FluentFormsSource.php:206
+msgid "the CAPTCHA (set it up in the form settings)"
+msgstr "CAPTCHA (nastavte ji v nastavení formuláře)"
+
+#. translators: %s: field label.
+#: includes/Core/Migration/Sources/FluentFormsSource.php:212
+#: includes/Core/Migration/Sources/WpFormsSource.php:81
+#, php-format
+msgid "the conditional logic of \"%s\""
+msgstr "podmíněná logika pole \"%s\""
+
+#. translators: %s: shortcode.
+#: includes/Core/Migration/Sources/FluentFormsSource.php:292
+#, php-format
+msgid "the shortcode %s"
+msgstr "shortcode %s"
+
+#: includes/Core/Migration/Sources/FluentFormsSource.php:334
+msgid "Payments, integrations (feeds) and uploaded files are not copied. Addresses of uploaded files stay in the submissions as text."
+msgstr "Platby, integrace (feedy) a nahrané soubory se nekopírují. Adresy nahraných souborů zůstanou v odesláních jako text."
+
+#: includes/Core/Migration/Sources/RedirectsSource.php:563
+msgid "rules answering 451 Unavailable For Legal Reasons"
+msgstr "pravidla odpovídající 451 Unavailable For Legal Reasons"
+
+#: includes/Core/Migration/Sources/RedirectsSource.php:564
+msgid "rules with a query string in the old address, which never matched in Rank Math"
+msgstr "pravidla s parametry ve staré adrese, která v Rank Math nikdy nezabrala"
+
+#: includes/Core/Migration/Sources/RedirectsSource.php:565
+msgid "regular expressions with anchors that cannot be translated safely"
+msgstr "regulární výrazy s kotvami, které nelze bezpečně převést"
+
+#: includes/Core/Migration/Sources/RedirectsSource.php:566
+msgid "rules with an unknown kind of comparison"
+msgstr "pravidla s neznámým druhem porovnání"
+
+#: includes/Core/Migration/Sources/RedirectsSource.php:657
+msgid "Rank Math stays active, only its redirects are copied. Turn off its Redirections module yourself after the switch."
+msgstr "Rank Math zůstává aktivní, kopírují se jen jeho přesměrování. Modul Redirections v něm po přepnutí sami vypněte."
+
+#. translators: %d: number of rules.
+#: includes/Core/Migration/Sources/RedirectsSource.php:662
+#, php-format
+msgid "The Redirections module of Rank Math is off, so %d rules are created turned off."
+msgstr "Modul Redirections v Rank Math je vypnutý, takže %d pravidel se vytvoří vypnutých."
+
+#. translators: %d: number of rules.
+#: includes/Core/Migration/Sources/RedirectsSource.php:671
+#, php-format
+msgid "Rank Math added the query string of the visitor (?utm=...) to the target. The module does not do that for %d rules that became regular expressions."
+msgstr "Rank Math přidával k cíli parametry návštěvníka (?utm=...). Modul to u %d pravidel, ze kterých vznikly regulární výrazy, nedělá."
+
+#. translators: %d: number of rules.
+#: includes/Core/Migration/Sources/RedirectsSource.php:680
+#, php-format
+msgid "%d regular expressions match only a part of the address. Rank Math kept the rest of the address in the target, the module uses the target as written: check them."
+msgstr "%d regulárních výrazů odpovídá jen části adresy. Rank Math zbytek adresy ponechal v cíli, modul použije cíl tak, jak je napsaný: zkontrolujte je."
+
+#. translators: %s: field label.
+#: includes/Core/Migration/Sources/WpFormsSource.php:94
+#, php-format
+msgid "the dynamic default value of \"%s\""
+msgstr "výchozí dynamická hodnota pole \"%s\""
+
+#: includes/Core/Migration/Sources/WpFormsSource.php:174
+msgid "the Cc recipients of an e-mail"
+msgstr "příjemci kopie (Cc) e-mailu"
+
+#: includes/Core/Migration/Sources/WpFormsSource.php:209
+msgid "all confirmations but the first one"
+msgstr "všechna potvrzení kromě prvního"
+
+#. translators: %s: smart tag.
+#: includes/Core/Migration/Sources/WpFormsSource.php:255
+#, php-format
+msgid "the smart tag %s"
+msgstr "chytrá značka %s"
+
+#: includes/Core/Migration/Sources/WpFormsSource.php:263
+msgid "Submissions are not copied. WPForms Lite stores none; export the entries of the paid version from WPForms itself before you remove it."
+msgstr "Odeslání se nekopírují. WPForms Lite žádná neukládá; záznamy z placené verze vyexportujte přímo z WPForms, než ho odstraníte."
+
+#: includes/Core/Onboarding/StarterPack.php:225
+msgid "A simple list of requests for changes and work on the site, with attachments from the media library. Whoever manages the site can send a request from the admin, and you see it with its status in one place."
+msgstr "Jednoduchý seznam požadavků na úpravy a práci na webu s přílohami z knihovny médií. Správce webu pošle požadavek z administrace a vy ho vidíte i se stavem na jednom místě."

@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+- Added: AI Search module (off by default): live search field with suggestions in 6 designs, results page with 3 layouts, `[uxs_search]` / `[uxs_search_results]` and two blocks, optional replacement of the WordPress search. Uses the AI Assistant content and product index with its synonyms (falls back to the WordPress search), includes WooCommerce products and can offer the chat on the results page. Searching uses no AI credits and is rate limited.
+- Added: Maps module (off by default): maps with draggable pins (OpenStreetMap, Mapy.com, Mapbox, Google Maps), shortcode, Elementor widget and block.
+- Added: Tables module (off by default): grid editor with paste from Excel and CSV import, optional sorting, search and pagination, shortcode and Elementor widget.
+- Added: Social Feed (formerly Instagram Feed) - also YouTube, Pinterest, Facebook, TikTok and LinkedIn, mixed in one feed.
+- Added: Migration wizard - takes over tables from TablePress and maps from Mapster WP Maps; their old shortcodes keep working once the plugin is deactivated.
+- Changed: UX1 Studio now always updates itself, three days after a release is offered to the site, whatever the auto-update switch says. Opt out with `define( 'UXSTUDIO_FORCE_AUTO_UPDATE', false )`. Updates of WordPress, themes and other plugins that were switched off stay off.
+- Added: Service requests are offered in the starter pack.
+- Added: AI Assistant - add-ons of one site: a mu-plugin, plugin or theme registers its own tool and rules for the model (`docs/ai-assistant-addons.md`). Works with tool calling on.
+- Added: CSP - the module now says when to take the next step. When the list of sources looks complete (at least 14 days and 7 days without a new one, at the latest after 30 days) and when the test passed, the dashboard widget, the CSP tab and an e-mail explain what turning it on does and what the risks are, with a link that opens the confirmation. Nothing is switched automatically.
+- Added: CSP - in Enforce mode an e-mail when a new script, connection or frame is blocked for visitors, with the advice to approve it or to treat it as a possible hack.
+- Changed: Instagram Feed: the editor covers the whole window with Content, Layout, Appearance and Settings sections; seven colour schemes with accent swatches, per-part colours and font, seven post styles, a scrolling popup, carousel dots, automatic columns, feed language, share button, Google Analytics events and custom JavaScript (only for users with unfiltered HTML).
+- Changed: Instagram Feed: "3 days ago" dates are written when the page is built, so a page cache can keep them for as long as it lives.
+- Changed: Instagram Feed: visual feed editor with a live preview (computer, tablet, phone), six layouts, four post styles, profile header, colour schemes, popup, carousel arrows and autoplay, "Load more", sorting.
+- Changed: Instagram Feed: like and comment counts are now actually downloaded; the Highlight and two-row layouts no longer look like a plain grid.
+- Changed: Instagram Feed: older feeds with both captions and likes on now show the counts under the picture instead of on hover; older "slider" feeds keep their columns as "carousel".
+- Added: `wp uxstudio bundle site` exports a whole site (`ux1-site`) for UX1 Studio on EmDash, with the SEO data of eight SEO plugins; only public content types, without form submissions, protected files and secrets.
+- Added: product reviews of WooCommerce are part of the EmDash bundle (module `reviews`): rating, sub-ratings, author name as shown, text, date, status and replies, without e-mail or IP address. The readiness report no longer calls them lost, and the bundle report counts comments that belong to no existing content.
+- Fixed: EmDash readiness report now names what the WordPress importer of EmDash silently drops or leaves unfinished: product reviews and other comment types, product prices, SKU, stock and galleries, custom post types without addresses, redirect rules still only in another plugin. Modules that ux1-marketing offers are no longer reported as having no counterpart.
+- Added: signed node routes `migration/scan` and `migration/export`, so UX1 Network app can run the move to EmDash. Both only read the site.
+- Added: migration wizard - Contact Form 7 (with the Flamingo submissions), WPForms and Fluent Forms move into the UX1 Studio forms module as drafts; stored submissions only when ticked. The old plugin is only read and is never deactivated, its shortcodes stay in the pages.
+- Added: EmDash readiness report: `wp uxstudio bundle readiness`, and `readiness` in report.json of the bundle. Forms are not part of the bundle, they are listed there.
+- Fixed: Forms - creating a form without layout settings stored null values and raised PHP warnings.
+- Fixed: Dashboard - the "Recent media" widget: one image without a small thumbnail (or a broken one) stretched its grid column and blew up the whole row. The grid uses `minmax(0,1fr)` columns and the thumbnails are cropped to equal squares.
+
 ## 0.41.0 - 2026-12-29
 
 - Changed: SEO - the author of content is no longer published by default: no author person in structured data (articles name the organization or person of the site instead), no author meta tag, no "Written by" in sharing previews. Switch it on in SEO, Titles, General rules. A name you typed into a schema yourself stays. The same switch covers the author line in the markdown copies for AI. Author archive pages still name their author.
