@@ -2,7 +2,7 @@
 
 ## 0.41.0 - 2026-12-29
 
-- Changed: SEO - the author of content is no longer published by default: no author person in structured data (articles name the organization or person of the site instead), no author meta tag, no "Written by" in sharing previews. Switch it on in SEO, Titles, General rules. A name you typed into a schema yourself stays.
+- Changed: SEO - the author of content is no longer published by default: no author person in structured data (articles name the organization or person of the site instead), no author meta tag, no "Written by" in sharing previews. Switch it on in SEO, Titles, General rules. A name you typed into a schema yourself stays. The same switch covers the author line in the markdown copies for AI. Author archive pages still name their author.
 - Added: SEO - with the author switched on, posts also get the author meta tag and "Written by" in Slack previews.
 - Fixed: Migration wizard - the safe preview showed pages with neither the old SEO plugin's tags nor ours. It now shows the output as it will be after the switch. XML sitemaps are not available in the preview.
 - Fixed: SEO - right after the switch from another SEO plugin, some values (such as the organization logo) reached the public pages only after the SEO settings were saved again.
