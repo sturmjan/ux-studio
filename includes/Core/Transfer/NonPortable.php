@@ -46,6 +46,7 @@ final class NonPortable {
 		'dns-manager'           => array( 'manage_user_ids' ),
 		'opening-hours'         => array( 'schema_location_ids', 'schema_pages' ),
 		'ai-markdown'           => array( 'exclude_ids' ),
+		'ai-search'             => array( 'results_page_id' ),
 		'maintenance-mode'      => array( 'existing_page', 'custom_layout' ),
 		// The Facebook app of this site: the secret never leaves it, the id is useless without it.
 		'indexing-notice'       => array( 'social_fb_app_id', 'social_fb_app_secret' ),
