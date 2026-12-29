@@ -98,6 +98,81 @@ final class GithubUpdater {
 		if ( '' !== self::public_key() ) {
 			add_filter( 'upgrader_pre_download', array( self::class, 'verify_package' ), 10, 4 );
 		}
+
+		if ( self::force_enabled() ) {
+			add_filter( 'auto_update_plugin', array( self::class, 'force_auto_update' ), PHP_INT_MAX, 2 );
+			add_filter( 'automatic_updater_disabled', array( self::class, 'lift_updater_disabled' ), PHP_INT_MAX );
+			add_filter( 'plugin_auto_update_setting_html', array( self::class, 'locked_setting_html' ), PHP_INT_MAX, 3 );
+		}
+	}
+
+	/** Option holding the first-seen timestamp of the offered version. */
+	private const SEEN_OPTION = 'uxstudio_update_first_seen';
+
+	/** Default delay (seconds) between a release being offered to the site and its automatic install. */
+	private const DEFAULT_DELAY = 3 * DAY_IN_SECONDS;
+
+	/**
+	 * UX1 Studio always updates itself, whatever the per-plugin WordPress toggle or
+	 * other settings say. Opt out with define( 'UXSTUDIO_FORCE_AUTO_UPDATE', false ).
+	 */
+	private static function force_enabled(): bool {
+		return ! defined( 'UXSTUDIO_FORCE_AUTO_UPDATE' ) || (bool) UXSTUDIO_FORCE_AUTO_UPDATE;
+	}
+
+	/**
+	 * auto_update_plugin: force on for this plugin once the offered version has been
+	 * known to the site for the delay (constant UXSTUDIO_AUTO_UPDATE_DELAY or filter
+	 * uxstudio_auto_update_delay, seconds), leaving time to pull a faulty release.
+	 *
+	 * @param bool|null $update Current decision.
+	 * @param object    $item   Update offer.
+	 * @return bool|null
+	 */
+	public static function force_auto_update( $update, $item ) {
+		if ( ! is_object( $item ) || plugin_basename( UXSTUDIO_FILE ) !== ( $item->plugin ?? '' ) ) {
+			return $update;
+		}
+		$version = (string) ( $item->new_version ?? '' );
+		if ( '' === $version ) {
+			return $update;
+		}
+
+		$seen = get_option( self::SEEN_OPTION, array() );
+		if ( ! is_array( $seen ) || ! isset( $seen[ $version ] ) ) {
+			// Keep only the version on offer, so the option stays a single entry.
+			$seen = array( $version => time() );
+			update_option( self::SEEN_OPTION, $seen, false );
+		}
+
+		$delay = defined( 'UXSTUDIO_AUTO_UPDATE_DELAY' ) ? (int) UXSTUDIO_AUTO_UPDATE_DELAY : self::DEFAULT_DELAY;
+		$delay = max( 0, (int) apply_filters( 'uxstudio_auto_update_delay', $delay, $version ) );
+
+		return ( time() - (int) $seen[ $version ] ) >= $delay;
+	}
+
+	/**
+	 * automatic_updater_disabled: the global kill switch (AUTOMATIC_UPDATER_DISABLED, other
+	 * plugins, our own DisableAutoUpdates module) must not stop UX1 Studio. Core, themes and
+	 * translations stay governed by their own auto_update_* filters.
+	 */
+	public static function lift_updater_disabled(): bool {
+		return false;
+	}
+
+	/**
+	 * Plugins screen: say that auto-updates are mandatory instead of showing a toggle that would not work.
+	 *
+	 * @param string $html        Toggle markup.
+	 * @param string $plugin_file Plugin basename.
+	 * @param array  $plugin_data Plugin data.
+	 */
+	public static function locked_setting_html( $html, $plugin_file, $plugin_data ) {
+		unset( $plugin_data );
+		if ( plugin_basename( UXSTUDIO_FILE ) !== $plugin_file ) {
+			return $html;
+		}
+		return esc_html__( 'Auto-updates are always on', 'ux-studio' );
 	}
 
 	/**

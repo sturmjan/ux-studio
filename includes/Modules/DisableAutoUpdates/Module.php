@@ -40,7 +40,9 @@ final class Module extends BaseModule {
 
 		// Everything disabled: kill the automatic updater and its emails. Not with the security exception: it needs the updater.
 		if ( $core && $plugins && $themes && $translations && ! $this->allow_security_core() ) {
+			// UX1 Studio keeps updating itself (GithubUpdater lifts this flag again), so core is silenced explicitly.
 			add_filter( 'automatic_updater_disabled', '__return_true' );
+			add_filter( 'auto_update_core', '__return_false' );
 			add_filter( 'auto_core_update_send_email', '__return_false' );
 		}
 
