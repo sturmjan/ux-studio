@@ -26,6 +26,9 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Module extends BaseModule {
 
+	use ManagesSources;
+
+	private const SECRET_YOUTUBE_KEY = 'uxstudio_secret_youtube_api_key';
 	private const SECRET_APP_SECRET = 'uxstudio_secret_instagram_app_secret';
 	private const SECRET_TOKEN      = 'uxstudio_secret_instagram_token';
 	private const RETURN_ARG        = 'uxstudio_ig_return';
@@ -53,6 +56,7 @@ final class Module extends BaseModule {
 		add_action( 'init', array( $this, 'forward_broker_return' ) );
 		add_action( self::CRON_HOOK, array( $this, 'cron_run' ) );
 		add_shortcode( 'uxstudio_instagram', array( $this, 'render_shortcode' ) );
+		add_shortcode( 'uxstudio_social', array( $this, 'render_shortcode' ) );
 		// Legacy alias - embedded in existing content.
 		add_shortcode( 'ux1_instagram', array( $this, 'render_shortcode' ) );
 
@@ -60,7 +64,7 @@ final class Module extends BaseModule {
 
 		\UxStudio\Core\DB::ensure_module_tables(
 			'instagram-feed',
-			2,
+			3,
 			function ( int $from ): void {
 				global $wpdb;
 				$charset = $wpdb->get_charset_collate();
@@ -94,7 +98,13 @@ final class Module extends BaseModule {
 						comments_count INT NULL,
 						is_hidden TINYINT(1) NOT NULL DEFAULT 0,
 						synced_at DATETIME NOT NULL,
+						source_key VARCHAR(48) NOT NULL DEFAULT 'instagram',
+						title VARCHAR(500) NOT NULL DEFAULT '',
+						embed_url VARCHAR(500) NOT NULL DEFAULT '',
+						view_count BIGINT NULL,
+						duration INT NULL,
 						PRIMARY KEY  (id),
+						KEY source_key (source_key),
 						KEY instagram_id (instagram_id),
 						KEY media_timestamp (media_timestamp)
 					) {$charset};"
@@ -138,10 +148,17 @@ final class Module extends BaseModule {
 				'default' => '',
 			),
 			array(
+				'key'     => 'youtube_api_key',
+				'type'    => 'text',
+				'label'   => __( 'YouTube API key', 'ux-studio' ),
+				'help'    => __( 'Optional. Without it a channel shows its 15 latest videos and no subscriber count. Stored encrypted; leave blank to keep the current key.', 'ux-studio' ),
+				'default' => '',
+			),
+			array(
 				'key'     => 'sync_interval',
 				'type'    => 'select',
 				'label'   => __( 'Sync interval', 'ux-studio' ),
-				'help'    => __( 'How often media is refreshed from Instagram via WP-Cron.', 'ux-studio' ),
+				'help'    => __( 'How often posts are refreshed via WP-Cron.', 'ux-studio' ),
 				'default' => 'hourly',
 				'options' => array(
 					'hourly'     => __( 'Hourly', 'ux-studio' ),
@@ -153,7 +170,7 @@ final class Module extends BaseModule {
 				'key'     => 'sync_limit',
 				'type'    => 'number',
 				'label'   => __( 'Items per sync', 'ux-studio' ),
-				'help'    => __( 'Maximum number of recent posts pulled per sync (1-100).', 'ux-studio' ),
+				'help'    => __( 'Maximum number of recent posts pulled from each source per sync (1-100).', 'ux-studio' ),
 				'default' => 25,
 			),
 		);
@@ -171,6 +188,10 @@ final class Module extends BaseModule {
 			Security::store_secret( self::SECRET_APP_SECRET, (string) $input['app_secret'] );
 		}
 		unset( $input['app_secret'] );
+		if ( array_key_exists( 'youtube_api_key', $input ) && '' !== trim( (string) $input['youtube_api_key'] ) ) {
+			Security::store_secret( self::SECRET_YOUTUBE_KEY, trim( (string) $input['youtube_api_key'] ) );
+		}
+		unset( $input['youtube_api_key'] );
 
 		$values = parent::save_settings( $input );
 
@@ -184,8 +205,9 @@ final class Module extends BaseModule {
 	 */
 	public function settings_values(): array {
 		$values                   = parent::settings_values();
-		$values['app_secret']     = '';
-		$values['has_app_secret'] = '' !== Security::get_secret( self::SECRET_APP_SECRET );
+		$values['app_secret']      = '';
+		$values['has_app_secret']  = '' !== Security::get_secret( self::SECRET_APP_SECRET );
+		$values['youtube_api_key'] = '';
 		return $values;
 	}
 
@@ -208,7 +230,9 @@ final class Module extends BaseModule {
 			'token_expires_at'      => (string) ( $connection['token_expires_at'] ?? '' ),
 			'has_app_id'            => '' !== $app_id,
 			'has_app_secret'        => '' !== Security::get_secret( self::SECRET_APP_SECRET ),
-			'media_count'           => $this->media_count(),
+			'media_count'           => $this->media_count( 'instagram' ),
+			'has_youtube_key'       => '' !== Security::get_secret( self::SECRET_YOUTUBE_KEY ),
+			'ca_active'             => Gateway::is_active(),
 			'redirect_uri'          => $this->redirect_uri(),
 			'mode'                  => $this->connect_mode(),
 		);
@@ -356,6 +380,16 @@ final class Module extends BaseModule {
 			$this->oauth_fail( 'user_mismatch' );
 		}
 
+		if ( 'social' === ( $stored['mode'] ?? '' ) ) {
+			$ticket = isset( $_GET['ticket'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['ticket'] ) ) : '';
+			$added  = $this->claim_social( (string) ( $stored['network'] ?? '' ), $ticket );
+			if ( $added instanceof WP_Error ) {
+				$this->oauth_fail( $added->get_error_code() );
+			}
+			wp_safe_redirect( admin_url( 'admin.php?page=ux-studio&social_connected=1' ) . '#/module?id=instagram-feed' );
+			exit;
+		}
+
 		$account = 'central' === ( $stored['mode'] ?? '' ) ? $this->claim_account() : $this->exchange_account();
 		if ( $account instanceof WP_Error ) {
 			$this->oauth_fail( $account->get_error_code() );
@@ -460,7 +494,7 @@ final class Module extends BaseModule {
 		delete_option( self::OPTION_CONNECTION );
 
 		global $wpdb;
-		$wpdb->query( "TRUNCATE TABLE {$wpdb->prefix}uxstudio_instagram_media" );
+		$wpdb->delete( "{$wpdb->prefix}uxstudio_instagram_media", array( 'source_key' => 'instagram' ), array( '%s' ) );
 
 		ActivityLog::log( 'instagram-feed', 'disconnected', 'account', 0 );
 
@@ -475,6 +509,37 @@ final class Module extends BaseModule {
 	 * @return array{fetched:int,new:int,updated:int,failed:int}|WP_Error
 	 */
 	public function sync() {
+		$total  = array( 'fetched' => 0, 'new' => 0, 'updated' => 0, 'failed' => 0 );
+		$error  = null;
+		$worked = false;
+		$keys   = array_keys( SourceStore::all() );
+		if ( '' !== $this->get_token() ) {
+			array_unshift( $keys, 'instagram' );
+		}
+		if ( ! $keys ) {
+			return new WP_Error( 'uxstudio_ig_not_connected', __( 'No source is connected. Add one first.', 'ux-studio' ), array( 'status' => 400 ) );
+		}
+		foreach ( $keys as $key ) {
+			$stats = 'instagram' === $key ? $this->sync_instagram() : $this->sync_source( $key );
+			if ( $stats instanceof WP_Error ) {
+				$error = $stats;
+				++$total['failed'];
+				continue;
+			}
+			$worked = true;
+			foreach ( $total as $name => $value ) {
+				$total[ $name ] = $value + $stats[ $name ];
+			}
+		}
+		return ! $worked && $error ? $error : $total;
+	}
+
+	/**
+	 * Pull recent media of the Instagram account.
+	 *
+	 * @return array{fetched:int,new:int,updated:int,failed:int}|WP_Error
+	 */
+	private function sync_instagram() {
 		$token = $this->get_token();
 		if ( '' === $token ) {
 			return new WP_Error(
@@ -616,7 +681,7 @@ final class Module extends BaseModule {
 		$mysql_ts  = $timestamp ? gmdate( 'Y-m-d H:i:s', $timestamp ) : null;
 
 		$existing = $wpdb->get_row(
-			$wpdb->prepare( "SELECT id, attachment_id, video_attachment_id FROM {$table} WHERE instagram_id = %s", $instagram_id ),
+			$wpdb->prepare( "SELECT id, attachment_id, video_attachment_id FROM {$table} WHERE source_key = 'instagram' AND instagram_id = %s", $instagram_id ),
 			ARRAY_A
 		);
 		$is_new = null === $existing;
@@ -702,11 +767,12 @@ final class Module extends BaseModule {
 
 		$path = (string) wp_parse_url( $url, PHP_URL_PATH );
 		$ext  = strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
-		if ( '' === $ext || ! preg_match( '/^[a-z0-9]{2,5}$/', $ext ) ) {
+		// Some CDNs end their addresses in ".image" and the like, which WordPress refuses as a file type.
+		if ( ! in_array( $ext, array( 'jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'mp4', 'mov' ), true ) ) {
 			$ext = 'jpg';
 		}
 		$file = array(
-			'name'     => 'ig-' . preg_replace( '/[^a-z0-9\-_]/i', '', $slug ) . '.' . $ext,
+			'name'     => 'social-' . preg_replace( '/[^a-z0-9\-_]/i', '', $slug ) . '.' . $ext,
 			'tmp_name' => $tmp,
 		);
 
@@ -751,9 +817,13 @@ final class Module extends BaseModule {
 	/**
 	 * Total cached media count.
 	 */
-	private function media_count(): int {
+	private function media_count( string $source = '' ): int {
 		global $wpdb;
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}uxstudio_instagram_media" );
+		$table = "{$wpdb->prefix}uxstudio_instagram_media";
+		if ( '' === $source ) {
+			return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+		}
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE source_key = %s", $source ) );
 	}
 
 	/**
@@ -920,12 +990,13 @@ final class Module extends BaseModule {
 			$config = $feed ? $feed['config'] : null;
 		} else {
 			$feeds  = $this->list_feeds();
-			$config = ! empty( $feeds ) ? $feeds[0]['config'] : FeedRenderer::normalize( array() );
+			// Without a saved feed the shortcode shows everything that is connected.
+			$config = ! empty( $feeds ) ? $feeds[0]['config'] : FeedRenderer::normalize( array( 'sources' => '' ) );
 		}
 
 		if ( null === $config ) {
 			if ( current_user_can( 'manage_options' ) ) {
-				return '<div class="uxstudio-ig-empty">' . esc_html__( 'Instagram feed not found. Create one in the Instagram Feed screen.', 'ux-studio' ) . '</div>';
+				return '<div class="uxstudio-ig-empty">' . esc_html__( 'Feed not found. Create one in the Social Feed screen.', 'ux-studio' ) . '</div>';
 			}
 			return '';
 		}
@@ -983,17 +1054,15 @@ final class Module extends BaseModule {
 
 		if ( empty( $items ) ) {
 			if ( current_user_can( 'manage_options' ) ) {
-				if ( '' === $this->get_token() ) {
-					return '<div class="uxstudio-ig-empty">' . esc_html__( 'No Instagram account connected. Connect one in the Instagram Feed screen.', 'ux-studio' ) . '</div>';
-				}
-				return '<div class="uxstudio-ig-empty">' . esc_html__( 'No media yet. Run a sync in the Instagram Feed screen.', 'ux-studio' ) . '</div>';
+				return '<div class="uxstudio-ig-empty">' . esc_html__( 'This feed has no posts yet. Connect a source and run a sync in the Social Feed screen.', 'ux-studio' ) . '</div>';
 			}
 			return '';
 		}
 
 		$language = (string) $config['language'];
 		$switched = 'auto' !== $language && $language !== determine_locale() && switch_to_locale( $language );
-		$markup   = FeedRenderer::render( $config, array_map( array( $this, 'display_item' ), $items ), $this->profile() );
+		$sources  = $this->feed_sources( $config );
+		$markup   = FeedRenderer::render( $config, $this->display_items( $items, $sources ), $sources );
 		if ( $switched ) {
 			restore_previous_locale();
 		}
@@ -1021,15 +1090,30 @@ final class Module extends BaseModule {
 		if ( 'same_tab' === $config['click'] ) {
 			$config['click'] = 'new_tab';
 		}
-		$items   = array_map( array( $this, 'display_item' ), $this->query_feed_items( $config ) );
-		$profile = $this->profile();
-		$sample  = 0 === $this->media_count();
+		$sources = $this->feed_sources( $config );
+		$rows    = $this->query_feed_items( $config );
+		$sample  = ! $rows && ! $this->has_cached_media( $config );
+		$items   = $this->display_items( $rows, $sources );
 
 		if ( $sample ) {
-			$items = $this->sample_items( min( FeedRenderer::reveals_more( $config ) ? $config['item_limit'] * 2 : $config['item_limit'], 24 ) );
-			if ( '' === $profile['username'] ) {
-				$profile = array_merge( $profile, array( 'username' => 'your.account', 'name' => __( 'Sample profile', 'ux-studio' ), 'posts' => 128, 'followers' => 2450, 'follows' => 180 ) );
+			// Stand-ins for the networks the feed asks for, so a template can be judged before connecting.
+			$wanted   = $this->wanted_networks( $config );
+			$profiles = array();
+			foreach ( $wanted as $network ) {
+				$profiles[ $network ] = self::profile_shape(
+					$network,
+					array(
+						'username'  => 'your.account',
+						'name'      => __( 'Sample profile', 'ux-studio' ),
+						'url'       => 'https://www.' . $network . '.com/',
+						'posts'     => 128,
+						'followers' => 2450,
+						'follows'   => 'instagram' === $network || 'tiktok' === $network ? 180 : null,
+					)
+				);
 			}
+			$sources = $sources ? $sources : $profiles;
+			$items   = $this->sample_items( min( FeedRenderer::reveals_more( $config ) ? $config['item_limit'] * 2 : $config['item_limit'], 24 ), $sources );
 		}
 
 		// A script is not run for someone who could not have saved it.
@@ -1037,7 +1121,7 @@ final class Module extends BaseModule {
 		$language = (string) $config['language'];
 		$switched = 'auto' !== $language && $language !== determine_locale() && switch_to_locale( $language );
 		$body     = $items
-			? FeedRenderer::render( $config, $items, $profile )
+			? FeedRenderer::render( $config, $items, $sources )
 			: '<p>' . esc_html__( 'No post matches these filters.', 'ux-studio' ) . '</p>';
 		if ( $switched ) {
 			restore_previous_locale();
@@ -1068,75 +1152,179 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Media row in the shape the renderer takes. Videos play from the local copy.
+	 * Keys chosen in a feed; empty means every connected source. A bare network name stands for all of its
+	 * sources (templates say "YouTube" before any channel exists); a name matching nothing stays, so such a
+	 * feed shows nothing rather than everything.
 	 *
-	 * @param array $item Formatted media row.
-	 * @return array<string, mixed>
+	 * @param array $config Config.
+	 * @return array<int, string>
 	 */
-	private function display_item( array $item ): array {
-		$video = (int) $item['video_attachment_id'] > 0 ? wp_get_attachment_url( (int) $item['video_attachment_id'] ) : false;
-
-		return array(
-			'image'     => $this->item_image_url( $item ),
-			'video'     => $video ? $video : '',
-			'permalink' => (string) $item['permalink'],
-			'caption'   => (string) $item['caption'],
-			'type'      => (string) $item['media_type'],
-			'time'      => '' !== (string) $item['media_timestamp'] ? (int) strtotime( $item['media_timestamp'] . ' UTC' ) : 0,
-			'likes'     => $item['like_count'],
-			'comments'  => $item['comments_count'],
-		);
+	private function chosen_keys( array $config ): array {
+		$keys = array();
+		$all  = array_keys( SourceStore::all() );
+		foreach ( array_filter( explode( ',', (string) $config['sources'] ) ) as $key ) {
+			$matching = array_filter( $all, static fn ( string $stored ): bool => 0 === strpos( $stored, $key . '-' ) );
+			$keys     = array_merge( $keys, $matching ? array_values( $matching ) : array( $key ) );
+		}
+		return array_values( array_unique( $keys ) );
 	}
 
 	/**
-	 * The connected account as shown in feed headers.
+	 * Profiles of the sources a feed draws from, in the order chosen.
 	 *
-	 * @return array{username:string,name:string,avatar:string,posts:?int,followers:?int,follows:?int}
+	 * @param array $config Config.
+	 * @return array<string, array<string, mixed>>
 	 */
-	private function profile(): array {
+	private function feed_sources( array $config ): array {
+		$all  = $this->source_profiles();
+		$keys = $this->chosen_keys( $config );
+		if ( ! $keys ) {
+			return $all;
+		}
+		$chosen = array();
+		foreach ( $keys as $key ) {
+			if ( isset( $all[ $key ] ) ) {
+				$chosen[ $key ] = $all[ $key ];
+			}
+		}
+		return $chosen;
+	}
+
+	/**
+	 * Networks a feed without content asks for, taken from the chosen keys.
+	 *
+	 * @param array $config Config.
+	 * @return array<int, string>
+	 */
+	private function wanted_networks( array $config ): array {
+		$networks = array();
+		foreach ( $this->chosen_keys( $config ) as $key ) {
+			$network = strtok( $key, '-' );
+			if ( in_array( $network, Networks::ALL, true ) ) {
+				$networks[] = $network;
+			}
+		}
+		return $networks ? array_values( array_unique( $networks ) ) : array( 'instagram' );
+	}
+
+	/**
+	 * Whether the chosen sources have anything cached (filters may still hide all of it).
+	 *
+	 * @param array $config Config.
+	 */
+	private function has_cached_media( array $config ): bool {
+		$keys = $this->chosen_keys( $config );
+		if ( ! $keys ) {
+			return $this->media_count() > 0;
+		}
+		foreach ( $keys as $key ) {
+			if ( $this->media_count( $key ) > 0 ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Media rows in the shape the renderer takes. Videos play from the local copy, or embedded from the network.
+	 *
+	 * @param array $rows    Formatted media rows.
+	 * @param array $sources Profiles by source key.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function display_items( array $rows, array $sources ): array {
+		$items = array();
+		foreach ( $rows as $item ) {
+			$key     = (string) $item['source_key'];
+			$video   = (int) $item['video_attachment_id'] > 0 ? wp_get_attachment_url( (int) $item['video_attachment_id'] ) : false;
+			$items[] = array(
+				'source'    => $key,
+				'profile'   => $sources[ $key ] ?? self::profile_shape( (string) strtok( $key, '-' ), array() ),
+				'image'     => $this->item_image_url( $item ),
+				'video'     => $video ? $video : '',
+				'embed'     => (string) $item['embed_url'],
+				'permalink' => (string) $item['permalink'],
+				'title'     => (string) $item['title'],
+				'caption'   => (string) $item['caption'],
+				'type'      => (string) $item['media_type'],
+				'time'      => '' !== (string) $item['media_timestamp'] ? (int) strtotime( $item['media_timestamp'] . ' UTC' ) : 0,
+				'likes'     => $item['like_count'],
+				'comments'  => $item['comments_count'],
+				'views'     => $item['view_count'],
+				'duration'  => $item['duration'],
+			);
+		}
+		return $items;
+	}
+
+	/**
+	 * The connected Instagram account as shown in feed headers.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function instagram_profile(): array {
 		$connection = $this->get_connection();
 		$avatar     = ! empty( $connection['avatar_id'] ) ? wp_get_attachment_image_url( (int) $connection['avatar_id'], 'thumbnail' ) : false;
+		$username   = (string) ( $connection['username'] ?? '' );
 
-		return array(
-			'username'  => (string) ( $connection['username'] ?? '' ),
-			'name'      => (string) ( $connection['name'] ?? '' ),
-			'avatar'    => $avatar ? $avatar : '',
-			'posts'     => isset( $connection['media_count'] ) ? (int) $connection['media_count'] : null,
-			'followers' => isset( $connection['followers_count'] ) ? (int) $connection['followers_count'] : null,
-			'follows'   => isset( $connection['follows_count'] ) ? (int) $connection['follows_count'] : null,
+		return self::profile_shape(
+			'instagram',
+			array(
+				'username'  => $username,
+				'name'      => $connection['name'] ?? '',
+				'avatar'    => $avatar ? $avatar : '',
+				'url'       => '' !== $username ? 'https://www.instagram.com/' . $username : '',
+				'posts'     => $connection['media_count'] ?? null,
+				'followers' => $connection['followers_count'] ?? null,
+				'follows'   => $connection['follows_count'] ?? null,
+			)
 		);
 	}
 
 	/**
 	 * Placeholder posts for the preview of a feed with no media yet.
 	 *
-	 * @param int $count How many.
+	 * @param int   $count   How many.
+	 * @param array $sources Profiles by source key, taking turns.
 	 * @return array<int, array<string, mixed>>
 	 */
-	private function sample_items( int $count ): array {
+	private function sample_items( int $count, array $sources ): array {
 		$colors = array( array( '#f9a8d4', '#7c3aed' ), array( '#fde68a', '#ea580c' ), array( '#a7f3d0', '#0f766e' ), array( '#bfdbfe', '#1d4ed8' ), array( '#fecaca', '#be123c' ), array( '#e9d5ff', '#4338ca' ) );
 		$types  = array( 'IMAGE', 'CAROUSEL_ALBUM', 'IMAGE', 'VIDEO' );
+		$keys   = array_keys( $sources );
 		$items  = array();
 		for ( $i = 0; $i < $count; $i++ ) {
+			$key     = $keys[ $i % count( $keys ) ];
+			$network = (string) $sources[ $key ]['network'];
+			$video   = 'youtube' === $network || 'tiktok' === $network;
 			$pair    = $colors[ $i % count( $colors ) ];
-			$height  = array( 600, 750, 480 )[ $i % 3 ];
+			$width   = 600;
+			$height  = 'youtube' === $network ? 338 : array( 600, 750, 480 )[ $i % 3 ];
 			$svg     = sprintf(
-				'<svg xmlns="http://www.w3.org/2000/svg" width="600" height="%1$d"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="%2$s"/><stop offset="1" stop-color="%3$s"/></linearGradient></defs><rect width="600" height="%1$d" fill="url(#g)"/><circle cx="%4$d" cy="%5$d" r="120" fill="#fff" opacity=".25"/></svg>',
+				'<svg xmlns="http://www.w3.org/2000/svg" width="%6$d" height="%1$d"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="%2$s"/><stop offset="1" stop-color="%3$s"/></linearGradient></defs><rect width="%6$d" height="%1$d" fill="url(#g)"/><circle cx="%4$d" cy="%5$d" r="120" fill="#fff" opacity=".25"/></svg>',
 				$height,
 				$pair[0],
 				$pair[1],
 				150 + ( $i * 90 ) % 300,
-				150 + ( $i * 60 ) % 200
+				150 + ( $i * 60 ) % 200,
+				$width
 			);
 			$items[] = array(
+				'source'    => $key,
+				'profile'   => $sources[ $key ],
 				'image'     => 'data:image/svg+xml;base64,' . base64_encode( $svg ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- image data URI.
 				'video'     => '',
-				'permalink' => 'https://www.instagram.com/',
+				'embed'     => '',
+				'permalink' => 'https://www.' . $network . '.com/',
+				/* translators: %d: number of the sample post */
+				'title'     => $video ? sprintf( __( 'Sample video %d', 'ux-studio' ), $i + 1 ) : '',
 				'caption'   => __( 'Sample post. Your own photos and captions appear here after the first sync. #sample', 'ux-studio' ),
-				'type'      => $types[ $i % count( $types ) ],
+				'type'      => $video ? 'VIDEO' : $types[ $i % count( $types ) ],
 				'time'      => time() - $i * 3 * DAY_IN_SECONDS,
 				'likes'     => 340 - $i * 7,
 				'comments'  => 24 - $i % 20,
+				'views'     => $video ? 12500 - $i * 310 : null,
+				'duration'  => $video ? 95 + $i * 37 : null,
 			);
 		}
 		return $items;
@@ -1155,8 +1343,18 @@ final class Module extends BaseModule {
 		$where  = array( 'is_hidden = 0' );
 		$params = array();
 
+		$keys = $this->chosen_keys( $config );
+		if ( $keys ) {
+			$where[] = 'source_key IN (' . implode( ',', array_fill( 0, count( $keys ), '%s' ) ) . ')';
+			$params  = $keys;
+		}
+
 		$types = array_values( array_filter( array_map( 'trim', explode( ',', (string) $config['media_types'] ) ) ) );
-		if ( ! empty( $types ) ) {
+		// All three switched on also covers posts that are text only.
+		if ( ! empty( $types ) && array_diff( array( 'IMAGE', 'VIDEO', 'CAROUSEL_ALBUM' ), $types ) ) {
+			if ( in_array( 'VIDEO', $types, true ) ) {
+				$types[] = 'REELS';
+			}
 			$where[]  = 'media_type IN (' . implode( ',', array_fill( 0, count( $types ), '%s' ) ) . ')';
 			$params   = array_merge( $params, $types );
 		}
@@ -1259,6 +1457,11 @@ final class Module extends BaseModule {
 		}
 		return array(
 			'id'                  => (int) ( $row['id'] ?? 0 ),
+			'source_key'          => (string) ( $row['source_key'] ?? 'instagram' ),
+			'title'               => (string) ( $row['title'] ?? '' ),
+			'embed_url'           => (string) ( $row['embed_url'] ?? '' ),
+			'view_count'          => isset( $row['view_count'] ) ? (int) $row['view_count'] : null,
+			'duration'            => isset( $row['duration'] ) ? (int) $row['duration'] : null,
 			'instagram_id'        => (string) ( $row['instagram_id'] ?? '' ),
 			'media_type'          => (string) ( $row['media_type'] ?? 'IMAGE' ),
 			'media_url'           => (string) ( $row['media_url'] ?? '' ),

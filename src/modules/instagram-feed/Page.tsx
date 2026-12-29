@@ -8,6 +8,7 @@ import { TopicSettings, withKeys } from '../../app/TopicSettings';
 import { TabsNav } from '../../app/SubNav';
 import { formatDate } from '../../app/date';
 import { pushToast } from '../../app/notify';
+import { NETWORKS, OtherSources, useSources } from './sources';
 import { DEFAULT_CONFIG, FeedBuilder, THEMES, type FeedConfig } from './FeedBuilder';
 
 type Tab = 'connection' | 'media' | 'feeds';
@@ -23,6 +24,7 @@ interface Status {
 	media_count: number;
 	redirect_uri: string;
 	mode: 'own' | 'central' | 'paused' | 'none';
+	ca_active: boolean;
 }
 
 interface MediaItem {
@@ -36,6 +38,7 @@ interface MediaItem {
 	hashtags: string[];
 	attachment_id: number;
 	is_hidden: boolean;
+	source_key: string;
 	media_timestamp: string;
 	synced_at: string;
 }
@@ -130,11 +133,11 @@ function ConnectionTab(): JSX.Element {
 
 	return (
 		<div className="uxs-form">
-			{ error && ! data.connected ? (
+			{ error ? (
 				<p className="uxs-form__help">
 					{ error === 'access_denied'
-						? __( 'The sign-in to Instagram was cancelled.', 'ux-studio' )
-						: __( 'Connecting Instagram failed. Try it again.', 'ux-studio' ) }{ ' ' }
+						? __( 'The sign-in was cancelled.', 'ux-studio' )
+						: __( 'Connecting the account failed. Try it again.', 'ux-studio' ) }{ ' ' }
 					<code>{ error }</code>
 				</p>
 			) : null }
@@ -205,6 +208,13 @@ function ConnectionTab(): JSX.Element {
 }
 
 function MediaTab(): JSX.Element {
+	const sync = useMutation( {
+		mutationFn: () => api< SyncResult >( 'instagram-feed/sync', { method: 'POST', body: '{}' } ),
+		onSuccess: () => {
+			void queryClient.invalidateQueries( { queryKey: [ 'instagram-feed' ] } );
+		},
+	} );
+	const sources = useSources();
 	const { data, isLoading } = useQuery( {
 		queryKey: [ 'instagram-feed', 'media' ],
 		queryFn: () => api< MediaItem[] >( 'instagram-feed/media' ),
@@ -221,20 +231,28 @@ function MediaTab(): JSX.Element {
 		return <Spinner />;
 	}
 	if ( ! data || data.length === 0 ) {
-		return <p>{ __( 'No media cached yet. Connect an account and run a sync.', 'ux-studio' ) }</p>;
+		return <p>{ __( 'No media cached yet. Connect a source and run a sync.', 'ux-studio' ) }</p>;
 	}
 
 	return (
+		<>
+		<div className="uxs-actions" style={ { marginBottom: 'var(--uxs-sp-4)' } }>
+			<button type="button" className="button" disabled={ sync.isPending } onClick={ () => sync.mutate() }>
+				{ sync.isPending ? <LoaderCircle size={ 14 } /> : <RefreshCw size={ 14 } /> } { __( 'Sync all sources', 'ux-studio' ) }
+			</button>
+		</div>
+		{ sync.isError ? <p className="uxs-form__help">{ ( sync.error as Error ).message }</p> : null }
 		<div className="uxs-grid">
 			{ data.map( ( item ) => (
 				<div key={ item.id } className="uxs-tile" style={ { opacity: item.is_hidden ? 0.45 : 1 } }>
 					<a href={ item.permalink } target="_blank" rel="noopener noreferrer">
 						<img
-							src={ item.thumbnail_url || item.media_url }
+							src={ item.thumbnail_url || item.media_url || undefined }
 							alt={ item.caption }
 							style={ { width: '100%', height: '160px', objectFit: 'cover', borderRadius: 'var(--uxs-radius-s)' } }
 						/>
 					</a>
+					<p className="uxs-form__help">{ sources.data?.find( ( s ) => s.key === item.source_key )?.label ?? NETWORKS[ item.source_key.split( '-' )[ 0 ] ?? '' ] }</p>
 					<button
 						type="button"
 						className="button-link"
@@ -247,6 +265,7 @@ function MediaTab(): JSX.Element {
 				</div>
 			) ) }
 		</div>
+		</>
 	);
 }
 
@@ -339,7 +358,7 @@ function FeedsTab(): JSX.Element {
 							<tr key={ feed.id }>
 								<td>{ feed.name || `#${ feed.id }` }</td>
 								<td>{ THEMES[ feed.config.theme ] ?? feed.config.theme }</td>
-								<td><code>[uxstudio_instagram id="{ feed.id }"]</code></td>
+								<td><code>[uxstudio_social id="{ feed.id }"]</code></td>
 								<td style={ { textAlign: 'right' } }>
 									<button type="button" className="button-link" onClick={ () => open( feed ) }>
 										{ __( 'Edit', 'ux-studio' ) }
@@ -364,7 +383,7 @@ export default function Page(): JSX.Element {
 		queryKey: [ 'instagram-feed', 'status' ],
 		queryFn: () => api< Status >( 'instagram-feed/status' ),
 	} );
-	const signedIn = /[?&]ig_(connected|error)=/.test( window.location.search );
+	const signedIn = /[?&](ig_connected|ig_error|social_connected)=/.test( window.location.search );
 	const tab: Tab = chosen ?? ( status.data?.connected && ! signedIn ? 'feeds' : 'connection' );
 
 	return (
@@ -379,12 +398,12 @@ export default function Page(): JSX.Element {
 					>
 						<ArrowLeft size={ 18 } />
 					</button>{ ' ' }
-					{ __( 'Instagram Feed', 'ux-studio' ) }
+					{ __( 'Social Feed', 'ux-studio' ) }
 				</h1>
 			</header>
 			<TabsNav>
 				<button className={ tab === 'connection' ? 'is-active' : '' } onClick={ () => setTab( 'connection' ) }>
-					{ __( 'Connection', 'ux-studio' ) }
+					{ __( 'Sources', 'ux-studio' ) }
 				</button>
 				<button className={ tab === 'media' ? 'is-active' : '' } onClick={ () => setTab( 'media' ) }>
 					{ __( 'Media', 'ux-studio' ) }
@@ -395,6 +414,7 @@ export default function Page(): JSX.Element {
 			</TabsNav>
 			{ tab === 'connection' && (
 				<>
+					<h2>Instagram</h2>
 					<ConnectionTab />
 					<TopicSettings
 						moduleId="instagram-feed"
@@ -404,6 +424,8 @@ export default function Page(): JSX.Element {
 					>
 						<OwnAppNote />
 					</TopicSettings>
+					<OtherSources caActive={ !! status.data?.ca_active } />
+					<TopicSettings moduleId="instagram-feed" include={ withKeys( 'youtube_api_key' ) } collapsible={ __( 'YouTube API key (optional)', 'ux-studio' ) } />
 				</>
 			) }
 			{ tab === 'media' && (
@@ -415,7 +437,7 @@ export default function Page(): JSX.Element {
 			{ tab === 'feeds' && (
 				<>
 					<p className="uxs-form__help">
-						{ __( 'Default shortcode: [uxstudio_instagram]. Target a specific feed with [uxstudio_instagram id="1"].', 'ux-studio' ) }
+						{ __( 'Default shortcode: [uxstudio_social]. Target a specific feed with [uxstudio_social id="1"].', 'ux-studio' ) }
 					</p>
 					<FeedsTab />
 				</>

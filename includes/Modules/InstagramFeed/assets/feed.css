@@ -94,6 +94,75 @@
 .uxstudio-ig.uxstudio-ig--auto.uxstudio-ig--carousel .uxstudio-ig__list,.uxstudio-ig.uxstudio-ig--auto.uxstudio-ig--showcase .uxstudio-ig__list{grid-template-columns:none;grid-auto-columns:calc((100% - (var(--ig-n) - 1) * var(--ig-gap)) / var(--ig-n))}
 .uxstudio-ig.uxstudio-ig--auto.uxstudio-ig--highlight .uxstudio-ig__list{grid-template-columns:repeat(max(var(--ig-n),2),minmax(0,1fr))}
 
+/* Text-only posts and what tells the networks apart. */
+.uxstudio-ig__textcard{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;text-align:center;overflow:hidden;background:var(--ig-accent);color:#fff;font-size:.95em;overflow-wrap:anywhere}
+.uxstudio-ig--aspect-original .uxstudio-ig__textcard,.uxstudio-ig--masonry .uxstudio-ig__textcard{position:static;min-height:180px}
+.uxstudio-ig__net{position:absolute;top:10px;left:10px;display:flex;padding:5px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:15px;line-height:1}
+.uxstudio-ig__duration{position:absolute;right:8px;bottom:8px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;line-height:1.3}
+.uxstudio-ig__badge--center{top:50%;right:auto;left:50%;transform:translate(-50%,-50%);display:flex;padding:14px 18px;border-radius:12px;background:rgba(0,0,0,.6);font-size:22px;filter:none}
+.uxstudio-ig__badge--center .uxstudio-ig__icon{fill:currentColor}
+
+/* Header with a cover picture. */
+.uxstudio-ig__header--cover{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 16px;border:1px solid rgba(125,125,135,.25);border-radius:var(--ig-radius);overflow:hidden;padding-bottom:14px}
+.uxstudio-ig__cover{grid-column:1/-1;display:block;height:clamp(110px,18vw,220px);background:linear-gradient(120deg,var(--ig-accent),#1b1b24)}
+.uxstudio-ig .uxstudio-ig__cover img{width:100%;height:100%;max-width:none;object-fit:cover;display:block;margin:0;border-radius:0}
+.uxstudio-ig__header--cover .uxstudio-ig__ring{margin-left:16px}
+.uxstudio-ig__header--cover .uxstudio-ig__counts{grid-column:2;justify-content:flex-start;flex-wrap:wrap}
+.uxstudio-ig__header--cover .uxstudio-ig__counts span{flex-direction:row;gap:5px}
+.uxstudio-ig__header--cover .uxstudio-ig__actions{grid-column:3;grid-row:2;margin-right:16px}
+.uxstudio-ig__actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.uxstudio-ig__follow-wrap{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.uxstudio-ig .uxstudio-ig__follow--youtube{--ig-btn:#e62117;--ig-btn-text:#fff}
+@media(max-width:560px){
+.uxstudio-ig__header--cover{grid-template-columns:auto minmax(0,1fr)}
+.uxstudio-ig__header--cover .uxstudio-ig__actions{grid-column:1/-1;grid-row:auto;margin-left:16px}
+}
+
+/* Tabs. */
+.uxstudio-ig__tabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 14px;border-bottom:1px solid rgba(125,125,135,.25)}
+.uxstudio-ig .uxstudio-ig__tab{min-height:0;margin:0 0 -1px;padding:8px 14px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:inherit;font:inherit;font-weight:600;opacity:.65;cursor:pointer;box-shadow:none;text-transform:none}
+.uxstudio-ig .uxstudio-ig__tab[aria-pressed="true"]{border-bottom-color:var(--ig-accent);opacity:1}
+.uxstudio-ig .uxstudio-ig__item.is-filtered{display:none}
+.uxstudio-ig.uxstudio-ig--photos .uxstudio-ig__list{display:grid;column-count:auto;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.uxstudio-ig--photos .uxstudio-ig__top,.uxstudio-ig--photos .uxstudio-ig__body,.uxstudio-ig--photos .uxstudio-ig__item--text{display:none}
+.uxstudio-ig.uxstudio-ig--photos .uxstudio-ig__item:not([hidden]):not(.is-filtered):not(.uxstudio-ig__item--text){display:flex;margin:0}
+.uxstudio-ig.uxstudio-ig--photos .uxstudio-ig__media{aspect-ratio:1/1}
+.uxstudio-ig.uxstudio-ig--photos .uxstudio-ig__image{height:100%}
+
+/* Post: text above the picture, as on the network. */
+.uxstudio-ig--style-post .uxstudio-ig__item{border-color:rgba(125,125,135,.25)}
+.uxstudio-ig--style-post .uxstudio-ig__body--lead{padding-top:0;font-size:.95em}
+.uxstudio-ig--style-post .uxstudio-ig__media{aspect-ratio:auto}
+.uxstudio-ig--style-post .uxstudio-ig__image{height:auto;max-height:640px}
+
+/* Video: picture, title and numbers. */
+.uxstudio-ig--style-video .uxstudio-ig__media{aspect-ratio:16/9}
+/* YouTube stores some thumbnails as 4:3 with black bars; the video itself is 16:9. */
+.uxstudio-ig--aspect-original .uxstudio-ig__item--youtube .uxstudio-ig__media,.uxstudio-ig--masonry .uxstudio-ig__item--youtube .uxstudio-ig__media{aspect-ratio:16/9}
+.uxstudio-ig.uxstudio-ig--aspect-original .uxstudio-ig__item--youtube .uxstudio-ig__image,.uxstudio-ig.uxstudio-ig--masonry .uxstudio-ig__item--youtube .uxstudio-ig__image{height:100%}
+.uxstudio-ig .uxstudio-ig__heading{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:inherit;font-weight:700;text-decoration:none;box-shadow:none}
+.uxstudio-ig--style-video.uxstudio-ig--scheme-transparent .uxstudio-ig__body{padding-inline:0}
+
+/* One column: a list of posts, or videos beside their text. */
+.uxstudio-ig--list .uxstudio-ig__list{grid-template-columns:minmax(0,1fr);max-width:720px;margin-inline:auto}
+.uxstudio-ig--list.uxstudio-ig--style-video .uxstudio-ig__list{max-width:none}
+.uxstudio-ig--list.uxstudio-ig--style-video .uxstudio-ig__item{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start}
+.uxstudio-ig--list.uxstudio-ig--style-video.uxstudio-ig--scheme-transparent .uxstudio-ig__body{padding:0 0 0 14px}
+@media(max-width:560px){
+.uxstudio-ig--list.uxstudio-ig--style-video .uxstudio-ig__item{grid-template-columns:minmax(0,1fr)}
+.uxstudio-ig--list.uxstudio-ig--style-video.uxstudio-ig--scheme-transparent .uxstudio-ig__body{padding:8px 0 0}
+}
+
+/* One post, large. */
+.uxstudio-ig--single .uxstudio-ig__list{grid-template-columns:minmax(0,1fr)}
+.uxstudio-ig--single{max-width:880px;margin-inline:auto}
+.uxstudio-ig__player{display:block;width:100%;height:100%;border:0;aspect-ratio:16/9;background:#000}
+.uxstudio-ig__player--tall{aspect-ratio:9/16;max-width:420px;margin-inline:auto;max-height:80vh}
+.uxstudio-ig-popup__media .uxstudio-ig__player{height:auto;align-self:center}
+
+/* Fixed height with its own scrolling. */
+.uxstudio-ig--scroll .uxstudio-ig__viewport{max-height:var(--ig-height);overflow-y:auto;scrollbar-width:thin}
+
 /* Popup. */
 .uxstudio-ig .uxstudio-ig-popup{margin:auto;padding:0;border:0;border-radius:12px;overflow:hidden;width:min(1000px,94vw);max-height:90vh;background:var(--ig-popup-bg);color:var(--ig-popup-text);text-align:left}
 .uxstudio-ig-popup::backdrop{background:rgba(0,0,0,.8)}

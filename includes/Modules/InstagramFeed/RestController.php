@@ -45,6 +45,10 @@ final class RestController extends Controller {
 		$this->route( '/instagram-feed/connect', 'POST', array( $this, 'connect' ) );
 		$this->route( '/instagram-feed/disconnect', 'POST', array( $this, 'disconnect' ) );
 		$this->route( '/instagram-feed/sync', 'POST', array( $this, 'sync' ) );
+		$this->route( '/instagram-feed/sources', 'GET', array( $this, 'list_sources' ) );
+		$this->route( '/instagram-feed/sources', 'POST', array( $this, 'add_source' ) );
+		$this->route( '/instagram-feed/sources/connect', 'POST', array( $this, 'connect_source' ) );
+		$this->route( '/instagram-feed/sources/(?P<key>[a-z0-9\-]+)/delete', 'POST', array( $this, 'remove_source' ) );
 
 		$this->route(
 			'/instagram-feed/media',
@@ -102,6 +106,47 @@ final class RestController extends Controller {
 	 */
 	public function sync( WP_REST_Request $request ) {
 		$result = $this->module->sync();
+		return $result instanceof WP_Error ? $result : $this->ok( $result );
+	}
+
+	/**
+	 * Connected sources.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function list_sources( WP_REST_Request $request ) {
+		return $this->ok( $this->module->list_sources() );
+	}
+
+	/**
+	 * Add a source by its public address.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function add_source( WP_REST_Request $request ) {
+		$body   = $this->body( $request );
+		$result = $this->module->add_source( (string) ( $body['network'] ?? '' ), (string) ( $body['address'] ?? '' ) );
+		return $result instanceof WP_Error ? $result : $this->ok( $result );
+	}
+
+	/**
+	 * Sign-in address for a network.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function connect_source( WP_REST_Request $request ) {
+		$body   = $this->body( $request );
+		$result = $this->module->build_social_auth_url( (string) ( $body['network'] ?? '' ) );
+		return $result instanceof WP_Error ? $result : $this->ok( $result );
+	}
+
+	/**
+	 * Remove a source and its cached posts.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function remove_source( WP_REST_Request $request ) {
+		$result = $this->module->remove_source( sanitize_key( (string) $request->get_param( 'key' ) ) );
 		return $result instanceof WP_Error ? $result : $this->ok( $result );
 	}
 

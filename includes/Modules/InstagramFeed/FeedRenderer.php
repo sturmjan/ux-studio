@@ -1,6 +1,6 @@
 <?php
 /**
- * Instagram feed display: config normalization and HTML output, shared by the
+ * Social feed display: config normalization and HTML output, shared by the
  * frontend shortcode and the live preview in the feed editor.
  *
  * @package UxStudio
@@ -16,9 +16,9 @@ defined( 'ABSPATH' ) || exit;
  */
 final class FeedRenderer {
 
-	public const THEMES       = array( 'grid', 'masonry', 'carousel', 'slider', 'highlight', 'showcase' );
-	public const POST_STYLES  = array( 'card', 'caption', 'overlay', 'user', 'handle', 'badge', 'clean' );
-	public const HEADERS      = array( 'none', 'profile', 'centered', 'title' );
+	public const THEMES       = array( 'grid', 'masonry', 'carousel', 'slider', 'highlight', 'showcase', 'list', 'single' );
+	public const POST_STYLES  = array( 'card', 'post', 'video', 'caption', 'overlay', 'user', 'handle', 'badge', 'clean' );
+	public const HEADERS      = array( 'none', 'profile', 'centered', 'cover', 'title' );
 	public const SCHEMES      = array( 'transparent', 'light', 'outline', 'soft', 'deep', 'dark', 'dark_outline' );
 	public const ASPECTS      = array( 'square', 'portrait', 'original' );
 	public const SORTS        = array( 'newest', 'oldest', 'likes', 'comments', 'random' );
@@ -26,6 +26,7 @@ final class FeedRenderer {
 	public const POPUP_STYLES = array( 'slider', 'feed' );
 	public const FONTS        = array( 'inherit', 'system', 'serif', 'rounded', 'mono', 'custom' );
 	public const LANGUAGES    = array( 'auto', 'cs_CZ', 'en_US' );
+	public const TABS         = array( 'none', 'sources', 'views' );
 
 	/** Colour overrides of the chosen scheme: config key => CSS variable. */
 	private const COLORS = array(
@@ -86,7 +87,16 @@ final class FeedRenderer {
 
 		$accent = sanitize_hex_color( (string) ( $data['accent'] ?? '' ) );
 
+		// Feeds saved before there were other networks show Instagram only; an empty list means all of them.
+		$sources = $data['sources'] ?? 'instagram';
+		$sources = is_array( $sources ) ? implode( ',', $sources ) : (string) $sources;
+
 		$config = array(
+			'sources'          => implode( ',', array_filter( explode( ',', (string) preg_replace( '/[^a-z0-9,\-]/', '', $sources ) ) ) ),
+			'tabs'             => self::choice( $data, 'tabs', self::TABS, 'none' ),
+			'height'           => self::clamp( $data['height'] ?? 0, 0, 2000 ),
+			'show_title'       => ! array_key_exists( 'show_title', $data ) || ! empty( $data['show_title'] ),
+			'show_views'       => ! array_key_exists( 'show_views', $data ) || ! empty( $data['show_views'] ),
 			'theme'            => self::choice( $data, 'theme', self::THEMES, 'grid' ),
 			'post_style'       => self::choice( $data, 'post_style', self::POST_STYLES, $old_style ),
 			'header'           => self::choice( $data, 'header', self::HEADERS, 'none' ),
@@ -173,16 +183,23 @@ final class FeedRenderer {
 	 * Feed markup.
 	 *
 	 * @param array $config  Normalized feed config.
-	 * @param array $items   Rows with keys image, video, permalink, caption, type, time, likes, comments.
-	 * @param array $profile Keys username, name, avatar, followers, follows, posts.
+	 * @param array $items   Posts with keys source, profile, image, video, embed, permalink, title, caption, type,
+	 *                       time, likes, comments, views, duration.
+	 * @param array $sources Profiles by source key: network, username, name, avatar, banner, url, posts,
+	 *                       followers, follows, views. The first one fills the header.
 	 */
-	public static function render( array $config, array $items, array $profile ): string {
+	public static function render( array $config, array $items, array $sources ): string {
 		$uid   = 'uxstudio-ig-' . ( ++self::$instance );
 		$theme = (string) $config['theme'];
 		$style = (string) $config['post_style'];
 
+		if ( 'single' === $theme ) {
+			$items = array_slice( $items, 0, 1 );
+		}
+
 		$is_track  = self::is_track( $config );
 		$load_more = self::reveals_more( $config ) && count( $items ) > $config['item_limit'];
+		$mixed     = count( $sources ) > 1;
 
 		$classes = array(
 			'uxstudio-ig',
@@ -191,8 +208,11 @@ final class FeedRenderer {
 			'uxstudio-ig--scheme-' . $config['color_scheme'],
 			'uxstudio-ig--aspect-' . $config['aspect'],
 		);
-		if ( 'auto' === $config['cols_mode'] && 'slider' !== $theme ) {
+		if ( 'auto' === $config['cols_mode'] && ! in_array( $theme, array( 'slider', 'list', 'single' ), true ) ) {
 			$classes[] = 'uxstudio-ig--auto';
+		}
+		if ( $config['height'] > 0 && ! $is_track ) {
+			$classes[] = 'uxstudio-ig--scroll';
 		}
 
 		$flags = array(
@@ -203,7 +223,6 @@ final class FeedRenderer {
 			'ga'         => (int) $config['analytics'],
 			'popup'      => $config['popup_style'],
 			'video'      => (int) $config['video_autoplay'],
-			'user'       => (string) $profile['username'],
 			'popup-user' => (int) $config['popup_user'],
 		);
 
@@ -211,19 +230,18 @@ final class FeedRenderer {
 		foreach ( $flags as $name => $value ) {
 			$html .= ' data-' . $name . '="' . esc_attr( (string) $value ) . '"';
 		}
-		$html .= ' data-avatar="' . self::url( (string) $profile['avatar'] ) . '"'
-			. ' data-label-close="' . esc_attr__( 'Close', 'ux-studio' ) . '"'
+		$html .= ' data-label-close="' . esc_attr__( 'Close', 'ux-studio' ) . '"'
 			. ' data-label-prev="' . esc_attr__( 'Previous', 'ux-studio' ) . '"'
 			. ' data-label-next="' . esc_attr__( 'Next', 'ux-studio' ) . '"'
-			. ' data-label-copied="' . esc_attr__( 'Link copied', 'ux-studio' ) . '"'
-			. ( $config['show_action'] ? ' data-label-open="' . esc_attr__( 'View on Instagram', 'ux-studio' ) . '"' : '' ) . '>';
+			. ' data-label-copied="' . esc_attr__( 'Link copied', 'ux-studio' ) . '">';
 
-		$html .= self::header( $config, $profile );
+		$html .= self::header( $config, (array) reset( $sources ) );
+		$html .= self::tabs( $config, $sources );
 
 		$html .= '<div class="uxstudio-ig__viewport">';
 		$html .= '<div class="uxstudio-ig__list">';
 		foreach ( array_values( $items ) as $index => $item ) {
-			$html .= self::item( $config, $item, $profile, $load_more && $index >= $config['item_limit'] );
+			$html .= self::item( $config, $item, $mixed, $load_more && $index >= $config['item_limit'] );
 		}
 		$html .= '</div>';
 		if ( $is_track && $config['arrows'] ) {
@@ -238,8 +256,20 @@ final class FeedRenderer {
 		}
 
 		// The profile headers carry their own button.
-		if ( $config['show_follow'] && ! in_array( $config['header'], array( 'profile', 'centered' ), true ) && '' !== (string) $profile['username'] ) {
-			$html .= '<div class="uxstudio-ig__follow-wrap">' . self::follow_button( $config, $profile ) . '</div>';
+		if ( $config['show_follow'] && ! in_array( $config['header'], array( 'profile', 'centered', 'cover' ), true ) ) {
+			$buttons = '';
+			$named   = count( array_unique( array_column( $sources, 'network' ) ) ) > 1;
+			$seen    = array();
+			foreach ( $sources as $profile ) {
+				// A channel and its playlist need one button, the channel's.
+				if ( ! isset( $seen[ $profile['network'] ] ) ) {
+					$buttons .= self::follow_button( $config, $profile, $named );
+					$seen[ $profile['network'] ] = true;
+				}
+			}
+			if ( '' !== $buttons ) {
+				$html .= '<div class="uxstudio-ig__follow-wrap">' . $buttons . '</div>';
+			}
 		}
 
 		if ( '' !== $config['custom_css'] ) {
@@ -257,12 +287,45 @@ final class FeedRenderer {
 	}
 
 	/**
+	 * Switches above the posts: by source, or between posts and a plain photo grid.
+	 *
+	 * @param array $config  Config.
+	 * @param array $sources Profiles by source key.
+	 */
+	private static function tabs( array $config, array $sources ): string {
+		$tabs = array();
+		if ( 'sources' === $config['tabs'] && count( $sources ) > 1 ) {
+			$tabs[''] = __( 'All', 'ux-studio' );
+			$networks = array_count_values( array_column( $sources, 'network' ) );
+			foreach ( $sources as $key => $profile ) {
+				$label        = Networks::label( (string) $profile['network'] );
+				$tabs[ $key ] = $networks[ $profile['network'] ] > 1 && '' !== (string) $profile['username'] ? (string) $profile['username'] : $label;
+			}
+		} elseif ( 'views' === $config['tabs'] && ! self::is_track( $config ) ) {
+			$tabs = array(
+				''       => __( 'Posts', 'ux-studio' ),
+				'photos' => __( 'Photos', 'ux-studio' ),
+			);
+		}
+		if ( ! $tabs ) {
+			return '';
+		}
+
+		$attribute = 'sources' === $config['tabs'] ? 'data-ig-source' : 'data-ig-view';
+		$html      = '<div class="uxstudio-ig__tabs" role="group">';
+		foreach ( $tabs as $value => $label ) {
+			$html .= '<button type="button" class="uxstudio-ig__tab" ' . $attribute . '="' . esc_attr( (string) $value ) . '" aria-pressed="' . ( '' === $value ? 'true' : 'false' ) . '">' . esc_html( $label ) . '</button>';
+		}
+		return $html . '</div>';
+	}
+
+	/**
 	 * Inline CSS variables of one feed.
 	 *
 	 * @param array $config Config.
 	 */
 	private static function variables( array $config ): string {
-		$cols = 'slider' === $config['theme']
+		$cols = in_array( $config['theme'], array( 'slider', 'list', 'single' ), true )
 			? array( 1, 1, 1 )
 			: array( (int) $config['cols_desktop'], (int) $config['cols_tablet'], (int) $config['cols_mobile'] );
 		if ( 'highlight' === $config['theme'] ) {
@@ -298,6 +361,9 @@ final class FeedRenderer {
 		if ( $config['font_size'] > 0 ) {
 			$vars .= sprintf( 'font-size:%dpx;', max( 10, (int) $config['font_size'] ) );
 		}
+		if ( $config['height'] > 0 ) {
+			$vars .= sprintf( '--ig-height:%dpx;', max( 200, (int) $config['height'] ) );
+		}
 		if ( $config['max_width'] > 0 ) {
 			$vars .= sprintf( 'max-width:%dpx;margin-inline:auto;', (int) $config['max_width'] );
 		}
@@ -308,24 +374,28 @@ final class FeedRenderer {
 	 * Block above the posts.
 	 *
 	 * @param array $config  Config.
-	 * @param array $profile Profile.
+	 * @param array $profile Profile of the first source, empty when there is none.
 	 */
 	private static function header( array $config, array $profile ): string {
-		$type = (string) $config['header'];
+		$type    = (string) $config['header'];
+		$network = (string) ( $profile['network'] ?? 'instagram' );
 		if ( 'none' === $type ) {
 			return '';
 		}
 		if ( 'title' === $type ) {
 			$title = '' !== $config['header_title'] ? $config['header_title'] : __( 'Latest posts', 'ux-studio' );
-			return '<div class="uxstudio-ig__header uxstudio-ig__header--title"><h3 class="uxstudio-ig__title">' . self::icon( 'instagram' ) . esc_html( $title ) . '</h3></div>';
+			return '<div class="uxstudio-ig__header uxstudio-ig__header--title"><h3 class="uxstudio-ig__title">' . self::icon( $network ) . esc_html( $title ) . '</h3></div>';
 		}
-		if ( '' === (string) $profile['username'] ) {
+		if ( '' === (string) ( $profile['username'] ?? '' ) ) {
 			return '';
 		}
 
 		$html = '<div class="uxstudio-ig__header uxstudio-ig__header--' . esc_attr( $type ) . '">';
 		if ( 'centered' === $type && '' !== $config['header_title'] ) {
 			$html .= '<h3 class="uxstudio-ig__title">' . esc_html( $config['header_title'] ) . '</h3>';
+		}
+		if ( 'cover' === $type ) {
+			$html .= '<span class="uxstudio-ig__cover">' . ( '' !== (string) $profile['banner'] ? '<img src="' . self::url( (string) $profile['banner'] ) . '" alt="" loading="lazy" />' : '' ) . '</span>';
 		}
 		$html .= '<span class="uxstudio-ig__ring">' . self::avatar( $profile, 'uxstudio-ig__avatar uxstudio-ig__avatar--big' ) . '</span>';
 		$html .= '<span class="uxstudio-ig__who"><strong>' . esc_html( (string) $profile['username'] ) . '</strong>';
@@ -335,9 +405,10 @@ final class FeedRenderer {
 		$html .= '</span>';
 
 		$counts = array(
-			'posts'     => __( 'posts', 'ux-studio' ),
-			'followers' => __( 'followers', 'ux-studio' ),
+			'posts'     => 'youtube' === $network || 'tiktok' === $network ? __( 'videos', 'ux-studio' ) : __( 'posts', 'ux-studio' ),
+			'followers' => 'youtube' === $network ? __( 'subscribers', 'ux-studio' ) : __( 'followers', 'ux-studio' ),
 			'follows'   => __( 'following', 'ux-studio' ),
+			'views'     => __( 'views', 'ux-studio' ),
 		);
 		$stats = '';
 		foreach ( $counts as $key => $label ) {
@@ -349,7 +420,11 @@ final class FeedRenderer {
 			$html .= '<span class="uxstudio-ig__counts">' . $stats . '</span>';
 		}
 		if ( $config['show_follow'] ) {
-			$html .= self::follow_button( $config, $profile );
+			$html .= '<span class="uxstudio-ig__actions">' . self::follow_button( $config, $profile, false );
+			if ( 'cover' === $type && '' !== (string) $profile['url'] ) {
+				$html .= '<button type="button" class="uxstudio-ig__button uxstudio-ig__button--ghost" data-ig-share="' . esc_url( (string) $profile['url'] ) . '">' . self::icon( 'share' ) . esc_html_x( 'Share', 'button that shares a link', 'ux-studio' ) . '</button>';
+			}
+			$html .= '</span>';
 		}
 		return $html . '</div>';
 	}
@@ -357,21 +432,27 @@ final class FeedRenderer {
 	/**
 	 * One post.
 	 *
-	 * @param array $config  Config.
-	 * @param array $item    Media.
-	 * @param array $profile Profile.
-	 * @param bool  $hidden  Waiting behind "Load more".
+	 * @param array $config Config.
+	 * @param array $item   Post.
+	 * @param bool  $mixed  Whether the feed combines several sources.
+	 * @param bool  $hidden Waiting behind "Load more".
 	 */
-	private static function item( array $config, array $item, array $profile, bool $hidden ): string {
+	private static function item( array $config, array $item, bool $mixed, bool $hidden ): string {
 		$style   = (string) $config['post_style'];
+		$profile = (array) $item['profile'];
+		$network = (string) $profile['network'];
 		$caption = trim( (string) $item['caption'] );
+		$title   = trim( (string) $item['title'] );
 		$date    = self::date( $config, (int) $item['time'] );
 		$link    = esc_url( (string) $item['permalink'] );
 		$user    = (string) $profile['username'];
+		$image   = (string) $item['image'];
+		/* translators: %s: name of a social network */
+		$view_on = sprintf( __( 'View on %s', 'ux-studio' ), Networks::label( $network ) );
 
-		$html = '<article class="uxstudio-ig__item"' . ( $hidden ? ' hidden' : '' ) . '>';
+		$html = '<article class="uxstudio-ig__item' . ( 'youtube' === $network ? ' uxstudio-ig__item--youtube' : '' ) . ( '' === $image ? ' uxstudio-ig__item--text' : '' ) . '" data-source="' . esc_attr( (string) $item['source'] ) . '"' . ( $hidden ? ' hidden' : '' ) . '>';
 
-		if ( 'card' === $style && ( $config['show_user'] || $config['show_date'] || $config['show_icon'] ) ) {
+		if ( ( 'card' === $style || 'post' === $style ) && ( $config['show_user'] || $config['show_date'] || $config['show_icon'] ) ) {
 			$html .= '<div class="uxstudio-ig__top">';
 			if ( $config['show_user'] && '' !== $user ) {
 				$html .= '<span class="uxstudio-ig__ring">' . self::avatar( $profile, 'uxstudio-ig__avatar' ) . '</span>';
@@ -385,71 +466,132 @@ final class FeedRenderer {
 			}
 			$html .= '</span>';
 			if ( $config['show_icon'] ) {
-				$html .= '<a class="uxstudio-ig__iglink" href="' . $link . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr__( 'View on Instagram', 'ux-studio' ) . '">' . self::icon( 'instagram' ) . '</a>';
+				$html .= '<a class="uxstudio-ig__iglink" href="' . $link . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr( $view_on ) . '">' . self::icon( $network ) . '</a>';
 			}
 			$html .= '</div>';
 		}
 
+		// A post reads like on the network: the text first, the picture under it.
+		if ( 'post' === $style && $config['show_caption'] && '' !== $caption ) {
+			$html .= '<div class="uxstudio-ig__body uxstudio-ig__body--lead">' . self::caption( $caption, (int) $config['caption_length'], $network ) . '</div>';
+		}
+
 		$click = (string) $config['click'];
 		$data  = ' data-caption="' . esc_attr( $config['popup_caption'] ? $caption : '' ) . '"'
+			. ' data-title="' . esc_attr( $config['popup_caption'] ? $title : '' ) . '"'
 			. ' data-date="' . esc_attr( $config['popup_date'] ? $date : '' ) . '"'
 			. ' data-likes="' . esc_attr( $config['popup_stats'] && null !== $item['likes'] ? self::short_number( (int) $item['likes'] ) : '' ) . '"'
 			. ' data-comments="' . esc_attr( $config['popup_stats'] && null !== $item['comments'] ? self::short_number( (int) $item['comments'] ) : '' ) . '"'
-			. ' data-image="' . self::url( (string) $item['image'] ) . '" data-video="' . self::url( (string) $item['video'] ) . '" data-link="' . $link . '"';
+			. ' data-user="' . esc_attr( $user ) . '" data-avatar="' . self::url( (string) $profile['avatar'] ) . '" data-network="' . esc_attr( $network ) . '"'
+			. ' data-open="' . esc_attr( $config['show_action'] ? $view_on : '' ) . '"'
+			. ' data-image="' . self::url( $image ) . '" data-video="' . self::url( (string) $item['video'] ) . '" data-embed="' . esc_url( (string) $item['embed'] ) . '" data-link="' . $link . '"';
 
-		if ( 'none' === $click ) {
-			$html .= '<span class="uxstudio-ig__media">';
-			$close = '</span>';
-		} else {
-			$target = 'same_tab' === $click ? '' : ' target="_blank" rel="noopener noreferrer"';
-			$html  .= '<a class="uxstudio-ig__media" href="' . $link . '"' . $target . ( 'popup' === $click ? ' data-ig-popup' . $data : '' ) . '>';
-			$close  = '</a>';
-		}
+		// A single embedded video plays where it stands.
+		$inline = 'single' === $config['theme'] && '' !== (string) $item['embed'] && 'popup' === $click;
 
-		if ( '' !== (string) $item['image'] ) {
-			$html .= '<img class="uxstudio-ig__image" src="' . self::url( (string) $item['image'] ) . '" loading="lazy" alt="' . esc_attr( mb_substr( $caption, 0, 120 ) ) . '" />';
-		}
-		if ( 'badge' === $style ) {
-			$html .= '<span class="uxstudio-ig__badge">' . self::icon( 'instagram' ) . '</span>';
-		} elseif ( in_array( (string) $item['type'], array( 'VIDEO', 'REELS' ), true ) ) {
-			$html .= '<span class="uxstudio-ig__badge">' . self::icon( 'play' ) . '</span>';
-		} elseif ( 'CAROUSEL_ALBUM' === (string) $item['type'] ) {
-			$html .= '<span class="uxstudio-ig__badge">' . self::icon( 'album' ) . '</span>';
-		}
-
-		if ( ( 'user' === $style || 'handle' === $style ) && '' !== $user ) {
-			$html .= '<span class="uxstudio-ig__strip">';
-			$html .= 'user' === $style ? self::avatar( $profile, 'uxstudio-ig__avatar' ) . '<span class="uxstudio-ig__who"><strong>' . esc_html( $user ) . '</strong>'
-				. ( $config['show_date'] && '' !== $date ? '<span>' . esc_html( $date ) . '</span>' : '' ) . '</span>' : self::icon( 'instagram' ) . '<span>@' . esc_html( $user ) . '</span>';
-			$html .= '</span>';
-		}
-
-		if ( in_array( $style, array( 'overlay', 'user', 'handle', 'badge' ), true ) ) {
-			$stats = self::stats( $config, $item, '' );
-			$text  = 'overlay' === $style && $config['show_caption'] ? $caption : '';
-			if ( '' !== $stats || '' !== $text || ( 'overlay' === $style && $config['show_icon'] ) ) {
-				$html .= '<span class="uxstudio-ig__overlay">';
-				if ( '' !== $stats ) {
-					$html .= '<span class="uxstudio-ig__stats">' . $stats . '</span>';
-				} elseif ( '' === $text ) {
-					$html .= self::icon( 'instagram' );
+		// A text-only post has no picture to click; the other styles put its text where the picture would be.
+		if ( '' !== $image || 'post' !== $style ) {
+			if ( 'none' === $click ) {
+				$html .= '<span class="uxstudio-ig__media">';
+				$close = '</span>';
+			} else {
+				$target = 'same_tab' === $click ? '' : ' target="_blank" rel="noopener noreferrer"';
+				$hook   = '';
+				if ( 'popup' === $click ) {
+					$hook = ( $inline ? ' data-ig-inline' : ' data-ig-popup' ) . $data;
 				}
-				if ( '' !== $text ) {
-					$html .= '<span class="uxstudio-ig__overlay-text">' . esc_html( self::shorten( $text, (int) $config['caption_length'] ) ) . '</span>';
-				}
+				$html .= '<a class="uxstudio-ig__media" href="' . $link . '"' . $target . $hook . '>';
+				$close = '</a>';
+			}
+
+			if ( '' !== $image ) {
+				$html .= '<img class="uxstudio-ig__image" src="' . self::url( $image ) . '" loading="lazy" alt="' . esc_attr( mb_substr( '' !== $title ? $title : $caption, 0, 120 ) ) . '" />';
+			} else {
+				$html .= '<span class="uxstudio-ig__textcard">' . esc_html( self::shorten( $caption, 160 ) ) . '</span>';
+			}
+			$is_video = in_array( (string) $item['type'], array( 'VIDEO', 'REELS' ), true );
+			if ( 'badge' === $style ) {
+				$html .= '<span class="uxstudio-ig__badge">' . self::icon( $network ) . '</span>';
+			} elseif ( $is_video ) {
+				$html .= '<span class="uxstudio-ig__badge' . ( 'video' === $style || 'single' === $config['theme'] ? ' uxstudio-ig__badge--center' : '' ) . '">' . self::icon( 'play' ) . '</span>';
+			} elseif ( 'CAROUSEL_ALBUM' === (string) $item['type'] ) {
+				$html .= '<span class="uxstudio-ig__badge">' . self::icon( 'album' ) . '</span>';
+			}
+			if ( $is_video && ! empty( $item['duration'] ) ) {
+				$seconds = (int) $item['duration'];
+				$html   .= '<span class="uxstudio-ig__duration">' . esc_html( $seconds >= 3600 ? gmdate( 'G:i:s', $seconds ) : sprintf( '%d:%02d', intdiv( $seconds, 60 ), $seconds % 60 ) ) . '</span>';
+			}
+			// With several sources a picture says where it is from.
+			if ( $mixed && 'badge' !== $style && 'card' !== $style && 'post' !== $style ) {
+				$html .= '<span class="uxstudio-ig__net">' . self::icon( $network ) . '</span>';
+			}
+
+			if ( ( 'user' === $style || 'handle' === $style ) && '' !== $user ) {
+				$html .= '<span class="uxstudio-ig__strip">';
+				$html .= 'user' === $style ? self::avatar( $profile, 'uxstudio-ig__avatar' ) . '<span class="uxstudio-ig__who"><strong>' . esc_html( $user ) . '</strong>'
+					. ( $config['show_date'] && '' !== $date ? '<span>' . esc_html( $date ) . '</span>' : '' ) . '</span>' : self::icon( $network ) . '<span>@' . esc_html( $user ) . '</span>';
 				$html .= '</span>';
 			}
-		}
-		$html .= $close;
 
-		if ( 'card' === $style || 'caption' === $style ) {
+			if ( in_array( $style, array( 'overlay', 'user', 'handle', 'badge' ), true ) ) {
+				$stats = self::stats( $config, $item, '' );
+				$text  = 'overlay' === $style && $config['show_caption'] ? ( '' !== $title ? $title : $caption ) : '';
+				if ( '' !== $stats || '' !== $text || ( 'overlay' === $style && $config['show_icon'] ) ) {
+					$html .= '<span class="uxstudio-ig__overlay">';
+					if ( '' !== $stats ) {
+						$html .= '<span class="uxstudio-ig__stats">' . $stats . '</span>';
+					} elseif ( '' === $text ) {
+						$html .= self::icon( $network );
+					}
+					if ( '' !== $text ) {
+						$html .= '<span class="uxstudio-ig__overlay-text">' . esc_html( self::shorten( $text, (int) $config['caption_length'] ) ) . '</span>';
+					}
+					$html .= '</span>';
+				}
+			}
+			$html .= $close;
+		}
+
+		if ( 'video' === $style ) {
+			$body = '';
+			if ( $config['show_title'] ) {
+				$heading = '' !== $title ? $title : self::shorten( $caption, 90 );
+				if ( '' !== $heading ) {
+					$body .= '<a class="uxstudio-ig__heading" href="' . $link . '" target="_blank" rel="noopener noreferrer">' . esc_html( $heading ) . '</a>';
+				}
+			}
+			$meta = array();
+			if ( $config['show_views'] && null !== $item['views'] ) {
+				/* translators: %s: number of views */
+				$meta[] = sprintf( __( '%s views', 'ux-studio' ), self::short_number( (int) $item['views'] ) );
+			}
+			if ( $config['show_date'] && '' !== $date ) {
+				$meta[] = $date;
+			}
+			if ( $meta ) {
+				$body .= '<span class="uxstudio-ig__date">' . esc_html( implode( ' · ', $meta ) ) . '</span>';
+			}
+			if ( $config['show_caption'] && '' !== $caption && $caption !== $title ) {
+				$body .= self::caption( $caption, (int) $config['caption_length'], $network );
+			}
+			$stats = self::stats( $config, $item, (string) $item['permalink'] );
+			if ( '' !== $stats ) {
+				$body .= '<div class="uxstudio-ig__stats">' . $stats . '</div>';
+			}
+			if ( '' !== $body ) {
+				$html .= '<div class="uxstudio-ig__body">' . $body . '</div>';
+			}
+		}
+
+		if ( 'card' === $style || 'caption' === $style || 'post' === $style ) {
 			$body  = '';
 			$stats = self::stats( $config, $item, (string) $item['permalink'] );
 			if ( '' !== $stats ) {
 				$body .= '<div class="uxstudio-ig__stats">' . $stats . '</div>';
 			}
-			if ( $config['show_caption'] && '' !== $caption ) {
-				$body .= self::caption( $caption, (int) $config['caption_length'] );
+			// A text post already shows its text in the card's picture place.
+			if ( 'post' !== $style && $config['show_caption'] && '' !== $caption && '' !== $image ) {
+				$body .= self::caption( $caption, (int) $config['caption_length'], $network );
 			}
 			if ( 'caption' === $style && $config['show_date'] && '' !== $date ) {
 				$body .= '<span class="uxstudio-ig__date">' . esc_html( $date ) . '</span>';
@@ -467,13 +609,14 @@ final class FeedRenderer {
 	 *
 	 * @param string $caption Full text.
 	 * @param int    $max     Visible characters (0 = everything).
+	 * @param string $network Network the text comes from.
 	 */
-	private static function caption( string $caption, int $max ): string {
+	private static function caption( string $caption, int $max, string $network ): string {
 		if ( 0 === $max || mb_strlen( $caption ) <= $max ) {
-			return '<div class="uxstudio-ig__caption">' . self::rich( $caption ) . '</div>';
+			return '<div class="uxstudio-ig__caption">' . self::rich( $caption, $network ) . '</div>';
 		}
-		return '<div class="uxstudio-ig__caption"><span data-ig-short>' . self::rich( rtrim( self::shorten( $caption, $max ), '…' ) ) . '…</span>'
-			. '<span data-ig-full hidden>' . self::rich( $caption ) . '</span> '
+		return '<div class="uxstudio-ig__caption"><span data-ig-short>' . self::rich( rtrim( self::shorten( $caption, $max ), '…' ), $network ) . '…</span>'
+			. '<span data-ig-full hidden>' . self::rich( $caption, $network ) . '</span> '
 			. '<button type="button" class="uxstudio-ig__textbutton" data-ig-expand>' . esc_html__( 'more', 'ux-studio' ) . '</button></div>';
 	}
 
@@ -495,17 +638,17 @@ final class FeedRenderer {
 	}
 
 	/**
-	 * Escaped text whose #hashtags and @mentions link to Instagram.
+	 * Escaped text whose #hashtags and @mentions link to their network.
 	 *
-	 * @param string $text Plain text.
+	 * @param string $text    Plain text.
+	 * @param string $network Network.
 	 */
-	private static function rich( string $text ): string {
+	private static function rich( string $text, string $network ): string {
 		$parts = preg_split( '/((?<![\p{L}0-9_])[#@][\p{L}0-9_]+(?:\.[\p{L}0-9_]+)*)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE );
 		$html  = '';
 		foreach ( is_array( $parts ) ? $parts : array( $text ) as $index => $part ) {
-			if ( 1 === $index % 2 ) {
-				$name = substr( $part, 1 );
-				$url  = '#' === $part[0] ? 'https://www.instagram.com/explore/tags/' . rawurlencode( $name ) . '/' : 'https://www.instagram.com/' . rawurlencode( $name ) . '/';
+			$url = 1 === $index % 2 ? Networks::token_url( $network, $part ) : '';
+			if ( '' !== $url ) {
 				$html .= '<a class="uxstudio-ig__tag" href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $part ) . '</a>';
 			} else {
 				$html .= esc_html( $part );
@@ -545,23 +688,27 @@ final class FeedRenderer {
 	 * @param string $link   Post address, '' for a plain read-out.
 	 */
 	private static function stats( array $config, array $item, string $link ): string {
-		$html = '';
+		$html    = '';
+		$network = Networks::label( (string) $item['profile']['network'] );
 		foreach ( array(
-			'likes'    => array( 'show_likes', 'heart', __( 'Like on Instagram', 'ux-studio' ) ),
-			'comments' => array( 'show_comments', 'comment', __( 'Comment on Instagram', 'ux-studio' ) ),
+			/* translators: %s: name of a social network */
+			'likes'    => array( 'show_likes', 'heart', sprintf( __( 'Like on %s', 'ux-studio' ), $network ) ),
+			/* translators: %s: name of a social network */
+			'comments' => array( 'show_comments', 'comment', sprintf( __( 'Comment on %s', 'ux-studio' ), $network ) ),
 		) as $key => $spec ) {
 			if ( ! $config[ $spec[0] ] ) {
 				continue;
 			}
 			$count = null !== $item[ $key ] ? esc_html( self::short_number( (int) $item[ $key ] ) ) : '';
-			if ( '' !== $link ) {
+			// A network that sends no number gets no icon either, except Instagram which may hide the number only.
+			if ( '' !== $link && ( '' !== $count || 'Instagram' === $network ) ) {
 				$html .= '<a class="uxstudio-ig__stat" href="' . esc_url( $link ) . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr( $spec[2] ) . '">' . self::icon( $spec[1] ) . $count . '</a>';
 			} elseif ( '' !== $count ) {
 				$html .= '<span class="uxstudio-ig__stat">' . self::icon( $spec[1] ) . $count . '</span>';
 			}
 		}
 		if ( '' !== $link && $config['show_share'] ) {
-			$html .= '<button type="button" class="uxstudio-ig__stat uxstudio-ig__textbutton" data-ig-share="' . esc_url( $link ) . '" aria-label="' . esc_attr__( 'Share', 'ux-studio' ) . '">' . self::icon( 'share' ) . '</button>';
+			$html .= '<button type="button" class="uxstudio-ig__stat uxstudio-ig__textbutton" data-ig-share="' . esc_url( $link ) . '" aria-label="' . esc_attr_x( 'Share', 'button that shares a link', 'ux-studio' ) . '">' . self::icon( 'share' ) . '</button>';
 		}
 		return $html;
 	}
@@ -571,11 +718,16 @@ final class FeedRenderer {
 	 *
 	 * @param array $config  Config.
 	 * @param array $profile Profile.
+	 * @param bool  $named   Say which network, for feeds with several.
 	 */
-	private static function follow_button( array $config, array $profile ): string {
-		$text = '' !== $config['follow_text'] ? $config['follow_text'] : __( 'Follow', 'ux-studio' );
-		return '<a class="uxstudio-ig__button uxstudio-ig__follow" target="_blank" rel="noopener noreferrer" href="'
-			. esc_url( 'https://www.instagram.com/' . $profile['username'] ) . '">' . self::icon( 'instagram' ) . esc_html( $text ) . '</a>';
+	private static function follow_button( array $config, array $profile, bool $named ): string {
+		if ( '' === (string) ( $profile['url'] ?? '' ) ) {
+			return '';
+		}
+		$network = (string) $profile['network'];
+		$text    = '' !== $config['follow_text'] ? $config['follow_text'] : Networks::follow_text( $network );
+		return '<a class="uxstudio-ig__button uxstudio-ig__follow uxstudio-ig__follow--' . esc_attr( $network ) . '" target="_blank" rel="noopener noreferrer" href="'
+			. esc_url( (string) $profile['url'] ) . '">' . self::icon( $network ) . esc_html( $named ? $text . ' · ' . Networks::label( $network ) : $text ) . '</a>';
 	}
 
 	/**
@@ -610,13 +762,12 @@ final class FeedRenderer {
 			'heart'     => '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>',
 			'comment'   => '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
 			'share'     => '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
-			'instagram' => '<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.4a4 4 0 1 1-7.9 1.2 4 4 0 0 1 7.9-1.2Z"/><path d="M17.5 6.5h.01"/>',
 			'play'      => '<path d="m7 4 13 8-13 8Z"/>',
 			'album'     => '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 1"/>',
 			'prev'      => '<path d="m15 18-6-6 6-6"/>',
 			'next'      => '<path d="m9 18 6-6-6-6"/>',
 		);
-		return '<svg class="uxstudio-ig__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths[ $name ] . '</svg>';
+		return '<svg class="uxstudio-ig__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ( $paths[ $name ] ?? Networks::icon_path( $name ) ) . '</svg>';
 	}
 
 	/**

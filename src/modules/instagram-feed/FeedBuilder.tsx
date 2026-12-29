@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { __ } from '@wordpress/i18n';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Images, LayoutGrid, LoaderCircle, Monitor, Palette, Pipette, RotateCcw, Settings, Smartphone, Tablet } from 'lucide-react';
+import { ArrowLeft, Images, LayoutGrid, LayoutTemplate, LoaderCircle, Monitor, Palette, Pipette, RotateCcw, Settings, Smartphone, Tablet } from 'lucide-react';
 import { api } from '../../app/api';
+import { AddSource, NETWORKS, useSources, type Source } from './sources';
+import { TEMPLATES, TemplatePicker } from './templates';
 import './feed-builder.scss';
 
 export interface FeedConfig {
+	sources: string;
+	tabs: string;
+	height: number;
+	show_title: boolean;
+	show_views: boolean;
 	theme: string;
 	post_style: string;
 	header: string;
@@ -91,6 +98,11 @@ const NO_COLORS = {
 
 export const DEFAULT_CONFIG: FeedConfig = {
 	...NO_COLORS,
+	sources: '',
+	tabs: 'none',
+	height: 0,
+	show_title: true,
+	show_views: true,
 	theme: 'carousel',
 	post_style: 'card',
 	header: 'profile',
@@ -152,10 +164,14 @@ export const THEMES: Record< string, string > = {
 	masonry: __( 'Masonry', 'ux-studio' ),
 	highlight: __( 'Highlight', 'ux-studio' ),
 	slider: __( 'Slider', 'ux-studio' ),
+	list: __( 'List', 'ux-studio' ),
+	single: __( 'One post', 'ux-studio' ),
 };
 
 const POST_STYLES: Record< string, string > = {
 	card: __( 'Card', 'ux-studio' ),
+	post: __( 'Post', 'ux-studio' ),
+	video: __( 'Video', 'ux-studio' ),
 	caption: __( 'Text below', 'ux-studio' ),
 	overlay: __( 'On hover', 'ux-studio' ),
 	user: __( 'Account strip', 'ux-studio' ),
@@ -166,6 +182,7 @@ const POST_STYLES: Record< string, string > = {
 
 const HEADERS: Record< string, string > = {
 	profile: __( 'Profile', 'ux-studio' ),
+	cover: __( 'Cover picture', 'ux-studio' ),
 	title: __( 'Heading', 'ux-studio' ),
 	centered: __( 'Centred', 'ux-studio' ),
 };
@@ -203,8 +220,8 @@ const SORTS: Record< string, string > = {
 
 const CLICKS: Record< string, string > = {
 	popup: __( 'Open a popup', 'ux-studio' ),
-	new_tab: __( 'Instagram in a new tab', 'ux-studio' ),
-	same_tab: __( 'Instagram in the same tab', 'ux-studio' ),
+	new_tab: __( 'Original post in a new tab', 'ux-studio' ),
+	same_tab: __( 'Original post in the same tab', 'ux-studio' ),
 	none: __( 'Nothing', 'ux-studio' ),
 };
 
@@ -242,6 +259,12 @@ const MEDIA_TYPES: Record< string, string > = {
 	IMAGE: __( 'Photos', 'ux-studio' ),
 	VIDEO: __( 'Videos and reels', 'ux-studio' ),
 	CAROUSEL_ALBUM: __( 'Albums', 'ux-studio' ),
+};
+
+const TABS: Record< string, string > = {
+	none: __( 'None', 'ux-studio' ),
+	sources: __( 'By source', 'ux-studio' ),
+	views: __( 'Posts and photos', 'ux-studio' ),
 };
 
 type ColorKey = keyof typeof NO_COLORS;
@@ -323,7 +346,7 @@ function Preview( { data, busy, error, device }: { data?: PreviewData; busy: boo
 
 	return (
 		<div className="uxs-igb__preview">
-			{ data?.sample ? <p className="uxs-form__help">{ __( 'Sample posts are shown until the account is synced.', 'ux-studio' ) }</p> : null }
+			{ data?.sample ? <p className="uxs-form__help">{ __( 'Sample posts are shown until a source is connected.', 'ux-studio' ) }</p> : null }
 			{ error ? <p className="uxs-form__help">{ error.message }</p> : null }
 			<div className="uxs-igb__stage" ref={ box }>
 				{ busy ? <LoaderCircle className="uxs-igb__busy" size={ 18 } aria-label={ __( 'Loading…', 'ux-studio' ) } /> : null }
@@ -446,10 +469,17 @@ function Color( { label, value, onChange }: { label: string; value: string; onCh
 }
 
 function ContentPanel( { config, set }: { config: FeedConfig; set: Setter } ): JSX.Element {
-	const { data } = useQuery( {
-		queryKey: [ 'instagram-feed', 'status' ],
-		queryFn: () => api< { connected: boolean; username: string; media_count: number } >( 'instagram-feed/status' ),
-	} );
+	const { data: sources = [] } = useSources();
+	const chosen = config.sources.split( ',' ).filter( Boolean );
+	// A bare network name stands for every source of that network.
+	const isOn = ( source: Source ): boolean => ! chosen.length || chosen.includes( source.key ) || chosen.includes( source.network );
+	const toggleSource = ( key: string, on: boolean ): void => {
+		const next = sources.filter( ( s ) => ( s.key === key ? on : isOn( s ) ) ).map( ( s ) => s.key );
+		if ( next.length ) {
+			// Everything ticked is stored as "all", so a source added later joins the feed.
+			set( 'sources', next.length === sources.length ? '' : next.join( ',' ) );
+		}
+	};
 
 	const types = config.media_types.split( ',' ).filter( Boolean );
 	const toggleType = ( type: string, on: boolean ): void => {
@@ -462,15 +492,12 @@ function ContentPanel( { config, set }: { config: FeedConfig; set: Setter } ): J
 
 	return (
 		<>
-			<Group title={ __( 'Source', 'ux-studio' ) }>
-				{ data?.connected ? (
-					<div className="uxs-igb__account">
-						<strong>@{ data.username }</strong>
-						<small>{ __( 'Cached media items:', 'ux-studio' ) } { data.media_count }</small>
-					</div>
-				) : (
-					<small>{ __( 'No Instagram account is connected yet.', 'ux-studio' ) }</small>
-				) }
+			<Group title={ __( 'Sources', 'ux-studio' ) }>
+				{ sources.map( ( source ) => (
+					<Toggle key={ source.key } label={ `${ NETWORKS[ source.network ] } · ${ source.label }` } on={ isOn( source ) } onChange={ ( on ) => toggleSource( source.key, on ) } />
+				) ) }
+				{ ! sources.length ? <small>{ __( 'Nothing is connected yet. The preview shows sample posts.', 'ux-studio' ) }</small> : null }
+				<AddSource />
 				<small>{ __( 'Single posts can be hidden on the Media tab.', 'ux-studio' ) }</small>
 			</Group>
 			<Group title={ __( 'Filters', 'ux-studio' ) }>
@@ -496,6 +523,7 @@ function LayoutPanel( { config, set }: { config: FeedConfig; set: Setter } ): JS
 				{ hasHeader ? (
 					<Tiles label={ __( 'Header', 'ux-studio' ) } kind="header" options={ HEADERS } value={ config.header } onChange={ ( v ) => set( 'header', v ) } />
 				) : null }
+				{ hasHeader && config.header !== 'title' ? <small>{ __( 'With several sources the header shows the first one.', 'ux-studio' ) }</small> : null }
 				{ config.header === 'title' || config.header === 'centered' ? (
 					<Text
 						label={ __( 'Heading text', 'ux-studio' ) }
@@ -511,6 +539,9 @@ function LayoutPanel( { config, set }: { config: FeedConfig; set: Setter } ): JS
 			</Group>
 			<Group title={ __( 'Post style', 'ux-studio' ) }>
 				<Tiles label={ __( 'Post style', 'ux-studio' ) } kind="post" options={ POST_STYLES } value={ config.post_style } onChange={ ( v ) => set( 'post_style', v ) } />
+			</Group>
+			<Group title={ __( 'Tabs', 'ux-studio' ) }>
+				<Choice label={ __( 'Switches above the posts', 'ux-studio' ) } options={ TABS } value={ config.tabs } onChange={ ( v ) => set( 'tabs', v ) } />
 			</Group>
 			<Group title={ __( 'Popup style', 'ux-studio' ) }>
 				<Tiles label={ __( 'Popup style', 'ux-studio' ) } kind="popup" options={ POPUP_STYLES } value={ config.popup_style } onChange={ ( v ) => set( 'popup_style', v ) } />
@@ -594,7 +625,7 @@ function ThemePanel( { config, set, replace }: { config: FeedConfig; set: Setter
 function SettingsPanel( { config, set, canScript }: { config: FeedConfig; set: Setter; canScript: boolean } ): JSX.Element {
 	const isTrack = [ 'carousel', 'showcase', 'slider' ].includes( config.theme );
 	const style = config.post_style;
-	const hasBody = style === 'card' || style === 'caption';
+	const hasBody = [ 'card', 'caption', 'post', 'video' ].includes( style );
 
 	return (
 		<>
@@ -604,7 +635,7 @@ function SettingsPanel( { config, set, canScript }: { config: FeedConfig; set: S
 					<input type="number" min={ 0 } step={ 20 } value={ config.max_width } onChange={ ( e ) => set( 'max_width', Number( e.target.value ) ) } />
 					<small>{ __( '0 uses the full width of the place where the feed is.', 'ux-studio' ) }</small>
 				</label>
-				{ config.theme !== 'slider' ? (
+				{ ! [ 'slider', 'list', 'single' ].includes( config.theme ) ? (
 					<>
 						<Choice label={ __( 'Columns', 'ux-studio' ) } options={ COLUMN_MODES } value={ config.cols_mode } onChange={ ( v ) => set( 'cols_mode', v ) } />
 						{ config.cols_mode === 'manual' ? (
@@ -616,6 +647,7 @@ function SettingsPanel( { config, set, canScript }: { config: FeedConfig; set: S
 						) : null }
 					</>
 				) : null }
+				{ ! isTrack ? <Range label={ __( 'Height with its own scrolling (px, 0 = off)', 'ux-studio' ) } value={ config.height } min={ 0 } max={ 1200 } onChange={ ( v ) => set( 'height', v ) } /> : null }
 				<Choice label={ __( 'Picture shape', 'ux-studio' ) } options={ ASPECTS } value={ config.aspect } onChange={ ( v ) => set( 'aspect', v ) } />
 				<Range label={ __( 'Gap (px)', 'ux-studio' ) } value={ config.gap_px } min={ 0 } max={ 48 } onChange={ ( v ) => set( 'gap_px', v ) } />
 				<Range label={ __( 'Rounded corners (px)', 'ux-studio' ) } value={ config.radius } min={ 0 } max={ 32 } onChange={ ( v ) => set( 'radius', v ) } />
@@ -640,7 +672,13 @@ function SettingsPanel( { config, set, canScript }: { config: FeedConfig; set: S
 			</Group>
 
 			<Group title={ __( 'Shown on each post', 'ux-studio' ) }>
-				{ style === 'card' ? (
+				{ style === 'video' ? (
+					<>
+						<Toggle label={ __( 'Title', 'ux-studio' ) } on={ config.show_title } onChange={ ( v ) => set( 'show_title', v ) } />
+						<Toggle label={ __( 'Views', 'ux-studio' ) } on={ config.show_views } onChange={ ( v ) => set( 'show_views', v ) } />
+					</>
+				) : null }
+				{ style === 'card' || style === 'post' ? (
 					<>
 						<Toggle label={ __( 'Account name and picture', 'ux-studio' ) } on={ config.show_user } onChange={ ( v ) => set( 'show_user', v ) } />
 						<Toggle label={ __( 'Instagram icon', 'ux-studio' ) } on={ config.show_icon } onChange={ ( v ) => set( 'show_icon', v ) } />
@@ -720,6 +758,33 @@ export function FeedBuilder( {
 	const [ name, setName ] = useState( initialName );
 	const [ config, setConfig ] = useState< FeedConfig >( initialConfig );
 	const [ section, setSection ] = useState< Section >( 'layout' );
+	// A new feed starts from a template.
+	const [ picking, setPicking ] = useState( feedId === null );
+	const [ template, setTemplate ] = useState( '' );
+	const sources = useSources();
+	const useTemplate = ( key: string ): void => {
+		const chosen = TEMPLATES.find( ( t ) => t.key === key );
+		if ( ! chosen ) {
+			return;
+		}
+		const connected = chosen.network ? ( sources.data ?? [] ).some( ( s ) => s.network === chosen.network ) : true;
+		setTemplate( key );
+		// A template changes the look; own code and filters stay.
+		setConfig( ( { custom_css, custom_js, include_hashtags, exclude_hashtags, analytics, language } ) => ( {
+			...DEFAULT_CONFIG,
+			...chosen.patch,
+			custom_css,
+			custom_js,
+			include_hashtags,
+			exclude_hashtags,
+			analytics,
+			language,
+			sources: chosen.network ?? '',
+		} ) );
+		if ( ! connected ) {
+			setSection( 'content' );
+		}
+	};
 	const [ device, setDevice ] = useState< Device >( 'desktop' );
 
 	const set: Setter = ( key, value ) => setConfig( ( c ) => ( { ...c, [ key ]: value } ) );
@@ -760,7 +825,10 @@ export function FeedBuilder( {
 					<ArrowLeft size={ 14 } /> { __( 'Feeds', 'ux-studio' ) }
 				</button>
 				<input type="text" value={ name } placeholder={ __( 'Feed name', 'ux-studio' ) } aria-label={ __( 'Feed name', 'ux-studio' ) } onChange={ ( e ) => setName( e.target.value ) } />
-				{ feedId ? <code>[uxstudio_instagram id="{ feedId }"]</code> : null }
+				{ feedId ? <code>[uxstudio_social id="{ feedId }"]</code> : null }
+				<button type="button" className="button" aria-pressed={ picking } onClick={ () => setPicking( ! picking ) }>
+					<LayoutTemplate size={ 14 } /> { __( 'Templates', 'ux-studio' ) }
+				</button>
 				{ error ? <span className="uxs-igb__error" role="alert">{ error.message }</span> : null }
 				<span className="uxs-igb__devices">
 					{ devices.map( ( [ key, Icon, label ] ) => (
@@ -774,6 +842,12 @@ export function FeedBuilder( {
 				</button>
 			</div>
 
+			{ picking ? (
+				<div className="uxs-igb__body uxs-igb__body--picker">
+					<TemplatePicker value={ template } onChange={ useTemplate } onDone={ () => setPicking( false ) } />
+					<Preview data={ preview.data } busy={ preview.isFetching } error={ preview.error as Error | null } device={ device } />
+				</div>
+			) : (
 			<div className="uxs-igb__body">
 				<nav className="uxs-igb__rail">
 					{ sections.map( ( [ key, Icon, label ] ) => (
@@ -793,6 +867,7 @@ export function FeedBuilder( {
 
 				<Preview data={ preview.data } busy={ preview.isFetching } error={ preview.error as Error | null } device={ device } />
 			</div>
+			) }
 		</div>
 	);
 }

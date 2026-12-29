@@ -1,5 +1,5 @@
 /**
- * UX1 Studio Instagram feed: arrows, dots, autoplay, "Load more", captions,
+ * UX1 Studio social feed: arrows, dots, autoplay, "Load more", tabs, captions,
  * sharing and the popup. Without this script every post is still a plain link.
  */
 ( function () {
@@ -116,9 +116,26 @@
 
 	var dialog = null;
 
+	// Players of the networks only; anything else is not framed.
+	function player( url, play ) {
+		if ( ! /^https:\/\/(www\.youtube-nocookie\.com\/embed\/|www\.tiktok\.com\/|www\.facebook\.com\/plugins\/video\.php)/.test( url || '' ) ) {
+			return null;
+		}
+		var frame = el( 'iframe', 'uxstudio-ig__player' + ( url.indexOf( 'tiktok' ) > -1 ? ' uxstudio-ig__player--tall' : '' ) );
+		frame.src = url + ( play ? ( url.indexOf( '?' ) > -1 ? '&' : '?' ) + 'autoplay=1' : '' );
+		frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+		frame.allowFullscreen = true;
+		frame.referrerPolicy = 'strict-origin-when-cross-origin';
+		return frame;
+	}
+
 	function media( feed, data, play ) {
 		var box = el( 'div', 'uxstudio-ig-popup__media' );
-		var node = null;
+		var node = player( data.embed, play && '1' === feed.dataset.video );
+		if ( node ) {
+			box.append( node );
+			return box;
+		}
 		if ( safe( data.video ) ) {
 			node = el( 'video' );
 			node.src = safe( data.video );
@@ -141,15 +158,15 @@
 
 	function details( feed, data ) {
 		var side = el( 'div', 'uxstudio-ig-popup__side' );
-		if ( feed.dataset.user && '1' === feed.dataset.popupUser ) {
+		if ( data.user && '1' === feed.dataset.popupUser ) {
 			var user = el( 'div', 'uxstudio-ig-popup__user' );
-			if ( safe( feed.dataset.avatar ) ) {
+			if ( safe( data.avatar ) ) {
 				var avatar = el( 'img' );
-				avatar.src = safe( feed.dataset.avatar );
+				avatar.src = safe( data.avatar );
 				avatar.alt = '';
 				user.append( avatar );
 			}
-			user.append( el( 'span', '', feed.dataset.user ) );
+			user.append( el( 'span', '', data.user ) );
 			side.append( user );
 		}
 		if ( data.likes || data.comments ) {
@@ -162,14 +179,17 @@
 			}
 			side.append( meta );
 		}
-		if ( data.caption ) {
+		if ( data.title ) {
+			side.append( el( 'strong', '', data.title ) );
+		}
+		if ( data.caption && data.caption !== data.title ) {
 			side.append( el( 'div', 'uxstudio-ig-popup__caption', data.caption ) );
 		}
 		if ( data.date ) {
 			side.append( el( 'div', 'uxstudio-ig-popup__date', data.date ) );
 		}
-		if ( safe( data.link ) && feed.dataset.labelOpen ) {
-			var open = el( 'a', '', feed.dataset.labelOpen );
+		if ( safe( data.link ) && data.open ) {
+			var open = el( 'a', '', data.open );
 			open.href = safe( data.link );
 			open.target = '_blank';
 			open.rel = 'noopener noreferrer';
@@ -180,7 +200,9 @@
 
 	function openPopup( feed, link ) {
 		// Posts still waiting behind "Load more" stay out.
-		var links = all( feed, '.uxstudio-ig__item:not([hidden]) [data-ig-popup]' );
+		var links = all( feed, '.uxstudio-ig__item:not([hidden]) [data-ig-popup]' ).filter( function ( other ) {
+			return ! other.closest( '.is-filtered' );
+		} );
 		var index = links.indexOf( link );
 		var asFeed = 'feed' === feed.dataset.popup;
 
@@ -275,6 +297,37 @@
 		track( feed, 'popup', link.dataset.link );
 	}
 
+	// Show the posts of one source, or everything again.
+	function filter( feed, button ) {
+		var source = button.dataset.igSource;
+		all( feed, '[data-ig-source]' ).forEach( function ( tab ) {
+			tab.setAttribute( 'aria-pressed', tab === button ? 'true' : 'false' );
+		} );
+		all( feed, '.uxstudio-ig__item' ).forEach( function ( item ) {
+			// Remember what waits behind "Load more", so "All" can put it back there.
+			if ( item.hidden ) {
+				item.dataset.waiting = '1';
+			}
+			item.classList.toggle( 'is-filtered', '' !== source && item.dataset.source !== source );
+			// A filtered view shows all of the source, "Load more" or not.
+			item.hidden = '' === source && '1' === item.dataset.waiting;
+		} );
+		var more = feed.querySelector( '.uxstudio-ig__more-wrap' );
+		if ( more ) {
+			more.hidden = '' !== source;
+		}
+		var list = feed.querySelector( '.uxstudio-ig__list' );
+		list.scrollTo( { left: 0, top: 0 } );
+		window.dispatchEvent( new Event( 'resize' ) );
+	}
+
+	function view( feed, button ) {
+		all( feed, '[data-ig-view]' ).forEach( function ( tab ) {
+			tab.setAttribute( 'aria-pressed', tab === button ? 'true' : 'false' );
+		} );
+		feed.classList.toggle( 'uxstudio-ig--photos', 'photos' === button.dataset.igView );
+	}
+
 	function share( feed, button ) {
 		var url = safe( button.dataset.igShare );
 		if ( ! url ) {
@@ -300,7 +353,7 @@
 		if ( ! feed || event.target.closest( '.uxstudio-ig-popup' ) ) {
 			return;
 		}
-		var target = event.target.closest( '[data-ig-move],[data-ig-more],[data-ig-expand],[data-ig-share],[data-ig-popup],a[href]' );
+		var target = event.target.closest( '[data-ig-move],[data-ig-more],[data-ig-expand],[data-ig-share],[data-ig-popup],[data-ig-inline],[data-ig-source][type],[data-ig-view],a[href]' );
 		if ( ! target || ! feed.contains( target ) ) {
 			return;
 		}
@@ -311,6 +364,7 @@
 			var count = Number( target.dataset.igMore );
 			waiting.slice( 0, count ).forEach( function ( item ) {
 				item.hidden = false;
+				delete item.dataset.waiting;
 			} );
 			if ( waiting.length <= count ) {
 				target.parentNode.remove();
@@ -320,6 +374,19 @@
 			caption.querySelector( '[data-ig-short]' ).hidden = true;
 			caption.querySelector( '[data-ig-full]' ).hidden = false;
 			target.remove();
+		} else if ( target.hasAttribute( 'data-ig-view' ) ) {
+			view( feed, target );
+		} else if ( target.hasAttribute( 'data-ig-source' ) && 'BUTTON' === target.tagName ) {
+			filter( feed, target );
+		} else if ( target.hasAttribute( 'data-ig-inline' ) && ! event.ctrlKey && ! event.metaKey && ! event.shiftKey ) {
+			var frame = player( target.dataset.embed, true );
+			if ( frame ) {
+				event.preventDefault();
+				var holder = el( 'div', 'uxstudio-ig__media' );
+				holder.append( frame );
+				target.replaceWith( holder );
+				track( feed, 'play', target.dataset.link );
+			}
 		} else if ( target.dataset.igShare ) {
 			share( feed, target );
 		} else if ( target.hasAttribute( 'data-ig-popup' ) && ! event.ctrlKey && ! event.metaKey && ! event.shiftKey && window.HTMLDialogElement ) {
