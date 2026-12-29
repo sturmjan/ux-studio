@@ -24,6 +24,7 @@ defined( 'ABSPATH' ) || exit;
  * POST uxstudio/v1/instagram-feed/feeds                        - create a feed
  * POST uxstudio/v1/instagram-feed/feeds/{id}                   - update a feed
  * POST uxstudio/v1/instagram-feed/feeds/{id}/delete            - delete a feed
+ * POST uxstudio/v1/instagram-feed/preview                      - render an unsaved feed (writes nothing)
  */
 final class RestController extends Controller {
 
@@ -44,6 +45,10 @@ final class RestController extends Controller {
 		$this->route( '/instagram-feed/connect', 'POST', array( $this, 'connect' ) );
 		$this->route( '/instagram-feed/disconnect', 'POST', array( $this, 'disconnect' ) );
 		$this->route( '/instagram-feed/sync', 'POST', array( $this, 'sync' ) );
+		$this->route( '/instagram-feed/sources', 'GET', array( $this, 'list_sources' ) );
+		$this->route( '/instagram-feed/sources', 'POST', array( $this, 'add_source' ) );
+		$this->route( '/instagram-feed/sources/connect', 'POST', array( $this, 'connect_source' ) );
+		$this->route( '/instagram-feed/sources/(?P<key>[a-z0-9\-]+)/delete', 'POST', array( $this, 'remove_source' ) );
 
 		$this->route(
 			'/instagram-feed/media',
@@ -57,6 +62,8 @@ final class RestController extends Controller {
 			)
 		);
 		$this->route( '/instagram-feed/media/(?P<id>\d+)/toggle-hidden', 'POST', array( $this, 'toggle_hidden' ) );
+
+		$this->route_readonly( '/instagram-feed/preview', array( $this, 'preview' ) );
 
 		$this->route( '/instagram-feed/feeds', 'GET', array( $this, 'list_feeds' ) );
 		$this->route( '/instagram-feed/feeds', 'POST', array( $this, 'create_feed' ) );
@@ -103,6 +110,47 @@ final class RestController extends Controller {
 	}
 
 	/**
+	 * Connected sources.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function list_sources( WP_REST_Request $request ) {
+		return $this->ok( $this->module->list_sources() );
+	}
+
+	/**
+	 * Add a source by its public address.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function add_source( WP_REST_Request $request ) {
+		$body   = $this->body( $request );
+		$result = $this->module->add_source( (string) ( $body['network'] ?? '' ), (string) ( $body['address'] ?? '' ) );
+		return $result instanceof WP_Error ? $result : $this->ok( $result );
+	}
+
+	/**
+	 * Sign-in address for a network.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function connect_source( WP_REST_Request $request ) {
+		$body   = $this->body( $request );
+		$result = $this->module->build_social_auth_url( (string) ( $body['network'] ?? '' ) );
+		return $result instanceof WP_Error ? $result : $this->ok( $result );
+	}
+
+	/**
+	 * Remove a source and its cached posts.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function remove_source( WP_REST_Request $request ) {
+		$result = $this->module->remove_source( sanitize_key( (string) $request->get_param( 'key' ) ) );
+		return $result instanceof WP_Error ? $result : $this->ok( $result );
+	}
+
+	/**
 	 * Cached media list.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -120,6 +168,16 @@ final class RestController extends Controller {
 	public function toggle_hidden( WP_REST_Request $request ) {
 		$result = $this->module->toggle_hidden( absint( $request->get_param( 'id' ) ) );
 		return $result instanceof WP_Error ? $result : $this->ok( $result );
+	}
+
+	/**
+	 * HTML page of an unsaved feed for the editor.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function preview( WP_REST_Request $request ) {
+		$body = $this->body( $request );
+		return $this->ok( $this->module->preview( is_array( $body['config'] ?? null ) ? $body['config'] : array() ) );
 	}
 
 	/**

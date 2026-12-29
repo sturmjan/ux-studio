@@ -92,7 +92,8 @@ final class NonPortable {
 			'mapy_cz_api_key'     => 'uxstudio_secret_opening_hours_mapy_cz',
 		),
 		'instagram-feed'        => array(
-			'app_secret' => 'uxstudio_secret_instagram_app_secret',
+			'app_secret'      => 'uxstudio_secret_instagram_app_secret',
+			'youtube_api_key' => 'uxstudio_secret_youtube_api_key',
 		),
 		'dashboard-widgets'     => array(
 			'pagespeed_api_key'       => 'uxstudio_secret_dashboard_pagespeed_key',
