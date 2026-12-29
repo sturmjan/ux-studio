@@ -504,6 +504,10 @@ function LayoutPanel( { config, set }: { config: FeedConfig; set: Setter } ): JS
 						onChange={ ( v ) => set( 'header_title', v ) }
 					/>
 				) : null }
+				<Toggle label={ __( 'Show follow button', 'ux-studio' ) } on={ config.show_follow } onChange={ ( v ) => set( 'show_follow', v ) } />
+				{ config.show_follow ? (
+					<Text label={ __( 'Button text', 'ux-studio' ) } value={ config.follow_text } placeholder={ __( 'Follow', 'ux-studio' ) } onChange={ ( v ) => set( 'follow_text', v ) } />
+				) : null }
 			</Group>
 			<Group title={ __( 'Post style', 'ux-studio' ) }>
 				<Tiles label={ __( 'Post style', 'ux-studio' ) } kind="post" options={ POST_STYLES } value={ config.post_style } onChange={ ( v ) => set( 'post_style', v ) } />
@@ -669,10 +673,6 @@ function SettingsPanel( { config, set, canScript }: { config: FeedConfig; set: S
 						<Toggle label={ __( 'Popup: "View on Instagram"', 'ux-studio' ) } on={ config.show_action } onChange={ ( v ) => set( 'show_action', v ) } />
 						<Toggle label={ __( 'Play videos automatically', 'ux-studio' ) } on={ config.video_autoplay } onChange={ ( v ) => set( 'video_autoplay', v ) } />
 					</>
-				) : null }
-				<Toggle label={ __( 'Show follow button', 'ux-studio' ) } on={ config.show_follow } onChange={ ( v ) => set( 'show_follow', v ) } />
-				{ config.show_follow ? (
-					<Text label={ __( 'Button text', 'ux-studio' ) } value={ config.follow_text } placeholder={ __( 'Follow', 'ux-studio' ) } onChange={ ( v ) => set( 'follow_text', v ) } />
 				) : null }
 			</Group>
 
