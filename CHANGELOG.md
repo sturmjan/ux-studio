@@ -31,6 +31,13 @@
 - Added: Migration wizard - All in One SEO, SEOPress, The SEO Framework, Slim SEO, SmartCrawl and Squirrly SEO: texts, templates, robots, canonical addresses, social data, organization, sitemap settings and redirects. The wizard lists what cannot move, such as tracking codes or link building.
 - Added: Redirects - 451, "contains / starts with / ends with", categories, schedule and export to Apache and nginx.
 - Changed: the Czech translation is also shipped as a PHP file that WordPress 6.5+ keeps in opcache, so public pages no longer parse the 1.4 MB .mo file.
+- Added: `wp uxstudio bundle site` exports a whole site (`ux1-site`) for UX1 Studio on EmDash, with the SEO data of eight SEO plugins; only public content types, without form submissions, protected files and secrets.
+- Added: product reviews of WooCommerce are part of the EmDash bundle (module `reviews`): rating, sub-ratings, author name as shown, text, date, status and replies, without e-mail or IP address. The readiness report no longer calls them lost, and the bundle report counts comments that belong to no existing content.
+- Fixed: EmDash readiness report now names what the WordPress importer of EmDash silently drops or leaves unfinished: product reviews and other comment types, product prices, SKU, stock and galleries, custom post types without addresses, redirect rules still only in another plugin. Modules that ux1-marketing offers are no longer reported as having no counterpart.
+- Added: signed node routes `migration/scan` and `migration/export`, so UX1 Network app can run the move to EmDash. Both only read the site.
+- Added: migration wizard - Contact Form 7 (with the Flamingo submissions), WPForms and Fluent Forms move into the UX1 Studio forms module as drafts; stored submissions only when ticked. The old plugin is only read and is never deactivated, its shortcodes stay in the pages.
+- Added: EmDash readiness report: `wp uxstudio bundle readiness`, and `readiness` in report.json of the bundle. Forms are not part of the bundle, they are listed there.
+- Fixed: Forms - creating a form without layout settings stored null values and raised PHP warnings.
 
 ## 0.38.0 - 2026-12-28
 
