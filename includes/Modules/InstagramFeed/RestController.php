@@ -24,6 +24,7 @@ defined( 'ABSPATH' ) || exit;
  * POST uxstudio/v1/instagram-feed/feeds                        - create a feed
  * POST uxstudio/v1/instagram-feed/feeds/{id}                   - update a feed
  * POST uxstudio/v1/instagram-feed/feeds/{id}/delete            - delete a feed
+ * POST uxstudio/v1/instagram-feed/preview                      - render an unsaved feed (writes nothing)
  */
 final class RestController extends Controller {
 
@@ -57,6 +58,8 @@ final class RestController extends Controller {
 			)
 		);
 		$this->route( '/instagram-feed/media/(?P<id>\d+)/toggle-hidden', 'POST', array( $this, 'toggle_hidden' ) );
+
+		$this->route_readonly( '/instagram-feed/preview', array( $this, 'preview' ) );
 
 		$this->route( '/instagram-feed/feeds', 'GET', array( $this, 'list_feeds' ) );
 		$this->route( '/instagram-feed/feeds', 'POST', array( $this, 'create_feed' ) );
@@ -120,6 +123,16 @@ final class RestController extends Controller {
 	public function toggle_hidden( WP_REST_Request $request ) {
 		$result = $this->module->toggle_hidden( absint( $request->get_param( 'id' ) ) );
 		return $result instanceof WP_Error ? $result : $this->ok( $result );
+	}
+
+	/**
+	 * HTML page of an unsaved feed for the editor.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function preview( WP_REST_Request $request ) {
+		$body = $this->body( $request );
+		return $this->ok( $this->module->preview( is_array( $body['config'] ?? null ) ? $body['config'] : array() ) );
 	}
 
 	/**

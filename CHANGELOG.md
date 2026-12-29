@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Instagram Feed: visual feed editor with a live preview (computer, tablet, phone), six layouts, four post styles, profile header, colour schemes, popup, carousel arrows and autoplay, "Load more", sorting.
+- Instagram Feed: like and comment counts are now actually downloaded; the Highlight and two-row layouts no longer look like a plain grid.
+
 ## 0.39.0 - 2026-12-28
 
 - Added: Instagram Feed - connect the account with a plain Instagram sign-in through UX1 Network app, no Meta app of your own needed (the site has to be connected to UX1 Network app). Your own app stays available as an advanced option. Until Meta approves the UX1 app, only accounts added to it as testers can sign in.

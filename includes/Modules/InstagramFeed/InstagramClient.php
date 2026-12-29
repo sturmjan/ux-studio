@@ -38,7 +38,7 @@ final class InstagramClient {
 	public const SCOPE = 'instagram_business_basic';
 
 	/** Fields requested per media item (safe subset that works for all account types). */
-	private const MEDIA_FIELDS = 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,username,children{media_url,media_type,thumbnail_url}';
+	private const MEDIA_FIELDS = 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,username,like_count,comments_count,children{media_url,media_type,thumbnail_url}';
 
 	private const TIMEOUT = 20;
 
@@ -180,6 +180,22 @@ final class InstagramClient {
 			'id'           => (string) ( $data['id'] ?? '' ),
 			'username'     => (string) ( $data['username'] ?? '' ),
 			'account_type' => (string) ( $data['account_type'] ?? '' ),
+		);
+	}
+
+	/**
+	 * Profile fields shown in feed headers.
+	 *
+	 * @param string $token Access token.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	public function fetch_profile_details( string $token ) {
+		return $this->get(
+			self::GRAPH_URL . '/me',
+			array(
+				'fields'       => 'name,profile_picture_url,media_count,followers_count,follows_count',
+				'access_token' => $token,
+			)
 		);
 	}
 

@@ -7,6 +7,7 @@ import { navigate } from '../../app/route';
 import { TopicSettings, withKeys } from '../../app/TopicSettings';
 import { TabsNav } from '../../app/SubNav';
 import { formatDate } from '../../app/date';
+import { DEFAULT_CONFIG, FeedBuilder, THEMES, type FeedConfig } from './FeedBuilder';
 
 type Tab = 'connection' | 'media' | 'feeds';
 
@@ -38,24 +39,6 @@ interface MediaItem {
 	synced_at: string;
 }
 
-interface FeedConfig {
-	theme: string;
-	item_limit: number;
-	cols_desktop: number;
-	cols_tablet: number;
-	cols_mobile: number;
-	gap_px: number;
-	show_caption: boolean;
-	show_follow: boolean;
-	show_likes: boolean;
-	custom_css: string;
-	caption_length: number;
-	link_target: string;
-	media_types: string;
-	include_hashtags: string;
-	exclude_hashtags: string;
-}
-
 interface Feed {
 	id: number;
 	created_at: string;
@@ -73,15 +56,6 @@ interface SyncResult {
 interface AuthUrl {
 	auth_url: string;
 }
-
-const THEMES: Record< string, string > = {
-	grid: __( 'Grid', 'ux-studio' ),
-	masonry: __( 'Masonry', 'ux-studio' ),
-	carousel: __( 'Carousel', 'ux-studio' ),
-	slider: __( 'Slider', 'ux-studio' ),
-	highlight: __( 'Highlight', 'ux-studio' ),
-	showcase: __( 'Showcase', 'ux-studio' ),
-};
 
 function Spinner(): JSX.Element {
 	return (
@@ -275,195 +249,60 @@ function MediaTab(): JSX.Element {
 	);
 }
 
-const DEFAULT_CONFIG: FeedConfig = {
-	theme: 'grid',
-	item_limit: 12,
-	cols_desktop: 4,
-	cols_tablet: 3,
-	cols_mobile: 2,
-	gap_px: 8,
-	show_caption: false,
-	show_follow: false,
-	show_likes: false,
-	custom_css: '',
-	caption_length: 120,
-	link_target: '_blank',
-	media_types: 'IMAGE,VIDEO,CAROUSEL_ALBUM',
-	include_hashtags: '',
-	exclude_hashtags: '',
-};
-
-function FeedEditor( {
-	initialName,
-	initialConfig,
-	onSubmit,
-	onCancel,
-	pending,
-}: {
-	initialName: string;
-	initialConfig: FeedConfig;
-	onSubmit: ( name: string, config: FeedConfig ) => void;
-	onCancel: () => void;
-	pending: boolean;
-} ): JSX.Element {
-	const [ name, setName ] = useState( initialName );
-	const [ config, setConfig ] = useState< FeedConfig >( initialConfig );
-
-	const set = < K extends keyof FeedConfig >( key: K, value: FeedConfig[ K ] ): void =>
-		setConfig( ( c ) => ( { ...c, [ key ]: value } ) );
-
-	return (
-		<div className="uxs-form">
-			<div className="uxs-form__row">
-				<label>{ __( 'Feed name', 'ux-studio' ) }</label>
-				<input type="text" value={ name } onChange={ ( e ) => setName( e.target.value ) } />
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Theme', 'ux-studio' ) }</label>
-				<select value={ config.theme } onChange={ ( e ) => set( 'theme', e.target.value ) }>
-					{ Object.entries( THEMES ).map( ( [ k, label ] ) => (
-						<option key={ k } value={ k }>{ label }</option>
-					) ) }
-				</select>
-				<p className="uxs-form__help">{ __( 'How the posts are arranged on the page: a grid, a masonry of different heights, a carousel or a slider.', 'ux-studio' ) }</p>
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Number of posts', 'ux-studio' ) }</label>
-				<input type="number" value={ config.item_limit } onChange={ ( e ) => set( 'item_limit', Number( e.target.value ) ) } />
-				<p className="uxs-form__help">{ __( 'How many of the latest posts the feed shows.', 'ux-studio' ) }</p>
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Columns (desktop)', 'ux-studio' ) }</label>
-				<input type="number" value={ config.cols_desktop } onChange={ ( e ) => set( 'cols_desktop', Number( e.target.value ) ) } />
-				<p className="uxs-form__help">{ __( 'How many posts stand next to each other on a computer. Phones show fewer automatically.', 'ux-studio' ) }</p>
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Gap (px)', 'ux-studio' ) }</label>
-				<input type="number" value={ config.gap_px } onChange={ ( e ) => set( 'gap_px', Number( e.target.value ) ) } />
-				<p className="uxs-form__help">{ __( 'The space between posts in pixels.', 'ux-studio' ) }</p>
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Media types', 'ux-studio' ) }</label>
-				<input type="text" value={ config.media_types } onChange={ ( e ) => set( 'media_types', e.target.value ) } />
-				<p className="uxs-form__help">{ __( 'Which kinds of posts to show, separated by commas: IMAGE, VIDEO, CAROUSEL_ALBUM. Empty shows all.', 'ux-studio' ) }</p>
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Include hashtags', 'ux-studio' ) }</label>
-				<input type="text" value={ config.include_hashtags } onChange={ ( e ) => set( 'include_hashtags', e.target.value ) } />
-				<p className="uxs-form__help">{ __( 'Show only posts that contain at least one of these hashtags (separated by commas, without #). Empty means no filter.', 'ux-studio' ) }</p>
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Exclude hashtags', 'ux-studio' ) }</label>
-				<input type="text" value={ config.exclude_hashtags } onChange={ ( e ) => set( 'exclude_hashtags', e.target.value ) } />
-				<p className="uxs-form__help">{ __( 'Hide posts that contain any of these hashtags (separated by commas, without #).', 'ux-studio' ) }</p>
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Show captions', 'ux-studio' ) }</label>
-				<button
-					type="button"
-					className={ `uxs-switch${ config.show_caption ? ' is-on' : '' }` }
-					aria-pressed={ config.show_caption }
-					onClick={ () => set( 'show_caption', ! config.show_caption ) }
-				/>
-				<p className="uxs-form__help">{ __( 'Shows the text written under each post.', 'ux-studio' ) }</p>
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Show follow button', 'ux-studio' ) }</label>
-				<button
-					type="button"
-					className={ `uxs-switch${ config.show_follow ? ' is-on' : '' }` }
-					aria-pressed={ config.show_follow }
-					onClick={ () => set( 'show_follow', ! config.show_follow ) }
-				/>
-				<p className="uxs-form__help">{ __( 'Adds a button that opens your Instagram profile.', 'ux-studio' ) }</p>
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Show likes and comments on hover', 'ux-studio' ) }</label>
-				<button
-					type="button"
-					className={ `uxs-switch${ config.show_likes ? ' is-on' : '' }` }
-					aria-pressed={ config.show_likes }
-					onClick={ () => set( 'show_likes', ! config.show_likes ) }
-				/>
-				<p className="uxs-form__help">{ __( 'Shows the number of likes and comments when the pointer is over a post.', 'ux-studio' ) }</p>
-			</div>
-			<div className="uxs-form__row">
-				<label>{ __( 'Custom CSS (declarations for the feed wrapper)', 'ux-studio' ) }</label>
-				<textarea
-					rows={ 3 }
-					className="code"
-					placeholder="border-radius: 8px; background: #fafafa;"
-					value={ config.custom_css }
-					onChange={ ( e ) => set( 'custom_css', e.target.value ) }
-				/>
-				<p className="uxs-form__help">{ __( 'Advanced. Style rules that apply to the whole feed box, for example a rounded corner or a background.', 'ux-studio' ) }</p>
-			</div>
-			<div style={ { display: 'flex', gap: 'var(--uxs-sp-3)' } }>
-				<button type="button" className="button button-primary" disabled={ pending } onClick={ () => onSubmit( name, config ) }>
-					{ __( 'Save feed', 'ux-studio' ) }
-				</button>
-				<button type="button" className="button" onClick={ onCancel }>
-					{ __( 'Cancel', 'ux-studio' ) }
-				</button>
-			</div>
-		</div>
-	);
-}
-
 function FeedsTab(): JSX.Element {
 	const [ editing, setEditing ] = useState< Feed | 'new' | null >( null );
+	// A new feed becomes an existing one after its first save; the editor stays open.
+	const [ editorKey, setEditorKey ] = useState( 0 );
+	const open = ( feed: Feed | 'new' ): void => {
+		setEditorKey( ( k ) => k + 1 );
+		setEditing( feed );
+	};
 
 	const { data, isLoading } = useQuery( {
 		queryKey: [ 'instagram-feed', 'feeds' ],
 		queryFn: () => api< Feed[] >( 'instagram-feed/feeds' ),
 	} );
 
-	const invalidate = (): void => {
+	const refresh = (): void => {
 		void queryClient.invalidateQueries( { queryKey: [ 'instagram-feed', 'feeds' ] } );
-		setEditing( null );
 	};
 
 	const create = useMutation( {
 		mutationFn: ( vars: { name: string; config: FeedConfig } ) =>
 			api< Feed >( 'instagram-feed/feeds', { method: 'POST', body: JSON.stringify( vars ) } ),
-		onSuccess: invalidate,
+		onSuccess: ( feed ) => {
+			setEditing( feed );
+			refresh();
+		},
 	} );
 
 	const update = useMutation( {
 		mutationFn: ( vars: { id: number; name: string; config: FeedConfig } ) =>
 			api< Feed >( `instagram-feed/feeds/${ vars.id }`, { method: 'POST', body: JSON.stringify( { name: vars.name, config: vars.config } ) } ),
-		onSuccess: invalidate,
+		onSuccess: refresh,
 	} );
 
 	const remove = useMutation( {
 		mutationFn: ( id: number ) => api( `instagram-feed/feeds/${ id }/delete`, { method: 'POST', body: '{}' } ),
-		onSuccess: invalidate,
+		onSuccess: refresh,
 	} );
 
 	if ( isLoading || ! data ) {
 		return <Spinner />;
 	}
 
-	if ( editing === 'new' ) {
-		return (
-			<FeedEditor
-				initialName=""
-				initialConfig={ DEFAULT_CONFIG }
-				pending={ create.isPending }
-				onCancel={ () => setEditing( null ) }
-				onSubmit={ ( name, config ) => create.mutate( { name, config } ) }
-			/>
-		);
-	}
 	if ( editing ) {
-		const feed = editing;
+		const feed = editing === 'new' ? null : editing;
 		return (
-			<FeedEditor
-				initialName={ feed.name }
-				initialConfig={ feed.config }
-				pending={ update.isPending }
+			<FeedBuilder
+				key={ editorKey }
+				feedId={ feed?.id ?? null }
+				initialName={ feed?.name ?? '' }
+				initialConfig={ feed?.config ?? DEFAULT_CONFIG }
+				pending={ create.isPending || update.isPending }
+				error={ ( create.error ?? update.error ) as Error | null }
 				onCancel={ () => setEditing( null ) }
-				onSubmit={ ( name, config ) => update.mutate( { id: feed.id, name, config } ) }
+				onSubmit={ ( name, config ) => ( feed ? update.mutate( { id: feed.id, name, config } ) : create.mutate( { name, config } ) ) }
 			/>
 		);
 	}
@@ -471,7 +310,7 @@ function FeedsTab(): JSX.Element {
 	return (
 		<>
 			<div style={ { marginBottom: 'var(--uxs-sp-4)' } }>
-				<button type="button" className="button button-primary" onClick={ () => setEditing( 'new' ) }>
+				<button type="button" className="button button-primary" onClick={ () => open( 'new' ) }>
 					<Plus size={ 14 } /> { __( 'New feed', 'ux-studio' ) }
 				</button>
 			</div>
@@ -494,7 +333,7 @@ function FeedsTab(): JSX.Element {
 								<td>{ THEMES[ feed.config.theme ] ?? feed.config.theme }</td>
 								<td><code>[uxstudio_instagram id="{ feed.id }"]</code></td>
 								<td style={ { textAlign: 'right' } }>
-									<button type="button" className="button-link" onClick={ () => setEditing( feed ) }>
+									<button type="button" className="button-link" onClick={ () => open( feed ) }>
 										{ __( 'Edit', 'ux-studio' ) }
 									</button>{ ' ' }
 									<button type="button" className="button-link" onClick={ () => remove.mutate( feed.id ) } aria-label={ __( 'Delete', 'ux-studio' ) }>
@@ -511,7 +350,14 @@ function FeedsTab(): JSX.Element {
 }
 
 export default function Page(): JSX.Element {
-	const [ tab, setTab ] = useState< Tab >( 'connection' );
+	// Back from a sign-in, or with nothing connected yet, the connection is what matters; otherwise the feeds.
+	const [ chosen, setTab ] = useState< Tab | null >( null );
+	const status = useQuery( {
+		queryKey: [ 'instagram-feed', 'status' ],
+		queryFn: () => api< Status >( 'instagram-feed/status' ),
+	} );
+	const signedIn = /[?&]ig_(connected|error)=/.test( window.location.search );
+	const tab: Tab = chosen ?? ( status.data?.connected && ! signedIn ? 'feeds' : 'connection' );
 
 	return (
 		<>
