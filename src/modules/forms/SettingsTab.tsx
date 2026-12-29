@@ -8,7 +8,9 @@ import { useMutation } from '@tanstack/react-query';
 import { Check, Save, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
 import { navigate } from '../../app/route';
-import type { FormDefinition, FormStatus } from './types';
+import ClosingSettingsFields from './ClosingSettingsFields';
+import { defaultSettings, type ClosingSettings, type FormDefinition, type FormStatus } from './types';
+import { allowLeave } from './useFieldHistory';
 
 export default function SettingsTab( { form }: { form: FormDefinition } ): JSX.Element {
 	const [ title, setTitle ] = useState( form.title );
@@ -16,6 +18,7 @@ export default function SettingsTab( { form }: { form: FormDefinition } ): JSX.E
 	const [ status, setStatus ] = useState< FormStatus >( form.status );
 	const [ captchaEnabled, setCaptchaEnabled ] = useState( form.settings.captcha_enabled );
 	const [ retentionDays, setRetentionDays ] = useState< string >( form.settings.retention_days ? String( form.settings.retention_days ) : '' );
+	const [ closing, setClosing ] = useState< ClosingSettings >( form.settings.closing ?? defaultSettings().closing );
 	const [ dirty, setDirty ] = useState( false );
 
 	const save = useMutation( {
@@ -30,6 +33,7 @@ export default function SettingsTab( { form }: { form: FormDefinition } ): JSX.E
 						...form.settings,
 						captcha_enabled: captchaEnabled,
 						retention_days: retentionDays.trim() === '' ? null : Number( retentionDays ),
+						closing,
 					},
 				} ),
 			} ),
@@ -44,6 +48,7 @@ export default function SettingsTab( { form }: { form: FormDefinition } ): JSX.E
 		mutationFn: () => api( `forms/${ form.id }/delete-with-submissions`, { method: 'POST' } ),
 		onSuccess: () => {
 			void queryClient.invalidateQueries( { queryKey: [ 'forms', 'list' ] } );
+			allowLeave();
 			navigate( 'module', { id: 'forms' } );
 		},
 	} );
@@ -87,6 +92,13 @@ export default function SettingsTab( { form }: { form: FormDefinition } ): JSX.E
 					<option value="archived">{ __( 'Archived (not visible on the site)', 'ux-studio' ) }</option>
 				</select>
 			</div>
+			<ClosingSettingsFields
+				value={ closing }
+				onChange={ ( next ) => {
+					setClosing( next );
+					setDirty( true );
+				} }
+			/>
 			<div className="uxs-form__row">
 				<label>
 					<input

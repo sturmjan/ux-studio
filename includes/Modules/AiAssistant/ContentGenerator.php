@@ -325,7 +325,8 @@ final class ContentGenerator {
 
 		$language_line = self::language_line( true );
 		$system_prompt = 'You design web form field lists for a WordPress form builder. ' . $language_line . "\n"
-			. "Choose only from these field types: text, textarea, email, url, tel, number, hidden, select, radio, checkbox, checkbox_group, multiselect, acceptance, date, time, file. \n"
+			. "Choose only from these field types: text, textarea, email, url, tel, number, hidden, select, radio, checkbox, checkbox_group, multiselect, acceptance, date, time, file, rating, nps, slider. \n"
+			. "rating is a star rating (optional number 'max', 3 to 10), nps a 0-10 recommendation score, slider picks a number in a range (optional numbers 'min', 'max', 'step'). \n"
 			. "Order fields sensibly (e.g. name before email before message). Mark fields required only when it genuinely makes sense. \n"
 			. "For select/radio/checkbox_group/multiselect fields, include 2-6 short 'options' as plain strings. \n"
 			. 'Return the answer strictly as JSON (no markdown code block wrapper), with exactly one key "fields": an array of objects, '

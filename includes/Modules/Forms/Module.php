@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
 final class Module extends BaseModule {
 
 	/** Schema version for this module's own tables. */
-	private const DB_VERSION = 2;
+	private const DB_VERSION = 3;
 
 	/** Multi-step progress indicators: segments, numbered circles with titles, a filling bar, or none. */
 	public const PROGRESS_STYLES = array( 'steps', 'numbers', 'bar', 'none' );
@@ -61,6 +61,7 @@ final class Module extends BaseModule {
 		// form that explicitly opted in via `retention_days` (Retention::run()).
 		add_action( Retention::CRON_HOOK, array( Retention::class, 'run' ) );
 		Retention::ensure_cron_scheduled();
+		add_action( Retention::CRON_HOOK, array( Stats::class, 'prune' ) );
 	}
 
 	/**
@@ -146,10 +147,14 @@ final class Module extends BaseModule {
 				KEY form_id (form_id)
 			) {$charset};"
 		);
+
+		// v3 (PLAN.md 50.4): daily statistics counters.
+		Stats::migrate();
 	}
 
 	public function register_rest_routes(): void {
 		( new RestController( $this ) )->register_routes();
+		( new StatsRestController( $this ) )->register_routes();
 	}
 
 	public function rest_controller(): ?string {
@@ -170,6 +175,7 @@ final class Module extends BaseModule {
 	public function allow_public_routes( $routes ): array {
 		$routes   = is_array( $routes ) ? $routes : array();
 		$routes[] = '/uxstudio/v1/forms/submit';
+		$routes[] = '/uxstudio/v1/forms/hit';
 		return $routes;
 	}
 
@@ -378,6 +384,7 @@ final class Module extends BaseModule {
 			// Unlike submissions (kept on purpose, PLAN.md 20.3), revision
 			// history has no value once the definition it documents is gone.
 			Revisions::delete_for_form( $id );
+			Stats::delete_for_form( $id );
 			ActivityLog::log( 'forms', 'delete', 'form', $id );
 			InlineScripts::rebuild();
 		}
@@ -550,6 +557,11 @@ final class Module extends BaseModule {
 			return '';
 		}
 
+		$closed = Availability::state( $form );
+		if ( '' !== $closed ) {
+			return Availability::closed_html( $form, $closed );
+		}
+
 		return ( new PublicRenderer() )->render( $form );
 	}
 
@@ -579,6 +591,7 @@ final class Module extends BaseModule {
 			$fields_snapshot[ $key ] = array(
 				'label' => (string) ( $field['label'] ?? $key ),
 				'type'  => $type,
+				'max'   => $field['max'] ?? null,
 			);
 			$values[ $key ] = $this->sample_value( $field );
 		}
@@ -630,6 +643,12 @@ final class Module extends BaseModule {
 				return (string) ( $field['options'][0]['label'] ?? '' );
 			case 'number':
 				return '42';
+			case 'rating':
+				return (string) ( (int) ( $field['max'] ?? 5 ) - 1 );
+			case 'nps':
+				return '9';
+			case 'slider':
+				return (string) ScaleFields::slider_start( $field, '' );
 			case 'email':
 				return 'jana.novakova@example.com';
 			case 'date':
@@ -744,9 +763,9 @@ final class Module extends BaseModule {
 	public function sanitize_settings( $settings ): array {
 		$settings = is_array( $settings ) ? $settings : array();
 
-		$label_display = in_array( $settings['label_display'] ?? 'visible', array( 'visible', 'placeholder_only' ), true ) ? $settings['label_display'] : 'visible';
-		$progress      = in_array( $settings['progress_style'] ?? 'steps', self::PROGRESS_STYLES, true ) ? $settings['progress_style'] : 'steps';
-		$layout        = in_array( $settings['layout'] ?? 'plain', self::LAYOUTS, true ) ? $settings['layout'] : 'plain';
+		$label_display = in_array( $settings['label_display'] ?? 'visible', array( 'visible', 'placeholder_only' ), true ) ? ( $settings['label_display'] ?? 'visible' ) : 'visible';
+		$progress      = in_array( $settings['progress_style'] ?? 'steps', self::PROGRESS_STYLES, true ) ? ( $settings['progress_style'] ?? 'steps' ) : 'steps';
+		$layout        = in_array( $settings['layout'] ?? 'plain', self::LAYOUTS, true ) ? ( $settings['layout'] ?? 'plain' ) : 'plain';
 		$columns       = 2 === (int) ( $settings['columns'] ?? 1 ) ? 2 : 1;
 
 		// A redirect action of a form saved before 0.7.3 is folded into the "After submit" redirect mode (see
@@ -813,6 +832,8 @@ final class Module extends BaseModule {
 			// Optional GDPR/retention auto-mazání (PLAN.md 20.2/20.6/F4) - null
 			// (the default) means "keep forever", the archive's default stance.
 			'retention_days'  => $this->sanitize_retention_days( $settings['retention_days'] ?? null ),
+			// Opening / closing date, response limit and the "closed" message.
+			'closing'         => Availability::sanitize( $settings['closing'] ?? null ),
 		);
 	}
 

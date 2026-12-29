@@ -3,6 +3,7 @@
  * grip-handle-only reordering, live width-based row wrapping, desktop/
  * tablet/mobile breakpoint switch) + a right-hand inspector for the
  * selected field (General/Validation/Conditions/Width tabs). PLAN.md 20.5.
+ * Undo/redo (useFieldHistory) and the live preview (FormPreview): PLAN.md 50.4.
  */
 import { useMemo, useState } from 'react';
 import { __ } from '@wordpress/i18n';
@@ -18,15 +19,19 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Check, GripVertical, Monitor, Plus, Save, Smartphone, Sparkles, Tablet, Trash2 } from 'lucide-react';
+import { Check, Eye, GripVertical, Monitor, Plus, Redo2, Save, Smartphone, Sparkles, Tablet, Trash2, Undo2 } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
 import CaptchaInspector from './CaptchaInspector';
+import ScaleFieldSettings from './ScaleFieldSettings';
 import AnimatedCheckbox from '../../components/AnimatedCheckbox';
 import FileUploadField from '../../components/FileUploadField';
 import MultiSelectField, { type MultiSelectOption } from '../../components/MultiSelectField';
 import AiGenerateModal from './AiGenerateModal';
+import FormPreview, { type PreviewDevice } from './FormPreview';
+import { coalesceKey } from './history';
+import { useUndoShortcuts, type FieldEditor } from './useFieldHistory';
 import { fieldCatalog, fieldCatalogEntry, CATEGORY_LABELS, type FieldCatalogEntry } from './fieldCatalog';
-import { ALLOWED_WIDTHS, CHOICE_TYPES, LAYOUT_TYPES, emptyField, type ChoiceStyle, type FieldType, type FormDefinition, type FormField } from './types';
+import { ALLOWED_WIDTHS, CHOICE_TYPES, LAYOUT_TYPES, SCALE_TYPES, emptyField, type ChoiceStyle, type FieldType, type FormDefinition, type FormField } from './types';
 
 // Keep in sync with FileStorage::ALLOWED_TYPES (includes/Modules/Forms/FileStorage.php) -
 // the server is the source of truth for what actually gets accepted on upload.
@@ -46,6 +51,8 @@ const FILE_TYPE_OPTIONS: MultiSelectOption[] = [
 ];
 
 type Breakpoint = 'width' | 'width_tablet' | 'width_mobile';
+
+const PREVIEW_DEVICE: Record< Breakpoint, PreviewDevice > = { width: 'desktop', width_tablet: 'tablet', width_mobile: 'mobile' };
 
 const BREAKPOINTS: { key: Breakpoint; label: string; icon: typeof Monitor }[] = [
 	{ key: 'width', label: __( 'Desktop', 'ux-studio' ), icon: Monitor },
@@ -265,10 +272,12 @@ function Inspector( {
 								<label>{ __( 'Label', 'ux-studio' ) }</label>
 								<input type="text" value={ field.label } onChange={ ( e ) => onChange( { label: e.target.value } ) } />
 							</div>
-							<div className="uxs-form__row">
-								<label>{ __( 'Placeholder', 'ux-studio' ) }</label>
-								<input type="text" value={ field.placeholder } onChange={ ( e ) => onChange( { placeholder: e.target.value } ) } />
-							</div>
+							{ ! SCALE_TYPES.includes( field.type ) && (
+								<div className="uxs-form__row">
+									<label>{ __( 'Placeholder', 'ux-studio' ) }</label>
+									<input type="text" value={ field.placeholder } onChange={ ( e ) => onChange( { placeholder: e.target.value } ) } />
+								</div>
+							) }
 							<div className="uxs-form__row">
 								<label>{ __( 'Default value', 'ux-studio' ) }</label>
 								<input
@@ -279,11 +288,13 @@ function Inspector( {
 								/>
 								<p className="uxs-form__help">{ __( 'The value already filled in when the form opens. The visitor can change it.', 'ux-studio' ) }</p>
 							</div>
-							<div className="uxs-form__row">
-								<AnimatedCheckbox isSelected={ field.required } onChange={ ( isSelected ) => onChange( { required: isSelected } ) }>
-									{ __( 'Required', 'ux-studio' ) }
-								</AnimatedCheckbox>
-							</div>
+							{ field.type !== 'slider' && (
+								<div className="uxs-form__row">
+									<AnimatedCheckbox isSelected={ field.required } onChange={ ( isSelected ) => onChange( { required: isSelected } ) }>
+										{ __( 'Required', 'ux-studio' ) }
+									</AnimatedCheckbox>
+								</div>
+							) }
 							<div className="uxs-form__row">
 								<label>{ __( 'Label display', 'ux-studio' ) }</label>
 								<select value={ field.label_display } onChange={ ( e ) => onChange( { label_display: e.target.value as FormField[ 'label_display' ] } ) }>
@@ -298,6 +309,7 @@ function Inspector( {
 								<input type="text" value={ field.css_class } onChange={ ( e ) => onChange( { css_class: e.target.value } ) } />
 								<p className="uxs-form__help">{ __( 'An extra class name for your own styling. Leave empty when you do not write custom CSS.', 'ux-studio' ) }</p>
 							</div>
+							{ SCALE_TYPES.includes( field.type ) && <ScaleFieldSettings field={ field } onChange={ onChange } /> }
 							{ isChoice && <OptionsEditor field={ field } onChange={ onChange } /> }
 							{ ( field.type === 'radio' || field.type === 'checkbox_group' ) && (
 								<div className="uxs-form__row">
@@ -523,12 +535,14 @@ function Inspector( {
 	);
 }
 
-export default function FieldsTab( { form }: { form: FormDefinition } ): JSX.Element {
-	const [ fields, setFields ] = useState< FormField[] >( form.fields );
+export default function FieldsTab( { form, editor }: { form: FormDefinition; editor: FieldEditor } ): JSX.Element {
+	const { fields, dirty, change: updateFields, markSaved } = editor;
 	const [ selectedKey, setSelectedKey ] = useState< string | null >( null );
 	const [ breakpoint, setBreakpoint ] = useState< Breakpoint >( 'width' );
-	const [ dirty, setDirty ] = useState( false );
 	const [ aiOpen, setAiOpen ] = useState( false );
+	// Wide screens have room for the preview next to the canvas; elsewhere it takes the canvas' place on demand.
+	const [ previewOn, setPreviewOn ] = useState( () => window.matchMedia( '(min-width: 1660px)' ).matches );
+	useUndoShortcuts( editor.undo, editor.redo );
 
 	const sensors = useSensors(
 		useSensor( PointerSensor, { activationConstraint: { distance: 6 } } ),
@@ -536,32 +550,26 @@ export default function FieldsTab( { form }: { form: FormDefinition } ): JSX.Ele
 	);
 
 	const save = useMutation( {
-		mutationFn: () => api< FormDefinition >( `forms/${ form.id }`, { method: 'POST', body: JSON.stringify( { fields } ) } ),
-		onSuccess: ( updated ) => {
-			setFields( updated.fields );
-			setDirty( false );
+		mutationFn: ( sent: FormField[] ) => api< FormDefinition >( `forms/${ form.id }`, { method: 'POST', body: JSON.stringify( { fields: sent } ) } ),
+		onSuccess: ( updated, sent ) => {
+			markSaved( sent, updated.fields );
 			void queryClient.invalidateQueries( { queryKey: [ 'forms', 'form', form.id ] } );
 			void queryClient.invalidateQueries( { queryKey: [ 'forms', 'list' ] } );
 		},
 	} );
 
-	function updateFields( next: FormField[] ) {
-		setFields( next );
-		setDirty( true );
-	}
-
 	function addField( type: FieldType ) {
 		const key = uniqueKey( type, fields );
-		updateFields( [ ...fields, emptyField( type, key ) ] );
+		updateFields( ( current ) => [ ...current, emptyField( type, key ) ] );
 		setSelectedKey( key );
 	}
 
-	function patchField( key: string, patch: Partial< FormField > ) {
-		updateFields( fields.map( ( f ) => ( f.key === key ? { ...f, ...patch } : f ) ) );
+	function patchField( field: FormField, patch: Partial< FormField > ) {
+		updateFields( ( current ) => current.map( ( f ) => ( f.key === field.key ? { ...f, ...patch } : f ) ), coalesceKey( field.key, field, patch ) );
 	}
 
 	function removeField( key: string ) {
-		updateFields( fields.filter( ( f ) => f.key !== key ) );
+		updateFields( ( current ) => current.filter( ( f ) => f.key !== key ) );
 		if ( selectedKey === key ) {
 			setSelectedKey( null );
 		}
@@ -582,7 +590,7 @@ export default function FieldsTab( { form }: { form: FormDefinition } ): JSX.Ele
 		if ( moved ) {
 			next.splice( to, 0, moved );
 		}
-		updateFields( next );
+		updateFields( () => next );
 	}
 
 	const categories = useMemo( () => {
@@ -596,7 +604,7 @@ export default function FieldsTab( { form }: { form: FormDefinition } ): JSX.Ele
 
 	return (
 		<>
-			<div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--uxs-sp-3)' } }>
+			<div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--uxs-sp-2)', marginBottom: 'var(--uxs-sp-3)' } }>
 				<div className="uxs-fb-breakpoints">
 					{ BREAKPOINTS.map( ( bp ) => (
 						<button key={ bp.key } className={ breakpoint === bp.key ? 'is-active' : '' } onClick={ () => setBreakpoint( bp.key ) }>
@@ -604,11 +612,20 @@ export default function FieldsTab( { form }: { form: FormDefinition } ): JSX.Ele
 						</button>
 					) ) }
 				</div>
-				<div style={ { display: 'flex', gap: 'var(--uxs-sp-2)' } }>
+				<div style={ { display: 'flex', gap: 'var(--uxs-sp-2)', flexWrap: 'wrap', justifyContent: 'flex-end' } }>
+					<button type="button" className="button" disabled={ ! editor.canUndo } onClick={ editor.undo } aria-label={ __( 'Undo', 'ux-studio' ) } title={ __( 'Undo (Ctrl+Z)', 'ux-studio' ) }>
+						<Undo2 size={ 14 } />
+					</button>
+					<button type="button" className="button" disabled={ ! editor.canRedo } onClick={ editor.redo } aria-label={ __( 'Redo', 'ux-studio' ) } title={ __( 'Redo (Ctrl+Y)', 'ux-studio' ) }>
+						<Redo2 size={ 14 } />
+					</button>
+					<button type="button" className="button" aria-pressed={ previewOn } onClick={ () => setPreviewOn( ( v ) => ! v ) }>
+						<Eye size={ 14 } /> { __( 'Preview', 'ux-studio' ) }
+					</button>
 					<button type="button" className="button" onClick={ () => setAiOpen( true ) }>
 						<Sparkles size={ 14 } /> { __( 'Generate with AI', 'ux-studio' ) }
 					</button>
-					<button type="button" className="button button-primary" disabled={ ! dirty || save.isPending } onClick={ () => save.mutate() }>
+					<button type="button" className="button button-primary" disabled={ ! dirty || save.isPending } onClick={ () => save.mutate( fields ) }>
 						{ save.isSuccess && ! dirty ? <Check size={ 14 } /> : <Save size={ 14 } /> }{ ' ' }
 						{ dirty ? __( 'Save changes', 'ux-studio' ) : __( 'Saved', 'ux-studio' ) }
 					</button>
@@ -620,62 +637,66 @@ export default function FieldsTab( { form }: { form: FormDefinition } ): JSX.Ele
 					formId={ form.id }
 					onClose={ () => setAiOpen( false ) }
 					onGenerated={ ( generated ) => {
-						updateFields( [ ...fields, ...generated ] );
+						updateFields( ( current ) => [ ...current, ...generated ] );
 						setSelectedKey( generated[ 0 ]?.key ?? null );
 					} }
 				/>
 			) }
 
-			<div className="uxs-fb-layout">
-				<aside className="uxs-fb-palette">
-					{ ( Object.keys( categories ) as FieldCatalogEntry[ 'category' ][] ).map( ( cat ) => (
-						<div key={ cat }>
-							<h3>{ CATEGORY_LABELS[ cat ] }</h3>
-							{ categories[ cat ].map( ( entry ) => (
-								<button key={ entry.type } type="button" className="uxs-fb-palette__item" onClick={ () => addField( entry.type ) }>
-									<entry.icon size={ 14 } /> { entry.label }
-								</button>
-							) ) }
-						</div>
-					) ) }
-				</aside>
+			<div className="uxs-fb-wrap">
+				<div className={ `uxs-fb-layout${ previewOn ? ' has-preview' : '' }` }>
+					<aside className="uxs-fb-palette">
+						{ ( Object.keys( categories ) as FieldCatalogEntry[ 'category' ][] ).map( ( cat ) => (
+							<div key={ cat }>
+								<h3>{ CATEGORY_LABELS[ cat ] }</h3>
+								{ categories[ cat ].map( ( entry ) => (
+									<button key={ entry.type } type="button" className="uxs-fb-palette__item" onClick={ () => addField( entry.type ) }>
+										<entry.icon size={ 14 } /> { entry.label }
+									</button>
+								) ) }
+							</div>
+						) ) }
+					</aside>
 
-				<div className="uxs-fb-canvas">
-					{ fields.length === 0 ? (
-						<div className="uxs-fb-empty">{ __( 'No fields yet - click a field in the palette to add it.', 'ux-studio' ) }</div>
+					<div className="uxs-fb-canvas">
+						{ fields.length === 0 ? (
+							<div className="uxs-fb-empty">{ __( 'No fields yet - click a field in the palette to add it.', 'ux-studio' ) }</div>
+						) : (
+							<DndContext sensors={ sensors } collisionDetection={ closestCenter } onDragEnd={ onDragEnd }>
+								<SortableContext items={ fieldIds } strategy={ verticalListSortingStrategy }>
+									<div className="uxs-fb-row">
+										{ fields.map( ( field ) => (
+											<CanvasField
+												key={ field.key }
+												field={ field }
+												isSelected={ selectedKey === field.key }
+												breakpoint={ breakpoint }
+												onSelect={ () => setSelectedKey( field.key ) }
+												onRemove={ () => removeField( field.key ) }
+											/>
+										) ) }
+									</div>
+								</SortableContext>
+							</DndContext>
+						) }
+					</div>
+
+					{ previewOn && <FormPreview formId={ form.id } version={ form.updated_at } fields={ fields } device={ PREVIEW_DEVICE[ breakpoint ] } /> }
+
+					{ selectedField ? (
+						<Inspector
+							key={ selectedField.key }
+							field={ selectedField }
+							allFields={ fields }
+							onChange={ ( patch ) => patchField( selectedField, patch ) }
+							onClose={ () => setSelectedKey( null ) }
+						/>
 					) : (
-						<DndContext sensors={ sensors } collisionDetection={ closestCenter } onDragEnd={ onDragEnd }>
-							<SortableContext items={ fieldIds } strategy={ verticalListSortingStrategy }>
-								<div className="uxs-fb-row">
-									{ fields.map( ( field ) => (
-										<CanvasField
-											key={ field.key }
-											field={ field }
-											isSelected={ selectedKey === field.key }
-											breakpoint={ breakpoint }
-											onSelect={ () => setSelectedKey( field.key ) }
-											onRemove={ () => removeField( field.key ) }
-										/>
-									) ) }
-								</div>
-							</SortableContext>
-						</DndContext>
+						<div className="uxs-fb-inspector">
+							<p className="uxs-form__help">{ __( 'Select a field in the canvas to edit its settings.', 'ux-studio' ) }</p>
+						</div>
 					) }
 				</div>
-
-				{ selectedField ? (
-					<Inspector
-						key={ selectedField.key }
-						field={ selectedField }
-						allFields={ fields }
-						onChange={ ( patch ) => patchField( selectedField.key, patch ) }
-						onClose={ () => setSelectedKey( null ) }
-					/>
-				) : (
-					<div className="uxs-fb-inspector">
-						<p className="uxs-form__help">{ __( 'Select a field in the canvas to edit its settings.', 'ux-studio' ) }</p>
-					</div>
-				) }
 			</div>
 		</>
 	);

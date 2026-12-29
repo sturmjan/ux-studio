@@ -1,5 +1,5 @@
 /**
- * Template gallery under the "New form" row (PLAN.md 20.12): a card per ready-made form with a live mini preview
+ * Template gallery of the "New form" panel (PLAN.md 20.12): a card per ready-made form with a live mini preview
  * drawn from the template's own field definitions (no images), the name, a short description, the number of fields
  * and, for multi-step templates, a badge with the number of steps. Category chips filter the list; a click creates
  * the form on the server (POST forms/from-template, the same sanitizing as a normal save) and opens the builder.
@@ -7,7 +7,7 @@
 import { Fragment, useState } from 'react';
 import { __, sprintf } from '@wordpress/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ChevronDown, FilePlus2, Layers, LoaderCircle, Upload } from 'lucide-react';
+import { ChevronDown, Layers, LoaderCircle, Upload } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
 import type { FormDefinition, FormField, FormTemplate, TemplateCatalog } from './types';
 
@@ -164,9 +164,7 @@ export default function TemplateGallery( {
 
 	const create = useMutation( {
 		mutationFn: ( templateId: string ) =>
-			templateId === 'blank'
-				? api< FormDefinition >( 'forms', { method: 'POST', body: JSON.stringify( { title: title || __( 'New form', 'ux-studio' ), status: 'draft' } ) } )
-				: api< FormDefinition >( 'forms/from-template', { method: 'POST', body: JSON.stringify( { template: templateId, title } ) } ),
+			api< FormDefinition >( 'forms/from-template', { method: 'POST', body: JSON.stringify( { template: templateId, title } ) } ),
 		onSuccess: ( form ) => {
 			void queryClient.invalidateQueries( { queryKey: [ 'forms', 'list' ] } );
 			onCreated( form.id );
@@ -209,17 +207,6 @@ export default function TemplateGallery( {
 				</div>
 			) : (
 				<ul className="uxs-tpl__grid">
-					<li>
-						<button type="button" className="uxs-tpl__card is-blank" disabled={ busy !== null } onClick={ () => pick( 'blank' ) }>
-							<span className="uxs-tpl__blank">
-								{ busy === 'blank' ? <LoaderCircle size={ 22 } aria-hidden="true" /> : <FilePlus2 size={ 22 } aria-hidden="true" /> }
-							</span>
-							<span className="uxs-tpl__body">
-								<strong>{ __( 'Blank form', 'ux-studio' ) }</strong>
-								<span>{ __( 'Start from scratch and add the fields yourself.', 'ux-studio' ) }</span>
-							</span>
-						</button>
-					</li>
 					{ templates.map( ( t ) => (
 						<li key={ t.id }>
 							<button type="button" className="uxs-tpl__card" disabled={ busy !== null } aria-busy={ busy === t.id } onClick={ () => pick( t.id ) }>

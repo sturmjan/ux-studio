@@ -5198,3 +5198,50 @@ Neuděláno:
 - [ ] F6 Joomla, F7 EmDash
 
 Ověřeno: `php tests/icon-libraries.php --online`; čistý WP 7.2 `http://localhost/_icons-test` (stažení, shortcode, blok přes editor, menu, sken s podvrženým Font Awesome 6, odmítnutí druhé kopie bez potvrzení, obrazovka v adminu).
+
+## 50. Formuláře: co převzít jako nápad z OpnForm (2026-12-28, NÁVRH)
+
+Zdroj: screenshoty editoru od uživatele (`opnform.com/forms/create/guest`) a jejich veřejná dokumentace. Editor nebyl proklikán
+naživo (Chrome na stránce neodpovídal). Přebíráme chování a rozvržení, **ne kód ani texty** (OpnForm je AGPLv3).
+
+### 50.1 Co je vidět v jejich editoru
+
+- **Průvodce novým formulářem, 2 kroky:** (1) styl Classic (víc stránek, rozvržení bloků) nebo Focused (jedna otázka na
+  obrazovku), jde změnit i později; (2) jak začít: popis pro AI, kontaktní formulář, šablony, import z Typeform / Tally /
+  Fillout. S návratem zpět na styl.
+- **Horní lišta:** zpět, přepínač Build / Design, Settings, název, zpět/vpřed (undo/redo), historie verzí, nápověda, publikovat.
+- **Tři sloupce:** vlevo seznam bloků (ikona, hvězdička povinného, ozubené kolo), uprostřed živý náhled s celou obrazovkou a
+  úpravou přímo na stránce, vpravo "Add Block" s hledáním, barevnými ikonami typů a tlačítkem AI.
+- **Design:** styl, téma, barva zvýraznění, režim system/light/dark, písmo, jazyk, RTL, velká písmena popisků, velikost polí
+  S/M/L, zaoblení, logo, pozadí, skrytí brandingu (placené), navigační šipky, automatický posun po výběru možnosti.
+- **Focused:** text vlevo, obrázek na půl obrazovky vpravo, šipky mezi otázkami.
+
+### 50.2 AI funkce (podle dokumentace)
+
+- Vygenerování celého formuláře z popisu, doplnění polí do existujícího, pomocník se vzorci u vypočítaných polí.
+- MCP server: návrh, validace, úprava a publikace formulářů (publikace jen s potvrzením), čtení a export odeslání.
+- Self-host potřebuje klíč OpenAI. Historie verzí a částečná odeslání jsou u nich v tarifu Business.
+
+### 50.3 Stav u nás (ověřeno v `origin/main` af0475d)
+
+AI generuje pole a přidává je na konec (`AiGenerateModal`), šablony jsou zvlášť, revize existují. Záložka Vzhled umí rámeček,
+sloupce, popisky, ukazatel postupu a text tlačítka. Nenašli jsme: undo/redo, živý náhled formuláře v editoru (náhled je jen
+u e-mailu a po odeslání), barvy/písmo/zaoblení/logo/pozadí ve Vzhledu (styly jen v Elementor widgetu), režim jedné otázky,
+import z jiných nástrojů, statistiky, uzavření formuláře.
+
+### 50.4 Úkoly (v navrženém pořadí)
+
+- [x] Uzavření formuláře: datum od/do, limit počtu odeslání, vlastní hláška (kontrola na serveru)
+- [x] Pole hvězdičky/NPS a posuvník
+- [x] Živý náhled formuláře vedle polí v editoru (stejný PHP render jako veřejný, sandboxovaný iframe)
+- [x] Undo/redo v editoru (historie v prohlížeči, Ctrl+Z / Ctrl+Y, varování při odchodu s neuloženými změnami)
+- [ ] Vzhled: barva zvýraznění, velikost polí, zaoblení, světlý/tmavý režim, písmo z webu, logo, obrázek na pozadí
+- [x] Průvodce "Nový formulář": prázdný / šablona / AI popis celého formuláře na jednom místě
+- [x] Statistiky: zobrazení, rozpracování, odeslání, krok, kde lidé končí (bez osobních údajů a cookies)
+- [ ] Režim jedné otázky na obrazovku (volitelně s obrázkem, šipkami a automatickým posunem)
+- [ ] Samostatná stránka formuláře s odkazem
+
+### 50.5 Na později / k rozhodnutí
+
+Vypočítaná pole (s AI pomocníkem), rozpracované odpovědi (GDPR), matice, import z Typeform/Tally/Fillout, formuláře přes MCP.
+Platby, týmy a hotové konektory na Slack apod. nepřebíráme (stačí webhook).

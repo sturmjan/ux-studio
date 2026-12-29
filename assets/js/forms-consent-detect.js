@@ -32,7 +32,7 @@ function uxsDetectMarketingConsent( win ) {
 	function cookie( name ) {
 		var jar = win.document && typeof win.document.cookie === 'string' ? win.document.cookie : '';
 		var parts = jar.split( ';' );
-		for ( var i = 0; i < parts.length; i++ ) {
+		for ( var i = 0; parts.length > i; i++ ) {
 			var pair = parts[ i ].replace( /^\s+/, '' );
 			if ( pair.indexOf( name + '=' ) === 0 ) { return decodeURIComponent( pair.slice( name.length + 1 ) ); }
 		}
@@ -71,7 +71,7 @@ function uxsDetectMarketingConsent( win ) {
 			var layer = win.dataLayer;
 			if ( ! layer || typeof layer.length !== 'number' ) { return null; }
 			var state = null;
-			for ( var i = 0; i < layer.length; i++ ) {
+			for ( var i = 0; layer.length > i; i++ ) {
 				var item = layer[ i ];
 				if ( ! item || item[ 0 ] !== 'consent' || ( item[ 1 ] !== 'default' && item[ 1 ] !== 'update' ) ) { continue; }
 				var settings = item[ 2 ];
@@ -88,7 +88,7 @@ function uxsDetectMarketingConsent( win ) {
 		}
 	];
 
-	for ( var i = 0; i < probes.length; i++ ) {
+	for ( var i = 0; probes.length > i; i++ ) {
 		var answer = attempt( probes[ i ] );
 		if ( answer === 0 || answer === 1 ) { return answer; }
 	}

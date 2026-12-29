@@ -50294,3 +50294,209 @@ msgstr "Propojit web"
 #: build/2149.13810d1be2ce0a779b61.js:1
 msgid "Own Instagram app (advanced)"
 msgstr "Vlastní instagramová aplikace (pokročilé)"
+
+#: includes/Modules/Forms/Availability.php:89
+msgid "This form is not open yet."
+msgstr "Tento formulář ještě není otevřený."
+
+#: includes/Modules/Forms/Availability.php:90
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "This form is closed."
+msgstr "Tento formulář je uzavřený."
+
+#: includes/Modules/Forms/Availability.php:124
+msgid "The form is busy right now, please try again in a moment."
+msgstr "Formulář je právě vytížený, zkuste to prosím za chvíli znovu."
+
+#: includes/Modules/Forms/Preview.php:63
+msgid "This is a preview, nothing is sent."
+msgstr "Toto je náhled, nic se neodesílá."
+
+#: includes/Modules/Forms/PublicRenderer.php:630
+msgid "Spam protection appears here."
+msgstr "Tady se zobrazí ochrana proti spamu."
+
+#: includes/Modules/Forms/StatsRestController.php:88
+msgid "Invalid statistics event."
+msgstr "Neplatná statistická událost."
+
+#: build/2363.d271789a3d94a3c9d94d.js:1
+msgid "AI returned no fields. Try to describe the form in more detail."
+msgstr "AI nevrátila žádná pole. Zkuste formulář popsat podrobněji."
+
+#: build/2363.d271789a3d94a3c9d94d.js:1
+msgid "AI creates a draft form. Check it in the editor before you activate it."
+msgstr "AI vytvoří formulář jako koncept. Před aktivací ho zkontrolujte v editoru."
+
+#: build/2363.d271789a3d94a3c9d94d.js:1
+msgid "From a template"
+msgstr "Ze šablony"
+
+#: build/2363.d271789a3d94a3c9d94d.js:1
+msgid "Pick a ready-made form and change what you need."
+msgstr "Vyberte hotový formulář a upravte, co potřebujete."
+
+#: build/2363.d271789a3d94a3c9d94d.js:1
+msgid "Describe it to AI"
+msgstr "Popsat pro AI"
+
+#: build/2363.d271789a3d94a3c9d94d.js:1
+msgid "Write what the form is for and AI drafts the whole form."
+msgstr "Napište, k čemu formulář slouží, a AI navrhne celý formulář."
+
+#: build/2363.d271789a3d94a3c9d94d.js:1
+msgid "How to start"
+msgstr "Jak začít"
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Number of stars"
+msgstr "Počet hvězdiček"
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Caption under 0"
+msgstr "Popisek pod 0"
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Not at all likely"
+msgstr "Vůbec ne"
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Caption under 10"
+msgstr "Popisek pod 10"
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Extremely likely"
+msgstr "Rozhodně ano"
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Step size"
+msgstr "Velikost kroku"
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "The slider always sends a number. It starts at the default value, or in the middle when none is set."
+msgstr "Posuvník vždy odešle číslo. Začíná na výchozí hodnotě, a pokud žádná není nastavená, uprostřed."
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Form preview"
+msgstr "Náhled formuláře"
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Add a field to see the preview."
+msgstr "Přidejte pole a uvidíte náhled."
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Nothing is sent from the preview. Fonts and colors of your theme are not applied here."
+msgstr "Z náhledu se nic neodesílá. Písma a barvy vaší šablony se tu neuplatňují."
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Star rating"
+msgstr "Hodnocení hvězdičkami"
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "NPS score (0 to 10)"
+msgstr "Skóre NPS (0 až 10)"
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Undo (Ctrl+Z)"
+msgstr "Zpět (Ctrl+Z)"
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Redo"
+msgstr "Znovu"
+
+#: build/2363.d271789a3d94a3c9d94d.js:7
+msgid "Redo (Ctrl+Y)"
+msgstr "Znovu (Ctrl+Y)"
+
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "Open from"
+msgstr "Otevřeno od"
+
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "Open until"
+msgstr "Otevřeno do"
+
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "Both days are included and follow the time zone of the site. Leave empty for no restriction."
+msgstr "Oba dny se počítají včetně a řídí se časovým pásmem webu. Bez omezení nechte prázdné."
+
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "The end is before the start, so the form will never be open."
+msgstr "Konec je před začátkem, takže formulář nebude nikdy otevřený."
+
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "Response limit"
+msgstr "Limit odpovědí"
+
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "Unlimited"
+msgstr "Bez omezení"
+
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "The form closes after this many stored responses. Spam and trash do not count, and deleting a response (also by auto-delete) frees its place."
+msgstr "Po tomto počtu uložených odpovědí se formulář uzavře. Spam a koš se nepočítají a smazáním odpovědi (i automatickým) se místo uvolní."
+
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "Message when closed"
+msgstr "Zpráva po uzavření"
+
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "Shown instead of the form before it opens, after it ends and when the limit is reached."
+msgstr "Zobrazí se místo formuláře před jeho otevřením, po skončení a po dosažení limitu."
+
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "The statistics could not be loaded."
+msgstr "Statistiky se nepodařilo načíst."
+
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "Started"
+msgstr "Začali vyplňovat"
+
+#: build/2363.d271789a3d94a3c9d94d.js:10
+msgid "Completion of started"
+msgstr "Dokončení ze započatých"
+
+#: build/2363.d271789a3d94a3c9d94d.js:11
+msgid "Anonymous daily totals only: no cookies and no IP addresses. Bots and logged-in administrators and editors are not counted."
+msgstr "Jen anonymní denní součty: bez cookies a IP adres. Boti a přihlášení administrátoři a editoři se nepočítají."
+
+#: build/2363.d271789a3d94a3c9d94d.js:11
+msgid "No data yet. Publish the form and open it as a logged-out visitor."
+msgstr "Zatím žádná data. Publikujte formulář a otevřete ho jako nepřihlášený návštěvník."
+
+#: build/2363.d271789a3d94a3c9d94d.js:11
+msgid "Views per day"
+msgstr "Zobrazení po dnech"
+
+#: build/2363.d271789a3d94a3c9d94d.js:11
+msgid "Submissions per day"
+msgstr "Odeslání po dnech"
+
+#: build/2363.d271789a3d94a3c9d94d.js:11
+msgid "Where people stop"
+msgstr "Kde lidé končí"
+
+#: build/2363.d271789a3d94a3c9d94d.js:11
+msgid "Step"
+msgstr "Krok"
+
+#: build/2363.d271789a3d94a3c9d94d.js:11
+msgid "Reached"
+msgstr "Došlo"
+
+#: build/2363.d271789a3d94a3c9d94d.js:11
+msgid "Left on this step"
+msgstr "Skončilo na tomto kroku"
+
+#: build/2363.d271789a3d94a3c9d94d.js:11
+msgid "Steps are counted by their order, so after you add, remove or move a step the older numbers may not match."
+msgstr "Kroky se počítají podle pořadí, takže po přidání, odebrání nebo přesunutí kroku nemusí starší čísla sedět."
+
+#: build/2363.d271789a3d94a3c9d94d.js:11
+msgid "The form has unsaved changes. Leave without saving?"
+msgstr "Formulář má neuložené změny. Odejít bez uložení?"
+
+#: build/2363.c7290dfaa94ea2eac5eb.js:7
+msgctxt "form field type"
+msgid "Slider"
+msgstr "Posuvník"

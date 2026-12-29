@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.40.0 - 2026-12-29
+
+- Fixed: Forms - sending a form with a single attached file or with a signature ended with a server error and the submission was lost.
+- Fixed: Forms - on block themes, and for forms inserted with the block, the form script was damaged: the form was sent with the answers in the page address and nothing was saved. Clear the page cache after the update; if you used such a form, the server access logs may contain the answers.
+- Added: Forms - closing a form by date or number of submissions, with your own message.
+- Added: Forms - rating, NPS and slider fields.
+- Added: Forms - statistics, a live preview in the builder, undo and redo, and a wizard for a new form.
+
 ## 0.39.0 - 2026-12-28
 
 - Added: Instagram Feed - connect the account with a plain Instagram sign-in through UX1 Network app, no Meta app of your own needed (the site has to be connected to UX1 Network app). Your own app stays available as an advanced option. Until Meta approves the UX1 app, only accounts added to it as testers can sign in.

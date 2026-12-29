@@ -63,6 +63,8 @@ final class RestController extends Controller {
 		$this->route( '/forms/(?P<id>\d+)/delete-with-submissions', 'POST', array( $this, 'delete_form_and_submissions' ), $this->id_arg(), $cap );
 		$this->route_readonly( '/forms/(?P<id>\d+)/preview-email', array( $this, 'preview_email' ), $this->id_arg(), $cap );
 		$this->route_readonly( '/forms/(?P<id>\d+)/preview-after-submit', array( $this, 'preview_after_submit' ), $this->id_arg(), $cap );
+		// Live preview of the unsaved builder state (PLAN.md 50.4): draws HTML, writes nothing.
+		$this->route_readonly( '/forms/(?P<id>\d+)/preview', array( $this, 'preview_form' ), $this->id_arg(), $cap );
 		$this->route( '/forms/(?P<id>\d+)/revisions', 'GET', array( $this, 'list_revisions' ), $this->id_arg(), $cap );
 		$this->route(
 			'/forms/(?P<id>\d+)/revisions/(?P<revision_id>\d+)/restore',
@@ -195,6 +197,15 @@ final class RestController extends Controller {
 		}
 		$action = (array) $request->get_json_params();
 		return $this->ok( $this->module->preview_email( $form, $action ) );
+	}
+
+	public function preview_form( WP_REST_Request $request ) {
+		$saved = $this->module->get_form( (int) $request->get_param( 'id' ) );
+		if ( null === $saved ) {
+			return new WP_Error( 'uxstudio_forms_not_found', __( 'Form not found.', 'ux-studio' ), array( 'status' => 404 ) );
+		}
+		$form = Preview::form( $saved, (array) $request->get_json_params(), $this->module );
+		return $this->ok( array( 'document' => Preview::document( $form ) ) );
 	}
 
 	public function after_submit_context(): WP_REST_Response {
@@ -423,6 +434,7 @@ final class RestController extends Controller {
 
 		$redirect = '';
 		if ( empty( $result['discarded'] ) ) {
+			Stats::record_submission( (int) $form['id'] );
 			Actions::run( $form, $result );
 			$redirect = AfterSubmit::redirect_url( $form );
 		} else {

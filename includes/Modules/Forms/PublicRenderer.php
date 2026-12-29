@@ -40,15 +40,20 @@ final class PublicRenderer {
 	/** Form being drawn (the CAPTCHA field names its answer after it). */
 	private int $form_id = 0;
 
+	/** Drawing for the builder's live preview (see Preview): no trackers, no custom script, no CAPTCHA. */
+	private bool $preview = false;
+
 	/** Types that may sit side by side when the form uses the "two columns" setting. */
 	private const NARROW_TYPES = array( 'text', 'email', 'tel', 'number', 'url', 'password', 'date', 'time', 'select' );
 
 	/**
 	 * @param array $form Full form array (id, title, fields, settings).
+	 * @param bool  $preview True = markup and styles only; the caller adds the runtime.
 	 */
-	public function render( array $form ): string {
+	public function render( array $form, bool $preview = false ): string {
 		static $styles_printed = false;
 		$this->form_id = (int) $form['id'];
+		$this->preview = $preview;
 
 		$fields   = (array) $form['fields'];
 		$settings = (array) $form['settings'];
@@ -77,9 +82,9 @@ final class PublicRenderer {
 
 		ob_start();
 
-		if ( ! $styles_printed ) {
+		if ( $preview || ! $styles_printed ) {
 			$this->print_styles();
-			$styles_printed = true;
+			$styles_printed = $styles_printed || ! $preview;
 		}
 		?>
 		<form
@@ -122,17 +127,74 @@ final class PublicRenderer {
 "; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON with the HEX_TAG flags.
 		?>
 		<?php
-		static $hooks_printed = array();
-		$tracking = (array) ( $settings['tracking'] ?? array() );
-		if ( empty( $hooks_printed[ (int) $form['id'] ] ) && '' !== trim( (string) ( $tracking['custom_js'] ?? '' ) ) ) {
-			$hooks_printed[ (int) $form['id'] ] = true;
-			echo AfterSubmit::hook_script( (int) $form['id'], (string) $tracking['custom_js'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- code of a user with unfiltered_html, script-escaped.
-		}
-		if ( ! wp_script_is( 'uxstudio-forms-public', 'done' ) ) {
-			$this->print_runtime();
+		if ( ! $preview ) {
+			$tracking = (array) ( $settings['tracking'] ?? array() );
+			$this->output_scripts( (int) $form['id'], (string) ( $tracking['custom_js'] ?? '' ) );
 		}
 
 		return (string) ob_get_clean();
+	}
+
+	/** Late enough to run after whatever renders a form inside wp_footer (popups). */
+	private const FOOTER_PRIORITY = 1000;
+
+	/** @var array<int, string> Custom scripts waiting for the footer, by form id. */
+	private static array $footer_hooks = array();
+
+	/** @var array<int, true> Forms whose custom script is already on the page. */
+	private static array $printed_hooks = array();
+
+	private static bool $footer_pending = false;
+
+	/**
+	 * The runtime and the form's custom script, next to the form, so that cached fragments keep working.
+	 *
+	 * A block theme runs wptexturize() over the finished template (as does the_content over a dynamic block), which
+	 * reads every "<" ... ">" inside a script as a tag and turns && into &#038;&#038;. The runtime therefore contains
+	 * no "<" at all. A custom script is the user's code and may contain one: only then, and only while a template is
+	 * being rendered, it waits for the footer. The printed bytes are the same either way, so the CSP hashes hold.
+	 */
+	private function output_scripts( int $form_id, string $custom_js ): void {
+		if ( ! isset( self::$printed_hooks[ $form_id ] ) && '' !== trim( $custom_js ) ) {
+			$hook = AfterSubmit::hook_script( $form_id, $custom_js ); // Code of a user with unfiltered_html, script-escaped.
+			// Two "<" are the script element itself.
+			if ( substr_count( $hook, '<' ) > 2 && self::footer_available() ) {
+				self::$footer_hooks[ $form_id ] = $hook;
+				if ( ! self::$footer_pending ) {
+					self::$footer_pending = true;
+					add_action( 'wp_footer', array( self::class, 'print_footer_scripts' ), self::FOOTER_PRIORITY );
+				}
+			} elseif ( '' !== $hook ) {
+				self::$printed_hooks[ $form_id ] = true;
+				echo $hook; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			}
+		}
+		if ( ! wp_script_is( 'uxstudio-forms-public', 'done' ) ) {
+			self::print_runtime();
+		}
+	}
+
+	/** Is a template being rendered whose wp_footer is still to reach our priority? */
+	private static function footer_available(): bool {
+		if ( ! function_exists( 'did_filter' ) || ! did_filter( 'template_include' ) || is_feed() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return false;
+		}
+		if ( doing_action( 'wp_footer' ) ) {
+			global $wp_filter;
+			return (int) $wp_filter['wp_footer']->current_priority() < self::FOOTER_PRIORITY;
+		}
+		return ! did_action( 'wp_footer' );
+	}
+
+	/** wp_footer callback, see output_scripts(). */
+	public static function print_footer_scripts(): void {
+		foreach ( self::$footer_hooks as $form_id => $hook ) {
+			if ( ! isset( self::$printed_hooks[ $form_id ] ) ) {
+				self::$printed_hooks[ $form_id ] = true;
+				echo $hook; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- see output_scripts().
+			}
+		}
+		self::$footer_hooks = array();
 	}
 
 	/**
@@ -159,7 +221,7 @@ final class PublicRenderer {
 	private function client_config( array $form, array $steps ): array {
 		$settings = (array) $form['settings'];
 		return array(
-			'restUrl'       => esc_url_raw( rest_url( 'uxstudio/v1/forms/submit' ) ),
+			'restUrl'       => $this->preview ? '' : esc_url_raw( rest_url( 'uxstudio/v1/forms/submit' ) ),
 			'fields'        => array_map(
 				static function ( array $f ): array {
 					return array(
@@ -184,6 +246,7 @@ final class PublicRenderer {
 			'progressStyle' => (string) ( $settings['progress_style'] ?? 'steps' ),
 			'successText'   => (string) ( $settings['success_text'] ?? '' ) !== '' ? (string) $settings['success_text'] : AfterSubmit::default_message(),
 			'formId'        => (int) $form['id'],
+			'statsUrl'      => $this->preview ? '' : Stats::beacon_url( $form ),
 			'formTitle'     => (string) ( $form['title'] ?? '' ),
 			'iconSvg'       => AfterSubmit::ICON_SVG,
 			'tracking'      => AfterSubmit::client_tracking( (array) ( $settings['tracking'] ?? array() ) ),
@@ -306,7 +369,7 @@ final class PublicRenderer {
 
 		$uid      = 'uxsf-' . $key . '-' . wp_generate_password( 4, false, false );
 		$is_check = in_array( $type, array( 'checkbox', 'acceptance' ), true );
-		$is_group = in_array( $type, array( 'radio', 'checkbox_group' ), true );
+		$is_group = in_array( $type, array( 'radio', 'checkbox_group', 'rating', 'nps' ), true );
 		$hide     = 'placeholder_only' === $label_mode;
 
 		$wrap_attrs = sprintf(
@@ -504,6 +567,11 @@ final class PublicRenderer {
 			case 'captcha':
 				return $this->render_captcha();
 
+			case 'rating':
+			case 'nps':
+			case 'slider':
+				return ScaleFields::render( $field, $uid, $group_label );
+
 			case 'date':
 			case 'time':
 			case 'email':
@@ -551,6 +619,10 @@ final class PublicRenderer {
 	 * Shield (FormsCaptcha::render()). The token it produces is checked in RestController::submit().
 	 */
 	private function render_captcha(): string {
+		if ( $this->preview ) {
+			// The real widget needs outside scripts and the site's REST API, both unreachable from the preview.
+			return '<p class="uxs-fp-captcha-placeholder">' . esc_html__( 'Spam protection appears here.', 'ux-studio' ) . '</p>';
+		}
 		return FormsCaptcha::render( $this->form_id );
 	}
 
@@ -727,6 +799,7 @@ final class PublicRenderer {
 			.uxs-fp-nav [data-uxs-next],.uxs-fp-nav [data-uxs-submit]{order:1;margin-left:0;}
 		}
 		@media (prefers-reduced-motion:reduce){.uxs-form-public *{transition:none !important;}}
+		<?php echo ScaleFields::css(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static CSS. ?>
 		</style>
 		<?php
 	}
@@ -735,7 +808,7 @@ final class PublicRenderer {
 	 * One shared runtime script for every form on the page (registered
 	 * lazily on first use, not unconditionally enqueued site-wide).
 	 */
-	private function print_runtime(): void {
+	private static function print_runtime(): void {
 		wp_register_script( 'uxstudio-forms-public', false, array(), UXSTUDIO_VERSION, true );
 		wp_enqueue_script( 'uxstudio-forms-public' );
 		echo '<script>' . self::runtime_body() . '</script>' . "
@@ -760,8 +833,9 @@ final class PublicRenderer {
 		static $body = null;
 		if ( null === $body ) {
 			$detect = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/js/forms-consent-detect.js' );
+			$stats = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/js/forms-stats.js' );
 			ob_start();
-			self::runtime_template( $detect );
+			self::runtime_template( $detect . "\n" . $stats );
 			// LF only: the browser's HTML parser normalises line breaks before the CSP hash is taken.
 			$body = (string) preg_replace( '/\r\n?/', "\n", (string) ob_get_clean() );
 		}
@@ -769,7 +843,7 @@ final class PublicRenderer {
 	}
 
 	/**
-	 * @param string $detect Source of assets/js/forms-consent-detect.js, inlined into the runtime.
+	 * @param string $detect Source of assets/js/forms-consent-detect.js and forms-stats.js, inlined into the runtime.
 	 */
 	private static function runtime_template( string $detect ): void {
 		?>
@@ -790,7 +864,7 @@ final class PublicRenderer {
 					case 'empty': return v.trim() === '';
 					case 'not_empty': return v.trim() !== '';
 					case 'greater': return v !== '' && want !== '' && ! isNaN( parseFloat( v ) ) && ! isNaN( parseFloat( want ) ) && parseFloat( v ) > parseFloat( want );
-					case 'less': return v !== '' && want !== '' && ! isNaN( parseFloat( v ) ) && ! isNaN( parseFloat( want ) ) && parseFloat( v ) < parseFloat( want );
+					case 'less': return v !== '' && want !== '' && ! isNaN( parseFloat( v ) ) && ! isNaN( parseFloat( want ) ) && parseFloat( want ) > parseFloat( v );
 					default: return v === want;
 				}
 			}
@@ -828,6 +902,14 @@ final class PublicRenderer {
 					var results = conditions.map( function ( r ) { return evalRule( r, values ); } );
 					var active = logic === 'any' ? results.indexOf( true ) !== -1 : results.indexOf( false ) === -1;
 					wrap.hidden = ! active;
+				} );
+			}
+
+			/** The number shown under each slider. */
+			function syncSliders( form ) {
+				form.querySelectorAll( '.uxs-fp-slider' ).forEach( function ( box ) {
+					var out = box.querySelector( '[data-uxs-slider-value]' );
+					if ( out ) { out.textContent = box.querySelector( 'input' ).value; }
 				} );
 			}
 
@@ -984,7 +1066,7 @@ final class PublicRenderer {
 					else { message = input.validationMessage || cfg.i18n.invalid; }
 					return true;
 				} );
-				// A `signature` field's actual control is a <canvas>, not a
+				// A `signature` field's actual control is a canvas element, not a
 				// native form element - its hidden mirror input is type=hidden,
 				// which the constraint-validation API always treats as valid
 				// regardless of `required`, so check it manually here.
@@ -1049,7 +1131,7 @@ final class PublicRenderer {
 
 			function progressItems( cfg, total ) {
 				var items = [];
-				for ( var i = 0; i < total; i++ ) {
+				for ( var i = 0; total > i; i++ ) {
 					var s = cfg.steps && cfg.steps[ i ] ? cfg.steps[ i ] : { title: '' };
 					items.push( s.title || fmt( cfg.i18n.stepOf, i + 1, total ) );
 				}
@@ -1060,7 +1142,7 @@ final class PublicRenderer {
 				var bar = form.querySelector( '[data-uxs-progress]' );
 				if ( ! bar ) { return; }
 				var style = cfg.progressStyle;
-				if ( 'none' === style || total <= 1 ) {
+				if ( 'none' === style || 1 >= total ) {
 					bar.hidden = true;
 					bar.innerHTML = '';
 					return;
@@ -1093,14 +1175,14 @@ final class PublicRenderer {
 				bar.className = 'uxs-fp-progress uxs-fp-progress--' + ( 'numbers' === style ? 'numbers' : 'steps' );
 				var list = document.createElement( 'ol' );
 				list.className = 'uxs-fp-progress__list';
-				for ( var i = 0; i < total; i++ ) {
+				for ( var i = 0; total > i; i++ ) {
 					var li = document.createElement( 'li' );
-					li.className = 'uxs-fp-progress__step' + ( i < index ? ' is-done' : ( i === index ? ' is-active' : '' ) );
+					li.className = 'uxs-fp-progress__step' + ( index > i ? ' is-done' : ( i === index ? ' is-active' : '' ) );
 					if ( i === index ) { li.setAttribute( 'aria-current', 'step' ); }
 					var num = document.createElement( 'span' );
 					num.className = 'uxs-fp-progress__num';
 					num.setAttribute( 'aria-hidden', 'true' );
-					num.textContent = i < index ? '✓' : String( i + 1 );
+					num.textContent = index > i ? '✓' : String( i + 1 );
 					var label = document.createElement( 'span' );
 					label.className = 'uxs-fp-progress__label';
 					label.textContent = titles[ i ];
@@ -1121,7 +1203,7 @@ final class PublicRenderer {
 				var next = form.querySelector( '[data-uxs-next]' );
 				var submit = form.querySelector( '[data-uxs-submit]' );
 				if ( prev ) { prev.hidden = index === 0; }
-				if ( steps.length > 1 && index < steps.length - 1 ) {
+				if ( steps.length > 1 && steps.length - 1 > index ) {
 					if ( next ) { next.hidden = false; }
 					if ( submit ) { submit.hidden = true; }
 				} else {
@@ -1178,7 +1260,7 @@ final class PublicRenderer {
 				target.focus( { preventScroll: true } );
 				if ( d.scroll !== false ) {
 					var top = done.getBoundingClientRect().top;
-					if ( top < 80 || top > window.innerHeight * 0.6 ) {
+					if ( 80 > top || top > window.innerHeight * 0.6 ) {
 						var calm = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 						done.scrollIntoView( { behavior: calm ? 'auto' : 'smooth', block: 'center' } );
 					}
@@ -1247,6 +1329,7 @@ final class PublicRenderer {
 			function init( form, cfg ) {
 				if ( ! form || form.getAttribute( 'data-uxs-inited' ) ) { return; }
 				form.setAttribute( 'data-uxs-inited', '1' );
+				uxsFormStats( form, cfg, window );
 
 				form.querySelectorAll( '.uxs-fp-field' ).forEach( function ( wrap ) {
 					setupMultiselect( wrap, cfg );
@@ -1262,6 +1345,10 @@ final class PublicRenderer {
 				form.addEventListener( 'input', function ( e ) { applyConditions( form ); recheck( e ); } );
 				form.addEventListener( 'change', function ( e ) { applyConditions( form ); recheck( e ); } );
 				applyConditions( form );
+				form.addEventListener( 'input', function () { syncSliders( form ); } );
+				// The reset event fires before the values change.
+				form.addEventListener( 'reset', function () { window.setTimeout( function () { syncSliders( form ); }, 0 ); } );
+				syncSliders( form );
 
 				var steps = form.querySelectorAll( '[data-uxs-step]' );
 				var last = steps.length - 1;
@@ -1287,7 +1374,7 @@ final class PublicRenderer {
 
 				// Enter inside a text input must advance a multi-step form, never submit it half-filled.
 				form.addEventListener( 'keydown', function ( e ) {
-					if ( e.key !== 'Enter' || last < 1 || current() >= last ) { return; }
+					if ( e.key !== 'Enter' || 1 > last || current() >= last ) { return; }
 					var t = e.target;
 					if ( t && t.tagName === 'INPUT' && [ 'text', 'email', 'tel', 'url', 'number', 'date', 'time', 'password' ].indexOf( t.type ) !== -1 ) {
 						e.preventDefault();
@@ -1303,17 +1390,17 @@ final class PublicRenderer {
 						if ( done ) { done.hidden = true; }
 						showAlert( form, 'error', '' );
 						goToStep( form, 0, cfg, true );
-						if ( last < 1 ) { var first = form.querySelector( '[data-uxs-field]:not([hidden])' ); if ( first ) { focusField( first ); } }
+						if ( 1 > last ) { var first = form.querySelector( '[data-uxs-field]:not([hidden])' ); if ( first ) { focusField( first ); } }
 					} );
 				}
 
 				form.addEventListener( 'submit', function ( e ) {
 					e.preventDefault();
 					if ( form.getAttribute( 'aria-busy' ) || form.getAttribute( 'data-uxs-leaving' ) ) { return; }
-					if ( current() < last ) { goNext(); return; }
+					if ( last > current() ) { goNext(); return; }
 
 					// Every step again, in order: the first one with a problem is shown.
-					for ( var i = 0; i <= last; i++ ) {
+					for ( var i = 0; last >= i; i++ ) {
 						if ( validateStep( form, i, cfg, false ) > 0 ) {
 							goToStep( form, i, cfg, false );
 							validateStep( form, i, cfg, true );
@@ -1402,7 +1489,7 @@ final class PublicRenderer {
 				} catch ( err ) {}
 			}
 
-			// Forms hand their config over as <script type="application/json" data-uxs-form-config="FORM-ELEMENT-ID">.
+			// Forms hand their config over as JSON script blocks marked data-uxs-form-config="FORM-ELEMENT-ID".
 			var CONFIG_SELECTOR = 'script[type="application/json"][data-uxs-form-config]';
 			function scan() {
 				document.querySelectorAll( CONFIG_SELECTOR ).forEach( function ( block ) {
@@ -1415,7 +1502,8 @@ final class PublicRenderer {
 				} );
 			}
 
-			var api = { init: init, scan: scan };
+			// `show` lets the builder preview return to the step that was on screen.
+			var api = { init: init, scan: scan, show: goToStep };
 			if ( window.UxStudioFormsQueue ) {
 				window.UxStudioFormsQueue.forEach( function ( pair ) {
 					var el = document.getElementById( pair[ 0 ] );
@@ -1433,8 +1521,8 @@ final class PublicRenderer {
 				var queued = false;
 				new MutationObserver( function ( records ) {
 					if ( queued ) { return; }
-					for ( var i = 0; i < records.length; i++ ) {
-						for ( var j = 0; j < records[ i ].addedNodes.length; j++ ) {
+					for ( var i = 0; records.length > i; i++ ) {
+						for ( var j = 0; records[ i ].addedNodes.length > j; j++ ) {
 							var node = records[ i ].addedNodes[ j ];
 							if ( node.nodeType === 1 && ( ( node.matches && node.matches( CONFIG_SELECTOR ) ) || ( node.querySelector && node.querySelector( CONFIG_SELECTOR ) ) ) ) {
 								queued = true;

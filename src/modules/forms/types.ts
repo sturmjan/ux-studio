@@ -23,6 +23,9 @@ export const FIELD_TYPES = [
 	'time',
 	'file',
 	'signature',
+	'rating',
+	'nps',
+	'slider',
 	'html',
 	'step',
 	'captcha',
@@ -31,6 +34,8 @@ export const FIELD_TYPES = [
 export type FieldType = ( typeof FIELD_TYPES )[ number ];
 
 export const LAYOUT_TYPES: FieldType[] = [ 'html', 'step' ];
+/** Mirrors ScaleFields::TYPES. */
+export const SCALE_TYPES: FieldType[] = [ 'rating', 'nps', 'slider' ];
 export const CHOICE_TYPES: FieldType[] = [ 'select', 'radio', 'checkbox_group', 'multiselect' ];
 /** Types whose submitted value is a stored-file entry, same shape as `file` (PLAN.md 20.11/F4). Mirrors Fields::FILE_LIKE_TYPES. */
 export const FILE_LIKE_TYPES: FieldType[] = [ 'file', 'signature' ];
@@ -83,6 +88,11 @@ export interface FormField {
 	accept?: string[];
 	max_size_mb?: number;
 	multiple?: boolean;
+	/** Slider step. */
+	step?: number;
+	/** Captions under the two ends of the NPS scale. */
+	min_label?: string;
+	max_label?: string;
 }
 
 export type EmailTemplate = 'minimal' | 'card' | 'branded' | 'custom';
@@ -221,6 +231,18 @@ export interface FormSettings {
 	actions: FormAction[];
 	/** Optional GDPR/retention auto-delete (PLAN.md 20.2/20.6/F4) - null (default) keeps the archive forever. */
 	retention_days: number | null;
+	closing: ClosingSettings;
+}
+
+/** When the form takes responses. Mirrors Availability::sanitize() in PHP. */
+export interface ClosingSettings {
+	/** YYYY-MM-DD in the site's time zone, '' = no restriction. Both days are included. */
+	opens_on: string;
+	closes_on: string;
+	/** null = unlimited. */
+	limit: number | null;
+	/** '' = the default sentence. */
+	message: string;
 }
 
 export type FormStatus = 'active' | 'draft' | 'archived';
@@ -255,7 +277,7 @@ export interface SubmissionListItem {
 	form_id: number;
 	form_title: string;
 	values: Record< string, unknown >;
-	fields_snapshot: Record< string, { label: string; type: FieldType } >;
+	fields_snapshot: Record< string, { label: string; type: FieldType; max?: number } >;
 	meta: { ip_hash?: string; user_agent?: string; referrer?: string; page_url?: string };
 	status: SubmissionStatus;
 	created_at: string;
@@ -312,6 +334,8 @@ export function emptyField( type: FieldType, key: string ): FormField {
 		accept: type === 'file' ? [] : undefined,
 		max_size_mb: type === 'file' ? 10 : undefined,
 		rows: type === 'textarea' ? 4 : undefined,
+		...( type === 'rating' ? { max: 5 } : {} ),
+		...( type === 'slider' ? { min: 0, max: 100, step: 1 } : {} ),
 	};
 }
 
@@ -357,6 +381,7 @@ export function defaultSettings(): FormSettings {
 		webhook_secret: '',
 		actions: [],
 		retention_days: null,
+		closing: { opens_on: '', closes_on: '', limit: null, message: '' },
 	};
 }
 

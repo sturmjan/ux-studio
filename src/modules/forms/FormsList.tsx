@@ -7,7 +7,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Copy, Inbox, LoaderCircle, Plus, Trash2, X } from 'lucide-react';
 import { api, queryClient } from '../../app/api';
 import { navigate } from '../../app/route';
-import TemplateGallery from './TemplateGallery';
+import NewFormWizard from './NewFormWizard';
 import ArchiveTab from './ArchiveTab';
 import type { FormListItem } from './types';
 import { formatDate } from '../../app/date';
@@ -40,22 +40,12 @@ function ShortcodeBadge( { id }: { id: number } ): JSX.Element {
 }
 
 export default function FormsList( { onOpen }: { onOpen: ( id: number ) => void } ): JSX.Element {
-	const [ newTitle, setNewTitle ] = useState( '' );
 	const [ creating, setCreating ] = useState( false );
 	const [ archiveForm, setArchiveForm ] = useState< number | undefined >();
 
 	const query = useQuery( {
 		queryKey: [ 'forms', 'list' ],
 		queryFn: () => api< FormListItem[] >( 'forms' ),
-	} );
-
-	const create = useMutation( {
-		mutationFn: () => api< { id: number } >( 'forms', { method: 'POST', body: JSON.stringify( { title: newTitle, status: 'draft' } ) } ),
-		onSuccess: ( form ) => {
-			setNewTitle( '' );
-			void queryClient.invalidateQueries( { queryKey: [ 'forms', 'list' ] } );
-			onOpen( form.id );
-		},
 	} );
 
 	const remove = useMutation( {
@@ -86,39 +76,12 @@ export default function FormsList( { onOpen }: { onOpen: ( id: number ) => void 
 			</header>
 
 			{ showCreate ? (
-				<>
-
-			<div className="uxs-form uxs-form--inline" style={ { marginBottom: 'var(--uxs-sp-5)' } }>
-				<div className="uxs-form__row">
-					<label htmlFor="uxs-new-form-title">{ __( 'New form title', 'ux-studio' ) }</label>
-					<input
-						id="uxs-new-form-title"
-						type="text"
-						value={ newTitle }
-						onChange={ ( e ) => setNewTitle( e.target.value ) }
-						placeholder={ __( 'e.g. Contact form', 'ux-studio' ) }
-					/>
-					<p className="uxs-form__help">{ __( 'The name of the form. It is for you in the list, visitors do not see it unless you show it in the form.', 'ux-studio' ) }</p>
-				</div>
-				<button
-					type="button"
-					className="button button-primary"
-					disabled={ ! newTitle || create.isPending }
-					onClick={ () => create.mutate() }
-				>
-					{ create.isPending ? <LoaderCircle size={ 14 } /> : <Plus size={ 14 } /> } { __( 'Add form', 'ux-studio' ) }
-				</button>
-			</div>
-
-			<TemplateGallery
-				title={ newTitle.trim() }
-				onCreated={ ( id ) => {
-					setNewTitle( '' );
-					onOpen( id );
-				} }
-			/>
-
-				</>
+				<NewFormWizard
+					onCreated={ ( id ) => {
+						setCreating( false );
+						onOpen( id );
+					} }
+				/>
 			) : null }
 
 			{ query.isLoading ? (

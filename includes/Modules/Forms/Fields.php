@@ -38,6 +38,9 @@ final class Fields {
 		'time',
 		'file',
 		'signature',
+		'rating',
+		'nps',
+		'slider',
 		'html',
 		'step',
 		'captcha',
@@ -143,9 +146,9 @@ final class Fields {
 			'width'         => $is_layout ? 100 : self::sanitize_width( $field['width'] ?? 100 ),
 			'width_tablet'  => $is_layout ? 100 : self::sanitize_width( $field['width_tablet'] ?? ( $field['width'] ?? 100 ) ),
 			'width_mobile'  => $is_layout ? 100 : self::sanitize_width( $field['width_mobile'] ?? ( $field['width_tablet'] ?? ( $field['width'] ?? 100 ) ) ),
-			'label_display' => in_array( $field['label_display'] ?? 'inherit', self::LABEL_DISPLAY, true ) ? $field['label_display'] : 'inherit',
+			'label_display' => in_array( $field['label_display'] ?? '', self::LABEL_DISPLAY, true ) ? $field['label_display'] : 'inherit',
 			'conditions'    => $is_layout ? array() : self::sanitize_conditions( $field['conditions'] ?? array() ),
-			'logic'         => in_array( $field['logic'] ?? 'all', self::CONDITION_LOGIC, true ) ? $field['logic'] : 'all',
+			'logic'         => in_array( $field['logic'] ?? '', self::CONDITION_LOGIC, true ) ? $field['logic'] : 'all',
 		);
 
 		if ( 'step' === $type ) {
@@ -163,7 +166,7 @@ final class Fields {
 		}
 
 		if ( in_array( $type, array( 'radio', 'checkbox_group' ), true ) ) {
-			$clean['choice_style'] = in_array( $field['choice_style'] ?? 'list', self::CHOICE_STYLES, true ) ? $field['choice_style'] : 'list';
+			$clean['choice_style'] = in_array( $field['choice_style'] ?? 'list', self::CHOICE_STYLES, true ) ? ( $field['choice_style'] ?? 'list' ) : 'list';
 		}
 
 		if ( 'acceptance' === $type ) {
@@ -182,6 +185,10 @@ final class Fields {
 
 		if ( 'textarea' === $type ) {
 			$clean['rows'] = max( 2, min( 20, (int) ( $field['rows'] ?? 4 ) ) );
+		}
+
+		if ( ScaleFields::is_scale( $type ) ) {
+			$clean = array_merge( $clean, ScaleFields::attributes( $type, $field ) );
 		}
 
 		if ( 'file' === $type ) {
@@ -311,7 +318,7 @@ final class Fields {
 			if ( ! is_array( $rule ) || empty( $rule['field'] ) ) {
 				continue;
 			}
-			$operator = in_array( $rule['operator'] ?? 'equals', self::CONDITION_OPERATORS, true ) ? $rule['operator'] : 'equals';
+			$operator = in_array( $rule['operator'] ?? 'equals', self::CONDITION_OPERATORS, true ) ? ( $rule['operator'] ?? 'equals' ) : 'equals';
 			$clean[]  = array(
 				'field'    => sanitize_key( (string) $rule['field'] ),
 				'operator' => $operator,
