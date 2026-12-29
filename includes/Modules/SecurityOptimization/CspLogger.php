@@ -377,6 +377,15 @@ final class CspLogger {
 	public const MAX_REPORTERS = 10;
 
 	/**
+	 * Forget who reported what - Enforce counts its own visitors.
+	 */
+	public static function reset_reporters(): void {
+		global $wpdb;
+		$table = self::table();
+		$wpdb->query( "UPDATE {$table} SET reporters = '[]'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
 	 * @return string[] Stored reporter hashes of a row.
 	 */
 	public static function reporter_list( string $json ): array {

@@ -3313,6 +3313,16 @@ div:has(> .uxs-table-wrap) + div > .uxs-form__section.uxs-form__section { margin
 .uxs-csp-soft { color: var(--uxs-text-soft); font-size: var(--uxs-fs-s); }
 .uxs-csp-status__warn { color: var(--uxs-warning-text); font-size: var(--uxs-fs-s); }
 
+.uxs-csp-guidance {
+	padding: 12px 16px;
+	margin: 12px 0;
+	border-left: 4px solid #2271b1;
+	border-radius: 0 6px 6px 0;
+	background: color-mix(in srgb, #2271b1 10%, transparent);
+
+	p { margin: 0 0 8px; }
+}
+
 .uxs-csp-alert {
 	border-left: 3px solid var(--uxs-warning);
 	background: color-mix(in srgb, var(--uxs-warning) 12%, transparent);

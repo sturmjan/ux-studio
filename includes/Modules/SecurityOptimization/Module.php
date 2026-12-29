@@ -79,6 +79,7 @@ final class Module extends BaseModule {
 		add_action( 'send_headers', array( $this, 'maybe_send_csp_header' ) );
 		$csp_mode = $this->csp_policy()->mode();
 		CspMaintenance::register( $csp_mode );
+		add_action( 'admin_head-toplevel_page_ux-studio', array( CspGuidance::class, 'restore_deep_link' ) );
 
 		/* ── PHP version check: runs from the plugin core (Core\PhpVersion\Bootstrap), not from this module ── */
 		if ( 'off' !== $csp_mode ) {
@@ -1560,6 +1561,9 @@ final class Module extends BaseModule {
 			return;
 		}
 		CspPolicy::record_mode( $mode );
+		if ( 'enforce' === $mode ) {
+			CspLogger::reset_reporters();
+		}
 		if ( 'off' === $mode ) {
 			CspMaintenance::unschedule();
 		}

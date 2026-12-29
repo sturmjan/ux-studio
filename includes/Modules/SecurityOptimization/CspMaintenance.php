@@ -23,6 +23,9 @@ final class CspMaintenance {
 	private const DAILY_OPTION    = 'uxstudio_csp_daily_run';
 	private const NOTIFIED_OPTION = 'uxstudio_csp_notified_at';
 
+	/** Sources listed in one e-mail. */
+	public const MAIL_ROWS = 20;
+
 	/** RDAP lookups per run - a slow registry must not hold the cron long. */
 	private const AGE_BATCH = 8;
 
@@ -88,6 +91,8 @@ final class CspMaintenance {
 		if ( 'enforce' === $mode && ! empty( $settings['csp_auto_rollback'] ?? true ) ) {
 			self::maybe_roll_back();
 		}
+
+		CspGuidance::run();
 
 		$last_daily = (int) get_option( self::DAILY_OPTION, 0 );
 		if ( time() - $last_daily >= DAY_IN_SECONDS ) {
@@ -206,16 +211,20 @@ final class CspMaintenance {
 	}
 
 	/**
-	 * @param array<int,array<string,mixed>> $rows Rows to list.
+	 * @param string|array<int,string>       $intro Paragraph(s) above the list.
+	 * @param array<int,array<string,mixed>> $rows  Rows to list.
+	 * @param string                         $url   Button target, CSP tab by default.
+	 * @param string                         $label Button text.
+	 * @return bool Whether the message was handed over for sending.
 	 */
-	private static function mail( string $subject, string $intro, array $rows ): void {
+	public static function mail( string $subject, $intro, array $rows, string $url = '', string $label = '' ): bool {
 		$to = (string) get_option( 'admin_email' );
 		if ( '' === $to ) {
-			return;
+			return false;
 		}
 
 		$list = '';
-		foreach ( array_slice( $rows, 0, 20 ) as $row ) {
+		foreach ( array_slice( $rows, 0, self::MAIL_ROWS ) as $row ) {
 			$list .= sprintf(
 				'<tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>%s</strong><br><span style="color:#646970;">%s</span></td><td style="padding:6px 10px;border:1px solid #ddd;">%s</td></tr>',
 				esc_html( (string) $row['blocked_host'] ),
@@ -224,12 +233,16 @@ final class CspMaintenance {
 			);
 		}
 
-		$body  = '<html><body style="font-family:sans-serif;">';
-		$body .= '<p>' . esc_html( $intro ) . '</p>';
-		$body .= '<table style="border-collapse:collapse;width:100%;"><tbody>' . $list . '</tbody></table>';
-		$body .= '<p><a href="' . esc_url( admin_url( 'admin.php?page=ux-studio#/module?id=security-optimization&tab=csp' ) ) . '">' . esc_html__( 'Open the CSP overview', 'ux-studio' ) . '</a></p>';
+		$body = '<html><body style="font-family:sans-serif;">';
+		foreach ( (array) $intro as $paragraph ) {
+			$body .= '<p>' . esc_html( $paragraph ) . '</p>';
+		}
+		if ( '' !== $list ) {
+			$body .= '<table style="border-collapse:collapse;width:100%;"><tbody>' . $list . '</tbody></table>';
+		}
+		$body .= '<p><a href="' . esc_url( '' !== $url ? $url : CspGuidance::url() ) . '">' . esc_html( '' !== $label ? $label : __( 'Open the CSP overview', 'ux-studio' ) ) . '</a></p>';
 		$body .= '</body></html>';
 
-		wp_mail( $to, $subject, $body, array( 'Content-Type: text/html; charset=UTF-8' ) );
+		return (bool) wp_mail( $to, $subject, $body, array( 'Content-Type: text/html; charset=UTF-8' ) );
 	}
 }

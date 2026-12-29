@@ -284,8 +284,31 @@ final class CspRestController extends Controller {
 					'test_days' => CspGate::TEST_DAYS,
 				),
 				'approved'    => CspPolicy::approved_sources(),
+				'guidance'    => $this->guidance_status(),
 				'inline'      => $this->inline_scripts_status(),
 			)
+		);
+	}
+
+	/**
+	 * @return array{stage:string,title:string,paragraphs:array<int,string>,blocked:array<int,string>}
+	 */
+	private function guidance_status(): array {
+		$current = CspGuidance::current();
+		if ( '' === $current['stage'] ) {
+			return array(
+				'stage'      => '',
+				'title'      => '',
+				'paragraphs' => array(),
+				'blocked'    => array(),
+			);
+		}
+		$message = CspGuidance::message( $current );
+		return array(
+			'stage'      => $current['stage'],
+			'title'      => $message['title'],
+			'paragraphs' => $message['paragraphs'],
+			'blocked'    => array_values( array_unique( array_column( $current['blocked'], 'blocked_host' ) ) ),
 		);
 	}
 
