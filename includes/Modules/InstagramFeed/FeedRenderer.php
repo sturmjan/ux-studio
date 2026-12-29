@@ -56,6 +56,11 @@ final class FeedRenderer {
 			$old_style = 'overlay';
 		}
 
+		// Older versions drew "slider" with several columns, like today's carousel.
+		if ( 'slider' === ( $data['theme'] ?? '' ) && ! array_key_exists( 'post_style', $data ) ) {
+			$data['theme'] = 'carousel';
+		}
+
 		$accent = sanitize_hex_color( (string) ( $data['accent'] ?? '' ) );
 
 		return array(
@@ -96,6 +101,24 @@ final class FeedRenderer {
 	}
 
 	/**
+	 * Layouts that slide sideways.
+	 *
+	 * @param array $config Normalized config.
+	 */
+	private static function is_track( array $config ): bool {
+		return in_array( $config['theme'], array( 'carousel', 'slider', 'showcase' ), true );
+	}
+
+	/**
+	 * Whether posts beyond the limit wait behind "Load more".
+	 *
+	 * @param array $config Normalized config.
+	 */
+	public static function reveals_more( array $config ): bool {
+		return $config['load_more'] && ! self::is_track( $config );
+	}
+
+	/**
 	 * The frontend stylesheet.
 	 */
 	public static function stylesheet(): string {
@@ -114,12 +137,16 @@ final class FeedRenderer {
 		$theme = (string) $config['theme'];
 		$style = (string) $config['post_style'];
 
-		$is_track  = in_array( $theme, array( 'carousel', 'slider', 'showcase' ), true );
-		$load_more = $config['load_more'] && ! $is_track && count( $items ) > $config['item_limit'];
+		$is_track  = self::is_track( $config );
+		$load_more = self::reveals_more( $config ) && count( $items ) > $config['item_limit'];
 
 		$cols = 'slider' === $theme
 			? array( 1, 1, 1 )
 			: array( (int) $config['cols_desktop'], (int) $config['cols_tablet'], (int) $config['cols_mobile'] );
+		if ( 'highlight' === $theme ) {
+			// The big first post spans two columns.
+			$cols = array_map( static fn ( int $n ): int => max( 2, $n ), $cols );
+		}
 
 		$vars = sprintf(
 			'--ig-cols-d:%d;--ig-cols-t:%d;--ig-cols-m:%d;--ig-gap:%dpx;--ig-radius:%dpx;--ig-accent:%s;',
@@ -278,7 +305,9 @@ final class FeedRenderer {
 			$close  = '</a>';
 		}
 
-		$html .= '<img class="uxstudio-ig__image" src="' . self::url( (string) $item['image'] ) . '" loading="lazy" alt="' . esc_attr( self::truncate( $caption, 120 ) ) . '" />';
+		if ( '' !== (string) $item['image'] ) {
+			$html .= '<img class="uxstudio-ig__image" src="' . self::url( (string) $item['image'] ) . '" loading="lazy" alt="' . esc_attr( self::truncate( $caption, 120 ) ) . '" />';
+		}
 		if ( in_array( (string) $item['type'], array( 'VIDEO', 'REELS' ), true ) ) {
 			$html .= '<span class="uxstudio-ig__badge">' . self::icon( 'play' ) . '</span>';
 		} elseif ( 'CAROUSEL_ALBUM' === (string) $item['type'] ) {

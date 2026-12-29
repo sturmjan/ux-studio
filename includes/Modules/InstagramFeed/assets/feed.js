@@ -41,7 +41,8 @@
 	var dialog = null;
 
 	function openPopup( feed, link ) {
-		var links = Array.prototype.slice.call( feed.querySelectorAll( '[data-ig-popup]' ) );
+		// Posts still waiting behind "Load more" stay out.
+		var links = Array.prototype.slice.call( feed.querySelectorAll( '.uxstudio-ig__item:not([hidden]) [data-ig-popup]' ) );
 		var index = links.indexOf( link );
 
 		if ( dialog ) {
@@ -79,12 +80,14 @@
 				node.controls = true;
 				node.autoplay = true;
 				node.playsInline = true;
-			} else {
+			} else if ( safe( data.image ) ) {
 				node = el( 'img' );
 				node.src = safe( data.image );
 				node.alt = '';
 			}
-			media.append( node );
+			if ( node ) {
+				media.append( node );
+			}
 
 			if ( feed.dataset.user ) {
 				var user = el( 'div', 'uxstudio-ig-popup__user' );

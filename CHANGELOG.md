@@ -4,6 +4,7 @@
 
 - Instagram Feed: visual feed editor with a live preview (computer, tablet, phone), six layouts, four post styles, profile header, colour schemes, popup, carousel arrows and autoplay, "Load more", sorting.
 - Instagram Feed: like and comment counts are now actually downloaded; the Highlight and two-row layouts no longer look like a plain grid.
+- Instagram Feed: older feeds with both captions and likes on now show the counts under the picture instead of on hover; older "slider" feeds keep their columns as "carousel".
 
 ## 0.39.0 - 2026-12-28
 

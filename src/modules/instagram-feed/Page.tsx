@@ -7,6 +7,7 @@ import { navigate } from '../../app/route';
 import { TopicSettings, withKeys } from '../../app/TopicSettings';
 import { TabsNav } from '../../app/SubNav';
 import { formatDate } from '../../app/date';
+import { pushToast } from '../../app/notify';
 import { DEFAULT_CONFIG, FeedBuilder, THEMES, type FeedConfig } from './FeedBuilder';
 
 type Tab = 'connection' | 'media' | 'feeds';
@@ -254,6 +255,8 @@ function FeedsTab(): JSX.Element {
 	// A new feed becomes an existing one after its first save; the editor stays open.
 	const [ editorKey, setEditorKey ] = useState( 0 );
 	const open = ( feed: Feed | 'new' ): void => {
+		create.reset();
+		update.reset();
 		setEditorKey( ( k ) => k + 1 );
 		setEditing( feed );
 	};
@@ -267,19 +270,24 @@ function FeedsTab(): JSX.Element {
 		void queryClient.invalidateQueries( { queryKey: [ 'instagram-feed', 'feeds' ] } );
 	};
 
+	const saved = (): void => {
+		pushToast( 'success', __( 'Feed saved.', 'ux-studio' ) );
+		refresh();
+	};
+
 	const create = useMutation( {
 		mutationFn: ( vars: { name: string; config: FeedConfig } ) =>
 			api< Feed >( 'instagram-feed/feeds', { method: 'POST', body: JSON.stringify( vars ) } ),
 		onSuccess: ( feed ) => {
 			setEditing( feed );
-			refresh();
+			saved();
 		},
 	} );
 
 	const update = useMutation( {
 		mutationFn: ( vars: { id: number; name: string; config: FeedConfig } ) =>
 			api< Feed >( `instagram-feed/feeds/${ vars.id }`, { method: 'POST', body: JSON.stringify( { name: vars.name, config: vars.config } ) } ),
-		onSuccess: refresh,
+		onSuccess: () => saved(),
 	} );
 
 	const remove = useMutation( {

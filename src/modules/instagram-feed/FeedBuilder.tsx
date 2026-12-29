@@ -183,7 +183,7 @@ function Preview( { config, device }: { config: FeedConfig; device: Device } ): 
 				{ data ? (
 					<iframe
 						title={ __( 'Feed preview', 'ux-studio' ) }
-						sandbox="allow-scripts allow-popups"
+						sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
 						srcDoc={ data.html }
 						style={ {
 							width,

@@ -932,7 +932,8 @@ final class Module extends BaseModule {
 			$config['show_caption'] = (bool) filter_var( $atts['show_caption'], FILTER_VALIDATE_BOOLEAN );
 		}
 		if ( '' !== $atts['show_likes'] ) {
-			$config['show_likes'] = (bool) filter_var( $atts['show_likes'], FILTER_VALIDATE_BOOLEAN );
+			$config['show_likes']    = (bool) filter_var( $atts['show_likes'], FILTER_VALIDATE_BOOLEAN );
+			$config['show_comments'] = $config['show_likes'];
 		}
 		if ( '' !== $atts['show_follow'] ) {
 			$config['show_follow'] = (bool) filter_var( $atts['show_follow'], FILTER_VALIDATE_BOOLEAN );
@@ -942,6 +943,15 @@ final class Module extends BaseModule {
 		}
 		if ( '' !== $atts['exclude_hashtags'] ) {
 			$config['exclude_hashtags'] = (string) $atts['exclude_hashtags'];
+		}
+
+		// Asking for text or counters on a picture-only feed needs a style that draws them.
+		if ( 'clean' === $config['post_style'] ) {
+			if ( '' !== $atts['show_caption'] && $config['show_caption'] ) {
+				$config['post_style'] = 'caption';
+			} elseif ( '' !== $atts['show_likes'] && $config['show_likes'] ) {
+				$config['post_style'] = 'overlay';
+			}
 		}
 
 		return $this->render_feed( $config );
@@ -984,12 +994,16 @@ final class Module extends BaseModule {
 	 */
 	public function preview( array $config ): array {
 		$config  = FeedRenderer::normalize( $config );
+		// The preview frame cannot show instagram.com itself.
+		if ( 'same_tab' === $config['click'] ) {
+			$config['click'] = 'new_tab';
+		}
 		$items   = array_map( array( $this, 'display_item' ), $this->query_feed_items( $config ) );
 		$profile = $this->profile();
 		$sample  = 0 === $this->media_count();
 
 		if ( $sample ) {
-			$items = $this->sample_items( min( $config['load_more'] ? $config['item_limit'] * 2 : $config['item_limit'], 24 ) );
+			$items = $this->sample_items( min( FeedRenderer::reveals_more( $config ) ? $config['item_limit'] * 2 : $config['item_limit'], 24 ) );
 			if ( '' === $profile['username'] ) {
 				$profile = array_merge( $profile, array( 'username' => 'your.account', 'name' => __( 'Sample profile', 'ux-studio' ), 'posts' => 128, 'followers' => 2450, 'follows' => 180 ) );
 			}
@@ -1110,7 +1124,7 @@ final class Module extends BaseModule {
 		}
 
 		$limit    = max( 1, min( 200, (int) $config['item_limit'] ) );
-		$params[] = $config['load_more'] ? max( $limit, FeedRenderer::LOAD_MORE_MAX ) : $limit;
+		$params[] = FeedRenderer::reveals_more( $config ) ? max( $limit, FeedRenderer::LOAD_MORE_MAX ) : $limit;
 
 		$orders = array(
 			'newest'   => 'media_timestamp DESC, id DESC',
