@@ -257,6 +257,10 @@ $assert( 'shared host list matches suffixes only', CspServices::is_shared_host( 
 
 $assert( 'query string stripped', 'https://www.pobyty.cz/kosik/' === CspLogger::strip_query( 'https://www.pobyty.cz/kosik/?email=a@b.cz#x' ) );
 $assert( 'uri_to_source', 'https://kjhg.lol' === CspLogger::uri_to_source( 'https://kjhg.lol/js/x.js' ) && '' === CspLogger::uri_to_source( 'inline' ) );
+$assert( 'uri_to_source keeps a non-default port', 'https://wstream.example.cz:1943' === CspLogger::uri_to_source( 'https://wstream.example.cz:1943/live/a.ts' ) && 'wss://ws.example.cz:8443' === CspLogger::uri_to_source( 'wss://ws.example.cz:8443/s' ) );
+$assert( 'uri_to_source drops a default port', 'https://cdn.example.cz' === CspLogger::uri_to_source( 'https://cdn.example.cz:443/a.js' ) && 'http://cdn.example.cz' === CspLogger::uri_to_source( 'http://cdn.example.cz:80/a.js' ) );
+CspPolicy::remember_source( 'connect-src', 'https://wstream.example.cz:1943/live/b.ts' );
+$assert( 'audit policy allows the source with its port', in_array( 'https://wstream.example.cz:1943', CspPolicy::known_sources()['connect-src'] ?? array(), true ) );
 
 echo PHP_EOL . ( 0 === $failures ? 'ALL PASSED' : $failures . ' FAILED' ) . PHP_EOL;
 exit( 0 === $failures ? 0 : 1 );
