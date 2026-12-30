@@ -65,6 +65,9 @@ final class CspPolicy {
 	/** @var callable(string,mixed):mixed */
 	private $setting;
 
+	/** @var array{url:string,rate:int,pause:int,sleep:int}|array{} What the collector tag needs on this request. */
+	private $collector = array();
+
 	/**
 	 * @param callable(string,mixed):mixed $setting Module setting getter.
 	 */
@@ -104,11 +107,46 @@ final class CspPolicy {
 		$policy = 'audit' === $mode ? $this->audit_policy() : $this->candidate_policy();
 		$url    = self::report_url( self::policy_tag( $mode ) );
 
-		$policy .= '; report-uri ' . $url . '; report-to ' . self::REPORT_GROUP;
+		if ( 'enforce' === $mode ) {
+			header( 'Reporting-Endpoints: ' . self::REPORT_GROUP . '="' . $url . '"' );
+			header( 'Content-Security-Policy: ' . $policy . '; report-uri ' . $url . '; report-to ' . self::REPORT_GROUP );
+			return;
+		}
 
-		$header = 'enforce' === $mode ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only';
-		header( 'Reporting-Endpoints: ' . self::REPORT_GROUP . '="' . $url . '"' );
-		header( $header . ': ' . $policy );
+		// Report-Only without report-uri: the browser sends nothing by itself, the collector script
+		// gathers the violations and posts each new source once (assets/csp-collector.js). The report
+		// group is never declared - it only marks the header as ours for the self-test.
+		header( 'Content-Security-Policy-Report-Only: ' . $policy . '; report-to ' . self::REPORT_GROUP );
+
+		$state = self::state();
+		// An administrator looking around is always heard: that is how a new embed gets noticed.
+		$admin           = current_user_can( 'manage_options' );
+		$this->collector = array(
+			'url'   => add_query_arg( 'c', '1', $url ),
+			'rate'  => $admin ? 100 : CspCollection::rate( $mode, (int) ( $this->setting )( 'csp_sample_rate', 100 ), $state['since'], time() ),
+			'pause' => (int) $state['paused_until'],
+			'sleep' => ! $admin && 'audit' === $mode && CspCollection::dozing( $state, time() ) ? (int) $state['since'] : 0,
+		);
+		// First thing in <head>: what is blocked before the script runs is missed.
+		add_action( 'wp_head', array( $this, 'print_collector' ), PHP_INT_MIN );
+	}
+
+	/**
+	 * The collector tag. Optimisers must not defer or merge it.
+	 */
+	public function print_collector(): void {
+		if ( empty( $this->collector ) ) {
+			return;
+		}
+		printf(
+			// The attributes keep optimisers from delaying or merging it; data-cfasync has to precede src.
+			'<script data-cfasync="false" data-no-optimize="1" data-noptimize="1" data-no-defer="1" nowprocket src="%s" data-endpoint="%s" data-rate="%d" data-pause="%d" data-sleep-since="%d"></script>' . "\n", // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript
+			esc_url( UXSTUDIO_URL . 'assets/csp-collector.js?ver=' . UXSTUDIO_VERSION ),
+			esc_url( $this->collector['url'] ),
+			(int) $this->collector['rate'],
+			(int) $this->collector['pause'],
+			(int) $this->collector['sleep']
+		);
 	}
 
 	/**
@@ -233,22 +271,11 @@ final class CspPolicy {
 	}
 
 	/**
-	 * Report-Only sampling: `csp_sample_rate` percent of page views carry the
-	 * header, and none while the hourly report cap has paused it.
+	 * Is anything collected at all? The header costs the server nothing now, and both sampling and the pause
+	 * are decided in the browser - a server-side decision would be frozen into the page cache.
 	 */
 	private function sampled_in(): bool {
-		$state = self::state();
-		if ( ! empty( $state['paused_until'] ) && (int) $state['paused_until'] > time() ) {
-			return false;
-		}
-		$rate = (int) ( $this->setting )( 'csp_sample_rate', 100 );
-		if ( $rate >= 100 ) {
-			return true;
-		}
-		if ( $rate <= 0 ) {
-			return false;
-		}
-		return wp_rand( 1, 100 ) <= $rate;
+		return (int) ( $this->setting )( 'csp_sample_rate', 100 ) > 0;
 	}
 
 	/* ── Policies ─────────────────────────────────────────────────── */
@@ -565,7 +592,7 @@ final class CspPolicy {
 	/* ── State ────────────────────────────────────────────────────── */
 
 	/**
-	 * @return array{mode:string,since:int,enforce_since:int,paused_until:int}
+	 * @return array{mode:string,since:int,enforce_since:int,paused_until:int,asleep:int,woke_at:int}
 	 */
 	public static function state(): array {
 		$state = (array) get_option( self::STATE_OPTION, array() );
@@ -574,6 +601,8 @@ final class CspPolicy {
 			'since'         => (int) ( $state['since'] ?? 0 ),
 			'enforce_since' => (int) ( $state['enforce_since'] ?? 0 ),
 			'paused_until'  => (int) ( $state['paused_until'] ?? 0 ),
+			'asleep'        => (int) ( $state['asleep'] ?? 0 ),
+			'woke_at'       => (int) ( $state['woke_at'] ?? 0 ),
 		);
 	}
 
@@ -598,6 +627,8 @@ final class CspPolicy {
 				'since'         => time(),
 				'enforce_since' => 'enforce' === $mode ? time() : 0,
 				'paused_until'  => 0,
+				'asleep'        => 0,
+				'woke_at'       => 0,
 			)
 		);
 	}

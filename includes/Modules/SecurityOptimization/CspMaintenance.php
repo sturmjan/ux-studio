@@ -49,6 +49,8 @@ final class CspMaintenance {
 	public static function register( string $mode ): void {
 		add_action( self::CRON_HOOK, array( self::class, 'run' ) );
 		add_action( self::NOTIFY_HOOK, array( self::class, 'notify_high_risk' ) );
+		// New code can load from new places: wake a sleeping audit.
+		add_action( 'upgrader_process_complete', array( self::class, 'wake' ), 10, 2 );
 
 		$scheduled = wp_next_scheduled( self::CRON_HOOK );
 		if ( 'off' === $mode ) {
@@ -77,6 +79,29 @@ final class CspMaintenance {
 	}
 
 	/**
+	 * @param mixed $upgrader Unused.
+	 * @param mixed $extra    What was updated.
+	 */
+	public static function wake( $upgrader = null, $extra = array() ): void {
+		// Translation updates bring no new code.
+		if ( 'translation' !== ( $extra['type'] ?? '' ) && CspPolicy::state()['asleep'] ) {
+			CspPolicy::update_state( array( 'woke_at' => time() ) );
+		}
+	}
+
+	/** Put the audit to sleep after a week without a new source; a new one wakes it. */
+	private static function update_sleep(): void {
+		global $wpdb;
+		$state  = CspPolicy::state();
+		$table  = CspLogger::table();
+		$newest = (string) $wpdb->get_var( "SELECT MAX(first_seen) FROM {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$asleep = (int) CspCollection::quiet( $state['since'], '' === $newest ? 0 : (int) strtotime( $newest . ' UTC' ), time() );
+		if ( $asleep !== $state['asleep'] ) {
+			CspPolicy::update_state( array( 'asleep' => $asleep ) );
+		}
+	}
+
+	/**
 	 * Hourly run.
 	 */
 	public static function run(): void {
@@ -87,6 +112,10 @@ final class CspMaintenance {
 		}
 
 		self::rate_domain_ages();
+
+		if ( 'audit' === $mode ) {
+			self::update_sleep();
+		}
 
 		if ( 'enforce' === $mode && ! empty( $settings['csp_auto_rollback'] ?? true ) ) {
 			self::maybe_roll_back();

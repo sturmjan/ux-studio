@@ -686,8 +686,8 @@ final class Module extends BaseModule {
 				'key'     => 'csp_sample_rate',
 				'section' => __( 'CSP', 'ux-studio' ),
 				'type'    => 'number',
-				'label'   => __( 'Report-only sampling (% of page views)', 'ux-studio' ),
-				'help'    => __( 'Share of page views that carry the Report-only header in Inventory and Policy test. Every report is a small request to the website; lower this on very busy sites. Over 600 reports an hour collecting pauses until the next full hour automatically. Enforce is always sent on every page view.', 'ux-studio' ),
+				'label'   => __( 'Report-only sampling (% of visitors)', 'ux-studio' ),
+				'help'    => __( 'Share of visitors whose browser reports what the policy would block (Inventory and Policy test). Each sends one small batch with sources not reported yet; after the first week the Inventory asks one visitor in ten and sleeps when nothing new appears. Over 600 batches an hour collecting pauses until the next full hour. Enforce is always sent on every page view.', 'ux-studio' ),
 				'default' => 100,
 			),
 			array(

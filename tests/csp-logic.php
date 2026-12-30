@@ -42,6 +42,7 @@ require_once $dir . 'CspPolicy.php';
 require_once $dir . 'CspRisk.php';
 require_once $dir . 'CspLogger.php';
 
+use UxStudio\Modules\SecurityOptimization\CspCollection;
 use UxStudio\Modules\SecurityOptimization\CspLogger;
 use UxStudio\Modules\SecurityOptimization\CspPolicy;
 use UxStudio\Modules\SecurityOptimization\CspRisk;
@@ -261,6 +262,27 @@ $assert( 'uri_to_source keeps a non-default port', 'https://wstream.example.cz:1
 $assert( 'uri_to_source drops a default port', 'https://cdn.example.cz' === CspLogger::uri_to_source( 'https://cdn.example.cz:443/a.js' ) && 'http://cdn.example.cz' === CspLogger::uri_to_source( 'http://cdn.example.cz:80/a.js' ) );
 CspPolicy::remember_source( 'connect-src', 'https://wstream.example.cz:1943/live/b.ts' );
 $assert( 'audit policy allows the source with its port', in_array( 'https://wstream.example.cz:1943', CspPolicy::known_sources()['connect-src'] ?? array(), true ) );
+
+/* ── Collection ── */
+
+require_once $dir . 'CspCollection.php';
+$day = 86400;
+$assert( 'first week of the audit: every visitor', 100 === CspCollection::rate( 'audit', 100, 1000, 1000 + 6 * $day ) );
+$assert( 'later audit: one visitor in ten', 10 === CspCollection::rate( 'audit', 100, 1000, 1000 + 8 * $day ) );
+$assert( 'a lower setting wins', 5 === CspCollection::rate( 'audit', 5, 1000, 1000 + 8 * $day ) );
+$assert( 'the policy test keeps the setting', 100 === CspCollection::rate( 'report-only', 100, 1000, 1000 + 30 * $day ) );
+$assert( 'quiet after a week without a new source', CspCollection::quiet( 1000, 1000 + $day, 1000 + 8 * $day ) && ! CspCollection::quiet( 1000, 1000 + 2 * $day, 1000 + 8 * $day ) );
+$assert( 'a fresh mode period is not quiet', ! CspCollection::quiet( 1000 + 5 * $day, 1000, 1000 + 8 * $day ) );
+$asleep = array( 'asleep' => 1, 'woke_at' => 0 );
+$assert( 'asleep: dozing', CspCollection::dozing( $asleep, 1000 + 10 * $day ) );
+$assert( 'an update wakes it for two days', ! CspCollection::dozing( array( 'woke_at' => 10 * $day ) + $asleep, 11 * $day ) && CspCollection::dozing( array( 'woke_at' => 10 * $day ) + $asleep, 13 * $day ) );
+$assert( 'awake: never dozing', ! CspCollection::dozing( array( 'asleep' => 0 ) + $asleep, 10 * $day ) );
+$uri = '/wp-json/uxstudio/v1/security-optimization/csp-report?k=x&p=y';
+$assert( 'old tab: its report is turned away', CspCollection::turn_away( $uri, false, 'audit' ) && CspCollection::turn_away( $uri, false, 'report-only' ) );
+$assert( 'rest_route form too', CspCollection::turn_away( '/?rest_route=%2Fuxstudio%2Fv1%2Fsecurity-optimization%2Fcsp-report&k=x', false, 'audit' ) );
+$assert( 'the collector and Enforce get through', ! CspCollection::turn_away( $uri . '&c=1', true, 'audit' ) && ! CspCollection::turn_away( $uri, false, 'enforce' ) );
+$assert( 'off: nothing gets through', CspCollection::turn_away( $uri . '&c=1', true, 'off' ) );
+$assert( 'other requests are left alone', ! CspCollection::turn_away( '/wp-json/uxstudio/v1/security-optimization/csp-status', false, 'off' ) );
 
 echo PHP_EOL . ( 0 === $failures ? 'ALL PASSED' : $failures . ' FAILED' ) . PHP_EOL;
 exit( 0 === $failures ? 0 : 1 );

@@ -133,9 +133,9 @@ final class CspHeaderProbe {
 			$reason = 'http_error';
 		} elseif ( '' === $value ) {
 			$reason = 'missing';
-		} elseif ( ! str_contains( $value, 'csp-report' ) ) {
-			// Our policy always ends with the report-uri; anything else means
-			// something between PHP and the browser replaced it.
+		} elseif ( ! str_contains( $value, 'csp-report' ) && ! str_contains( $value, CspPolicy::REPORT_GROUP ) ) {
+			// Our policy always ends with the report-uri (Enforce) or names our report group
+			// (Report-Only); anything else means something between PHP and the browser replaced it.
 			$reason = 'rewritten';
 		} else {
 			$reason = 'ok';

@@ -18784,12 +18784,12 @@ msgid "One domain per line, added to script/style/img/font/connect/frame sources
 msgstr "Jedna doména na řádek, přidá se ke zdrojům script/style/img/font/connect/frame. Příklady: https://cdn.example.com, https://*.example.com, wss://socket.example.com. Zdroje schválené v inventuře se přidávají jen pro typ, se kterým byly zachyceny, a není třeba je sem psát."
 
 #: includes/Modules/SecurityOptimization/Module.php:688
-msgid "Report-only sampling (% of page views)"
-msgstr "Vzorkování pouze hlášení (% zobrazení stránek)"
+msgid "Report-only sampling (% of visitors)"
+msgstr "Vzorkování pouze hlášení (% návštěvníků)"
 
 #: includes/Modules/SecurityOptimization/Module.php:689
-msgid "Share of page views that carry the Report-only header in Inventory and Policy test. Every report is a small request to the website; lower this on very busy sites. Over 600 reports an hour collecting pauses until the next full hour automatically. Enforce is always sent on every page view."
-msgstr "Podíl zobrazení stránek, které v Inventuře a Testu politiky nesou hlavičku Report-Only. Každý report je malý požadavek na web; na velmi navštěvovaných webech hodnotu snižte. Nad 600 reportů za hodinu se sběr automaticky pozastaví do další celé hodiny. Vynucení se posílá vždy při každém zobrazení stránky."
+msgid "Share of visitors whose browser reports what the policy would block (Inventory and Policy test). Each sends one small batch with sources not reported yet; after the first week the Inventory asks one visitor in ten and sleeps when nothing new appears. Over 600 batches an hour collecting pauses until the next full hour. Enforce is always sent on every page view."
+msgstr "Podíl návštěvníků, jejichž prohlížeč hlásí, co by politika zablokovala (Inventura a Test politiky). Každý pošle jednu malou dávku se zdroji, které ještě nenahlásil; po prvním týdnu se Inventura ptá jednoho návštěvníka z deseti, a když se nic nového neobjevuje, uspí se. Nad 600 dávek za hodinu se sběr pozastaví do další celé hodiny. Vynucení se posílá vždy při každém zobrazení stránky."
 
 #: includes/Modules/SecurityOptimization/Module.php:696
 msgid "Switch back to Policy test automatically"
