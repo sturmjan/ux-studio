@@ -51501,10 +51501,6 @@ msgid "The module draws points only. These items are not transferred: %s."
 msgstr "Modul kreslí jen body. Tyto položky se nepřenesou: %s."
 
 #: includes/Core/Migration/Sources/MapsterSource.php
-msgid "No Mapbox token was found for: %s. These maps show OpenStreetMap until a token is set in the module settings."
-msgstr "Pro tyto mapy se nenašel token Mapboxu: %s. Dokud ho nedoplníš v nastavení modulu, zobrazí OpenStreetMap."
-
-#: includes/Core/Migration/Sources/MapsterSource.php
 msgid "Pages with the Mapster shortcode keep working: the module answers it by itself once Mapster is deactivated."
 msgstr "Stránky se shortcodem Mapsteru dál fungují: jakmile se Mapster vypne, modul na shortcode odpoví sám."
 
@@ -51676,20 +51672,8 @@ msgid "Mapy.com API key"
 msgstr "API klíč Mapy.com"
 
 #: includes/Modules/Maps/Module.php
-msgid "Get it at developer.mapy.com. If empty, the key from Opening Hours is used."
-msgstr "Získáš ho na developer.mapy.com. Když je prázdný, použije se klíč z Otevírací doby."
-
-#: includes/Modules/Maps/Module.php
 msgid "Mapbox access token"
 msgstr "Přístupový token Mapbox"
-
-#: includes/Modules/Maps/Module.php
-msgid "A public token (pk.…) restricted to this site's URL in your Mapbox account."
-msgstr "Veřejný token (pk.…) omezený v účtu Mapbox na adresu tohoto webu."
-
-#: includes/Modules/Maps/Module.php
-msgid "Needs the Maps JavaScript API enabled; restrict it to this site's referrer. If empty, the key from Opening Hours is used."
-msgstr "Potřebuje zapnuté Maps JavaScript API a omezení na adresu tohoto webu. Když je prázdný, použije se klíč z Otevírací doby."
 
 #: includes/Modules/Maps/Module.php
 msgid "Google Map ID"
@@ -52793,3 +52777,20 @@ msgstr "Odeslání se nekopírují. WPForms Lite žádná neukládá; záznamy z
 #: includes/Core/Onboarding/StarterPack.php:225
 msgid "A simple list of requests for changes and work on the site, with attachments from the media library. Whoever manages the site can send a request from the admin, and you see it with its status in one place."
 msgstr "Jednoduchý seznam požadavků na úpravy a práci na webu s přílohami z knihovny médií. Správce webu pošle požadavek z administrace a vy ho vidíte i se stavem na jednom místě."
+
+#. translators: %s: list of map names.
+#: includes/Core/Migration/Sources/MapsterSource.php:150
+msgid "No public Mapbox token (pk.) was found for: %s. These maps show OpenStreetMap until one is set in the module settings."
+msgstr "Nenašel se žádný veřejný token Mapboxu (pk.) pro mapy: %s. Zobrazují OpenStreetMap, dokud ho nezadáš v nastavení modulu."
+
+#: includes/Modules/Maps/Module.php:178
+msgid "Get it at developer.mapy.com. The website uses only a key entered here, because visitors can see it. The key from Opening Hours serves only the address search in the editor."
+msgstr "Získáš ho na developer.mapy.com. Web používá jen klíč zadaný zde, protože ho návštěvníci vidí. Klíč z Otevírací doby slouží pouze k hledání adres v editoru."
+
+#: includes/Modules/Maps/Module.php:185
+msgid "A public token (pk.…) restricted to this site's URL in your Mapbox account. Other tokens are not saved."
+msgstr "Veřejný token (pk.…) omezený v účtu Mapbox na adresu tohoto webu. Jiné tokeny se neukládají."
+
+#: includes/Modules/Maps/Module.php:192
+msgid "Needs the Maps JavaScript API enabled; restrict it to this site's referrer. The website uses only a key entered here, because visitors can see it. The key from Opening Hours serves only the address search in the editor."
+msgstr "Potřebuje zapnuté Maps JavaScript API a omezení na adresu tohoto webu. Web používá jen klíč zadaný zde, protože ho návštěvníci vidí. Klíč z Otevírací doby slouží pouze k hledání adres v editoru."

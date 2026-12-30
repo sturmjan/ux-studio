@@ -87,6 +87,9 @@ final class MapsterImport {
 		if ( '' === $token ) {
 			$token = self::default_token();
 		}
+		if ( ! Module::is_public_mapbox_token( $token ) ) {
+			$token = '';
+		}
 		$style = (string) preg_replace( '#^mapbox://styles/#', '', (string) $m( 'map_type_custom_mapbox_style' ) );
 		if ( '' === $style ) {
 			$tile  = (string) $m( 'map_type_map_tile_style_access_token' );

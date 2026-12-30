@@ -3,13 +3,13 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: UX1 Studio 0.41.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/_uxs-wt-unify\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/_uxs-wt-mapkeys\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T20:36:54+00:00\n"
+"POT-Creation-Date: 2026-12-30T13:52:47+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ux-studio\n"
@@ -1843,45 +1843,45 @@ msgstr ""
 msgid "Stored submissions"
 msgstr ""
 
-#: includes/Core/Migration/Sources/AbstractFormsSource.php:224
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:225
 msgid "The form of this submission no longer exists."
 msgstr ""
 
-#: includes/Core/Migration/Sources/AbstractFormsSource.php:251
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:252
 #: build/2363.1da29de458dc8d41df04.js:1
 msgid "The form could not be created."
 msgstr ""
 
-#: includes/Core/Migration/Sources/AbstractFormsSource.php:297
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:298
 msgid "A submission could not be copied."
 msgstr ""
 
-#: includes/Core/Migration/Sources/AbstractFormsSource.php:359
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:360
 msgid "Not found in UX1 Studio."
 msgstr ""
 
-#: includes/Core/Migration/Sources/AbstractFormsSource.php:393
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:394
 msgid "an e-mail without a recipient"
 msgstr ""
 
-#: includes/Core/Migration/Sources/AbstractFormsSource.php:396
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:397
 msgid "all Reply-To addresses but the first one"
 msgstr ""
 
 #. translators: %s: e-mail addresses.
-#: includes/Core/Migration/Sources/AbstractFormsSource.php:410
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:411
 #, php-format
 msgid "the e-mails to %s (a form keeps five actions)"
 msgstr ""
 
 #. translators: %s: text.
-#: includes/Core/Migration/Sources/AbstractFormsSource.php:432
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:433
 #, php-format
 msgid "the e-mail recipient \"%s\" (not an address)"
 msgstr ""
 
 #. translators: %s: address.
-#: includes/Core/Migration/Sources/AbstractFormsSource.php:449
+#: includes/Core/Migration/Sources/AbstractFormsSource.php:450
 #, php-format
 msgid "the redirect to %s (it contains a smart tag)"
 msgstr ""
@@ -4382,7 +4382,7 @@ msgstr ""
 
 #: includes/Core/Migration/Sources/MapsterSource.php:54
 #: includes/Modules/AdminCustomiser/ModuleLinks.php:77
-#: includes/Modules/Maps/Module.php:135
+#: includes/Modules/Maps/Module.php:137
 #: build/6225.310e2cd0d6f2b488afeb.js:1
 msgid "Maps"
 msgstr ""
@@ -4408,7 +4408,7 @@ msgstr ""
 #. translators: %s: list of map names.
 #: includes/Core/Migration/Sources/MapsterSource.php:150
 #, php-format
-msgid "No Mapbox token was found for: %s. These maps show OpenStreetMap until a token is set in the module settings."
+msgid "No public Mapbox token (pk.) was found for: %s. These maps show OpenStreetMap until one is set in the module settings."
 msgstr ""
 
 #: includes/Core/Migration/Sources/MapsterSource.php:155
@@ -8027,7 +8027,7 @@ msgid "Notifications"
 msgstr ""
 
 #: includes/Modules/AdminCustomiser/HideAdminNotices.php:135
-#: includes/Modules/AiSearch/Renderer.php:236
+#: includes/Modules/AiSearch/Renderer.php:239
 #: includes/Modules/IconLibraries/Module.php:221
 msgid "Show more"
 msgstr ""
@@ -11755,7 +11755,7 @@ msgstr ""
 #: includes/Modules/AiAssistant/Module.php:648
 #: includes/Modules/AiAssistant/Module.php:967
 #: includes/Modules/DashboardWidgets/Module.php:557
-#: includes/Modules/Maps/Module.php:162
+#: includes/Modules/Maps/Module.php:164
 #: includes/Modules/SmtpEmail/Module.php:255
 #: includes/Modules/SmtpEmail/Module.php:302
 #: includes/Modules/StockPhotos/Module.php:177
@@ -13721,7 +13721,7 @@ msgid "Filter:"
 msgstr ""
 
 #: includes/Modules/AiPanel/legacy/Panel.php:1004
-#: includes/Modules/AiSearch/Renderer.php:226
+#: includes/Modules/AiSearch/Renderer.php:229
 #: includes/Modules/InstagramFeed/FeedRenderer.php:298
 #: build/1475.11e2ad98aa70dc534723.js:1
 #: build/1634.c2b1df65666f6ed4503a.js:3
@@ -14482,40 +14482,40 @@ msgstr ""
 msgid "Show all results for “%s”"
 msgstr ""
 
-#: includes/Modules/AiSearch/Renderer.php:175
+#: includes/Modules/AiSearch/Renderer.php:178
 msgid "Too many searches. Please try again in a minute."
 msgstr ""
 
-#: includes/Modules/AiSearch/Renderer.php:190
+#: includes/Modules/AiSearch/Renderer.php:193
 msgid "Type what you are looking for."
 msgstr ""
 
 #. translators: 1: number of results, 2: search query
-#: includes/Modules/AiSearch/Renderer.php:218
+#: includes/Modules/AiSearch/Renderer.php:221
 #, php-format
 msgid "%1$d result for “%2$s”"
 msgid_plural "%1$d results for “%2$s”"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Modules/AiSearch/Renderer.php:225
+#: includes/Modules/AiSearch/Renderer.php:228
 #: build/3081.c16597fe0749f2ad5988.js:4
 msgid "Filter by type"
 msgstr ""
 
-#: includes/Modules/AiSearch/Renderer.php:239
+#: includes/Modules/AiSearch/Renderer.php:242
 msgid "We did not find anything matching your search."
 msgstr ""
 
-#: includes/Modules/AiSearch/Renderer.php:289
+#: includes/Modules/AiSearch/Renderer.php:292
 msgid "Did not find what you need?"
 msgstr ""
 
-#: includes/Modules/AiSearch/Renderer.php:290
+#: includes/Modules/AiSearch/Renderer.php:293
 msgid "Our assistant can help you with the search."
 msgstr ""
 
-#: includes/Modules/AiSearch/Renderer.php:291
+#: includes/Modules/AiSearch/Renderer.php:294
 msgid "Ask the assistant"
 msgstr ""
 
@@ -24676,7 +24676,7 @@ msgstr ""
 
 #: includes/Modules/Maps/ElementorWidget.php:60
 #: includes/Modules/Maps/GutenbergBlock.php:101
-#: includes/Modules/Maps/Module.php:503
+#: includes/Modules/Maps/Module.php:528
 #: build/6225.310e2cd0d6f2b488afeb.js:1
 msgid "Map"
 msgstr ""
@@ -24832,73 +24832,73 @@ msgstr ""
 msgid "A very tall map on a phone covers the whole screen and is hard to scroll past."
 msgstr ""
 
-#: includes/Modules/Maps/MapsterImport.php:171
+#: includes/Modules/Maps/MapsterImport.php:174
 msgid "The Mapster map does not exist."
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:167
+#: includes/Modules/Maps/Module.php:169
 msgid "Default map provider"
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:168
+#: includes/Modules/Maps/Module.php:170
 msgid "Used by maps set to \"Default\". A provider without a key falls back to OpenStreetMap."
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:175
+#: includes/Modules/Maps/Module.php:177
 msgid "Mapy.com API key"
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:176
-msgid "Get it at developer.mapy.com. If empty, the key from Opening Hours is used."
+#: includes/Modules/Maps/Module.php:178
+msgid "Get it at developer.mapy.com. The website uses only a key entered here, because visitors can see it. The key from Opening Hours serves only the address search in the editor."
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:182
+#: includes/Modules/Maps/Module.php:184
 msgid "Mapbox access token"
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:183
-msgid "A public token (pk.…) restricted to this site's URL in your Mapbox account."
+#: includes/Modules/Maps/Module.php:185
+msgid "A public token (pk.…) restricted to this site's URL in your Mapbox account. Other tokens are not saved."
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:189
+#: includes/Modules/Maps/Module.php:191
 #: includes/Modules/OpeningHours/Module.php:189
 msgid "Google Maps API key"
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:190
-msgid "Needs the Maps JavaScript API enabled; restrict it to this site's referrer. If empty, the key from Opening Hours is used."
+#: includes/Modules/Maps/Module.php:192
+msgid "Needs the Maps JavaScript API enabled; restrict it to this site's referrer. The website uses only a key entered here, because visitors can see it. The key from Opening Hours serves only the address search in the editor."
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:196
+#: includes/Modules/Maps/Module.php:198
 msgid "Google Map ID"
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:197
+#: includes/Modules/Maps/Module.php:199
 msgid "Optional. With a Map ID Google draws modern colored pins and applies the cloud style of that ID."
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:203
+#: includes/Modules/Maps/Module.php:205
 msgid "Default pin color"
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:209
+#: includes/Modules/Maps/Module.php:211
 msgid "Default map height (px)"
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:249
+#: includes/Modules/Maps/Module.php:253
 msgid "OpenStreetMap (no key)"
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:495
-#: includes/Modules/Maps/Module.php:531
+#: includes/Modules/Maps/Module.php:520
+#: includes/Modules/Maps/Module.php:556
 msgid "Map not found."
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:620
+#: includes/Modules/Maps/Module.php:645
 msgid "Enter an address to search for."
 msgstr ""
 
-#: includes/Modules/Maps/Module.php:659
+#: includes/Modules/Maps/Module.php:684
 msgid "Address search is not available right now."
 msgstr ""
 

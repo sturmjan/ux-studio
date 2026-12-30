@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: Maps - the Google and Mapy.com keys of Opening Hours were printed into pages with a map. They now stay on the server and serve only the address search in the editor; keys for the website are entered in the Maps module. A map that relied on them is drawn with OpenStreetMap until a key is entered.
+- Fixed: Maps - only public Mapbox tokens (pk.) are accepted.
+- Fixed: Tables - Czech and ISO dates sort by date.
+
 ## 0.42.0 - 2026-12-30
 
 - Added: AI Search module (off by default): live search field with suggestions in 6 designs, results page with 3 layouts, `[uxs_search]` / `[uxs_search_results]` and two blocks, optional replacement of the WordPress search. Uses the AI Assistant content and product index with its synonyms (falls back to the WordPress search), includes WooCommerce products and can offer the chat on the results page. Searching uses no AI credits and is rate limited.

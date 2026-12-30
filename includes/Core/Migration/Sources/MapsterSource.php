@@ -147,7 +147,7 @@ final class MapsterSource extends AbstractSource {
 			$m->warn(
 				sprintf(
 					/* translators: %s: list of map names. */
-					__( 'No Mapbox token was found for: %s. These maps show OpenStreetMap until a token is set in the module settings.', 'ux-studio' ),
+					__( 'No public Mapbox token (pk.) was found for: %s. These maps show OpenStreetMap until one is set in the module settings.', 'ux-studio' ),
 					implode( ', ', $no_token )
 				)
 			);
