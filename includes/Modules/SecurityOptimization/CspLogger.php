@@ -511,7 +511,7 @@ final class CspLogger {
 	}
 
 	/**
-	 * CSP source token (scheme://host) for a blocked-uri, or '' when the
+	 * CSP source token (scheme://host[:port]) for a blocked-uri, or '' when the
 	 * violation has no external origin that could be allowlisted (inline code,
 	 * eval, data:/blob: URIs - those must be fixed in the code instead).
 	 * Ported from legacy CspViolationsLogger::uriToSource().
@@ -530,7 +530,10 @@ final class CspLogger {
 		if ( ! in_array( $scheme, array( 'http', 'https', 'ws', 'wss' ), true ) ) {
 			$scheme = 'https';
 		}
-		return $scheme . '://' . $host;
+		// A source without a port matches only the default one, so a stream on :1943 would be reported for ever.
+		$port    = (int) ( $parsed['port'] ?? 0 );
+		$default = in_array( $scheme, array( 'http', 'ws' ), true ) ? 80 : 443;
+		return $scheme . '://' . $host . ( $port > 0 && $port !== $default ? ':' . $port : '' );
 	}
 
 	/**
