@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed: Maps - the Google and Mapy.com keys of Opening Hours were printed into pages with a map. They now stay on the server and serve only the address search in the editor; keys for the website are entered in the Maps module. A map that relied on them is drawn with OpenStreetMap until a key is entered.
+- Fixed: Maps - the Google and Mapy.com keys of Opening Hours were printed into pages with a map. They now stay on the server and serve only the address search in the editor; keys for the website are entered in the Maps module. A map that relied on them is drawn with OpenStreetMap until a key is entered. If a page with a map was already public, create new keys (the old ones may have been read from its source) and purge the page cache.
 - Fixed: Maps - only public Mapbox tokens (pk.) are accepted.
 - Fixed: Tables - Czech and ISO dates sort by date.
 

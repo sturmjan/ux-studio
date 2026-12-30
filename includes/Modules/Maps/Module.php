@@ -281,14 +281,15 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Key for a server-side geocoding request: the module's own, else the one of
-	 * Opening Hours. The result must never be part of any response or page.
+	 * Keys to try for a server-side geocoding request: the one of Opening Hours first
+	 * (a server key), then the module's own, which may be restricted to the website
+	 * and refused here. The result must never be part of any response or page.
 	 *
 	 * @param string $provider "mapy" or "google".
+	 * @return string[]
 	 */
-	private function geocoding_key( string $provider ): string {
-		$value = $this->provider_key( $provider );
-		return '' !== $value ? $value : Security::get_secret( self::GEOCODING_FALLBACK[ $provider ] );
+	private function geocoding_keys( string $provider ): array {
+		return array_values( array_unique( array_filter( array( Security::get_secret( self::GEOCODING_FALLBACK[ $provider ] ), $this->provider_key( $provider ) ) ) ) );
 	}
 
 	/**
@@ -316,7 +317,7 @@ final class Module extends BaseModule {
 	 */
 	public function store_provider_key( string $provider, string $key ): void {
 		$map = array( 'mapy' => self::SECRET_MAPY, 'mapbox' => self::SECRET_MAPBOX, 'google' => self::SECRET_GOOGLE );
-		if ( isset( $map[ $provider ] ) && '' !== $key && ( 'mapbox' !== $provider || self::is_public_mapbox_token( $key ) ) && '' === Security::get_secret( $map[ $provider ] ) ) {
+		if ( isset( $map[ $provider ] ) && '' !== $key && ( 'mapbox' !== $provider || self::is_public_mapbox_token( $key ) ) && '' === $this->provider_key( $provider ) ) {
 			Security::store_secret( $map[ $provider ], $key );
 		}
 	}
@@ -645,8 +646,7 @@ final class Module extends BaseModule {
 			return new WP_Error( 'uxstudio_map_invalid_query', __( 'Enter an address to search for.', 'ux-studio' ), array( 'status' => 400 ) );
 		}
 
-		$mapy = $this->geocoding_key( 'mapy' );
-		if ( '' !== $mapy ) {
+		foreach ( $this->geocoding_keys( 'mapy' ) as $mapy ) {
 			$body = $this->fetch_json( add_query_arg( array( 'query' => rawurlencode( $query ), 'lang' => 'cs', 'limit' => 5, 'apikey' => rawurlencode( $mapy ) ), 'https://api.mapy.com/v1/geocode' ) );
 			if ( is_array( $body ) && isset( $body['items'] ) ) {
 				return array_map(
@@ -660,8 +660,7 @@ final class Module extends BaseModule {
 			}
 		}
 
-		$google = $this->geocoding_key( 'google' );
-		if ( '' !== $google ) {
+		foreach ( $this->geocoding_keys( 'google' ) as $google ) {
 			$body = $this->fetch_json( add_query_arg( array( 'address' => rawurlencode( $query ), 'key' => rawurlencode( $google ) ), 'https://maps.googleapis.com/maps/api/geocode/json' ) );
 			if ( is_array( $body ) && 'OK' === ( $body['status'] ?? '' ) ) {
 				return array_map(

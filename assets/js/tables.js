@@ -10,10 +10,12 @@
 		return ( cell.textContent || '' ).trim();
 	}
 
-	/** A cell that is a number, with an optional currency or unit; "Room 1" is text. */
-	var NUMBER = /^(?:[~<>\u2248]?)(?:\u20ac|\$|\u00a3|CZK|EUR|USD|K\u010d)?([-+\u2212]?\d[\d.,]*)(?:%|K\u010d|,-|\u20ac|\$|\u00a3|CZK|EUR|USD|m\u00b2|m2|km|cm|mm|kg|min|ks|g|m|h|x)?$/i;
+	/** A cell that is a number, with an optional "od", currency or unit; "Room 1" is text. */
+	var CURRENCY = '\\u20ac|\\$|\\u00a3|CZK|EUR|USD|K\\u010d';
+	var UNIT = CURRENCY + '|%|\\u00b0C|m\\u00b2|m2|m\\u00b3|km|cm|mm|kg|min|ks|GB|MB|TB|kW|let|roky|rok|dn\\u00ed|dny|den|g|m|l|h|x|W|V';
+	var NUMBER = new RegExp( '^(?:od)?[~<>\\u2248]?(?:' + CURRENCY + ')?([-+\\u2212]?\\d[\\d.,]*)(?:[,.][-\\u2013])?(?:' + UNIT + ')?(?:\\/[a-z\\u00c0-\\u017e\\u00b2]+)?$', 'i' );
 
-	/** Parse "1 234,5" / "1.234.567" / "1,234.5" / "12 %", or NaN. */
+	/** Parse "1 234,5" / "1.234.567" / "1,234.5" / "12 %", or NaN ("1.12.0" and "31.12." are not numbers). */
 	function toNumber( value ) {
 		var match = NUMBER.exec( value.replace( /[\s\u00a0\u202f]/g, '' ) );
 		if ( ! match ) {
@@ -25,6 +27,9 @@
 		if ( comma > -1 && dot > -1 ) {
 			v = comma > dot ? v.replace( /\./g, '' ).replace( ',', '.' ) : v.replace( /,/g, '' );
 		} else if ( v.indexOf( ',' ) !== comma || v.indexOf( '.' ) !== dot ) {
+			if ( ! /^[-+]?\d{1,3}(?:([.,])\d{3})(?:\1\d{3})+$/.test( v ) ) {
+				return NaN;
+			}
 			v = v.replace( /[.,]/g, '' ); // Repeated: thousands separators.
 		} else {
 			v = v.replace( ',', '.' );
@@ -45,6 +50,16 @@
 			return NaN;
 		}
 		return Date.UTC( +m[ 1 ], m[ 2 ] - 1, +m[ 3 ], +( m[ 4 ] || 0 ), +( m[ 5 ] || 0 ) );
+	}
+
+	/** Some WordPress locales (pt_PT_ao90) give a lang tag that Intl refuses. */
+	function collator() {
+		var options = { numeric: true, sensitivity: 'base' };
+		try {
+			return new Intl.Collator( document.documentElement.lang || undefined, options );
+		} catch ( e ) {
+			return new Intl.Collator( undefined, options );
+		}
 	}
 
 	/** Numbers and dates first, then text, empty cells last: one consistent order for mixed columns. */
@@ -79,6 +94,7 @@
 			return { el: tr, index: index, text: text( tr ).toLowerCase() };
 		} );
 		var state = { query: '', sortCol: -1, dir: 1, page: 1 };
+		var compare = collator().compare;
 		var pager, emptyRow;
 
 		function visibleRows() {
@@ -100,7 +116,10 @@
 					var y = cellText( b, c );
 					var kx = sortKey( x );
 					var ky = sortKey( y );
-					var r = kx[ 0 ] - ky[ 0 ] || kx[ 1 ] - ky[ 1 ] || x.localeCompare( y, document.documentElement.lang || undefined, { numeric: true, sensitivity: 'base' } );
+					if ( ! x !== ! y ) {
+						return x ? -1 : 1; // Empty cells stay last in both directions.
+					}
+					var r = kx[ 0 ] - ky[ 0 ] || kx[ 1 ] - ky[ 1 ] || compare( x, y );
 					return ( r || a.index - b.index ) * state.dir;
 				} );
 			}
