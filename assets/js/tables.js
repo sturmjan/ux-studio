@@ -10,18 +10,69 @@
 		return ( cell.textContent || '' ).trim();
 	}
 
-	/** Parse "1 234,5" / "1,234.5" / "12 %" as a number, or NaN. */
+	/** A cell that is a number, with an optional "od", currency or unit; "Room 1" is text. */
+	var CURRENCY = '\\u20ac|\\$|\\u00a3|CZK|EUR|USD|K\\u010d';
+	var UNIT = CURRENCY + '|%|\\u00b0C|m\\u00b2|m2|m\\u00b3|km|cm|mm|kg|min|ks|GB|MB|TB|kW|let|roky|rok|dn\\u00ed|dny|den|g|m|l|h|x|W|V';
+	var NUMBER = new RegExp( '^(?:od)?[~<>\\u2248]?(?:' + CURRENCY + ')?([-+\\u2212]?\\d[\\d.,]*)(?:[,.][-\\u2013])?(?:' + UNIT + ')?(?:\\/[a-z\\u00c0-\\u017e\\u00b2]+)?$', 'i' );
+
+	/** Parse "1 234,5" / "1.234.567" / "1,234.5" / "12 %", or NaN ("1.12.0" and "31.12." are not numbers). */
 	function toNumber( value ) {
-		var v = value.replace( /[\s ]/g, '' ).replace( /[^\d.,\-+]/g, '' );
-		if ( ! /\d/.test( v ) ) {
+		var match = NUMBER.exec( value.replace( /[\s\u00a0\u202f]/g, '' ) );
+		if ( ! match ) {
 			return NaN;
 		}
-		if ( v.indexOf( ',' ) > -1 && v.indexOf( '.' ) > -1 ) {
-			v = v.lastIndexOf( ',' ) > v.lastIndexOf( '.' ) ? v.replace( /\./g, '' ).replace( ',', '.' ) : v.replace( /,/g, '' );
+		var v = match[ 1 ].replace( '\u2212', '-' );
+		var comma = v.lastIndexOf( ',' );
+		var dot = v.lastIndexOf( '.' );
+		if ( comma > -1 && dot > -1 ) {
+			v = comma > dot ? v.replace( /\./g, '' ).replace( ',', '.' ) : v.replace( /,/g, '' );
+		} else if ( v.indexOf( ',' ) !== comma || v.indexOf( '.' ) !== dot ) {
+			if ( ! /^[-+]?\d{1,3}(?:([.,])\d{3})(?:\1\d{3})+$/.test( v ) ) {
+				return NaN;
+			}
+			v = v.replace( /[.,]/g, '' ); // Repeated: thousands separators.
 		} else {
 			v = v.replace( ',', '.' );
 		}
-		return parseFloat( v );
+		return Number( v.replace( /\.$/, '' ) );
+	}
+
+	/** "31. 12. 2026", "31.12.2026 14:30" or ISO "2026-12-31", as a sortable number, or NaN. */
+	function toDate( value ) {
+		var v = value.replace( /[\u00a0\u202f]/g, ' ' );
+		var iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::\d{2})?.*)?$/.exec( v );
+		var cs = iso ? null : /^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/.exec( v );
+		if ( ! iso && ! cs ) {
+			return NaN;
+		}
+		var m = iso || [ '', cs[ 3 ], cs[ 2 ], cs[ 1 ], cs[ 4 ], cs[ 5 ] ];
+		if ( +m[ 2 ] < 1 || +m[ 2 ] > 12 || +m[ 3 ] < 1 || +m[ 3 ] > 31 ) {
+			return NaN;
+		}
+		return Date.UTC( +m[ 1 ], m[ 2 ] - 1, +m[ 3 ], +( m[ 4 ] || 0 ), +( m[ 5 ] || 0 ) );
+	}
+
+	/** Some WordPress locales (pt_PT_ao90) give a lang tag that Intl refuses. */
+	function collator() {
+		var options = { numeric: true, sensitivity: 'base' };
+		try {
+			return new Intl.Collator( document.documentElement.lang || undefined, options );
+		} catch ( e ) {
+			return new Intl.Collator( undefined, options );
+		}
+	}
+
+	/** Numbers and dates first, then text, empty cells last: one consistent order for mixed columns. */
+	function sortKey( value ) {
+		if ( '' === value ) {
+			return [ 3, 0 ];
+		}
+		var date = toDate( value );
+		if ( ! isNaN( date ) ) {
+			return [ 0, date ];
+		}
+		var number = toNumber( value );
+		return isNaN( number ) ? [ 2, 0 ] : [ 1, number ];
 	}
 
 	function init( root ) {
@@ -43,6 +94,7 @@
 			return { el: tr, index: index, text: text( tr ).toLowerCase() };
 		} );
 		var state = { query: '', sortCol: -1, dir: 1, page: 1 };
+		var compare = collator().compare;
 		var pager, emptyRow;
 
 		function visibleRows() {
@@ -62,9 +114,12 @@
 				list.sort( function ( a, b ) {
 					var x = cellText( a, c );
 					var y = cellText( b, c );
-					var nx = toNumber( x );
-					var ny = toNumber( y );
-					var r = ! isNaN( nx ) && ! isNaN( ny ) ? nx - ny : x.localeCompare( y, undefined, { numeric: true, sensitivity: 'base' } );
+					var kx = sortKey( x );
+					var ky = sortKey( y );
+					if ( ! x !== ! y ) {
+						return x ? -1 : 1; // Empty cells stay last in both directions.
+					}
+					var r = kx[ 0 ] - ky[ 0 ] || kx[ 1 ] - ky[ 1 ] || compare( x, y );
 					return ( r || a.index - b.index ) * state.dir;
 				} );
 			}

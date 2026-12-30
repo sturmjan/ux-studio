@@ -24,7 +24,9 @@ defined( 'ABSPATH' ) || exit;
  * are plain lat/lng, so a map can switch provider without touching the pins.
  * Provider keys are stored encrypted; they are public-by-design browser keys
  * (they end up in tile/script URLs on the front end), so restrict them by
- * referrer/URL in the provider's console.
+ * referrer/URL in the provider's console. Only keys entered in this module
+ * reach the browser. Opening Hours keys are server keys and are used here for
+ * the address search only.
  */
 final class Module extends BaseModule {
 
@@ -50,10 +52,10 @@ final class Module extends BaseModule {
 	public const SECRET_MAPBOX  = 'uxstudio_secret_maps_mapbox_token';
 	private const SECRET_GOOGLE = 'uxstudio_secret_maps_google';
 
-	/** Keys already entered in opening-hours are reused as a fallback. */
-	private const SECRET_FALLBACK = array(
-		self::SECRET_MAPY   => 'uxstudio_secret_opening_hours_mapy_cz',
-		self::SECRET_GOOGLE => 'uxstudio_secret_opening_hours_google_maps',
+	/** Server keys of Opening Hours, for geocoding only. Never send them to the browser. */
+	private const GEOCODING_FALLBACK = array(
+		'mapy'   => 'uxstudio_secret_opening_hours_mapy_cz',
+		'google' => 'uxstudio_secret_opening_hours_google_maps',
 	);
 
 	private const SECRET_FIELDS = array(
@@ -173,21 +175,21 @@ final class Module extends BaseModule {
 				'key'     => 'mapy_api_key',
 				'type'    => 'text',
 				'label'   => __( 'Mapy.com API key', 'ux-studio' ),
-				'help'    => $keep . ' ' . __( 'Get it at developer.mapy.com. If empty, the key from Opening Hours is used.', 'ux-studio' ),
+				'help'    => $keep . ' ' . __( 'Get it at developer.mapy.com. The website uses only a key entered here, because visitors can see it. The key from Opening Hours serves only the address search in the editor.', 'ux-studio' ),
 				'default' => '',
 			),
 			array(
 				'key'     => 'mapbox_token',
 				'type'    => 'text',
 				'label'   => __( 'Mapbox access token', 'ux-studio' ),
-				'help'    => $keep . ' ' . __( 'A public token (pk.…) restricted to this site\'s URL in your Mapbox account.', 'ux-studio' ),
+				'help'    => $keep . ' ' . __( 'A public token (pk.…) restricted to this site\'s URL in your Mapbox account. Other tokens are not saved.', 'ux-studio' ),
 				'default' => '',
 			),
 			array(
 				'key'     => 'google_api_key',
 				'type'    => 'text',
 				'label'   => __( 'Google Maps API key', 'ux-studio' ),
-				'help'    => $keep . ' ' . __( 'Needs the Maps JavaScript API enabled; restrict it to this site\'s referrer. If empty, the key from Opening Hours is used.', 'ux-studio' ),
+				'help'    => $keep . ' ' . __( 'Needs the Maps JavaScript API enabled; restrict it to this site\'s referrer. The website uses only a key entered here, because visitors can see it. The key from Opening Hours serves only the address search in the editor.', 'ux-studio' ),
 				'default' => '',
 			),
 			array(
@@ -219,8 +221,10 @@ final class Module extends BaseModule {
 	 */
 	public function save_settings( array $input ): array {
 		foreach ( self::SECRET_FIELDS as $field => $secret ) {
-			if ( array_key_exists( $field, $input ) && '' !== trim( (string) $input[ $field ] ) ) {
-				Security::store_secret( $secret, trim( (string) $input[ $field ] ) );
+			$value = trim( (string) ( $input[ $field ] ?? '' ) );
+			// A secret Mapbox token (sk.) would be printed into the page, so it is not even stored.
+			if ( '' !== $value && ( self::SECRET_MAPBOX !== $secret || self::is_public_mapbox_token( $value ) ) ) {
+				Security::store_secret( $secret, $value );
 			}
 			unset( $input[ $field ] );
 		}
@@ -234,7 +238,7 @@ final class Module extends BaseModule {
 		$values = parent::settings_values();
 		foreach ( self::SECRET_FIELDS as $field => $secret ) {
 			$values[ $field ]          = '';
-			$values[ 'has_' . $field ] = '' !== $this->secret( $secret );
+			$values[ 'has_' . $field ] = '' !== $this->browser_key( $secret );
 		}
 		return $values;
 	}
@@ -254,16 +258,38 @@ final class Module extends BaseModule {
 	}
 
 	/**
-	 * Secret with the opening-hours fallback.
+	 * Whether a Mapbox token may be shown to visitors.
+	 *
+	 * @param string $token Token.
+	 */
+	public static function is_public_mapbox_token( string $token ): bool {
+		return str_starts_with( $token, 'pk.' );
+	}
+
+	/**
+	 * A key of this module that may be sent to the browser ('' when none).
 	 *
 	 * @param string $name Secret option name.
 	 */
-	private function secret( string $name ): string {
+	private function browser_key( string $name ): string {
 		$value = Security::get_secret( $name );
-		if ( '' === $value && isset( self::SECRET_FALLBACK[ $name ] ) ) {
-			$value = Security::get_secret( self::SECRET_FALLBACK[ $name ] );
+		// Also covers a token stored before only public ones were accepted.
+		if ( self::SECRET_MAPBOX === $name && ! self::is_public_mapbox_token( $value ) ) {
+			return '';
 		}
 		return $value;
+	}
+
+	/**
+	 * Keys to try for a server-side geocoding request: the one of Opening Hours first
+	 * (a server key), then the module's own, which may be restricted to the website
+	 * and refused here. The result must never be part of any response or page.
+	 *
+	 * @param string $provider "mapy" or "google".
+	 * @return string[]
+	 */
+	private function geocoding_keys( string $provider ): array {
+		return array_values( array_unique( array_filter( array( Security::get_secret( self::GEOCODING_FALLBACK[ $provider ] ), $this->provider_key( $provider ) ) ) ) );
 	}
 
 	/**
@@ -274,11 +300,11 @@ final class Module extends BaseModule {
 	public function provider_key( string $provider ): string {
 		switch ( $provider ) {
 			case 'mapy':
-				return $this->secret( self::SECRET_MAPY );
+				return $this->browser_key( self::SECRET_MAPY );
 			case 'mapbox':
-				return $this->secret( self::SECRET_MAPBOX );
+				return $this->browser_key( self::SECRET_MAPBOX );
 			case 'google':
-				return $this->secret( self::SECRET_GOOGLE );
+				return $this->browser_key( self::SECRET_GOOGLE );
 		}
 		return '';
 	}
@@ -291,7 +317,7 @@ final class Module extends BaseModule {
 	 */
 	public function store_provider_key( string $provider, string $key ): void {
 		$map = array( 'mapy' => self::SECRET_MAPY, 'mapbox' => self::SECRET_MAPBOX, 'google' => self::SECRET_GOOGLE );
-		if ( isset( $map[ $provider ] ) && '' !== $key && '' === Security::get_secret( $map[ $provider ] ) ) {
+		if ( isset( $map[ $provider ] ) && '' !== $key && ( 'mapbox' !== $provider || self::is_public_mapbox_token( $key ) ) && '' === $this->provider_key( $provider ) ) {
 			Security::store_secret( $map[ $provider ], $key );
 		}
 	}
@@ -620,8 +646,7 @@ final class Module extends BaseModule {
 			return new WP_Error( 'uxstudio_map_invalid_query', __( 'Enter an address to search for.', 'ux-studio' ), array( 'status' => 400 ) );
 		}
 
-		$mapy = $this->provider_key( 'mapy' );
-		if ( '' !== $mapy ) {
+		foreach ( $this->geocoding_keys( 'mapy' ) as $mapy ) {
 			$body = $this->fetch_json( add_query_arg( array( 'query' => rawurlencode( $query ), 'lang' => 'cs', 'limit' => 5, 'apikey' => rawurlencode( $mapy ) ), 'https://api.mapy.com/v1/geocode' ) );
 			if ( is_array( $body ) && isset( $body['items'] ) ) {
 				return array_map(
@@ -635,8 +660,7 @@ final class Module extends BaseModule {
 			}
 		}
 
-		$google = $this->provider_key( 'google' );
-		if ( '' !== $google ) {
+		foreach ( $this->geocoding_keys( 'google' ) as $google ) {
 			$body = $this->fetch_json( add_query_arg( array( 'address' => rawurlencode( $query ), 'key' => rawurlencode( $google ) ), 'https://maps.googleapis.com/maps/api/geocode/json' ) );
 			if ( is_array( $body ) && 'OK' === ( $body['status'] ?? '' ) ) {
 				return array_map(

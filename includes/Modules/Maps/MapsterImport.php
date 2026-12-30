@@ -84,8 +84,11 @@ final class MapsterImport {
 
 		$from  = (string) $m( 'map_type_map_provider' );
 		$token = (string) $m( 'map_type_access_token' );
-		if ( '' === $token ) {
+		if ( ! Module::is_public_mapbox_token( $token ) ) {
 			$token = self::default_token();
+		}
+		if ( ! Module::is_public_mapbox_token( $token ) ) {
+			$token = '';
 		}
 		$style = (string) preg_replace( '#^mapbox://styles/#', '', (string) $m( 'map_type_custom_mapbox_style' ) );
 		if ( '' === $style ) {
