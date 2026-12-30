@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.42.0 - 2026-12-30
 
 - Added: AI Search module (off by default): live search field with suggestions in 6 designs, results page with 3 layouts, `[uxs_search]` / `[uxs_search_results]` and two blocks, optional replacement of the WordPress search. Uses the AI Assistant content and product index with its synonyms (falls back to the WordPress search), includes WooCommerce products and can offer the chat on the results page. Searching uses no AI credits and is rate limited.
 - Added: Maps module (off by default): maps with draggable pins (OpenStreetMap, Mapy.com, Mapbox, Google Maps), shortcode, Elementor widget and block.
