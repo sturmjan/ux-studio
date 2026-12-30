@@ -3,7 +3,7 @@
  * Plugin Name:       UX1 Studio
  * Plugin URI:        https://github.com/sturmjan/ux-studio
  * Description:       Modular WordPress admin platform: one consistent SPA for all site tools.
- * Version:           0.42.1
+ * Version:           0.43.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            UX One
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'UXSTUDIO_VERSION', '0.42.1' );
+define( 'UXSTUDIO_VERSION', '0.43.0' );
 // Public Extension API version (contract for add-on plugins: `ux_studio/modules`
 // filter, BaseModule, REST namespace, window.uxStudio.registerPage). An add-on
 // declares a minimum version; on mismatch it is skipped safely.
@@ -30,6 +30,9 @@ define( 'UXSTUDIO_URL', plugin_dir_url( __FILE__ ) );
 
 require_once UXSTUDIO_PATH . 'includes/Autoloader.php';
 \UxStudio\Autoloader::register();
+
+// Unwanted CSP reports are answered right here, before anything else loads.
+\UxStudio\Modules\SecurityOptimization\CspCollection::gate();
 
 // Shared AI core (sturmjan/ux1-ai-core, namespace Ux1\AiCore), vendored by bin/sync-core.php - never edit the copy.
 // Development only: define UX1_AI_CORE_PATH in wp-config.php to run a local core checkout instead.

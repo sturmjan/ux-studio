@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.0 - 2026-12-30
+
+- Changed: CSP - Inventory and Policy test no longer let every browser report every blocked request. A small script gathers the violations, drops repeats and sends one batch; repeated sources (a video stream, a map) are sent once a day per visitor. Enforce reports as before.
+- Changed: CSP - Inventory collects from every visitor for the first week, then from one in ten, and goes to sleep after a week without a new source (it still collects one day a week and for two days after an update).
+- Fixed: CSP - reports from pages and tabs with an older policy are answered before WordPress loads, so they no longer overload a busy site.
+
 ## 0.42.1 - 2026-12-30
 
 - Fixed: CSP - a source on a non-standard port was allowed without the port, so the browser kept blocking and reporting it (a video stream on :1943 sent a report for every segment), and Enforce mode would have stopped it.
