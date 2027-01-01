@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.44.0 - 2027-01-01
 
 - Added: Security - "Block requests to known suspicious hosts" (on by default). Requests from the site to hosts on a short block list (now norefer.fyi, used by modified copies of Elementor Pro to download templates over plain HTTP without certificate checks) fail before they leave the server. Extend the list with the `uxs_security_blocked_hosts` filter.
 - Added: Security - "Do not rewrite the Elementor Pro licence on every request" (on by default). Some modified copies of Elementor Pro save the licence data on every page view; the option is now written only when its value changes or less than an hour of validity is left. A genuine licence works as before.
+- Fixed: Post Type Order - dragging rows no longer empties the whole site cache. Until now every saved order called the full LiteSpeed purge (page cache, object cache, opcache, optimised CSS/JS), so a busy shop went cold after each drag. Now only the moved posts, their term and post type archives and the home page are purged (WP Rocket: the moved posts and home page). The `ux_studio/post_order/reordered` action gets the moved IDs as a second argument.
 
 ## 0.43.0 - 2026-12-30
 
