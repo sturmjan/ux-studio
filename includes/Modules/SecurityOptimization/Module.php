@@ -112,6 +112,16 @@ final class Module extends BaseModule {
 			HeadLinks::register();
 		}
 
+		/* ── Requests to known suspicious hosts fail (modified plugin copies fetching templates over plain HTTP) ── */
+		if ( $this->setting( 'block_suspicious_hosts', true ) ) {
+			SuspiciousRequests::register_host_block();
+		}
+
+		/* ── Elementor Pro licence option is not rewritten on every request ── */
+		if ( $this->setting( 'limit_license_writes', true ) ) {
+			SuspiciousRequests::register_license_limit();
+		}
+
 		/* ── No success e-mails after automatic updates (the updates themselves still run) ── */
 		if ( $this->setting( 'suppress_update_emails', false ) ) {
 			UpdateEmails::register();
@@ -1114,6 +1124,22 @@ final class Module extends BaseModule {
 				'label'   => __( 'Hide WordPress links in the page head', 'ux-studio' ),
 				'help'    => __( 'Removes the RSD, Windows Live Writer, short link and REST API address links from the page head and the matching HTTP headers, so the site does not announce that it runs on WordPress. The REST API itself keeps working. Use together with "Hide WordPress version".', 'ux-studio' ),
 				'default' => false,
+			),
+			array(
+				'key'     => 'block_suspicious_hosts',
+				'section' => __( 'Hardening', 'ux-studio' ),
+				'type'    => 'toggle',
+				'label'   => __( 'Block requests to known suspicious hosts', 'ux-studio' ),
+				'help'    => __( 'Requests from the site to hosts on a short block list (now norefer.fyi, where modified copies of Elementor Pro download templates over plain HTTP without checking the certificate) fail before they leave the server, so nobody can inject content through them. Add hosts with the uxs_security_blocked_hosts filter.', 'ux-studio' ),
+				'default' => true,
+			),
+			array(
+				'key'     => 'limit_license_writes',
+				'section' => __( 'Hardening', 'ux-studio' ),
+				'type'    => 'toggle',
+				'label'   => __( 'Do not rewrite the Elementor Pro licence on every request', 'ux-studio' ),
+				'help'    => __( 'Some modified copies of Elementor Pro save the licence data to the database on every page view. With this on, the option is only written when its value changes or less than an hour of validity is left. A genuine licence keeps working as before.', 'ux-studio' ),
+				'default' => true,
 			),
 			array(
 				'key'     => 'suppress_update_emails',

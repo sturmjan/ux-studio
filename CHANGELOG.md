@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added: Security - "Block requests to known suspicious hosts" (on by default). Requests from the site to hosts on a short block list (now norefer.fyi, used by modified copies of Elementor Pro to download templates over plain HTTP without certificate checks) fail before they leave the server. Extend the list with the `uxs_security_blocked_hosts` filter.
+- Added: Security - "Do not rewrite the Elementor Pro licence on every request" (on by default). Some modified copies of Elementor Pro save the licence data on every page view; the option is now written only when its value changes or less than an hour of validity is left. A genuine licence works as before.
+
 ## 0.43.0 - 2026-12-30
 
 - Changed: CSP - Inventory and Policy test no longer let every browser report every blocked request. A small script gathers the violations, drops repeats and sends one batch; repeated sources (a video stream, a map) are sent once a day per visitor. Enforce reports as before.
