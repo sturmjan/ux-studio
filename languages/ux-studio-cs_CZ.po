@@ -52794,3 +52794,99 @@ msgstr "Veřejný token (pk.…) omezený v účtu Mapbox na adresu tohoto webu.
 #: includes/Modules/Maps/Module.php:192
 msgid "Needs the Maps JavaScript API enabled; restrict it to this site's referrer. The website uses only a key entered here, because visitors can see it. The key from Opening Hours serves only the address search in the editor."
 msgstr "Potřebuje zapnuté Maps JavaScript API a omezení na adresu tohoto webu. Web používá jen klíč zadaný zde, protože ho návštěvníci vidí. Klíč z Otevírací doby slouží pouze k hledání adres v editoru."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Check new visitors (wave protection)"
+msgstr "Kontrola nových návštěvníků (ochrana proti náletu)"
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Against a site being scraped from thousands of addresses at once: a guest without a pass gets a short page whose script sets a cookie and reloads."
+msgstr "Proti stahování webu z tisíců adres najednou: nepřihlášený návštěvník bez propustky dostane na okamžik stránku, která skriptem nastaví cookie a načte se znovu."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Only during a wave"
+msgstr "Jen při náletu"
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Wave = new visitors per minute"
+msgstr "Nálet = nových návštěvníků za minutu"
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Keep checking after a wave (minutes)"
+msgstr "Jak dlouho po náletu kontrolovat (minuty)"
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Paths never checked (one per line)"
+msgstr "Cesty bez kontroly (jedna na řádek)"
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Beginnings of addresses other programs call, for example a payment gateway return: /payment/"
+msgstr "Začátky adres, které volají jiné programy, například návrat z platební brány: /platba/"
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Checking your browser, one moment…"
+msgstr "Ověřujeme prohlížeč, chvíli strpení…"
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "This site is flooded with automated requests right now. Please enable JavaScript to continue."
+msgstr "Web je právě zahlcený automatickými požadavky. Pro pokračování zapněte JavaScript."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Please allow cookies and reload the page to continue."
+msgstr "Pro pokračování povolte cookies a stránku načtěte znovu."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "[%s] Bot Throttle: wave protection switched on"
+msgstr "[%s] Bot Throttle: zapnula se ochrana proti náletu"
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Unusually many new addresses are arriving at once. New visitors now pass a short browser check. It switches itself off when the wave is over."
+msgstr "Na web přichází nezvykle mnoho nových adres najednou. Noví návštěvníci teď procházejí krátkou kontrolou prohlížeče. Po skončení náletu se kontrola sama vypne."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Protects against a scraper that comes from thousands of addresses, one request each, and looks like an ordinary browser. A visitor without a pass gets a small page for a moment; its script stores a cookie for a day and loads the real page."
+msgstr "Chrání před stahovačem, který přichází z tisíců adres, z každé jedním požadavkem, a tváří se jako běžný prohlížeč. Návštěvník bez propustky dostane na okamžik malou stránku; její skript uloží na den cookie a načte skutečnou stránku."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "A program that only downloads the HTML never reaches your pages, so it cannot overload the server. Verified search engines, link previews of social networks, logged-in users, feeds, sitemaps, AJAX and REST requests are not checked."
+msgstr "Program, který jen stahuje HTML, se na stránky nedostane, takže server nezahltí. Ověřené vyhledávače, náhledy odkazů na sociálních sítích, přihlášení uživatelé, kanály, mapy webu, AJAX a REST se nekontrolují."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "While the check is on, a visitor without JavaScript or cookies cannot get in, and a monitoring service may report the site as down (add it to the allowlist). A scraper driving a real browser is not stopped."
+msgstr "Dokud kontrola běží, návštěvník bez JavaScriptu nebo cookies se dovnitř nedostane a monitoring může hlásit výpadek (přidejte ho mezi povolené). Stahovač, který řídí skutečný prohlížeč, to nezastaví."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Keep it off when Cloudflare already challenges bots for you."
+msgstr "Nechte vypnuté, pokud roboty ověřuje už Cloudflare."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "How many different addresses without a pass per minute switch the check on. When the server is already overloaded, half of it is enough."
+msgstr "Kolik různých adres bez propustky za minutu kontrolu zapne. Když je server už přetížený, stačí polovina."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Used only in the \"Only during a wave\" mode. A lower number reacts sooner."
+msgstr "Použije se jen v režimu „Jen při náletu“. Nižší číslo zareaguje dřív."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "A number close to your normal traffic turns the check on for ordinary visitors, for example after a newsletter."
+msgstr "Číslo blízko běžné návštěvnosti zapne kontrolu i běžným návštěvníkům, například po rozeslání newsletteru."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "How long the check stays on after the last minute that was over the limit."
+msgstr "Jak dlouho kontrola zůstane zapnutá po poslední minutě nad limitem."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Used only in the \"Only during a wave\" mode. The check switches itself off afterwards."
+msgstr "Použije se jen v režimu „Jen při náletu“. Pak se kontrola sama vypne."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Beginnings of addresses that are never checked, one per line."
+msgstr "Začátky adres, které se nikdy nekontrolují, jedna na řádek."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "Use it for addresses another program calls, such as a payment gateway or an import."
+msgstr "Pro adresy, které volá jiný program, například platební brána nebo import."
+
+#: includes/Modules/BotThrottle/Module.php
+msgid "A scraper can load these addresses freely."
+msgstr "Tyhle adresy může stahovač načítat volně."

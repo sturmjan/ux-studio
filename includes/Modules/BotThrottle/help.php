@@ -35,6 +35,26 @@ return array(
 		'effect' => __( 'The log stays small. Only a salted hash of the address is stored, never the address itself.', 'ux-studio' ),
 		'risk'   => __( 'Deleted rows cannot be restored. On a busy site a long retention makes the log table large.', 'ux-studio' ),
 	),
+	'wave_mode'           => array(
+		'does'   => __( 'Protects against a scraper that comes from thousands of addresses, one request each, and looks like an ordinary browser. A visitor without a pass gets a small page for a moment; its script stores a cookie for a day and loads the real page.', 'ux-studio' ),
+		'effect' => __( 'A program that only downloads the HTML never reaches your pages, so it cannot overload the server. Verified search engines, link previews of social networks, logged-in users, feeds, sitemaps, AJAX and REST requests are not checked.', 'ux-studio' ),
+		'risk'   => __( 'While the check is on, a visitor without JavaScript or cookies cannot get in, and a monitoring service may report the site as down (add it to the allowlist). A scraper driving a real browser is not stopped.', 'ux-studio' ),
+		'off'    => __( 'Keep it off when Cloudflare already challenges bots for you.', 'ux-studio' ),
+	),
+	'wave_threshold'      => array(
+		'does'   => __( 'How many different addresses without a pass per minute switch the check on. When the server is already overloaded, half of it is enough.', 'ux-studio' ),
+		'effect' => __( 'Used only in the "Only during a wave" mode. A lower number reacts sooner.', 'ux-studio' ),
+		'risk'   => __( 'A number close to your normal traffic turns the check on for ordinary visitors, for example after a newsletter.', 'ux-studio' ),
+	),
+	'wave_minutes'        => array(
+		'does'   => __( 'How long the check stays on after the last minute that was over the limit.', 'ux-studio' ),
+		'effect' => __( 'Used only in the "Only during a wave" mode. The check switches itself off afterwards.', 'ux-studio' ),
+	),
+	'wave_skip_paths'     => array(
+		'does'   => __( 'Beginnings of addresses that are never checked, one per line.', 'ux-studio' ),
+		'effect' => __( 'Use it for addresses another program calls, such as a payment gateway or an import.', 'ux-studio' ),
+		'risk'   => __( 'A scraper can load these addresses freely.', 'ux-studio' ),
+	),
 	'rule_search_engines' => array(
 		'does'   => __( 'What to do with Google, Bing, Seznam and other search engines.', 'ux-studio' ),
 		'effect' => __( 'Search engines are never blocked, whatever you choose, so your site cannot drop out of search by mistake. Under heavy load they get a ready copy of the page.', 'ux-studio' ),

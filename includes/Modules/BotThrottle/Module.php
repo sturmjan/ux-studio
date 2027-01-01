@@ -105,6 +105,140 @@ final class Module extends BaseModule {
 			0
 		);
 		add_action( 'template_redirect', array( $this, 'evaluate' ), 1 );
+
+		// Before the main query: the point is not to run the expensive page at all.
+		add_action( 'init', array( $this, 'wave_gate' ), 1 );
+	}
+
+	/**
+	 * Distributed scraper protection (see WaveGuard). Ends the request with the
+	 * interstitial when a wave is running and this visitor has neither a pass
+	 * cookie nor a reason to be exempt.
+	 */
+	public function wave_gate(): void {
+		$mode = (string) $this->settings->get( 'wave_mode', 'off' );
+		if ( 'auto' !== $mode && 'always' !== $mode ) {
+			return;
+		}
+		// Front-end page views only (index.php): not admin, AJAX, cron, login or XML-RPC.
+		$method = strtoupper( (string) ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) );
+		$script = basename( (string) ( $_SERVER['SCRIPT_NAME'] ?? '' ) );
+		if ( ( 'GET' !== $method && 'HEAD' !== $method ) || 'index.php' !== $script || is_admin() || wp_doing_ajax() || wp_doing_cron()
+			|| ( defined( 'WP_CLI' ) && WP_CLI ) || is_user_logged_in() ) {
+			return;
+		}
+		$uri = (string) ( $_SERVER['REQUEST_URI'] ?? '' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only parameter names are inspected.
+		if ( WaveGuard::skipped_request( $uri, $_GET, $this->csv_list( 'wave_skip_paths' ) ) ) {
+			return;
+		}
+
+		$ua     = (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' );
+		$secret = wp_salt( 'auth' );
+		$cookie = isset( $_COOKIE[ WaveGuard::COOKIE ] ) ? (string) wp_unslash( $_COOKIE[ WaveGuard::COOKIE ] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- verified by HMAC.
+		if ( WaveGuard::valid( $cookie, $secret, $ua, time() ) ) {
+			return;
+		}
+
+		// The server asking itself (cache preload, cron), local networks and the allow lists.
+		$ip = $this->client_ip();
+		if ( ! filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE )
+			|| (string) ( $_SERVER['SERVER_ADDR'] ?? '' ) === $ip
+			|| ClientIp::in_ranges( $ip, $this->csv_list( 'whitelist_ip' ) ) ) {
+			return;
+		}
+		foreach ( $this->csv_list( 'whitelist_ua' ) as $needle ) {
+			if ( false !== stripos( $ua, $needle ) ) {
+				return;
+			}
+		}
+
+		if ( 'auto' === $mode && ! $this->wave_running( $ip ) ) {
+			return;
+		}
+
+		// Search engines (checked by reverse DNS) and link previews stay welcome.
+		$detector = new Detector( array( 'verify_rdns' => true ) );
+		$bot      = $detector->detect( $ua, $ip );
+		if ( $bot && in_array( $bot['category'], array( 'search_engines', 'social' ), true ) ) {
+			return;
+		}
+
+		$this->log_now( $ip, $ua, 'challenge', 'wave', '', 'GREEN', 0, 503 );
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the convention page caches read.
+		}
+		$nonce = bin2hex( random_bytes( 12 ) );
+		WaveGuard::send(
+			WaveGuard::page(
+				WaveGuard::token( $secret, $ua, time() ),
+				is_ssl(),
+				$nonce,
+				substr( get_locale(), 0, 2 ),
+				__( 'Checking your browser, one moment…', 'ux-studio' ),
+				__( 'This site is flooded with automated requests right now. Please enable JavaScript to continue.', 'ux-studio' ),
+				__( 'Please allow cookies and reload the page to continue.', 'ux-studio' )
+			),
+			$nonce
+		);
+		exit;
+	}
+
+	/**
+	 * Counts this cookie-less visitor and says whether a wave is on. Each address
+	 * counts once per ten minutes. A wave starts at "threshold" new addresses per
+	 * minute, or at half of it when the server is already at RED.
+	 *
+	 * @param string $ip Client IP (only its hash is stored).
+	 */
+	private function wave_running( string $ip ): bool {
+		$running = false !== get_transient( 'uxstudio_bt_wave' );
+		$now     = time();
+		$seen    = $this->wave_count( 'w:' . substr( $this->hash_ip( $ip ), 0, 60 ), gmdate( 'Y-m-d H:i:s', $now - $now % 600 ) );
+		if ( $seen > 1 ) {
+			return $running;
+		}
+		$count     = $this->wave_count( 'wave:new', gmdate( 'Y-m-d H:i:00', $now ) );
+		$threshold = max( 2, (int) $this->settings->get( 'wave_threshold', 30 ) );
+		if ( $count < $threshold && ( $count < intdiv( $threshold, 2 ) || LoadSampler::TIER_RED !== ( new LoadSampler( array( 'red' => (int) $this->settings->get( 'threshold_red', 90 ) ) ) )->current_tier()['tier'] ) ) {
+			return $running;
+		}
+		set_transient( 'uxstudio_bt_wave', 1, max( 1, (int) $this->settings->get( 'wave_minutes', 15 ) ) * MINUTE_IN_SECONDS );
+		if ( ! $running && ! get_transient( 'uxstudio_bt_wave_mailed' ) ) {
+			set_transient( 'uxstudio_bt_wave_mailed', 1, HOUR_IN_SECONDS );
+			wp_mail(
+				(string) get_option( 'admin_email' ),
+				/* translators: %s: site name. */
+				sprintf( __( '[%s] Bot Throttle: wave protection switched on', 'ux-studio' ), wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES ) ),
+				__( 'Unusually many new addresses are arriving at once. New visitors now pass a short browser check. It switches itself off when the wave is over.', 'ux-studio' )
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * Adds one to a counter in the rate-limit bucket table and returns its value.
+	 *
+	 * @param string $key          Counter name (at most 64 characters).
+	 * @param string $window_start Start of the window, UTC.
+	 */
+	private function wave_count( string $key, string $window_start ): int {
+		global $wpdb;
+		$table = "{$wpdb->prefix}uxstudio_bot_throttle_buckets";
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $table fixed, values parameterized.
+		$affected = $wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO {$table} (ip_hash, window_start, request_count) VALUES (%s, %s, 1)
+				ON DUPLICATE KEY UPDATE request_count = LAST_INSERT_ID(request_count + 1)",
+				$key,
+				$window_start
+			)
+		);
+		if ( 1 === wp_rand( 1, 100 ) ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE window_start < %s", gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ) ) );
+		}
+		return 1 === (int) $affected ? 1 : (int) $wpdb->insert_id;
 	}
 
 	/**
@@ -397,6 +531,39 @@ final class Module extends BaseModule {
 				'help'    => __( 'Set the SAME value on every site managed by your UX1 Network app to let it recognize a repeat-offender IP across sites, without ever seeing the raw address (only a keyed hash is reported). Leave empty to keep bans local and never report them.', 'ux-studio' ),
 				'default' => '',
 			),
+		);
+
+		// Wave protection (distributed scrapers).
+		$schema[] = array(
+			'key'     => 'wave_mode',
+			'type'    => 'select',
+			'label'   => __( 'Check new visitors (wave protection)', 'ux-studio' ),
+			'help'    => __( 'Against a site being scraped from thousands of addresses at once: a guest without a pass gets a short page whose script sets a cookie and reloads.', 'ux-studio' ),
+			'options' => array(
+				'off'    => __( 'Off', 'ux-studio' ),
+				'auto'   => __( 'Only during a wave', 'ux-studio' ),
+				'always' => __( 'Always', 'ux-studio' ),
+			),
+			'default' => 'off',
+		);
+		$schema[] = array(
+			'key'     => 'wave_threshold',
+			'type'    => 'number',
+			'label'   => __( 'Wave = new visitors per minute', 'ux-studio' ),
+			'default' => 30,
+		);
+		$schema[] = array(
+			'key'     => 'wave_minutes',
+			'type'    => 'number',
+			'label'   => __( 'Keep checking after a wave (minutes)', 'ux-studio' ),
+			'default' => 15,
+		);
+		$schema[] = array(
+			'key'     => 'wave_skip_paths',
+			'type'    => 'textarea',
+			'label'   => __( 'Paths never checked (one per line)', 'ux-studio' ),
+			'help'    => __( 'Beginnings of addresses other programs call, for example a payment gateway return: /payment/', 'ux-studio' ),
+			'default' => '',
 		);
 
 		// Per-category action rules.

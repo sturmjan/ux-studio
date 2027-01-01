@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New: Bot Throttle - wave protection against distributed scrapers (thousands of addresses, one request each). Guests without a pass get a short page whose script sets a cookie and reloads; off by default, modes "only during a wave" and "always".
+
 ## 0.43.0 - 2026-12-30
 
 - Changed: CSP - Inventory and Policy test no longer let every browser report every blocked request. A small script gathers the violations, drops repeats and sends one batch; repeated sources (a video stream, a map) are sent once a day per visitor. Enforce reports as before.
