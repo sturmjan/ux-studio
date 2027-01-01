@@ -129,7 +129,7 @@ final class Module extends BaseModule {
 		}
 		$uri = (string) ( $_SERVER['REQUEST_URI'] ?? '' );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only parameter names are inspected.
-		if ( WaveGuard::skipped_request( $uri, $_GET, $this->csv_list( 'wave_skip_paths' ) ) ) {
+		if ( WaveGuard::skipped_request( $uri, $_GET, $this->csv_list( 'wave_skip_paths' ), class_exists( 'WooCommerce' ) ) ) {
 			return;
 		}
 
@@ -157,14 +157,28 @@ final class Module extends BaseModule {
 			return;
 		}
 
-		// Search engines (checked by reverse DNS) and link previews stay welcome.
+		// A search engine passes only when DNS proves it. Link previews cannot be proven, so together they get a small quota.
 		$detector = new Detector( array( 'verify_rdns' => true ) );
 		$bot      = $detector->detect( $ua, $ip );
-		if ( $bot && in_array( $bot['category'], array( 'search_engines', 'social' ), true ) ) {
+		if ( $bot && 'search_engines' === $bot['category'] && $detector->proven( $ip, $bot['name'] ) ) {
+			return;
+		}
+		$minute = gmdate( 'Y-m-d H:i:00' );
+		if ( $bot && 'social' === $bot['category'] && $this->wave_count( 'wave:social', $minute ) <= 30 ) {
 			return;
 		}
 
-		$this->log_now( $ip, $ua, 'challenge', 'wave', '', 'GREEN', 0, 503 );
+		// The hard per-address limit applies here too: evaluate() is never reached from this point.
+		$limit = (int) $this->settings->get( 'requests_per_minute', 120 );
+		if ( $limit > 0 && $this->hit_rate_limit( $ip, $limit ) ) {
+			( new Throttler() )->send_block_response( 429, 60 );
+			exit;
+		}
+
+		// A wave must not turn into thousands of log rows a minute.
+		if ( $this->wave_count( 'wave:log', $minute ) <= 60 ) {
+			$this->log_now( $ip, $ua, 'challenge', 'wave', '', 'GREEN', 0, 503 );
+		}
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
 			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the convention page caches read.
 		}

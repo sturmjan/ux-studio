@@ -48,17 +48,20 @@ final class WaveGuard {
 	 * @param string              $uri      REQUEST_URI.
 	 * @param array<string,mixed> $query    Query parameters.
 	 * @param string[]            $prefixes Paths the administrator excluded.
+	 * @param bool                $shop     Whether WooCommerce, which answers its own callbacks, is active.
 	 */
-	public static function skipped_request( string $uri, array $query, array $prefixes ): bool {
+	public static function skipped_request( string $uri, array $query, array $prefixes, bool $shop = false ): bool {
 		$path = (string) parse_url( $uri, PHP_URL_PATH ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
 		if ( preg_match( '#(\.xml|\.xsl|\.txt)$|/(feed|wp-json)(/|$)#i', $path ) ) {
 			return true;
 		}
-		if ( array_intersect( array( 'feed', 'sitemap', 'rest_route', 'wc-ajax', 'wc-api', 'robots' ), array_keys( $query ) ) ) {
+		// Only parameters that never end in an ordinary page: anything else could be appended to get around the check.
+		$programs = $shop ? array( 'feed', 'rest_route', 'robots', 'wc-ajax', 'wc-api' ) : array( 'feed', 'rest_route', 'robots' );
+		if ( array_intersect( $programs, array_keys( $query ) ) || in_array( $query['sitemap'] ?? '', array( 'index', 'posts', 'taxonomies', 'users' ), true ) ) {
 			return true;
 		}
 		foreach ( $prefixes as $prefix ) {
-			if ( '' !== $prefix && 0 === strpos( $path, $prefix ) ) {
+			if ( '' !== $prefix && 0 === strpos( false !== strpos( $prefix, '?' ) ? $uri : $path, $prefix ) ) {
 				return true;
 			}
 		}
@@ -82,7 +85,7 @@ final class WaveGuard {
 			. '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:16px/1.5 system-ui,sans-serif;color:#333;background:#fff;text-align:center;padding:24px;box-sizing:border-box}</style></head>'
 			. '<body><p id="m">' . $e( $wait ) . '</p><noscript><p>' . $e( $no_script ) . '</p></noscript>'
 			. '<script nonce="' . $e( $nonce ) . '">(function(){var v=' . $data . '.split("").reverse().join("");'
-			. 'document.cookie="' . self::COOKIE . '="+v+"' . $flags . '";var n=0;try{n=+sessionStorage.getItem("uxsw")||0;sessionStorage.setItem("uxsw",n+1)}catch(e){}'
+			. 'document.cookie="' . self::COOKIE . '="+v+"' . $flags . '";var n=0;try{var t=Date.now(),a=(sessionStorage.getItem("uxsw")||"").split(",").filter(function(x){return t-x<60000});n=a.length;a.push(t);sessionStorage.setItem("uxsw",a.join(","))}catch(e){}'
 			. 'if(document.cookie.indexOf("' . self::COOKIE . '="+v)>-1&&n<3){location.reload()}else{document.getElementById("m").textContent=' . $fail . '}})();</script></body></html>';
 	}
 

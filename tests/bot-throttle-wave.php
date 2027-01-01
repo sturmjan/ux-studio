@@ -35,7 +35,11 @@ $check( 'text cannot close the script', 1 === substr_count( $page, '</script>' )
 foreach ( array( '/feed/', '/clanek/feed', '/sitemap_index.xml', '/robots.txt', '/wp-json/wc/v3' ) as $uri ) {
 	$check( "skipped $uri", WaveGuard::skipped_request( $uri, array(), array() ) );
 }
-$check( 'skipped wc-ajax', WaveGuard::skipped_request( '/?wc-ajax=x', array( 'wc-ajax' => 'x' ), array() ) );
+$check( 'skipped wc-ajax with a shop', WaveGuard::skipped_request( '/?wc-ajax=x', array( 'wc-ajax' => 'x' ), array(), true ) );
+$check( 'wc-api without a shop is checked', ! WaveGuard::skipped_request( '/clanek/?wc-api=1', array( 'wc-api' => '1' ), array() ) );
+$check( 'made-up sitemap is checked', ! WaveGuard::skipped_request( '/clanek/?sitemap=x', array( 'sitemap' => 'x' ), array() ) );
+$check( 'core sitemap', WaveGuard::skipped_request( '/?sitemap=posts', array( 'sitemap' => 'posts' ), array() ) );
+$check( 'skip path with query', WaveGuard::skipped_request( '/?cron=1', array( 'cron' => '1' ), array( '/?cron=' ) ) );
 $check( 'skip path', WaveGuard::skipped_request( '/platba/navrat', array(), array( '/platba/' ) ) );
 $check( 'article is checked', ! WaveGuard::skipped_request( '/clanek/?a=1', array( 'a' => 1 ), array( '' ) ) );
 $check( 'feedback page is checked', ! WaveGuard::skipped_request( '/feedback/', array(), array() ) );

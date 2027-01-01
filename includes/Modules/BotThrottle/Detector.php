@@ -123,6 +123,19 @@ final class Detector {
 	}
 
 	/**
+	 * True only when DNS proves the address belongs to the engine; "no answer" and engines without a check do not count.
+	 *
+	 * @param string $ip       Client IP.
+	 * @param string $bot_name Detected bot name.
+	 */
+	public function proven( string $ip, string $bot_name ): bool {
+		if ( ! isset( Signatures::verifiable_rdns()[ $bot_name ] ) || ! $this->verify_reverse_dns( $ip, $bot_name ) ) {
+			return false;
+		}
+		return '1' === get_transient( 'uxstudio_bt_rdns_' . md5( $ip . '|' . $bot_name ) );
+	}
+
+	/**
 	 * Reverse-DNS verification (slow). Only the major search engines are verifiable - unknown bots pass through
 	 * as verified.
 	 *
