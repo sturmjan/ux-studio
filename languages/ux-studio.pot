@@ -51204,3 +51204,19 @@ msgstr ""
 #: includes/Modules/PostGallery/assets/js/post-gallery-admin.js:27
 msgid "Add to gallery"
 msgstr ""
+
+#: includes/Modules/SecurityOptimization/Module.php
+msgid "Block requests to known suspicious hosts"
+msgstr ""
+
+#: includes/Modules/SecurityOptimization/Module.php
+msgid "Requests from the site to hosts on a short block list (now norefer.fyi, where modified copies of Elementor Pro download templates over plain HTTP without checking the certificate) fail before they leave the server, so nobody can inject content through them. Add hosts with the uxs_security_blocked_hosts filter."
+msgstr ""
+
+#: includes/Modules/SecurityOptimization/Module.php
+msgid "Do not rewrite the Elementor Pro licence on every request"
+msgstr ""
+
+#: includes/Modules/SecurityOptimization/Module.php
+msgid "Some modified copies of Elementor Pro save the licence data to the database on every page view. With this on, the option is only written when its value changes or less than an hour of validity is left. A genuine licence keeps working as before."
+msgstr ""

@@ -417,7 +417,7 @@ final class Module extends BaseModule {
 		}
 
 		if ( $changed ) {
-			$this->purge_page_cache( $post_type );
+			$this->purge_page_cache( $post_type, $results['updated'] );
 		}
 
 		return $results;
@@ -447,14 +447,47 @@ final class Module extends BaseModule {
 	/**
 	 * Cached pages would keep showing the old order.
 	 *
+	 * Purges only what the new order changes (the moved posts, their term and post type archives, the home
+	 * page), never the whole site. A full LiteSpeed purge also empties the object cache, opcache and the
+	 * optimised CSS/JS, so on a busy shop every single drag left the whole site cold.
+	 *
 	 * @param string $post_type Post type.
+	 * @param int[]  $ids       IDs of the posts whose order changed.
 	 */
-	private function purge_page_cache( string $post_type ): void {
-		do_action( 'litespeed_purge_all' );
-		if ( function_exists( 'rocket_clean_domain' ) ) {
+	private function purge_page_cache( string $post_type, array $ids = array() ): void {
+		$ids = array_slice( array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) ), 0, 100 );
+
+		if ( has_action( 'litespeed_purge_post' ) ) {
+			$terms = array();
+			foreach ( $ids as $id ) {
+				do_action( 'litespeed_purge_post', $id );
+				foreach ( get_object_taxonomies( $post_type ) as $taxonomy ) {
+					$found = wp_get_object_terms( $id, $taxonomy, array( 'fields' => 'ids' ) );
+					if ( ! is_wp_error( $found ) ) {
+						$terms = array_merge( $terms, $found );
+					}
+				}
+			}
+			foreach ( array_unique( array_map( 'intval', $terms ) ) as $term_id ) {
+				do_action( 'litespeed_purge', 'T.' . $term_id );
+			}
+			do_action( 'litespeed_purge_posttype', $post_type );
+			do_action( 'litespeed_purge', 'H' );
+			do_action( 'litespeed_purge', 'F' );
+		}
+
+		if ( function_exists( 'rocket_clean_post' ) ) {
+			foreach ( $ids as $id ) {
+				rocket_clean_post( $id );
+			}
+			if ( function_exists( 'rocket_clean_home' ) ) {
+				rocket_clean_home();
+			}
+		} elseif ( function_exists( 'rocket_clean_domain' ) ) {
 			rocket_clean_domain();
 		}
-		do_action( 'ux_studio/post_order/reordered', $post_type );
+
+		do_action( 'ux_studio/post_order/reordered', $post_type, $ids );
 	}
 
 	/**

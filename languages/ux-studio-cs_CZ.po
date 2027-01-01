@@ -52794,3 +52794,19 @@ msgstr "Veřejný token (pk.…) omezený v účtu Mapbox na adresu tohoto webu.
 #: includes/Modules/Maps/Module.php:192
 msgid "Needs the Maps JavaScript API enabled; restrict it to this site's referrer. The website uses only a key entered here, because visitors can see it. The key from Opening Hours serves only the address search in the editor."
 msgstr "Potřebuje zapnuté Maps JavaScript API a omezení na adresu tohoto webu. Web používá jen klíč zadaný zde, protože ho návštěvníci vidí. Klíč z Otevírací doby slouží pouze k hledání adres v editoru."
+
+#: includes/Modules/SecurityOptimization/Module.php
+msgid "Block requests to known suspicious hosts"
+msgstr "Blokovat požadavky na známé podezřelé servery"
+
+#: includes/Modules/SecurityOptimization/Module.php
+msgid "Requests from the site to hosts on a short block list (now norefer.fyi, where modified copies of Elementor Pro download templates over plain HTTP without checking the certificate) fail before they leave the server, so nobody can inject content through them. Add hosts with the uxs_security_blocked_hosts filter."
+msgstr "Požadavky webu na servery z krátkého seznamu (nyní norefer.fyi, odkud upravené kopie Elementoru Pro stahují šablony přes nešifrované HTTP bez kontroly certifikátu) selžou dřív, než opustí server, takže přes ně nikdo nemůže do webu vložit obsah. Další servery přidáte filtrem uxs_security_blocked_hosts."
+
+#: includes/Modules/SecurityOptimization/Module.php
+msgid "Do not rewrite the Elementor Pro licence on every request"
+msgstr "Nepřepisovat licenci Elementoru Pro při každém požadavku"
+
+#: includes/Modules/SecurityOptimization/Module.php
+msgid "Some modified copies of Elementor Pro save the licence data to the database on every page view. With this on, the option is only written when its value changes or less than an hour of validity is left. A genuine licence keeps working as before."
+msgstr "Některé upravené kopie Elementoru Pro ukládají data licence do databáze při každém zobrazení stránky. Při zapnutí se volba zapíše, jen když se změní její hodnota nebo zbývá méně než hodina platnosti. Pravá licence funguje jako dřív."
