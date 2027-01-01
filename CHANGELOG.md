@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: Post Type Order - dragging rows no longer empties the whole site cache. Until now every saved order called the full LiteSpeed purge (page cache, object cache, opcache, optimised CSS/JS), so a busy shop went cold after each drag. Now only the moved posts, their term and post type archives and the home page are purged (WP Rocket: the moved posts and home page). The `ux_studio/post_order/reordered` action gets the moved IDs as a second argument.
+
 ## 0.43.0 - 2026-12-30
 
 - Changed: CSP - Inventory and Policy test no longer let every browser report every blocked request. A small script gathers the violations, drops repeats and sends one batch; repeated sources (a video stream, a map) are sent once a day per visitor. Enforce reports as before.
